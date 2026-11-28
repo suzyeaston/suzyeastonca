@@ -89,3 +89,8 @@ ICS parsing uses timed entries only; cancels and untimed all-day dates are skipp
 ### Post-merge QA
 
 Inspect the upcoming calendar, category filters and archived listings. After an hourly WP-Cron refresh, check administrator source statuses and counts for all seven sources. Verify Red Gate door-time warnings, new small-room jazz listings including Tyrant and Frankie's, Upstart literary results, source-attribution labels and absence of suburban dates. Confirm homepage preview and Vancouver Tech Events remain intact.
+
+
+## November 28: underground frequencies
+
+Added Quockerwodger Media's public iCalendar endpoint (https://www.quockerwodger.ca/ical/shows.ics, observed text/calendar) as the eighth collector. It uses the existing bounded timed ICS adapter, conservative Vancouver-city checks, source attribution and existing cron/cache. Explicit genre labels and title keywords support punk, metal and indie filters; unknown genres remain generic. Feed payload and WordPress production ingestion still need verification. Six dated Rickshaw organizer listings provide immediate coverage, with door-time notes and the Pointed Sticks sold-out status observed November 28. See https://rickshawtheatre.com/ for changes. Source time differences can still yield duplicate occurrences; check during QA. CiTR/Discorder, SHiNDiG, Powerchord, Punk BC and the Rickshaw are browse links, not claimed automatic feeds. The hub adds quick genre filters and compact responsive gig cards while retaining archive and saved lineup. Post-merge: check source count/status after cron, location filtering, duplicate shows, genre filters, mobile readability and save/export.

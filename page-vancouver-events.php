@@ -43,17 +43,25 @@ if ( 'archive' === $filters['view'] ) {
 ?>
 <main id="main-content" class="yve" role="main">
     <header class="yve__hero">
-        <p class="yve__kicker pixel-font">VANCOUVER // ALL FREQUENCIES</p>
+        <p class="yve__kicker pixel-font">YVR / UNDERGROUND FREQUENCIES</p>
         <div class="yve__hero-hud" aria-hidden="true"><span>● SYSTEM ONLINE / YVR</span><span>PLAYER 01 // FREE ROAM</span></div>
         <h1>Vancouver Events</h1>
-        <div class="yve__hero-subtitle pixel-font" aria-hidden="true">[ EXPLORE ] &nbsp; [ DISCOVER ] &nbsp; [ SAVE ]</div>
-        <p class="yve__lead">One city, many signals. Music, AI, poetry, indie gigs, developer meetups, sound art, philosophy, experimental cinema and the conversations between them.</p>
+        <div class="yve__hero-subtitle pixel-font" aria-hidden="true">DIY CULTURE // LIVE SOUND // FUTURE TECH</div>
+        <p class="yve__lead">Find your next frequency. Punk basements, metal shows, indie bands, jazz rooms, experimental sound, art and technology across Vancouver.</p>
         <p class="yve__sublead">Independent calendars, together. Listings remain linked to their original organizers; this is a discovery index, not proof that an event is happening or was attended.</p>
     </header>
 
     <nav class="yve__modes" aria-label="Browse upcoming or historical events">
         <a href="<?php echo esc_url( add_query_arg( [ 'yve_view' => 'upcoming', 'yve_track' => $filters['track'], 'yve_topic' => $filters['topic'], 'yve_q' => $filters['q'] ], $base ) . '#events' ); ?>"<?php echo 'upcoming' === $filters['view'] ? ' aria-current="page"' : ''; ?>>Upcoming events</a>
         <a href="<?php echo esc_url( add_query_arg( [ 'yve_view' => 'archive', 'yve_track' => $filters['track'], 'yve_topic' => $filters['topic'], 'yve_q' => $filters['q'] ], $base ) . '#events' ); ?>"<?php echo 'archive' === $filters['view'] ? ' aria-current="page"' : ''; ?>>Historical archive</a>
+    </nav>
+
+    <nav class="yve__channels" aria-label="Quick music genre filters">
+        <?php foreach ( [ 'culture:punk' => '01 / PUNK + HARDCORE', 'culture:metal' => '02 / METAL', 'culture:indie' => '03 / INDIE + ALT', 'culture:experimental' => '04 / EXPERIMENTAL', 'culture:music' => '05 / LIVE MUSIC', 'tech:ai' => '06 / AI + TECH' ] as $channel => $label ) :
+            $channel_args = array_merge( $base_args, [ 'yve_track' => str_starts_with( $channel, 'tech:' ) ? 'tech' : 'culture', 'yve_topic' => $channel, 'yve_q' => '' ] );
+            ?>
+            <a href="<?php echo esc_url( add_query_arg( $channel_args, $base ) . '#events' ); ?>"<?php echo $filters['topic'] === $channel ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $label ); ?></a>
+        <?php endforeach; ?>
     </nav>
 
     <section id="yve-lineup" class="yve__lineup" aria-labelledby="yve-lineup-title">
@@ -129,7 +137,7 @@ if ( 'archive' === $filters['view'] ) {
             <?php endif; ?>
             <div class="yve__field yve__field--search">
                 <label for="yve-search">Search events, venues &amp; organizers</label>
-                <input id="yve-search" name="yve_q" type="search" maxlength="80" value="<?php echo esc_attr( $filters['q'] ); ?>" placeholder="Try: jazz, AI, 8EAST, poetry">
+                <input id="yve-search" name="yve_q" type="search" maxlength="80" value="<?php echo esc_attr( $filters['q'] ); ?>" placeholder="Try: punk, metal, Green Auto, AI">
             </div>
             <div class="yve__filter-actions">
                 <button type="submit">Apply filters</button>
@@ -170,8 +178,8 @@ if ( 'archive' === $filters['view'] ) {
                     $end = (int) $event['end'];
                     $crosses_days = $end > $start && wp_date( 'Y-m-d', $end - 1, suzy_vte_vancouver_timezone( $end - 1 ) ) !== wp_date( 'Y-m-d', $start, $timezone );
                     ?>
-                    <li class="yve__event<?php echo in_array( 'tech', $event['tracks'], true ) ? ' yve__event--tech' : ' yve__event--culture'; ?>">
-                        <div class="yve__event-cabinet" aria-hidden="true"><span>◈ NEW SIGNAL</span><span>YVR EVENT LIST</span></div>
+                    <li class="yve__event<?php echo in_array( 'tech', $event['tracks'], true ) ? ' yve__event--tech' : ' yve__event--culture'; ?><?php foreach ( [ 'punk', 'metal', 'indie' ] as $genre ) { if ( in_array( 'culture:' . $genre, $event['topics'], true ) ) { echo ' yve__event--' . esc_attr( $genre ); } } ?>">
+                        <div class="yve__event-cabinet" aria-hidden="true"><span>◈ <?php echo 'archive' === $filters['view'] ? 'ARCHIVE' : 'LIVE INDEX'; ?></span><span><?php echo esc_html( wp_date( 'M / d', $start, $timezone ) ); ?></span></div>
                         <div class="yve__event-top">
                             <time datetime="<?php echo esc_attr( wp_date( 'c', $start, $timezone ) ); ?>"><?php echo esc_html( wp_date( 'D, M j · g:i a', $start, $timezone ) ); ?> <?php echo $start >= 1772964000 ? 'PCT' : esc_html( wp_date( 'T', $start, $timezone ) ); ?></time>
                             <div class="yve__tags">
@@ -201,7 +209,7 @@ if ( 'archive' === $filters['view'] ) {
                             <?php endforeach; ?>
                         </div>
                         <?php if ( ! empty( $event['time_note'] ) ) : ?><p class="yve__time-note"><?php echo esc_html( $event['time_note'] ); ?></p><?php endif; ?>
-                        <p class="yve__provenance"><?php echo 'verified' === $event['origin'] ? 'Original organizer listing' : 'Previously captured calendar listing'; ?> · confirm details before attending</p>
+                        <p class="yve__provenance"><?php echo 'verified' === $event['origin'] ? 'Organizer listing' : 'Captured listing'; ?> · verify before attending</p>
                     </li>
                 <?php endforeach; ?>
             </ol>
@@ -218,6 +226,12 @@ if ( 'archive' === $filters['view'] ) {
     <footer class="yve__footer">
         <h2>Go deeper</h2>
         <p>The original calendars remain available for focused research, venue browsing and source diagnostics. This hub reads their records without changing their collectors.</p>
+        <nav class="yve__channels yve__channels--sources" aria-label="Underground music sources">
+            <a href="https://www.citr.ca/" target="_blank" rel="noopener noreferrer">CiTR / Discorder ↗</a>
+            <a href="https://www.mikidrummer.ca/shows/vancouver-punk-shows.html" target="_blank" rel="noopener noreferrer">Punk BC ↗</a>
+            <a href="https://rickshawtheatre.com/" target="_blank" rel="noopener noreferrer">Rickshaw ↗</a>
+            <a href="https://quockerwodger.ca/shows/" target="_blank" rel="noopener noreferrer">Quockerwodger ↗</a>
+        </nav>
         <div class="yve__sources">
             <a href="<?php echo esc_url( home_url( '/vancouver-tech-events/' ) ); ?>">Tech sources &amp; detailed archive</a>
             <a href="<?php echo esc_url( home_url( '/vancouver-music-culture/#sources' ) ); ?>">Music &amp; Culture venue directory</a>

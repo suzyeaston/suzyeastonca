@@ -31,6 +31,7 @@ function suzy_vmc_sources(): array {
         [ 'id' => 'upstart', 'label' => 'Upstart & Crow', 'url' => 'https://upstartandcrow.com/events/', 'endpoint' => 'https://upstartandcrow.com/wp-json/tribe/events/v1/events?per_page=50', 'fallback_endpoint' => 'https://upstartandcrow.com/events/?ical=1', 'kind' => 'tribe', 'venue' => 'Upstart & Crow, 1387 Railspur Alley, Vancouver', 'category' => 'poetry' ],
         [ 'id' => 'redgate', 'label' => 'Red Gate Arts Society', 'url' => 'https://redgate.tv/tickets/', 'endpoint' => 'https://redgate.tv/tickets/', 'kind' => 'redgate', 'venue' => 'Red Gate, 1965 Main St, Vancouver', 'category' => 'music' ],
         [ 'id' => 'rhythmchanges', 'label' => 'Rhythm Changes (secondary jazz listing)', 'url' => 'https://www.rhythmchanges.ca/gig-list-vancouver/', 'endpoint' => 'https://www.rhythmchanges.ca/gig-list-vancouver/', 'kind' => 'jazz_html', 'venue' => 'Vancouver jazz venues', 'category' => 'music' ],
+        [ 'id' => 'quockerwodger', 'label' => 'Quockerwodger Media (independent listings)', 'url' => 'https://quockerwodger.ca/shows/', 'endpoint' => 'https://www.quockerwodger.ca/ical/shows.ics', 'kind' => 'ical', 'venue' => '', 'category' => 'music', 'city_only' => true, 'secondary' => true ],
     ];
 }
 
@@ -39,6 +40,7 @@ function suzy_vmc_directory_groups(): array {
     return [
         'sound' => 'Experimental sound & creative technology',
         'diy' => 'Independent gigs, jazz & small stages',
+        'loud' => 'Punk, metal, indie & underground radio',
         'words' => 'Poetry, books, philosophy & conversations',
         'community' => 'Community arts & local festivals',
     ];
@@ -65,6 +67,13 @@ function suzy_vmc_directory(): array {
         [ 'group' => 'diy', 'label' => 'The Fox Cabaret · independent concerts and ideas nights', 'url' => 'https://www.foxcabaret.com/' ],
         [ 'group' => 'diy', 'label' => 'Rogue Folk Club · roots, folk and Celtic concerts', 'url' => 'https://roguefolk.bc.ca/' ],
         [ 'group' => 'diy', 'label' => 'Rhythm Changes · Vancouver jazz gig list (independent calendar)', 'url' => 'https://www.rhythmchanges.ca/gig-list-vancouver/' ],
+
+        [ 'group' => 'loud', 'label' => 'CiTR & Discorder · independent radio and local music journalism', 'url' => 'https://www.citr.ca/' ],
+        [ 'group' => 'loud', 'label' => 'CiTR SHiNDiG · local battle of the bands', 'url' => 'https://www.citr.ca/index.php/programs/shindig' ],
+        [ 'group' => 'loud', 'label' => 'CiTR Powerchord · metal radio', 'url' => 'https://www.citr.ca/listen/powerchord' ],
+        [ 'group' => 'loud', 'label' => 'Rickshaw Theatre · official show listings', 'url' => 'https://rickshawtheatre.com/' ],
+        [ 'group' => 'loud', 'label' => 'Punk BC · Vancouver punk and hardcore listings', 'url' => 'https://www.mikidrummer.ca/shows/vancouver-punk-shows.html' ],
+        [ 'group' => 'loud', 'label' => 'Quockerwodger Media · independent concert calendar', 'url' => 'https://quockerwodger.ca/shows/' ],
 
         // Literary and discussion spaces, not just music venues.
         [ 'group' => 'words', 'label' => 'Upstart & Crow · literary studio, book launches & ideas', 'url' => 'https://upstartandcrow.com/events/' ],
@@ -103,6 +112,13 @@ function suzy_vmc_verified_events(): array {
         [ 'Driving Crazy to the Front Door: Michael Foy book launch', '2026-11-13 18:30', '2026-11-13 20:00', 'Upstart & Crow, 1387 Railspur Alley, Vancouver', 'https://upstartandcrow.com/event/driving-crazy-to-the-front-door-book-launch/', 'Upstart & Crow', 'poetry' ],
         [ 'Dead Peasant: Lisa Baldissera in conversation', '2026-11-26 18:30', '', 'Upstart & Crow, 1387 Railspur Alley, Vancouver', 'https://upstartandcrow.com/event/dead-peasant-vancouver-book-launch/', 'Upstart & Crow', 'poetry' ],
         [ 'Radio Discord: Gregor Craigie book launch', '2026-12-01 18:30', '', 'Upstart & Crow, 1387 Railspur Alley, Vancouver', 'https://upstartandcrow.com/event/radio-discord-book-launch-with-gregor-craigie/', 'Upstart & Crow', 'poetry' ],
+        // Venue-confirmed doors (not set times); ticket status may change.
+        [ 'Pointed Sticks - Final Show', '2026-11-28 19:30', '', 'Rickshaw Theatre, 254 E Hastings St, Vancouver', 'https://rickshawtheatre.com/show_listings/pointed-sticks-final-show/', 'Rickshaw Theatre', 'punk', 'Doors 7:30 PM; listed sold out on Nov 28' ],
+        [ 'Insomnium & Amorphis', '2026-11-30 18:30', '', 'Rickshaw Theatre, 254 E Hastings St, Vancouver', 'https://rickshawtheatre.com/show_listings/insomnium-amorphis/', 'Rickshaw Theatre', 'metal', 'Doors 6:30 PM; show time unconfirmed' ],
+        [ 'The Meteors', '2026-12-03 19:00', '', 'Rickshaw Theatre, 254 E Hastings St, Vancouver', 'https://rickshawtheatre.com/show_listings/the-meteors/', 'Rickshaw Theatre', 'punk', 'Doors 7 PM; show time unconfirmed' ],
+        [ 'Guilt Trip', '2026-12-04 18:00', '', 'Rickshaw Theatre, 254 E Hastings St, Vancouver', 'https://rickshawtheatre.com/show_listings/guilt-trip/', 'Rickshaw Theatre', 'punk', 'Doors 6 PM; show time unconfirmed' ],
+        [ "Ozzy's Birthday Bash - Fundraiser for Parkinson Society BC", '2026-12-05 19:00', '', 'Rickshaw Theatre, 254 E Hastings St, Vancouver', 'https://rickshawtheatre.com/show_listings/ozzys-birthday-bash-2026/', 'Rickshaw Theatre', 'metal', 'Doors 7 PM; show time unconfirmed' ],
+        [ 'Indie Sleaze Night', '2026-12-11 19:00', '', 'Rickshaw Theatre, 254 E Hastings St, Vancouver', 'https://rickshawtheatre.com/show_listings/indie-sleaze-night/', 'Rickshaw Theatre', 'indie', 'Doors 7 PM; show time unconfirmed' ],
         // Historical provenance seeds support archive QA but don't imply full coverage.
         [ 'BlackGate: contemporary acoustic & electronic music', '2026-11-03 19:30', '', 'Roundhouse, Vancouver', 'https://www.musiconmain.ca/event/blackgate/', 'Music on Main', 'music' ],
         [ 'at the root: listening party, poetry & open mic', '2026-11-10 18:30', '2026-11-10 21:30', 'Lobe, 713 E Hastings St, Vancouver', 'https://roadrunner-red-yde9.squarespace.com/new-events', 'Lobe', 'poetry' ],
@@ -112,7 +128,7 @@ function suzy_vmc_verified_events(): array {
             'title' => $item[0], 'start' => suzy_vmc_at( $item[1] ),
             'end' => '' !== $item[2] ? suzy_vmc_at( $item[2] ) : 0,
             'location' => $item[3], 'url' => $item[4], 'source' => $item[5],
-            'category' => $item[6], 'origin' => 'verified',
+            'category' => $item[6], 'origin' => 'verified', 'time_note' => $item[7] ?? '',
         ];
     }, $raw );
 }
@@ -121,6 +137,8 @@ function suzy_vmc_categories(): array {
     return [
         'all' => 'Everything', 'experimental' => 'Experimental & improv',
         'music-tech' => 'Music technology & sound art', 'music' => 'Live local music',
+        'punk' => 'Punk, hardcore & psychobilly', 'metal' => 'Metal & heavy music',
+        'indie' => 'Indie, alternative & rock',
         'poetry' => 'Poetry & literature', 'ideas' => 'Philosophy & conversations',
         'arts' => 'Art, film & performance',
     ];
@@ -141,6 +159,9 @@ function suzy_vmc_infer_category( string $title, string $fallback = 'arts' ): st
     if ( preg_match( '/philosoph|discuss|conversation|lecture|talk|think|ethic|tolstoy|ideas|salon/', $t ) ) {
         return 'ideas';
     }
+    if ( preg_match( '/\b(?:punk|hardcore|psychobilly|post-punk|ska-punk|crust punk)\b/i', $t ) ) { return 'punk'; }
+    if ( preg_match( '/\b(?:metal|metalcore|deathcore|thrash|doom metal|grindcore)\b/i', $t ) ) { return 'metal'; }
+    if ( preg_match( '/\b(?:indie|alternative rock|alt-rock|shoegaze|grunge|noise rock|garage rock|rock concert|rock band|rock and roll|rock & roll)\b/i', $t ) ) { return 'indie'; }
     if ( preg_match( '/concert|music|album|song|jazz|folk|gig|live band|dj|choral/', $t ) ) {
         return 'music';
     }
@@ -172,7 +193,7 @@ function suzy_vmc_normalize( array $event ): ?array {
     // Schedule pages can link different shows to the same tickets URL and hour.
     // Retain event-specific identity for those aggregator links.
     $identity = $host . $path . '|' . $start;
-    if ( in_array( $host, [ 'redgate.tv', 'www.redgate.tv', 'www.rhythmchanges.ca', 'rhythmchanges.ca', 'upstartandcrow.com' ], true ) ) {
+    if ( in_array( $host, [ 'redgate.tv', 'www.redgate.tv', 'www.rhythmchanges.ca', 'rhythmchanges.ca', 'upstartandcrow.com', 'quockerwodger.ca', 'www.quockerwodger.ca' ], true ) ) {
         $identity .= '|' . strtolower( preg_replace( '/[^\\p{L}\\p{N}]+/u', '', $title ) );
     }
     $end = (int) ( $event['end'] ?? 0 );
@@ -266,7 +287,7 @@ function suzy_vmc_fetch_source( array $source ): array {
     } else {
         $response = wp_remote_get( $source['endpoint'], [
             'timeout' => 6, 'redirection' => 2,
-            'headers' => [ 'Accept' => in_array( $source['kind'], [ 'redgate', 'jazz_html' ], true ) ? 'text/html' : 'application/json',
+            'headers' => [ 'Accept' => 'ical' === $source['kind'] ? 'text/calendar' : ( in_array( $source['kind'], [ 'redgate', 'jazz_html' ], true ) ? 'text/html' : 'application/json' ),
                 'User-Agent' => 'SuzyMusicCultureCalendar/1.1' ],
         ] );
         if ( is_wp_error( $response ) ) {
@@ -275,7 +296,9 @@ function suzy_vmc_fetch_source( array $source ): array {
             $http_code = (int) wp_remote_retrieve_response_code( $response );
             $body = (string) wp_remote_retrieve_body( $response );
             if ( $http_code >= 200 && $http_code < 300 && strlen( $body ) < 1000000 ) {
-                if ( 'redgate' === $source['kind'] ) {
+                if ( 'ical' === $source['kind'] ) {
+                    $events = suzy_vmc_parse_ical( $body, $source );
+                } elseif ( 'redgate' === $source['kind'] ) {
                     $events = suzy_vmc_parse_redgate_html( $body, $source );
                 } elseif ( 'jazz_html' === $source['kind'] ) {
                     $events = suzy_vmc_parse_jazz_html( $body, $source );
@@ -385,7 +408,7 @@ function suzy_vmc_events( ?int $now = null ): array {
         return $start >= $now || $end >= $now;
     } ) );
     usort( $upcoming, static fn ( $a, $b ) => $a['start'] <=> $b['start'] );
-    return array_slice( $upcoming, 0, 90 );
+    return array_slice( $upcoming, 0, 300 );
 }
 
 function suzy_vmc_history( ?int $now = null ): array {

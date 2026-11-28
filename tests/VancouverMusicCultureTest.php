@@ -72,6 +72,9 @@ function wp_remote_get($url,$opts=[]) {
     if (str_contains($url,'rhythmchanges.ca')) {
         return ['code'=>200,'body'=>'<html><body><h4>Saturday, November 14</h4><ul><li>8:00 PM - Frankie\'s, Thomas Marriott Quartet ($28)</li><li>9:30 PM - Tyrant Studios, Dark Matter Machine ($20)</li><li>9:00 PM - Surrey Venue, Out-of-town show ($20)</li></ul><h4>Sunday, November 15</h4><ul><li>2:00 PM - 8EAST, Improvised Music Jam (by donation)</li></ul></body></html>'];
     }
+    if (str_contains($url,'quockerwodger.ca')) {
+        return ['code'=>200,'body'=>"BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nSUMMARY:Local Guitar Bands\r\nCATEGORIES:Indie Rock\r\nDTSTART:20261205T030000Z\r\nLOCATION:Green Auto\r\nURL:https://quockerwodger.ca/shows/example/\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nSUMMARY:Out of city Punk\r\nDTSTART:20261205T030000Z\r\nLOCATION:Unknown Hall\, Victoria\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nSUMMARY:Unknown venue\r\nDTSTART:20261205T030000Z\r\nLOCATION:Unknown Hall\r\nEND:VEVENT\r\nEND:VCALENDAR"];
+    }
     return ['code'=>404,'body'=>'not found'];
 }
 function wp_remote_retrieve_response_code($r) { return $r['code']; }
@@ -83,12 +86,12 @@ function check_vmc($good,$message) {
     if (!$good) { fwrite(STDERR,"FAILED: $message\n"); exit(1); }
     ++$checks;
 }
-check_vmc( count(suzy_vmc_sources()) === 7, 'seven independent automatic source adapters including venues and jazz listings' );
+check_vmc( count(suzy_vmc_sources()) === 8, 'eight independent automatic source adapters including venues and jazz listings' );
 check_vmc( count(suzy_vmc_directory()) >= 10, 'organizer directory spans more than one ecosystem' );
 $directory = suzy_vmc_directory();
 $groups = suzy_vmc_directory_groups();
-check_vmc(count($directory) === 26, '26 source-checked venues and cultural calendars');
-check_vmc(count($groups) === 4, 'venues grouped into four readable cultural scenes');
+check_vmc(count($directory) === 32, '32 source-checked venues and cultural calendars');
+check_vmc(count($groups) === 5, 'venues grouped into five readable cultural scenes');
 check_vmc(count(array_unique(array_column($directory, 'url'))) === count($directory), 'one distinct link per venue or organizer');
 foreach ($directory as $entry) {
     check_vmc(isset($groups[$entry['group']]), 'directory entry belongs to a known group');
@@ -160,6 +163,14 @@ $ics_fallback = suzy_vmc_fetch_source($fallback_source);
 check_vmc(str_contains($ics_fallback['status'], 'iCalendar fallback'), 'Upstart and Crow falls back to timed iCalendar when REST is blocked');
 check_vmc(in_array('Poetry Salon and Artist Talk',array_column($ics_fallback['events'],'title'),true),'Upstart & Crow iCalendar events enter the collected feed');
 
+$underground = suzy_vmc_fetch_source(suzy_vmc_sources()[7]);
+check_vmc($underground['status'] === 'ok' && count($underground['events']) === 1, 'regional ICS imports only known Vancouver rooms');
+check_vmc($underground['events'][0]['category'] === 'indie', 'explicit ICS genre is classified');
+check_vmc(str_contains($underground['events'][0]['time_note'], 'Secondary calendar'), 'secondary calendar timing labelled');
+check_vmc(suzy_vmc_infer_category('Hardcore Punk Night') === 'punk', 'punk classification');
+check_vmc(suzy_vmc_infer_category('Death Metal Night') === 'metal', 'metal classification');
+check_vmc(suzy_vmc_infer_category('Indie Sleaze Night') === 'indie', 'indie classification');
+check_vmc(in_array('Pointed Sticks - Final Show', array_column($seeds,'title'), true), 'venue sourced punk seed');
 $original=$seeds[0];
 check_vmc(count(suzy_vmc_dedupe([$original,$original])) === 1,'same event occurrence dedupes');
 $next_now=suzy_vmc_at('2026-11-13 18:00');
@@ -168,9 +179,10 @@ check_vmc(in_array('Twisted Poets Literary Salon',array_column(suzy_vmc_events($
 check_vmc(in_array('at the root: listening party, poetry & open mic',array_column(suzy_vmc_history($next_now),'title'),true),'archive seeds actual historical events');
 suzy_vmc_collect();
 $statuses = get_option('suzy_vmc_source_status_v1',[]);
-check_vmc(count($statuses['sources'] ?? []) === 7,'all seven sources separately report coverage');
+check_vmc(count($statuses['sources'] ?? []) === 8,'all eight sources separately report coverage');
 check_vmc(str_contains($statuses['sources'][1]['status'],'HTTP 403'),'blocked source represented without fabricated events');
 $live = get_option('suzy_vmc_latest_v1',[]);
+check_vmc(in_array('Local Guitar Bands', array_column($live,'title'), true), 'new ICS source reaches collector storage');
 check_vmc(in_array('Free Improvisation Jam',array_column($live,'title'),true),'Tribe source ingested');
 check_vmc(in_array('Modular Spatial Audio Lab',array_column($live,'title'),true),'Squarespace source ingested');
 check_vmc(in_array('Music & sound art listening lab',array_column($live,'title'),true),'Luma local cultural event ingested');

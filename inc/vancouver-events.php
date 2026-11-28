@@ -18,6 +18,9 @@ function suzy_yvr_events_topics(): array {
         'culture:experimental' => 'Culture · Experimental & improv',
         'culture:music-tech' => 'Culture · Music technology & sound art',
         'culture:music' => 'Culture · Live local music',
+        'culture:punk' => 'Culture · Punk & hardcore',
+        'culture:metal' => 'Culture · Metal & heavy',
+        'culture:indie' => 'Culture · Indie & alternative rock',
         'culture:poetry' => 'Culture · Poetry & literature',
         'culture:ideas' => 'Culture · Philosophy & conversations',
         'culture:arts' => 'Culture · Art, film & performance',
@@ -55,7 +58,7 @@ function suzy_yvr_events_normalize( array $event, string $track ): ?array {
         'location' => trim( (string) ( $event['location'] ?? '' ) ),
         'source' => trim( (string) ( $event['source'] ?? 'Organizer listing' ) ),
         'tracks' => [ $track ],
-        'topics' => [ $topic ],
+        'topics' => in_array( $topic, [ 'culture:punk', 'culture:metal', 'culture:indie' ], true ) ? [ $topic, 'culture:music' ] : [ $topic ],
         'origin' => ( ! empty( $event['curated'] ) || ( $event['origin'] ?? '' ) === 'verified' ) ? 'verified' : 'feed',
         'time_note' => trim( (string) ( $event['time_note'] ?? '' ) ),
     ];
