@@ -95,6 +95,9 @@ check_hub( count( $short ) === 4, 'invalid window resets safely to all upcoming'
 $short = suzy_yvr_events_filter( $upcoming, suzy_yvr_events_filters( [ 'yve_period' => '7' ] ), $now );
 check_hub( count( $short ) === 4, 'seven-day window includes all near-term fixture events' );
 
+$punk = suzy_yvr_events_normalize( [ 'title' => 'Punk Night', 'start' => $now + 3600, 'url' => 'https://example.com/punk', 'category' => 'punk' ], 'culture' );
+check_hub( in_array( 'culture:punk', $punk['topics'], true ) && in_array( 'culture:music', $punk['topics'], true ), 'genre listings remain discoverable in broad live music filter' );
+check_hub( count( suzy_yvr_events_filter( [ $punk ], suzy_yvr_events_filters( [ 'yve_topic' => 'culture:punk' ] ), $now ) ) === 1, 'punk quick filter returns genre listing' );
 $archives = suzy_yvr_events_records( 'archive', $now );
 check_hub( count( $archives ) === 3, 'historical archives combined and cross-source occurrences deduplicated' );
 check_hub( $archives[0]['title'] === 'Poetry Salon', 'past events sorted newest first' );

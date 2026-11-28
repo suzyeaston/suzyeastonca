@@ -53,7 +53,7 @@ function suzy_vmc_parse_ical( string $body, array $source ): array {
         if ( null === $current || false === strpos( $line, ':' ) ) { continue; }
         [ $header, $value ] = explode( ':', $line, 2 );
         $key = strtoupper( strtok( $header, ';' ) );
-        if ( in_array( $key, [ 'SUMMARY', 'DTSTART', 'DTEND', 'URL', 'LOCATION', 'STATUS' ], true ) ) {
+        if ( in_array( $key, [ 'SUMMARY', 'DTSTART', 'DTEND', 'URL', 'LOCATION', 'STATUS', 'CATEGORIES' ], true ) ) {
             $current[ $key ] = [ $header, $value ];
         }
     }
@@ -73,14 +73,27 @@ function suzy_vmc_parse_ical( string $body, array $source ): array {
         if ( preg_match( '/\b(?:surrey|burnaby|langley|coquitlam|richmond|north vancouver|west vancouver|new westminster|white rock)\b/i', $location ) ) {
             continue;
         }
+        // A regional secondary calendar must identify a Vancouver-city room.
+        // Do not infer the city from the feed name, nor treat unknown venues as local.
+        if ( ! empty( $source['city_only'] ) ) {
+            if ( preg_match( '/\b(?:vancouver\s*,?\s*(?:wa|washington)|seattle|victoria|kelowna|abbotsford|port moody|delta|maple ridge|pitt meadows|squamish|whistler|langley|tsawwassen|chilliwack)\b/i', $location ) ) { continue; }
+            if ( ! preg_match( '/\bvancouver\b/i', $location ) && ! preg_match( '/^(?:green auto|red gate(?: arts society| art society)?|rickshaw theatre|the rickshaw theatre|the cobalt|cobalt|the pearl|fox cabaret|the fox cabaret|wise hall|the wise hall|biltmore cabaret|the biltmore cabaret|astoria(?: pub)?|lanalous|lana.lou.s|commodore ballroom|hollywood theatre|vogue theatre)(?:\s*,|$)/i', $location ) ) { continue; }
+            if ( '' === $location ) { continue; }
+        }
         $url = (string) ( $item['URL'][1] ?? $source['url'] );
+        $genre = $decode( (string) ( $item['CATEGORIES'][1] ?? '' ) );
+        $category = suzy_vmc_infer_category( $title, $source['category'] );
+        if ( 'music' === $category && '' !== $genre ) {
+            $hint = suzy_vmc_infer_category( $genre, 'music' );
+            if ( in_array( $hint, [ 'punk', 'metal', 'indie' ], true ) ) { $category = $hint; }
+        }
         $events[] = [
             'title' => $title,
             'start' => $start, 'end' => $end,
             'url' => $url, 'location' => $location ?: $source['venue'],
             'source' => $source['label'],
-            'category' => suzy_vmc_infer_category( $title, $source['category'] ),
-            'time_note' => 'Organizer calendar time; check details before attending',
+            'category' => $category,
+            'time_note' => ! empty( $source['secondary'] ) ? 'Secondary calendar time; verify doors/show time with venue' : 'Organizer calendar time; check details before attending',
         ];
     }
     return $events;
