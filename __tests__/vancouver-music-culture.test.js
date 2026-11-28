@@ -74,7 +74,7 @@ test("projects and homepage offer discoverability, SEO has dedicated canonical",
   // The Projects page now renders escaped card data from a PHP array.
   assert.match(read("page-projects.php"), /Vancouver Music (?:&amp;|&) Culture/);
   assert.match(read("page-projects.php"), /project_url\(\s*'vancouver-music-culture'\s*\)/);
-  assert.match(read("page-home.php"), /parts\/home-vancouver-music-culture/);
+  assert.match(read("page-home.php"), /parts\/home-vancouver-event-radar/);
   assert.match(read("parts/home-vancouver-music-culture.php"), /\/vancouver-music-culture\//);
   const seo = read("inc/seo.php");
   assert.match(seo, /Vancouver Music & Culture Events/);

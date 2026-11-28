@@ -735,3 +735,54 @@
   .yve .yve__save { margin-left: 0; order: 3; }
   .yve .yve__channels a { flex: 1 1 42%; }
 }
+
+/* Arcade signal console: pixel type, compact controls, tiny static sprite. */
+.yve { margin-top: 1rem; }
+.yve .yve__hero { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:.9rem 1.2rem; background: repeating-linear-gradient(0deg,transparent 0 5px,#87ffe009 5px 6px), linear-gradient(115deg,#091a27,#20152d); box-shadow:3px 3px 0 #4c285a; border-color:#a982dd; }
+.yve .yve__hero::after { width:24px; height:24px; top:5px; right:5px; border-width:2px; }
+.yve .yve__hero-copy { min-width:0; }
+.yve .yve__hero .yve__kicker { margin:0 0 .65rem; font-size:.56rem; letter-spacing:.08em; }
+.yve .yve__hero h1 { font-family:"Press Start 2P",ui-monospace,monospace; font-size:clamp(.95rem,2.3vw,1.8rem); line-height:1.55; letter-spacing:0; font-weight:400; margin:0 0 .45rem; color:#b5ffdf; text-shadow:2px 2px 0 #4b467d; }
+.yve .yve__hero .yve__lead { font-size:.8rem; line-height:1.45; margin:0; color:#eac6f0 !important; }
+.yve .yve__hero-art { display:grid; justify-items:center; flex:0 0 auto; gap:.2rem; color:#eab4e5; font-size:.62rem; letter-spacing:.13em; padding:.2rem .65rem; }
+.yve .yve__ship { width:48px; height:36px; filter:drop-shadow(0 0 6px #f7a6df55); }
+.yve .yve__modes { margin:.7rem 0 .45rem; gap:.35rem; }
+.yve .yve__modes a { min-height:44px; display:inline-flex; align-items:center; justify-content:center; padding:.45rem .75rem; font-size:.57rem; }
+.yve .yve__channels { margin:.45rem 0 .65rem; gap:.32rem; }
+.yve .yve__channels a { font-family:"Press Start 2P",ui-monospace,monospace; font-size:.48rem; line-height:1.65; padding:.42rem .6rem; min-height:44px; }
+.yve .yve__channels--sources a { font-family:"IBM Plex Mono",monospace; font-size:.75rem; }
+.yve .yve__lineup { padding:.15rem .75rem; margin:.65rem 0; border-width:1px; box-shadow:2px 2px 0 #442a50; }
+.yve .yve__lineup-drawer summary { display:flex; align-items:center; gap:.6rem; flex-wrap:wrap; min-height:44px; cursor:pointer; list-style:none; color:#ffc2ea; }
+.yve .yve__lineup-drawer summary::-webkit-details-marker { display:none; }
+.yve .yve__lineup-drawer summary::before { content:"▶"; color:#ffb7e9; font-size:.7rem; }
+.yve .yve__lineup-drawer[open] summary::before { content:"▼"; }
+.yve .yve__lineup-drawer summary:focus-visible { outline:2px solid #ffe8a6; outline-offset:2px; }
+.yve .yve__lineup-drawer summary .pixel-font { font-size:.55rem; line-height:1.7; }
+.yve .yve__lineup-counter { font-size:.57rem; margin:0; }
+.yve .yve__drawer-hint { margin-left:auto; color:#e0c8e4; font-size:.73rem; }
+.yve .yve__lineup-drawer[open] { padding-bottom:.6rem; }
+.yve .yve__lineup-top { padding-top:.5rem; gap:.5rem; }
+.yve .yve__lineup-message { margin:.2rem 0; font-size:.73rem; }
+.yve .yve__filter-panel { margin:.65rem 0 1rem; padding:.65rem .8rem; border-width:1px; box-shadow:2px 2px 0 #273b57; }
+.yve .yve__filter-heading { display:flex; align-items:baseline; flex-wrap:wrap; gap:.3rem .7rem; margin-bottom:.45rem; }
+.yve .yve__filter-heading h2 { font-size:.62rem; margin:0; }
+.yve .yve__filter-heading p { font-size:.72rem; margin:0; }
+.yve .yve__filters { gap:.45rem; }
+.yve .yve__field { flex:1 1 125px; gap:.18rem; }
+.yve .yve__field--small { flex:1 1 96px; }
+.yve .yve__field--search { flex:2 1 200px; }
+.yve .yve__field label { font-size:.63rem; }
+.yve .yve__field select,.yve .yve__field input { font-size:.8rem; min-height:44px; padding:.4rem .45rem; }
+.yve .yve__filter-actions { flex:0 1 auto; align-self:flex-end; padding:0; gap:.45rem; }
+.yve .yve__filter-actions button { font-size:.52rem; padding:.45rem .65rem; }
+.yve .yve__results { scroll-margin-top:calc(var(--se-header-height,72px) + 12px); }
+.yve .yve__results-header .yve__kicker { margin:0 0 .35rem; font-size:.55rem; }
+.yve .yve__results-header h2 { font-size:clamp(.85rem,1.5vw,1.1rem); margin:0 0 .35rem; }
+.yve .yve__results-count { margin-bottom:.6rem; }
+.yve .yve__event { background:repeating-linear-gradient(0deg,transparent 0 6px,#ffffff05 6px 7px),linear-gradient(125deg,#101922,#1b1527); gap:.33rem; }
+.yve .yve__event h3 { font-family:"Press Start 2P",ui-monospace,monospace; font-size:clamp(.66rem,1.05vw,.86rem); font-weight:400; line-height:1.85; letter-spacing:0; text-shadow:none; }
+.yve .yve__event h3 a { font-family:inherit; }
+.yve .yve__event-cabinet { font-family:"Press Start 2P",ui-monospace,monospace; font-size:.48rem; line-height:1.7; }
+.yve .yve__event .yve__provenance { margin-top:0; }
+.yve .yve__event .yve__save { font-family:"Press Start 2P",ui-monospace,monospace; font-size:.49rem; min-height:44px; }
+@media(max-width:600px){ .yve .yve__hero{padding:.7rem .8rem;gap:.35rem;} .yve .yve__hero-art{padding:0 .2rem;} .yve .yve__ship{width:32px;height:24px;} .yve .yve__hero-art span{display:none;} .yve .yve__filter-actions{flex:1 1 100%;} .yve .yve__drawer-hint{font-size:.65rem;} .yve .yve__channels a{flex:1 1 27%;justify-content:center;} }

@@ -75,6 +75,9 @@ test("homepage and Projects navigate to one hub without removing older source pa
   const tech = read("parts/home-vancouver-tech-events.php");
   const music = read("parts/home-vancouver-music-culture.php");
   const home = read("page-home.php");
+  const radar = read("parts/home-vancouver-event-radar.php");
+  assert.match(home, /parts\/home-vancouver-event-radar/);
+  assert.match(radar, /suzy_yvr_events_records/);
   const projects = read("page-projects.php");
   const legacyTech = read("inc/vancouver-tech-events.php");
   const legacyCulture = read("page-vancouver-music-culture.php");

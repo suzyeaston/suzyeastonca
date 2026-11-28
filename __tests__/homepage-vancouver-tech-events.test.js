@@ -5,19 +5,19 @@ const test = require("node:test");
 
 const ROOT = path.resolve(__dirname, "..");
 
-test("homepage shows Vancouver tech events inside the YVR radar deck", () => {
+test("homepage shows one unified event scanner inside the YVR radar deck", () => {
   const source = fs.readFileSync(path.join(ROOT, "page-home.php"), "utf8");
-  assert.match(source, /get_template_part\(\s*'parts\/home-vancouver-tech-events'\s*\)/);
+  assert.match(source, /get_template_part\(\s*'parts\/home-vancouver-event-radar'\s*\)/);
   assert.match(source, /\/vancouver-tech-events\//);
   assert.match(source, /Vancouver Tech Events/);
 
-  const teaserAt = source.indexOf("parts/home-vancouver-tech-events");
+  const teaserAt = source.indexOf("parts/home-vancouver-event-radar");
   const deckAt = source.indexOf('class="home-yvr-radar-deck"');
   const mastAt = source.indexOf("home-yvr-radar-deck__mast");
   assert.ok(deckAt > -1 && mastAt > deckAt && teaserAt > mastAt,
     "events teaser should render within the existing YVR radar deck");
   assert.equal(
-    (source.match(/parts\/home-vancouver-tech-events/g) || []).length,
+    (source.match(/parts\/home-vancouver-event-radar/g) || []).length,
     1,
     "teaser should only render once"
   );
@@ -380,41 +380,20 @@ test("archive is mounted after the unchanged upcoming calendar and before commun
   assert.match(manifest, /"inc\/vancouver-tech-events-archive\.php"/);
 });
 
-test("ASCII treble clef Music & Culture promo sits immediately below tech events", () => {
+test("unified event scanner replaces both standalone homepage promos", () => {
   const home = fs.readFileSync(path.join(ROOT, "page-home.php"), "utf8");
-  const promo = fs.readFileSync(path.join(ROOT, "parts/home-vancouver-music-culture.php"), "utf8");
+  const radar = fs.readFileSync(path.join(ROOT, "parts/home-vancouver-event-radar.php"), "utf8");
   const css = fs.readFileSync(path.join(ROOT, "assets/css/home-yvr-radar-deck.css"), "utf8");
-  const tech = fs.readFileSync(path.join(ROOT, "parts/home-vancouver-tech-events.php"), "utf8");
   const manifest = fs.readFileSync(path.join(ROOT, "scripts/theme_deploy_manifest.py"), "utf8");
-
-  const techAt = home.indexOf("parts/home-vancouver-tech-events");
-  const musicAt = home.indexOf("parts/home-vancouver-music-culture");
-  const radioAt = home.indexOf("parts/home-radio-feature");
-  assert.ok(techAt > 0 && techAt < musicAt && musicAt < radioAt,
-    "music promo is directly between the tech calendar and radio feature");
-  assert.equal((home.match(/parts\/home-vancouver-music-culture/g) || []).length, 1);
-  assert.match(promo, /class="home-culture-spotlight/);
-  assert.match(promo, /role="img" aria-label="Treble clef in hand-built ASCII pixel art/);
-  const art = promo.match(/<pre class="home-culture-spotlight__clef"[^>]*>([\s\S]*?)<\/pre>/);
-  assert.ok(art, "the treble clef stays text, not an external image");
-  const rows = art[1].split("\n");
-  assert.equal(rows.length, 33, "ASCII G-clef has a recognizable full-height silhouette");
-  assert.ok(rows.every((row) => /^[ @+]*$/.test(row)), "pure printable ASCII for the art");
-  assert.ok((art[1].match(/@/g) || []).length > 140, "full pixel-art curve, not a stick figure");
-  assert.match(promo, /class="home-culture-spotlight__staff" aria-hidden="true"/);
-  assert.match(promo, /home_url\( '\/vancouver-music-culture\/' \)/);
-  assert.match(promo, /suzy_vmc_events\(\)/);
-  assert.match(promo, /esc_html\( \$home_culture_next\['title'\]/);
-  assert.match(promo, /esc_attr\( wp_date\( 'c'/);
-  assert.doesNotMatch(promo, /wp_remote_get|fetch\(/);
-  assert.doesNotMatch(tech, /vancouver-tech-home__culture-bridge/,
-    "old in-tech bridge is replaced by a proper standalone promotion");
-  assert.match(css, /\.home-yvr-radar-deck > \.home-culture-spotlight/);
-  assert.match(css, /\.home-culture-spotlight__clef/);
-  assert.match(css, /\.home-culture-spotlight__staff/);
-  assert.match(css, /box-shadow:[\s\S]*calc\(0px - var\(--staff-gap\)/);
-  assert.match(css, /\.home-culture-spotlight__content h2,[\s\S]*background-color: transparent;/);
-  assert.match(css, /font-family: "Courier New", ui-monospace, monospace/);
-  assert.match(css, /@media \(max-width: 650px\)/);
-  assert.match(manifest, /"parts\/home-vancouver-music-culture\.php"/);
+  assert.ok(home.indexOf("parts/home-vancouver-event-radar") < home.indexOf("parts/home-radio-feature"));
+  assert.doesNotMatch(home, /parts\/home-vancouver-(tech-events|music-culture)/);
+  assert.match(radar, /suzy_yvr_events_home_preview\( suzy_yvr_events_records\( 'upcoming' \) \)/);
+  assert.match(radar, /home-event-radar__sprite/);
+  assert.match(radar, /\/vancouver-tech-events\//);
+  assert.match(radar, /\/vancouver-music-culture\//);
+  assert.match(radar, /time_note/);
+  assert.doesNotMatch(radar, /wp_remote_get|fetch\(/);
+  assert.match(css, /\.home-yvr-radar-deck > \.home-event-radar/);
+  assert.match(css, /\.home-event-radar__list/);
+  assert.match(manifest, /"parts\/home-vancouver-event-radar\.php"/);
 });

@@ -125,6 +125,32 @@ function suzy_yvr_events_records( string $view = 'upcoming', ?int $now = null ):
     return $events;
 }
 
+/** Pick a short mixed-scene homepage preview from the already merged, sorted feed. */
+function suzy_yvr_events_home_preview( array $events, int $limit = 6 ): array {
+    $limit = max( 0, min( 12, $limit ) );
+    $quota = intdiv( $limit, 2 );
+    $selected = [];
+    $counts = [ 'tech' => 0, 'culture' => 0 ];
+    foreach ( $events as $event ) {
+        if ( count( $selected ) >= $limit ) { break; }
+        $tracks = $event['tracks'];
+        $wanted = false;
+        foreach ( $tracks as $track ) {
+            if ( isset( $counts[ $track ] ) && $counts[ $track ] < $quota ) { $wanted = true; }
+        }
+        if ( ! $wanted || isset( $selected[ $event['id'] ] ) ) { continue; }
+        $selected[ $event['id'] ] = $event;
+        foreach ( $tracks as $track ) { if ( isset( $counts[ $track ] ) ) { ++$counts[ $track ]; } }
+    }
+    foreach ( $events as $event ) {
+        if ( count( $selected ) >= $limit ) { break; }
+        $selected[ $event['id'] ] = $event;
+    }
+    $selected = array_values( $selected );
+    usort( $selected, static fn ( $a, $b ) => $a['start'] <=> $b['start'] );
+    return $selected;
+}
+
 /** Whitelist all public query values; unknown values safely become defaults. */
 function suzy_yvr_events_filters( array $input ): array {
     $read = static function ( string $key ) use ( $input ): string {
