@@ -43,12 +43,12 @@ if ( 'archive' === $filters['view'] ) {
 ?>
 <main id="main-content" class="yve" role="main">
     <header class="yve__hero">
-        <p class="yve__kicker pixel-font">YVR / UNDERGROUND FREQUENCIES</p>
-        <div class="yve__hero-hud" aria-hidden="true"><span>● SYSTEM ONLINE / YVR</span><span>PLAYER 01 // FREE ROAM</span></div>
-        <h1>Vancouver Events</h1>
-        <div class="yve__hero-subtitle pixel-font" aria-hidden="true">DIY CULTURE // LIVE SOUND // FUTURE TECH</div>
-        <p class="yve__lead">Find your next frequency. Punk basements, metal shows, indie bands, jazz rooms, experimental sound, art and technology across Vancouver.</p>
-        <p class="yve__sublead">Independent calendars, together. Listings remain linked to their original organizers; this is a discovery index, not proof that an event is happening or was attended.</p>
+        <div class="yve__hero-copy">
+            <p class="yve__kicker pixel-font">YVR // SIGNAL SCANNER</p>
+            <h1>Vancouver Events</h1>
+            <p class="yve__lead">Live sound / underground culture / future tech</p>
+        </div>
+        <div class="yve__hero-art" aria-hidden="true"><svg class="yve__ship" aria-hidden="true" focusable="false" viewBox="0 0 32 24" shape-rendering="crispEdges"><path fill="#f7a6df" d="M14 0h4v4h4v4h4v4h4v8h-8v-4h-4v8h-4v-8h-4v4H2v-8h4V8h4V4h4z"/><path fill="#88ffe1" d="M14 4h4v8h-4zM6 12h4v4H6zm16 0h4v4h-4z"/><path fill="#f8ef86" d="M14 20h4v4h-4z"/></svg><span>47 // YVR</span><span>◆ ◆ ◆</span></div>
     </header>
 
     <nav class="yve__modes" aria-label="Browse upcoming or historical events">
@@ -57,37 +57,36 @@ if ( 'archive' === $filters['view'] ) {
     </nav>
 
     <nav class="yve__channels" aria-label="Quick music genre filters">
-        <?php foreach ( [ 'culture:punk' => '01 / PUNK + HARDCORE', 'culture:metal' => '02 / METAL', 'culture:indie' => '03 / INDIE + ALT', 'culture:experimental' => '04 / EXPERIMENTAL', 'culture:music' => '05 / LIVE MUSIC', 'tech:ai' => '06 / AI + TECH' ] as $channel => $label ) :
-            $channel_args = array_merge( $base_args, [ 'yve_track' => str_starts_with( $channel, 'tech:' ) ? 'tech' : 'culture', 'yve_topic' => $channel, 'yve_q' => '' ] );
+        <?php foreach ( [ 'all' => '00 / ALL', 'culture:punk' => '01 / PUNK + HARDCORE', 'culture:metal' => '02 / METAL', 'culture:indie' => '03 / INDIE + ALT', 'culture:experimental' => '04 / EXPERIMENTAL', 'culture:music' => '05 / LIVE MUSIC', 'tech:ai' => '06 / AI', 'culture:poetry' => '07 / WORDS', 'culture:arts' => '08 / ART' ] as $channel => $label ) :
+            $channel_args = array_merge( $base_args, [ 'yve_track' => 'all' === $channel ? 'all' : ( str_starts_with( $channel, 'tech:' ) ? 'tech' : 'culture' ), 'yve_topic' => $channel, 'yve_q' => '' ] );
             ?>
             <a href="<?php echo esc_url( add_query_arg( $channel_args, $base ) . '#events' ); ?>"<?php echo $filters['topic'] === $channel ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $label ); ?></a>
         <?php endforeach; ?>
     </nav>
 
     <section id="yve-lineup" class="yve__lineup" aria-labelledby="yve-lineup-title">
-        <div class="yve__lineup-top">
-            <div>
-                <p class="yve__slot-label pixel-font">MEMORY CARD // YOUR EVENT LOADOUT</p>
-                <h2 id="yve-lineup-title">My saved lineup <span id="yve-lineup-count" class="yve__lineup-counter" aria-live="polite">0</span></h2>
-                <p>Tap <strong>♡ Save event</strong> on anything interesting. Your picks stay in this browser across visits and filters. No account needed.</p>
+        <details class="yve__lineup-drawer">
+            <summary><span id="yve-lineup-title" class="pixel-font">♡ MEMORY CARD / MY LINEUP</span><span id="yve-lineup-count" class="yve__lineup-counter" aria-live="polite">0</span><span class="yve__drawer-hint">Open / export</span></summary>
+            <div class="yve__lineup-top">
+                <div><p>Tap <strong>♡ Save event</strong> to collect your picks. No account needed.</p></div>
+                <div class="yve__lineup-controls">
+                    <button type="button" data-yve-export="ics" disabled>↓ Calendar (.ics)</button>
+                    <button type="button" data-yve-export="csv" disabled>↓ Spreadsheet (.csv)</button>
+                    <button type="button" id="yve-lineup-clear" disabled>Clear lineup</button>
+                </div>
             </div>
-            <div class="yve__lineup-controls">
-                <button type="button" data-yve-export="ics" disabled>↓ Calendar (.ics)</button>
-                <button type="button" data-yve-export="csv" disabled>↓ Spreadsheet (.csv)</button>
-                <button type="button" id="yve-lineup-clear" disabled>Clear lineup</button>
-            </div>
-        </div>
-        <p class="yve__lineup-privacy">Saved only on this device/browser. Use the downloads as a portable copy; saving doesn't reserve a spot or RSVP.</p>
+            <p class="yve__lineup-privacy">Saved only on this device/browser; saving doesn't reserve a spot or RSVP.</p>
+            <p id="yve-lineup-empty" class="yve__lineup-empty">NO SAVED SIGNALS YET</p>
+            <ol id="yve-lineup-items" class="yve__saved-items" aria-label="Your saved events"></ol>
+            <noscript><p>Enable JavaScript to save and export events.</p></noscript>
+        </details>
         <p id="yve-lineup-message" class="yve__lineup-message" role="status" aria-live="polite"></p>
-        <p id="yve-lineup-empty" class="yve__lineup-empty">NO EVENTS SAVED YET // Browse below and collect a few side quests.</p>
-        <ol id="yve-lineup-items" class="yve__saved-items" aria-label="Your saved events"></ol>
-        <noscript><p>Enable JavaScript to save a personal lineup or export your selections. Event browsing works without it.</p></noscript>
     </section>
 
     <section class="yve__filter-panel" aria-labelledby="yve-filter-heading">
         <div class="yve__filter-heading">
             <h2 id="yve-filter-heading" class="pixel-font">TUNE THE DIAL</h2>
-            <p>Find an event by scene, topic, date or venue. Filters combine, and no sign-in is needed.</p>
+            <p>Scene / topic / time / search</p>
         </div>
         <form action="<?php echo esc_url( $base ); ?>" class="yve__filters" method="get">
             <input type="hidden" name="yve_view" value="<?php echo esc_attr( $filters['view'] ); ?>">
@@ -179,7 +178,7 @@ if ( 'archive' === $filters['view'] ) {
                     $crosses_days = $end > $start && wp_date( 'Y-m-d', $end - 1, suzy_vte_vancouver_timezone( $end - 1 ) ) !== wp_date( 'Y-m-d', $start, $timezone );
                     ?>
                     <li class="yve__event<?php echo in_array( 'tech', $event['tracks'], true ) ? ' yve__event--tech' : ' yve__event--culture'; ?><?php foreach ( [ 'punk', 'metal', 'indie' ] as $genre ) { if ( in_array( 'culture:' . $genre, $event['topics'], true ) ) { echo ' yve__event--' . esc_attr( $genre ); } } ?>">
-                        <div class="yve__event-cabinet" aria-hidden="true"><span>◈ <?php echo 'archive' === $filters['view'] ? 'ARCHIVE' : 'LIVE INDEX'; ?></span><span><?php echo esc_html( wp_date( 'M / d', $start, $timezone ) ); ?></span></div>
+                        <div class="yve__event-cabinet" aria-hidden="true"><span>◆ <?php echo esc_html( strtoupper( implode( ' + ', $event['tracks'] ) ) ); ?></span><span><?php echo esc_html( wp_date( 'M / d', $start, $timezone ) ); ?></span></div>
                         <div class="yve__event-top">
                             <time datetime="<?php echo esc_attr( wp_date( 'c', $start, $timezone ) ); ?>"><?php echo esc_html( wp_date( 'D, M j · g:i a', $start, $timezone ) ); ?> <?php echo $start >= 1772964000 ? 'PCT' : esc_html( wp_date( 'T', $start, $timezone ) ); ?></time>
                             <div class="yve__tags">
@@ -225,7 +224,7 @@ if ( 'archive' === $filters['view'] ) {
 
     <footer class="yve__footer">
         <h2>Go deeper</h2>
-        <p>The original calendars remain available for focused research, venue browsing and source diagnostics. This hub reads their records without changing their collectors.</p>
+        <p>Independent calendars, together. This is a discovery index, not proof that an event happened or was attended. Source links, venue browsing and diagnostics are below.</p>
         <nav class="yve__channels yve__channels--sources" aria-label="Underground music sources">
             <a href="https://www.citr.ca/" target="_blank" rel="noopener noreferrer">CiTR / Discorder ↗</a>
             <a href="https://www.mikidrummer.ca/shows/vancouver-punk-shows.html" target="_blank" rel="noopener noreferrer">Punk BC ↗</a>

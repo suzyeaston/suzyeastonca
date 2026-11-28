@@ -83,6 +83,17 @@ check_hub( $GLOBALS['tech_calls'] === 1 && $GLOBALS['music_calls'] === 1, 'uses 
 check_hub( null === suzy_yvr_events_normalize( [ 'title' => 'Bad', 'start' => $now, 'url' => 'javascript:alert(1)' ], 'tech' ), 'unsafe event URL discarded' );
 check_hub( null === suzy_yvr_events_normalize( [ 'title' => 'Missing date', 'url' => 'https://example.com' ], 'culture' ), 'untimed events discarded' );
 
+$radar = suzy_yvr_events_home_preview( $upcoming, 2 );
+check_hub( count( $radar ) === 2 && count( array_unique( array_column( $radar, 'id' ) ) ) === 2, 'homepage preview is bounded and unique' );
+check_hub( $radar[0]['start'] <= $radar[1]['start'], 'homepage preview sorted by start' );
+check_hub( suzy_yvr_events_home_preview( [], 6 ) === [], 'empty homepage preview handled' );
+$radar_fixture = [];
+foreach ( range( 1, 8 ) as $i ) {
+    $radar_fixture[] = [ 'id' => (string) $i, 'start' => $i, 'tracks' => [ $i <= 5 ? 'culture' : 'tech' ] ];
+}
+$balanced = suzy_yvr_events_home_preview( $radar_fixture );
+check_hub( count( array_filter( $balanced, static fn( $e ) => in_array( 'tech', $e['tracks'], true ) ) ) === 3, 'culture-heavy feed still has three tech previews' );
+check_hub( count( $balanced ) === 6, 'mixed scene preview has six signals' );
 $filters = suzy_yvr_events_filters( [ 'yve_track' => 'culture', 'yve_topic' => 'culture:experimental', 'yve_q' => 'Red Gate', 'yve_period' => '7' ] );
 $matched = suzy_yvr_events_filter( $upcoming, $filters, $now );
 check_hub( count( $matched ) === 1 && $matched[0]['title'] === 'Improvised Jazz', 'scene+topic+venue+date filters combine' );

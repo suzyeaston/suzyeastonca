@@ -128,6 +128,7 @@ THEME_FILES = [
     "parts/home-hire-strip.php",
     "parts/home-signal-log.php",
     "parts/home-mission-meanwhile.php",
+    "parts/home-vancouver-event-radar.php",
     "parts/home-vancouver-tech-events.php",
     "parts/home-vancouver-music-culture.php",
     "parts/blog-card.php",

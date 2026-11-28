@@ -127,3 +127,10 @@ test("calendar pagination retains namespaced query variables", () => {
     assert.ok(tpl.includes("'" + key + "'"), "pagination retains " + key);
   }
 });
+
+test("memory card defaults to a collapsed native disclosure without hiding live save feedback", () => {
+  const tpl = fs.readFileSync(path.join(root, "page-vancouver-events.php"), "utf8");
+  assert.match(tpl, /<details class="yve__lineup-drawer">/);
+  assert.ok(tpl.indexOf('id="yve-lineup-message"') > tpl.indexOf("</details>"));
+  assert.match(tpl, /<summary>[\s\S]*id="yve-lineup-count"/);
+});

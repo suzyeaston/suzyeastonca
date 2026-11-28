@@ -981,3 +981,35 @@
     opacity: 0.22;
   }
 }
+
+/* One shared YVR event scanner. No giant standalone culture promo. */
+.home-yvr-radar-deck > .home-event-radar { grid-column:1 / -1; min-width:0; width:100%; box-sizing:border-box; border:1px solid #6baab6; background:repeating-linear-gradient(0deg,transparent 0 5px,#8fffee08 5px 6px),linear-gradient(125deg,#081c25,#1e142d); padding:clamp(.7rem,2vw,1.1rem); border-radius:3px; box-shadow:4px 4px 0 #352547; color:#e8f4f5; }
+.home-yvr-radar-deck .home-event-radar * { box-sizing:border-box; }
+.home-yvr-radar-deck .home-event-radar :is(h2,p,span,time,a) { background:transparent; text-shadow:none; margin:0; }
+.home-event-radar__head { display:flex; align-items:center; justify-content:space-between; gap:.6rem; margin-bottom:.7rem; }
+.home-yvr-radar-deck .home-event-radar__kicker { color:#f6ace5; font-size:.55rem; line-height:1.7; margin-bottom:.35rem; }
+.home-yvr-radar-deck .home-event-radar h2 { font-family:"Press Start 2P",monospace; font-size:clamp(.8rem,2vw,1.3rem); line-height:1.6; color:#a9ffdc; margin-bottom:.25rem; }
+.home-yvr-radar-deck .home-event-radar__sub { color:#d1c5e4; font: .76rem/1.5 "IBM Plex Mono",monospace; }
+.home-event-radar__sprite { flex:0 0 56px; width:56px; height:32px; }
+.home-event-radar__list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); list-style:none; padding:0; margin:0; gap:.4rem; }
+.home-event-radar__item { --signal:#f6b5ed; min-width:0; border:1px solid #4b485d; border-left:3px solid var(--signal); background:#101523; padding:.55rem .65rem; display:flex; flex-direction:column; gap:.3rem; }
+.home-event-radar__item--tech { --signal:#88f2fa; }
+.home-event-radar__item--mixed { --signal:#aaffcf; }
+.home-event-radar__item--punk { --signal:#f6fb86; }
+.home-event-radar__item--metal { --signal:#ff8b8e; }
+.home-event-radar__item--indie { --signal:#c5a7ff; }
+.home-event-radar__meta { display:flex; flex-wrap:wrap; align-items:center; gap:.3rem .6rem; }
+.home-yvr-radar-deck .home-event-radar__scene { font:.48rem/1.8 "Press Start 2P",monospace; color:var(--signal); }
+.home-yvr-radar-deck .home-event-radar time { font: .73rem/1.4 "IBM Plex Mono",monospace; color:#ffe9a0; }
+.home-yvr-radar-deck .home-event-radar__title { display:block; color:#fff4fc; font: .65rem/1.8 "Press Start 2P",monospace; text-decoration:none; overflow-wrap:anywhere; }
+.home-yvr-radar-deck .home-event-radar__title:hover { color:var(--signal); text-decoration:underline; }
+.home-yvr-radar-deck .home-event-radar__venue,.home-yvr-radar-deck .home-event-radar__note { font:.71rem/1.45 "IBM Plex Mono",monospace; color:#c8d5df; overflow-wrap:anywhere; }
+.home-yvr-radar-deck .home-event-radar__note { color:#f1d3a5; }
+.home-event-radar__links { display:flex; flex-wrap:wrap; align-items:center; gap:.35rem; margin-top:.7rem; }
+.home-yvr-radar-deck .home-event-radar__links a { min-height:44px; padding:.45rem .65rem; display:inline-flex; align-items:center; border:1px solid #6a7189; font:.74rem/1.5 "IBM Plex Mono",monospace; color:#a9f9e2; text-decoration:none; }
+.home-yvr-radar-deck .home-event-radar__links .home-event-radar__primary { color:#091c22; background:#a9ffdc; font:.55rem/1.7 "Press Start 2P",monospace; border-color:#a9ffdc; }
+.home-yvr-radar-deck .home-event-radar a:focus-visible { outline:2px solid #ffe88a; outline-offset:2px; }
+.home-yvr-radar-deck .home-event-radar__links a:hover { background:#e6c2fa; color:#101523; }
+.home-yvr-radar-deck .home-event-radar__sources { margin-top:.45rem; font:.68rem/1.5 "IBM Plex Mono",monospace; color:#c1bbd4; }
+.home-yvr-radar-deck .home-event-radar__sources a { color:#bce9eb; text-decoration:underline; }
+@media(max-width:650px){ .home-event-radar__list{grid-template-columns:minmax(0,1fr);} .home-event-radar__sprite{flex-basis:40px;width:40px;} }
