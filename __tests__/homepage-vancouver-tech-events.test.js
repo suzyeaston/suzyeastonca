@@ -387,7 +387,7 @@ test("unified event scanner replaces both standalone homepage promos", () => {
   const manifest = fs.readFileSync(path.join(ROOT, "scripts/theme_deploy_manifest.py"), "utf8");
   assert.ok(home.indexOf("parts/home-vancouver-event-radar") < home.indexOf("parts/home-radio-feature"));
   assert.doesNotMatch(home, /parts\/home-vancouver-(tech-events|music-culture)/);
-  assert.match(radar, /suzy_yvr_events_home_preview\( suzy_yvr_events_records\( 'upcoming' \) \)/);
+  assert.match(radar, /suzy_yvr_events_home_preview\( suzy_yvr_events_records\( 'upcoming', \$radar_now \), 5, \$radar_now \)/);
   assert.match(radar, /home-event-radar__sprite/);
   assert.match(radar, /\/vancouver-tech-events\//);
   assert.match(radar, /\/vancouver-music-culture\//);
@@ -406,7 +406,7 @@ test("encounter animation is viewport-triggered, replayable, finite and optional
   const manifest = fs.readFileSync(path.join(ROOT, "scripts/theme_deploy_manifest.py"), "utf8");
   assert.match(tpl, /data-event-encounter/);
   assert.match(tpl, /data-encounter-replay hidden/);
-  assert.match(tpl, /ENTER THE CITY/);
+  assert.match(tpl, /EXPLORE VANCOUVER/);
   assert.match(tpl, /class="home-event-radar__portal" href=/);
   assert.match(js, /IntersectionObserver/);
   assert.match(js, /prefers-reduced-motion/);
@@ -417,4 +417,18 @@ test("encounter animation is viewport-triggered, replayable, finite and optional
   assert.doesNotMatch(js, /fetch\(|innerHTML|setInterval/);
   assert.match(functions, /wp_enqueue_script\( 'home-event-encounter'/);
   assert.match(manifest, /"assets\/js\/home-event-encounter\.js"/);
+});
+
+test("space orca and blue ASCII ocean lead into the city atlas", () => {
+  const ocean = fs.readFileSync(path.join(ROOT, "parts/home-commercial-strip.php"), "utf8");
+  const css = fs.readFileSync(path.join(ROOT, "assets/css/home-commercial-strip.css"), "utf8");
+  const scene = fs.readFileSync(path.join(ROOT, "assets/js/home-event-encounter.js"), "utf8");
+  const home = fs.readFileSync(path.join(ROOT, "page-home.php"), "utf8");
+  assert.ok(ocean.indexOf("home-lo-flyover__orca-fluke") < ocean.indexOf("data-ascii-ocean"));
+  assert.match(ocean, /str_repeat\( \$wave, 12 \)/);
+  assert.match(ocean, /data-ocean-toggle hidden/);
+  assert.match(css, /@keyframes homeLoAsciiTide/);
+  assert.match(scene, /Pause ocean/);
+  assert.match(scene, /prefers-reduced-motion/);
+  assert.ok(home.indexOf("parts/home-commercial-strip") < home.indexOf("parts/home-vancouver-event-radar"));
 });

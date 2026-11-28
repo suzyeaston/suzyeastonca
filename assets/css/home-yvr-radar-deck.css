@@ -1054,3 +1054,28 @@
   .home-event-radar__portal:hover .home-event-radar__portal-art,.home-event-radar__portal:focus-visible .home-event-radar__portal-art { animation:yvrWarp .45s ease-out both; }
 }
 @media(max-width:650px){ .home-event-radar__list{grid-template-columns:minmax(0,1fr);gap:.4rem;} .home-event-radar__sprite{flex-basis:40px;width:40px;} .home-event-radar__portal-art{flex-basis:62px;width:62px;height:58px;} .home-yvr-radar-deck .home-event-radar__portal{padding:.5rem;gap:.4rem;} .home-event-radar__portal-arrow{display:none;} }
+
+/* Gastown is the dock; the city atlas is beneath the tide. */
+.home-yvr-radar-deck > .home-event-radar { margin-top:-.65rem; border-color:#416690; border-top:0; border-radius:0 0 3px 3px; background:radial-gradient(ellipse at 50% 0%,#10446c88,transparent 42%),linear-gradient(180deg,#0a192e,#17122d 65%,#100c1d); box-shadow:none; }
+.home-event-radar__field { background-image:radial-gradient(circle at 50% 0%,#40c2ef20,transparent 55%),radial-gradient(circle,#7bffe340 1px,transparent 1.5px); background-size:auto,79px 71px; }
+.home-event-radar__item { background:linear-gradient(90deg,#102b4380,transparent); border-bottom-color:#476b9580; }
+.home-event-radar__item--lead { grid-column:1/-1; background:linear-gradient(110deg,#113652b0,#35254880,transparent); padding:.9rem .65rem; border-block:1px solid #76b3d687; }
+.home-yvr-radar-deck .home-event-radar__item--lead .home-event-radar__title { font-size:clamp(.8rem,1.55vw,1.05rem); color:#effbff; }
+.home-event-radar__scan { background:#71e3ff; box-shadow:0 0 25px 8px #3ca8ed55; }
+@keyframes yvrSurface { from{opacity:0;transform:translateY(18px) scale(.97);clip-path:inset(90% 0 0 0);} to{opacity:1;transform:none;clip-path:inset(0);} }
+@keyframes yvrTideSweep { 0%{opacity:0;top:100%;} 20%{opacity:.6;} 80%{opacity:.5;} 100%{opacity:0;top:0;} }
+@media(prefers-reduced-motion:no-preference){ .home-event-radar.is-intercepting .home-event-radar__item { animation:yvrSurface .72s cubic-bezier(.2,.75,.2,1) both; animation-delay:calc(var(--arrival,0) * 240ms); } .home-event-radar.is-intercepting .home-event-radar__scan { animation:yvrTideSweep 2s ease-out both; } .home-event-radar.is-intercepting .home-event-radar__item:focus-within { animation:none; opacity:1; clip-path:none; transform:none; } }
+.home-yvr-radar-deck .home-event-radar__portal,.home-yvr-radar-deck .home-gastown-spotlight__play { display:flex; align-items:center; gap:.7rem; color:#d4fff7; background:linear-gradient(110deg,#143c50,#241b3e 68%,#12172a); border:1px solid #7cd8e8; border-radius:0; box-shadow:3px 3px 0 #352549,inset 0 0 18px #75c4e325; text-decoration:none; }
+.home-yvr-radar-deck .home-event-radar__portal { min-height:76px; }
+.home-yvr-radar-deck .home-event-radar__portal-title { color:#d4fff7; }
+.home-yvr-radar-deck .home-gastown-spotlight__play { width:min(100%,25rem); padding:.6rem .75rem; min-height:64px; text-align:left; }
+.home-yvr-radar-deck .home-gastown-spotlight__play span { background:transparent; }
+.home-world-gate__glyph { color:#adfaff; font-size:1.5rem; }
+.home-world-gate__arrow { margin-left:auto; color:#f3abf4; font-size:1.2rem; }
+.home-yvr-radar-deck .home-gastown-spotlight__play small { display:block; font:.6rem/1.5 "IBM Plex Mono",monospace; color:#efafe8; margin-bottom:.35rem; }
+.home-yvr-radar-deck .home-gastown-spotlight__play strong { display:block; font:clamp(.61rem,1.15vw,.85rem)/1.6 "Press Start 2P",monospace; color:#d4fff7; }
+.home-yvr-radar-deck .home-gastown-spotlight__play:hover,.home-yvr-radar-deck .home-gastown-spotlight__play:focus-visible { border-color:#f6a7ec; box-shadow:0 0 16px #d58bfb66; }
+.home-yvr-radar-deck .home-gastown-spotlight__play:focus-visible { outline:2px solid #f9e793; outline-offset:2px; }
+.home-yvr-radar-deck .home-gastown-spotlight h2 { font-family:"Press Start 2P",monospace; font-size:clamp(1rem,2.3vw,1.9rem); line-height:1.55; letter-spacing:0; }
+.home-yvr-radar-deck :is(.home-gastown-spotlight,.home-mission-card--meanwhile-spotlight,.home-yvr-radar-deck__pitch) :is(h2,h3,p,span,time) { background-color:transparent; }
+@media(max-width:650px){ .home-yvr-radar-deck > .home-event-radar { margin-top:-.45rem; } .home-event-radar__item--lead { grid-column:auto; } }

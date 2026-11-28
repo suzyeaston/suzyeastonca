@@ -2,20 +2,20 @@
 $teaser  = function_exists( 'get_lousy_outages_home_teaser_data' ) ? get_lousy_outages_home_teaser_data() : [];
 $lo_url  = (string) ( $teaser['dashboard_url'] ?? home_url( '/lousy-outages/' ) );
 $copy    = function_exists( 'se_home_lo_flyover_copy' ) ? se_home_lo_flyover_copy( $teaser ) : [
-    'banner'    => 'LOUSY OUTAGES → monitoring provider signals',
+    'banner'    => 'LOUSY OUTAGES → monitoring providers',
     'report'    => 'latest report: no major active incident summary available right now',
     'tone'      => 'ok',
     'highlight' => false,
 ];
 $tone      = sanitize_html_class( (string) ( $copy['tone'] ?? 'ok' ) );
 $highlight = ! empty( $copy['highlight'] );
-$banner    = (string) ( $copy['banner'] ?? 'LOUSY OUTAGES → monitoring provider signals' );
+$banner    = (string) ( $copy['banner'] ?? 'LOUSY OUTAGES → monitoring providers' );
 $report    = (string) ( $copy['report'] ?? 'latest report: no major active incident summary available right now' );
 $scene_label = $banner . ' — view Lousy Outages status';
 ?>
 <aside
     class="home-lo-flyover home-lo-flyover--<?php echo esc_attr( $tone ); ?><?php echo $highlight ? ' home-lo-flyover--hot' : ''; ?>"
-    aria-label="<?php echo esc_attr( 'Lousy Outages live signal' ); ?>"
+    aria-label="<?php echo esc_attr( 'Lousy Outages live status' ); ?>"
     data-lo-flyover
     data-lo-endpoint="<?php echo esc_url( function_exists( 'se_lousy_outages_home_summary_endpoint' ) ? se_lousy_outages_home_summary_endpoint() : rest_url( 'lousy-outages/v1/summary' ) ); ?>"
     data-lo-dashboard-url="<?php echo esc_url( $lo_url ); ?>"
@@ -73,13 +73,21 @@ $scene_label = $banner . ' — view Lousy Outages status';
             </div>
         </a>
 
+        <div class="home-lo-flyover__ascii-ocean" data-ascii-ocean>
+            <div class="home-lo-flyover__ocean-art" aria-hidden="true">
+                <?php foreach ( [ '  .   ~    .    ~      .     ~    .     ', ' ~~~---~~~--~~~~---~~~--~~~~---~~~--~~ ', ' .::~~~::..::~~~~::..::~~~::..::~~~~::. ', ' /~~\\__/~~\\___/~~~\\__/~~\\___/~~~\\_ ', ' ~~==~~===~~==~~===~~==~~===~~==~~=== ', '  . . : : . . : : . . : : . : . : . ' ] as $row => $wave ) : ?>
+                    <span class="home-lo-flyover__ascii-wave" style="--wave-row:<?php echo (int) $row; ?>"><?php echo esc_html( str_repeat( $wave, 12 ) ); ?></span>
+                <?php endforeach; ?>
+            </div>
+            <button type="button" data-ocean-toggle hidden>Pause ocean</button>
+        </div>
         <div class="home-lo-flyover__readout">
             <p class="home-lo-flyover__report" data-lo-flyover-report><?php echo esc_html( $report ); ?></p>
             <a
                 class="home-lo-flyover__cta"
                 href="<?php echo esc_url( $lo_url ); ?>"
                 aria-label="<?php echo esc_attr( $scene_label ); ?>"
-            ><?php echo esc_html( 'open status ↗' ); ?></a>
+            ><?php echo esc_html( 'CHECK TELEMETRY ↗' ); ?></a>
         </div>
     </div>
 </aside>

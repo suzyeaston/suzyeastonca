@@ -63,7 +63,7 @@ $has_post = ! empty( $mission['has_post'] );
 	</div>
 
 	<div class="home-mission-meanwhile__actions">
-		<a class="pixel-button home-mission-meanwhile__cta" href="<?php echo esc_url( $has_post ? $mission['post_url'] : $blog_url ); ?>"><?php echo esc_html( $has_post ? 'Read the latest note' : 'Open channel' ); ?></a>
+		<a class="pixel-button home-mission-meanwhile__cta" href="<?php echo esc_url( $has_post ? $mission['post_url'] : $blog_url ); ?>"><?php echo esc_html( $has_post ? 'Read the field log' : 'Open field log' ); ?></a>
 		<?php if ( $has_post ) : ?>
 			<a class="home-mission-meanwhile__latest-link" href="<?php echo esc_url( $blog_url ); ?>"><?php echo esc_html( 'All field notes →' ); ?></a>
 		<?php endif; ?>

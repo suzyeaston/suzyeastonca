@@ -25,7 +25,7 @@
         unconfigured: 'TRANSMITTER NOT CONNECTED',
         online: 'ON AIR · TRANSMITTER CONNECTED',
         offline: 'OFF AIR · NO LIVE TRANSMISSION',
-        unknown: statusUrl ? 'SIGNAL NOT VERIFIED' : 'TRANSMITTER STATUS UNAVAILABLE'
+        unknown: statusUrl ? 'STREAM NOT VERIFIED' : 'TRANSMITTER STATUS UNAVAILABLE'
       }[broadcast];
       play.disabled = !streamUrl || online === false;
       stop.disabled = state === 'stopped';
@@ -42,7 +42,7 @@
         stopped: 'Playback is stopped. Nothing starts automatically.',
         connecting: 'Connecting to the live stream…',
         playing: 'Your browser is playing the stream. Live content may include quiet passages.',
-        paused: 'Paused locally. Resume to reconnect to the live signal.',
+        paused: 'Paused locally. Resume to reconnect to the live stream.',
         ended: 'The live stream ended. Try again when the transmitter is online.',
         error: failure || 'Could not play the stream. Check your connection and try again.'
       };

@@ -7,7 +7,7 @@ $se_status = se_radio_url( get_option( 'se_radio_status', '' ) );
     <p class="sp-radio__eyebrow">SUZY EASTON / INDEPENDENT INTERNET RADIO / 001</p>
     <h2 id="sp-home-title">PIRATE RADIO<span>Broadcasting from the in-between.</span></h2>
     <p class="sp-radio__intro">Original sounds, improvised transmissions, strange little experiments. One station, operated by Suzy, wherever the studio happens to be.</p>
-    <div class="sp-radio__signal" data-radio-status role="status" aria-live="polite"><span class="sp-radio__dot" aria-hidden="true"></span><span data-radio-status-text>CHECKING SIGNAL</span></div>
+    <div class="sp-radio__signal" data-radio-status role="status" aria-live="polite"><span class="sp-radio__dot" aria-hidden="true"></span><span data-radio-status-text>CHECKING STREAM</span></div>
     <div class="sp-radio__controls">
       <button class="sp-radio__button" type="button" data-radio-play disabled>Listen live</button>
       <button class="sp-radio__button sp-radio__button--secondary" type="button" data-radio-stop disabled>Stop</button>

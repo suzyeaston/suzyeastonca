@@ -2,6 +2,20 @@
 (function () {
   "use strict";
   function init() {
+    document.querySelectorAll("[data-ascii-ocean]").forEach((ocean) => {
+      const button = ocean.querySelector("[data-ocean-toggle]");
+      if (!button || !window.matchMedia) return;
+      const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+      let paused = false;
+      function sync() {
+        button.hidden = motion.matches;
+        ocean.classList.toggle("is-flowing", !paused && !motion.matches);
+        button.textContent = paused ? "Resume ocean" : "Pause ocean";
+      }
+      button.addEventListener("click", () => { paused = !paused; sync(); });
+      if (motion.addEventListener) motion.addEventListener("change", sync);
+      sync();
+    });
     document.querySelectorAll("[data-event-encounter]").forEach((panel) => {
       const items = Array.from(panel.querySelectorAll("[data-encounter-item]"));
       const status = panel.querySelector("[data-encounter-state]");
@@ -13,7 +27,7 @@
       function finish() {
         window.clearTimeout(timer);
         panel.classList.remove("is-intercepting");
-        status.textContent = "SIGNALS ACQUIRED";
+        status.textContent = "CITY LOADED";
       }
       function scan() {
         if (observer) observer.disconnect();
@@ -22,9 +36,9 @@
         panel.classList.remove("is-intercepting");
         // Force a style flush so replay restarts the finite CSS sequence.
         void panel.offsetWidth;
-        status.textContent = "INTERCEPTING...";
+        status.textContent = "SURFACING...";
         panel.classList.add("is-intercepting");
-        timer = window.setTimeout(finish, Math.max(1400, (items.length - 1) * 135 + 520));
+        timer = window.setTimeout(finish, Math.max(2300, (items.length - 1) * 240 + 800));
       }
       function motionChanged() {
         replay.hidden = motion.matches;
@@ -37,7 +51,7 @@
       if ("IntersectionObserver" in window) {
         observer = new IntersectionObserver((entries) => {
           if (entries.some((entry) => entry.isIntersecting)) scan();
-        }, { threshold: 0.12 });
+        }, { threshold: 0.3 });
         observer.observe(panel);
       } else { scan(); }
     });

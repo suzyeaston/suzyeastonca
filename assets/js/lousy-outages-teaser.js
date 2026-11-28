@@ -67,7 +67,7 @@
 
     var banner = bannerParts.length
       ? 'LOUSY OUTAGES → ' + bannerParts.join(' · ') + ' · open status'
-      : 'LOUSY OUTAGES → monitoring provider signals';
+      : 'LOUSY OUTAGES → monitoring providers';
 
     var report = 'latest report: no major active incident summary available right now';
     if (highlight && kind !== 'clear') {
@@ -88,7 +88,7 @@
           ? 'latest report: ' + provider + ' status could not be verified'
           : 'latest report: status verification incomplete';
       } else {
-        report = 'latest report: provider signals under watch';
+        report = 'latest report: provider status under watch';
       }
     }
 

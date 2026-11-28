@@ -125,9 +125,44 @@ function suzy_yvr_events_records( string $view = 'upcoming', ?int $now = null ):
     return $events;
 }
 
-/** Pick a short mixed-scene homepage preview from the already merged, sorted feed. */
-function suzy_yvr_events_home_preview( array $events, int $limit = 6 ): array {
+/** Match known organizer provenance, not a title containing AI. */
+function suzy_yvr_events_home_community( array $event ): bool {
+    return (bool) preg_match( '/(?:^|·)\s*(?:Luma:\s*)?BC\s*\+\s*AI(?:\s+Events)?\s*(?:·|$)/i', (string) ( $event['source'] ?? '' ) );
+}
+
+/** Editorial homepage ranking only. */
+function suzy_yvr_events_home_score( array $event, int $now, bool $community_bonus = true ): int {
+    $title = (string) ( $event['title'] ?? '' );
+    $venue = (string) ( $event['location'] ?? '' );
+    $weights = [
+        'culture:experimental' => 32, 'culture:music-tech' => 34, 'culture:punk' => 34,
+        'culture:metal' => 34, 'culture:indie' => 34, 'culture:music' => 20,
+        'culture:poetry' => 19, 'culture:ideas' => 20, 'culture:arts' => 12,
+        'tech:ai' => 28, 'tech:creative' => 32, 'tech:developer' => 22,
+        'tech:security' => 20, 'tech:infrastructure' => 18, 'tech:startup' => 12, 'tech:other' => 2,
+    ];
+    $score = 0;
+    foreach ( $event['topics'] ?? [] as $topic ) { $score = max( $score, $weights[ $topic ] ?? 0 ); }
+    if ( preg_match( '/\b(?:improv(?:isation)?|live music|punk|hardcore|metal|shoegaze|indie rock|synth|sound art|noise music|hackathon|creative coding|film club|robotics|experimental)\b/i', $title ) ) { $score += 9; }
+    if ( preg_match( '/\b(?:rickshaw|green auto|red gate|8east|western front|tyrant studios|lobe|fox cabaret|wise hall|vivo|space centre)\b/i', $venue ) ) { $score += 5; }
+    if ( preg_match( '/\b(?:holiday market|craft market|fashion sale|pop.up shop|shopping|graphic journaling|vendor fair|holiday sale|flea market)\b/i', $title ) ) { $score -= 38; }
+    if ( ( $event['origin'] ?? '' ) === 'verified' ) { $score += 3; }
+    $days = max( 0, ( (int) $event['start'] - $now ) / 86400 );
+    $score += max( 0, 14 - (int) floor( $days ) );
+    if ( $community_bonus && $days <= 14 && suzy_yvr_events_home_community( $event ) ) { $score += 15; }
+    return $score;
+}
+
+/** Handpicked upcoming encounters; full calendar and saved IDs stay unchanged. */
+function suzy_yvr_events_home_preview( array $events, int $limit = 6, ?int $now = null ): array {
     $limit = max( 0, min( 12, $limit ) );
+    $now = $now ?? time();
+    if ( ! $limit ) { return []; }
+    $events = array_values( array_filter( $events, static function ( $event ) use ( $now ) {
+        return (int) $event['start'] >= $now && (int) $event['start'] <= $now + 30 * 86400
+            && ! preg_match( '/\b(?:sold[\s-]+out|cancelled|canceled)\b/i', (string) ( $event['time_note'] ?? '' ) );
+    } ) );
+    usort( $events, static fn ( $a, $b ) => ( (int) ( ( $b['origin'] ?? '' ) === 'verified' ) <=> (int) ( ( $a['origin'] ?? '' ) === 'verified' ) ) ?: ( $a['start'] <=> $b['start'] ) );
     // Preview-only alias collapse: same start, same venue, same title after
     // removing a redundant year and normalizing workshop(s). Never change saved IDs.
     $seen_aliases = [];
@@ -143,26 +178,36 @@ function suzy_yvr_events_home_preview( array $events, int $limit = 6 ): array {
         $seen_aliases[ $key ] = true;
         return true;
     } ) );
+    // Only the strongest near-term event gets the community preference.
+    $near_community = array_values( array_filter( $events, static fn ( $e ) => suzy_yvr_events_home_community( $e ) && $e['start'] <= $now + 14 * 86400 ) );
+    usort( $near_community, static fn ( $a, $b ) => ( suzy_yvr_events_home_score( $b, $now, false ) <=> suzy_yvr_events_home_score( $a, $now, false ) ) ?: ( $a['start'] <=> $b['start'] ) );
+    $boost_id = $near_community[0]['id'] ?? '';
+    $rank = static fn ( $e ) => suzy_yvr_events_home_score( $e, $now, $e['id'] === $boost_id );
+    usort( $events, static fn ( $a, $b ) => ( $rank( $b ) <=> $rank( $a ) ) ?: ( $a['start'] <=> $b['start'] ) ?: strcmp( $a['id'], $b['id'] ) );
     $quota = intdiv( $limit, 2 );
     $selected = [];
     $counts = [ 'tech' => 0, 'culture' => 0 ];
-    foreach ( $events as $event ) {
-        if ( count( $selected ) >= $limit ) { break; }
-        $tracks = $event['tracks'];
-        $wanted = false;
-        foreach ( $tracks as $track ) {
-            if ( isset( $counts[ $track ] ) && $counts[ $track ] < $quota ) { $wanted = true; }
+    $genre_counts = [];
+    foreach ( [ true, false ] as $balanced ) {
+        foreach ( $events as $event ) {
+            if ( count( $selected ) >= $limit ) { break 2; }
+            if ( isset( $selected[ $event['id'] ] ) ) { continue; }
+            $tracks = $event['tracks'];
+            $wanted = false;
+            foreach ( $tracks as $track ) { if ( isset( $counts[ $track ] ) && $counts[ $track ] < $quota ) { $wanted = true; } }
+            if ( $balanced && ! $wanted ) { continue; }
+            $genre = '';
+            foreach ( [ 'culture:punk', 'culture:metal', 'culture:indie', 'culture:music-tech', 'culture:experimental', 'culture:music' ] as $topic ) {
+                if ( in_array( $topic, $event['topics'] ?? [], true ) ) { $genre = $topic; break; }
+            }
+            if ( $balanced && $genre && ( $genre_counts[ $genre ] ?? 0 ) >= 2 ) { continue; }
+            $selected[ $event['id'] ] = $event;
+            if ( $genre ) { $genre_counts[ $genre ] = ( $genre_counts[ $genre ] ?? 0 ) + 1; }
+            foreach ( $tracks as $track ) { if ( isset( $counts[ $track ] ) ) { ++$counts[ $track ]; } }
         }
-        if ( ! $wanted || isset( $selected[ $event['id'] ] ) ) { continue; }
-        $selected[ $event['id'] ] = $event;
-        foreach ( $tracks as $track ) { if ( isset( $counts[ $track ] ) ) { ++$counts[ $track ]; } }
-    }
-    foreach ( $events as $event ) {
-        if ( count( $selected ) >= $limit ) { break; }
-        $selected[ $event['id'] ] = $event;
     }
     $selected = array_values( $selected );
-    usort( $selected, static fn ( $a, $b ) => $a['start'] <=> $b['start'] );
+    usort( $selected, static fn ( $a, $b ) => ( $a['start'] <=> $b['start'] ) ?: strcmp( $a['id'], $b['id'] ) );
     return $selected;
 }
 

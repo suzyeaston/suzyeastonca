@@ -83,10 +83,10 @@ check_hub( $GLOBALS['tech_calls'] === 1 && $GLOBALS['music_calls'] === 1, 'uses 
 check_hub( null === suzy_yvr_events_normalize( [ 'title' => 'Bad', 'start' => $now, 'url' => 'javascript:alert(1)' ], 'tech' ), 'unsafe event URL discarded' );
 check_hub( null === suzy_yvr_events_normalize( [ 'title' => 'Missing date', 'url' => 'https://example.com' ], 'culture' ), 'untimed events discarded' );
 
-$radar = suzy_yvr_events_home_preview( $upcoming, 2 );
+$radar = suzy_yvr_events_home_preview( $upcoming, 2, $now );
 check_hub( count( $radar ) === 2 && count( array_unique( array_column( $radar, 'id' ) ) ) === 2, 'homepage preview is bounded and unique' );
 check_hub( $radar[0]['start'] <= $radar[1]['start'], 'homepage preview sorted by start' );
-check_hub( suzy_yvr_events_home_preview( [], 6 ) === [], 'empty homepage preview handled' );
+check_hub( suzy_yvr_events_home_preview( [], 6, $now ) === [], 'empty homepage preview handled' );
 $radar_fixture = [];
 foreach ( range( 1, 8 ) as $i ) {
     $radar_fixture[] = [ 'id' => (string) $i, 'start' => $i, 'tracks' => [ $i <= 5 ? 'culture' : 'tech' ] ];
@@ -96,8 +96,23 @@ $alias_fixture = [
     [ 'id' => 'b', 'start' => 1, 'tracks' => [ 'culture' ], 'title' => 'Fall Improvisation Workshop: Alex Motta', 'location' => '8EAST, Vancouver' ],
     [ 'id' => 'c', 'start' => 2, 'tracks' => [ 'culture' ], 'title' => 'Fall Improvisation Workshop: Alex Motta', 'location' => '8EAST, Vancouver' ],
 ];
-check_hub( array_column( suzy_yvr_events_home_preview( $alias_fixture ), 'id' ) === [ 'a', 'c' ], 'preview collapses same-time venue aliases but preserves separate dates and existing IDs' );
-$balanced = suzy_yvr_events_home_preview( $radar_fixture );
+check_hub( array_column( suzy_yvr_events_home_preview( $alias_fixture, 6, 0 ), 'id' ) === [ 'a', 'c' ], 'preview collapses same-time venue aliases but preserves separate dates and existing IDs' );
+$curated_fixture = [
+    [ 'id'=>'market', 'start'=>$now+100, 'tracks'=>['culture'], 'topics'=>['culture:arts'], 'title'=>'Holiday Market', 'location'=>'Roundhouse' ],
+    [ 'id'=>'sale', 'start'=>$now+200, 'tracks'=>['tech'], 'topics'=>['tech:other'], 'title'=>'Holiday Fashion Sale' ],
+    [ 'id'=>'punk', 'start'=>$now+86400, 'tracks'=>['culture'], 'topics'=>['culture:punk','culture:music'], 'title'=>'Punk Night', 'location'=>'Rickshaw Theatre' ],
+    [ 'id'=>'metal', 'start'=>$now+172800, 'tracks'=>['culture'], 'topics'=>['culture:metal','culture:music'], 'title'=>'Metal Night' ],
+    [ 'id'=>'community', 'start'=>$now+259200, 'tracks'=>['tech'], 'topics'=>['tech:ai'], 'title'=>'AI Ethical Futures Lab', 'source'=>'BC + AI Events' ],
+    [ 'id'=>'past', 'start'=>$now-10, 'tracks'=>['tech'], 'topics'=>['tech:ai'], 'title'=>'Old AI Meetup' ],
+    [ 'id'=>'sold', 'start'=>$now+1000, 'tracks'=>['culture'], 'topics'=>['culture:punk'], 'title'=>'Punk Gig', 'time_note'=>'listed sold out' ],
+    [ 'id'=>'far', 'start'=>$now+40*86400, 'tracks'=>['tech'], 'topics'=>['tech:ai'], 'title'=>'Distant AI Meetup' ],
+    [ 'id'=>'dev', 'start'=>$now+86400, 'tracks'=>['tech'], 'topics'=>['tech:developer'], 'title'=>'Developer Workshop' ],
+];
+$curated_ids = array_column( suzy_yvr_events_home_preview( $curated_fixture, 4, $now ), 'id' );
+check_hub( in_array( 'punk', $curated_ids, true ) && in_array( 'community', $curated_ids, true ) && in_array( 'metal', $curated_ids, true ), 'editorial preview prioritizes music and relevant community events' );
+check_hub( ! array_intersect( ['market','sale','past','sold','far'], $curated_ids ), 'weak, expired, sold out and distant events do not displace relevant picks' );
+check_hub( ! suzy_yvr_events_home_community( ['title'=>'BC + AI event','source'=>'Unknown'] ), 'title alone cannot earn organizer bonus' );
+$balanced = suzy_yvr_events_home_preview( $radar_fixture, 6, 0 );
 check_hub( count( array_filter( $balanced, static fn( $e ) => in_array( 'tech', $e['tracks'], true ) ) ) === 3, 'culture-heavy feed still has three tech previews' );
 check_hub( count( $balanced ) === 6, 'mixed scene preview has six signals' );
 $filters = suzy_yvr_events_filters( [ 'yve_track' => 'culture', 'yve_topic' => 'culture:experimental', 'yve_q' => 'Red Gate', 'yve_period' => '7' ] );
