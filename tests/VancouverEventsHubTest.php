@@ -91,6 +91,12 @@ $radar_fixture = [];
 foreach ( range( 1, 8 ) as $i ) {
     $radar_fixture[] = [ 'id' => (string) $i, 'start' => $i, 'tracks' => [ $i <= 5 ? 'culture' : 'tech' ] ];
 }
+$alias_fixture = [
+    [ 'id' => 'a', 'start' => 1, 'tracks' => [ 'culture' ], 'title' => 'Fall Improvisation Workshops 2026 - Alex Motta', 'location' => '8EAST' ],
+    [ 'id' => 'b', 'start' => 1, 'tracks' => [ 'culture' ], 'title' => 'Fall Improvisation Workshop: Alex Motta', 'location' => '8EAST, Vancouver' ],
+    [ 'id' => 'c', 'start' => 2, 'tracks' => [ 'culture' ], 'title' => 'Fall Improvisation Workshop: Alex Motta', 'location' => '8EAST, Vancouver' ],
+];
+check_hub( array_column( suzy_yvr_events_home_preview( $alias_fixture ), 'id' ) === [ 'a', 'c' ], 'preview collapses same-time venue aliases but preserves separate dates and existing IDs' );
 $balanced = suzy_yvr_events_home_preview( $radar_fixture );
 check_hub( count( array_filter( $balanced, static fn( $e ) => in_array( 'tech', $e['tracks'], true ) ) ) === 3, 'culture-heavy feed still has three tech previews' );
 check_hub( count( $balanced ) === 6, 'mixed scene preview has six signals' );

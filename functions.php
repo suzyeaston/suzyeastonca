@@ -225,6 +225,11 @@ function retro_game_music_theme_scripts() {
             );
         }
 
+        $encounter_js = get_template_directory() . '/assets/js/home-event-encounter.js';
+        if ( is_file( $encounter_js ) ) {
+            wp_enqueue_script( 'home-event-encounter', get_template_directory_uri() . '/assets/js/home-event-encounter.js', [], filemtime( $encounter_js ), true );
+        }
+
         $signal_css = get_template_directory() . '/assets/css/home-commercial-strip.css';
         if ( file_exists( $signal_css ) ) {
             wp_enqueue_style(

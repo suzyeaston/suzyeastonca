@@ -397,3 +397,24 @@ test("unified event scanner replaces both standalone homepage promos", () => {
   assert.match(css, /\.home-event-radar__list/);
   assert.match(manifest, /"parts\/home-vancouver-event-radar\.php"/);
 });
+
+test("encounter animation is viewport-triggered, replayable, finite and optional", () => {
+  const tpl = fs.readFileSync(path.join(ROOT, "parts/home-vancouver-event-radar.php"), "utf8");
+  const css = fs.readFileSync(path.join(ROOT, "assets/css/home-yvr-radar-deck.css"), "utf8");
+  const js = fs.readFileSync(path.join(ROOT, "assets/js/home-event-encounter.js"), "utf8");
+  const functions = fs.readFileSync(path.join(ROOT, "functions.php"), "utf8");
+  const manifest = fs.readFileSync(path.join(ROOT, "scripts/theme_deploy_manifest.py"), "utf8");
+  assert.match(tpl, /data-event-encounter/);
+  assert.match(tpl, /data-encounter-replay hidden/);
+  assert.match(tpl, /ENTER THE CITY/);
+  assert.match(tpl, /class="home-event-radar__portal" href=/);
+  assert.match(js, /IntersectionObserver/);
+  assert.match(js, /prefers-reduced-motion/);
+  assert.match(js, /setTimeout\(finish/);
+  assert.match(css, /@media\(prefers-reduced-motion:no-preference\)/);
+  assert.match(css, /animation-delay:calc\(var\(--arrival,0\)/);
+  assert.match(css, /:focus-within/);
+  assert.doesNotMatch(js, /fetch\(|innerHTML|setInterval/);
+  assert.match(functions, /wp_enqueue_script\( 'home-event-encounter'/);
+  assert.match(manifest, /"assets\/js\/home-event-encounter\.js"/);
+});
