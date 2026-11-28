@@ -159,6 +159,7 @@ THEME_FILES = [
     "assets/css/home-hero-cabinet.css",
     "assets/css/home-feature-previews.css",
     "assets/css/home-yvr-radar-deck.css",
+    "assets/js/home-event-encounter.js",
     "assets/audio/yvr/rain-loop.mp3",
     "assets/audio/yvr/skytrain-rumble.mp3",
     "assets/audio/yvr/ferry-horn.mp3",

@@ -128,6 +128,21 @@ function suzy_yvr_events_records( string $view = 'upcoming', ?int $now = null ):
 /** Pick a short mixed-scene homepage preview from the already merged, sorted feed. */
 function suzy_yvr_events_home_preview( array $events, int $limit = 6 ): array {
     $limit = max( 0, min( 12, $limit ) );
+    // Preview-only alias collapse: same start, same venue, same title after
+    // removing a redundant year and normalizing workshop(s). Never change saved IDs.
+    $seen_aliases = [];
+    $events = array_values( array_filter( $events, static function ( $event ) use ( &$seen_aliases ) {
+        $venue = strtolower( trim( explode( ',', (string) ( $event['location'] ?? '' ), 2 )[0] ) );
+        $title = strtolower( (string) ( $event['title'] ?? '' ) );
+        if ( '' === $venue || '' === $title ) { return true; }
+        $title = preg_replace( '/\b20\d{2}\b/u', '', $title );
+        $title = preg_replace( '/\bworkshops\b/u', 'workshop', $title );
+        $title = preg_replace( '/[^\p{L}\p{N}]+/u', '', $title );
+        $key = $event['start'] . '|' . $venue . '|' . $title;
+        if ( isset( $seen_aliases[ $key ] ) ) { return false; }
+        $seen_aliases[ $key ] = true;
+        return true;
+    } ) );
     $quota = intdiv( $limit, 2 );
     $selected = [];
     $counts = [ 'tech' => 0, 'culture' => 0 ];
