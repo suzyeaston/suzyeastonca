@@ -19,7 +19,7 @@ test("Meanwhile spotlights the live post with title, excerpt and direct reading 
   assert.match(source, /NO CARRIER/);
   assert.match(source, /LATEST ENTRY/);
   assert.match(source, /post_excerpt/);
-  assert.match(source, /Read the latest note/);
+  assert.match(source, /Read the field log/);
   assert.match(source, /All field notes/);
   assert.match(source, /aria-live="polite"/);
 });

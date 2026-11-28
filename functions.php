@@ -995,7 +995,7 @@ function se_home_lo_flyover_copy( array $teaser ): array {
     }
 
     if ( empty( $banner_parts ) ) {
-        $banner = 'LOUSY OUTAGES → monitoring provider signals';
+        $banner = 'LOUSY OUTAGES → monitoring providers';
     } else {
         $banner = 'LOUSY OUTAGES → ' . implode( ' · ', $banner_parts ) . ' · open status';
     }
@@ -1019,7 +1019,7 @@ function se_home_lo_flyover_copy( array $teaser ): array {
             ? "latest report: {$provider} status could not be verified"
             : 'latest report: status verification incomplete';
     } else {
-        $report = 'latest report: provider signals under watch';
+        $report = 'latest report: provider status under watch';
     }
 
     return [

@@ -616,3 +616,31 @@
     display: block;
   }
 }
+
+/* Space above, ASCII Salish Sea below. */
+.home-yvr-radar-deck > .home-lo-flyover { width:100%; max-width:none; margin:0; }
+.home-yvr-radar-deck .home-lo-flyover__module { border-radius:3px 3px 0 0; border-color:#416690; box-shadow:none; background:#071327; }
+.home-yvr-radar-deck .home-lo-flyover__scene { height:clamp(6rem,12vw,8.25rem); border:0; background:radial-gradient(ellipse at 25% 10%,#30245255,transparent 42%),radial-gradient(circle at 80% 35%,#14497a44,transparent 30%),#02040e; }
+.home-lo-flyover__sky { background-image:radial-gradient(circle,#c6eaff99 1px,transparent 1.5px),radial-gradient(circle,#bba3ff66 1px,transparent 1.5px); background-size:91px 61px,127px 89px; background-position:4px 12px,33px 40px; }
+.home-yvr-radar-deck .home-lo-flyover__horizon,.home-yvr-radar-deck .home-lo-flyover__water { display:none; }
+.home-yvr-radar-deck .home-lo-flyover__craft { top:30%; animation:homeLoSpaceSwim 19s linear infinite; }
+.home-yvr-radar-deck .home-lo-flyover__orca { transform:scaleX(-1); animation:none; filter:drop-shadow(0 0 6px #72c7ffb0); }
+.home-yvr-radar-deck .home-lo-flyover__orca-belly { background:#d0e7f3; }
+.home-yvr-radar-deck .home-lo-flyover__orca-body,.home-yvr-radar-deck .home-lo-flyover__orca-head { outline:1px solid #57738b; }
+.home-yvr-radar-deck .home-lo-flyover__banner-skin { max-width:min(64vw,30rem); }
+.home-yvr-radar-deck .home-lo-flyover__banner-text { font-family:"IBM Plex Mono",monospace; font-size:clamp(.62rem,1.1vw,.83rem); white-space:normal; overflow-wrap:anywhere; }
+@keyframes homeLoSpaceSwim { from{left:105%;} to{left:-40rem;} }
+.home-lo-flyover__ascii-ocean { position:relative; overflow:hidden; padding:.2rem 0 .6rem; border-top:1px solid #54bcfb; background:linear-gradient(180deg,#06315a,#092343 55%,#0a192e); box-shadow:inset 0 8px 24px #1a8ce52b; }
+.home-lo-flyover__ocean-art { display:grid; gap:0; height:clamp(5.8rem,11vw,8rem); overflow:hidden; align-content:center; }
+.home-yvr-radar-deck .home-lo-flyover__ascii-wave { display:block; width:max-content; margin:0; padding:0; white-space:pre; font:clamp(.78rem,1.5vw,1.05rem)/1.03 "Courier New",monospace; letter-spacing:.11em; color:#4baeff; background:none; text-shadow:0 0 7px #389eff77; transform:translateX(-8ch); }
+.home-yvr-radar-deck .home-lo-flyover__ascii-wave:nth-child(2n) { color:#91e9ff; }
+.home-yvr-radar-deck .home-lo-flyover__ascii-wave:nth-child(3n) { color:#376fc9; }
+.home-lo-flyover__ascii-ocean button { position:absolute; right:.55rem; bottom:.15rem; min-height:44px; color:#b9eaff; background:#07192e; border:1px solid #4a86bd; padding:.3rem .6rem; font:.67rem/1.4 "IBM Plex Mono",monospace; cursor:pointer; }
+.home-lo-flyover__ascii-ocean button[hidden] { display:none; }
+.home-lo-flyover__ascii-ocean button:focus-visible { outline:2px solid #f4ed95; outline-offset:-2px; }
+@keyframes homeLoAsciiTide { from{transform:translateX(-8ch) translateY(-1px);} to{transform:translateX(-28ch) translateY(2px);} }
+@media(prefers-reduced-motion:no-preference){ .home-lo-flyover__ascii-ocean.is-flowing .home-lo-flyover__ascii-wave { animation:homeLoAsciiTide calc(3.8s + var(--wave-row) * .5s) ease-in-out infinite alternate; animation-delay:calc(var(--wave-row) * -.65s); } }
+.home-yvr-radar-deck .home-lo-flyover__readout { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.4rem .75rem; padding:.55rem .75rem; background:#0a192e; }
+.home-yvr-radar-deck .home-lo-flyover__readout :is(p,a) { background:transparent; margin:0; font-family:"IBM Plex Mono",monospace; }
+.home-yvr-radar-deck .home-lo-flyover__cta { min-height:44px; display:inline-flex; align-items:center; color:#8cddff; }
+@media(prefers-reduced-motion:reduce){ .home-yvr-radar-deck .home-lo-flyover__craft { animation:none!important; left:.7rem; top:25%; } .home-lo-flyover__ascii-wave { animation:none!important; } }

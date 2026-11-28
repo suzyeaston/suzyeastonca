@@ -7,7 +7,7 @@ get_header();
 
     <section class="home-yvr-radar-deck" aria-labelledby="home-hero-title" data-arcade-hero>
         <header class="home-yvr-radar-deck__mast">
-            <p class="home-yvr-radar-deck__kicker pixel-font"><?php echo esc_html( 'music // software // human signal' ); ?></p>
+            <p class="home-yvr-radar-deck__kicker pixel-font"><?php echo esc_html( 'music // software // human imagination' ); ?></p>
             <h1 id="home-hero-title" class="home-yvr-radar-deck__title pixel-font"><?php echo esc_html( 'SUZY EASTON' ); ?></h1>
         </header>
 
@@ -35,10 +35,10 @@ get_header();
                 <p class="home-mission-card__label pixel-font"><?php echo esc_html( 'all frequencies' ); ?></p>
                 <h3 class="pixel-font"><?php echo esc_html( 'Vancouver Events' ); ?></h3>
                 <p><?php echo esc_html( 'One Vancouver calendar for tech, local music, poetry, philosophy and independent culture. Filter the whole city by scene.' ); ?></p>
-                <a class="pixel-button" href="<?php echo esc_url( home_url( '/vancouver-events/' ) ); ?>"><?php echo esc_html( 'See all events' ); ?></a>
+                <a class="pixel-button" href="<?php echo esc_url( home_url( '/vancouver-events/' ) ); ?>"><?php echo esc_html( 'Explore Vancouver' ); ?></a>
                 <p><a href="<?php echo esc_url( home_url( '/vancouver-tech-events/' ) ); ?>">Vancouver Tech Events source archive</a></p>
             </article>
-            <article class="home-project-card selected-work__card home-mission-card home-mission-card--featured"><p class="home-mission-card__label pixel-font"><?php echo esc_html( 'creative work atlas' ); ?></p><h3 class="pixel-font"><?php echo esc_html( 'AFTERIMAGE / Vancouver' ); ?></h3><p><?php echo esc_html( 'A living constellation of Vancouver studios, engineering roles, cultural signals, and creative possibilities. Follow the frequency.' ); ?></p><a class="pixel-button" href="<?php echo esc_url( home_url( '/afterimage/' ) ); ?>"><?php echo esc_html( 'Explore the atlas' ); ?></a></article>
+            <article class="home-project-card selected-work__card home-mission-card home-mission-card--featured"><p class="home-mission-card__label pixel-font"><?php echo esc_html( 'creative work atlas' ); ?></p><h3 class="pixel-font"><?php echo esc_html( 'AFTERIMAGE / Vancouver' ); ?></h3><p><?php echo esc_html( 'A living constellation of Vancouver studios, engineering roles, cultural life, and creative possibilities. Explore the city.' ); ?></p><a class="pixel-button" href="<?php echo esc_url( home_url( '/afterimage/' ) ); ?>"><?php echo esc_html( 'Explore the atlas' ); ?></a></article>
             <article class="home-project-card selected-work__card home-mission-card"><p class="home-mission-card__label pixel-font"><?php echo esc_html( 'civic arcade world' ); ?></p><h3 class="pixel-font"><?php echo esc_html( 'Gastown Simulator' ); ?></h3><p><?php echo esc_html( 'A playable Vancouver corridor built from civic data, route logic, street mood, and arcade-map obsession.' ); ?></p><a class="pixel-button" href="<?php echo esc_url( home_url( '/gastown-sim/' ) ); ?>"><?php echo esc_html( 'Walk Gastown' ); ?></a></article>
             <article class="home-project-card selected-work__card home-mission-card"><p class="home-mission-card__label pixel-font"><?php echo esc_html( 'audio notes' ); ?></p><h3 class="pixel-font"><?php echo esc_html( 'Track Analyzer' ); ?></h3><p><?php echo esc_html( 'Upload an MP3 and get clear notes on feel, lyrics, structure, and what might actually help the track.' ); ?></p><a class="pixel-button" href="<?php echo esc_url( home_url( '/suzys-track-analyzer/' ) ); ?>"><?php echo esc_html( 'Analyze track' ); ?></a></article>
             <article class="home-project-card selected-work__card home-mission-card"><p class="home-mission-card__label pixel-font"><?php echo esc_html( 'early music tool' ); ?></p><h3 class="pixel-font"><?php echo esc_html( 'Loop Lab' ); ?></h3><p><?php echo esc_html( 'A browser tape deck for playing first, looping fast, and stacking little mistakes on purpose.' ); ?></p><a class="pixel-button" href="<?php echo esc_url( home_url( '/loop-lab/' ) ); ?>"><?php echo esc_html( 'Make noise' ); ?></a></article>

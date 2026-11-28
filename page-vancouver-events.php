@@ -44,7 +44,7 @@ if ( 'archive' === $filters['view'] ) {
 <main id="main-content" class="yve" role="main">
     <header class="yve__hero">
         <div class="yve__hero-copy">
-            <p class="yve__kicker pixel-font">YVR // SIGNAL SCANNER</p>
+            <p class="yve__kicker pixel-font">YVR // CITY ATLAS</p>
             <h1>Vancouver Events</h1>
             <p class="yve__lead">Live sound / underground culture / future tech</p>
         </div>
@@ -76,7 +76,7 @@ if ( 'archive' === $filters['view'] ) {
                 </div>
             </div>
             <p class="yve__lineup-privacy">Saved only on this device/browser; saving doesn't reserve a spot or RSVP.</p>
-            <p id="yve-lineup-empty" class="yve__lineup-empty">NO SAVED SIGNALS YET</p>
+            <p id="yve-lineup-empty" class="yve__lineup-empty">NO SAVED EVENTS YET</p>
             <ol id="yve-lineup-items" class="yve__saved-items" aria-label="Your saved events"></ol>
             <noscript><p>Enable JavaScript to save and export events.</p></noscript>
         </details>
@@ -147,7 +147,7 @@ if ( 'archive' === $filters['view'] ) {
 
     <section id="events" class="yve__results" aria-labelledby="yve-events-title">
         <header class="yve__results-header">
-            <p class="yve__kicker pixel-font"><?php echo 'archive' === $filters['view'] ? 'PAST SIGNALS' : 'WHAT IS HAPPENING'; ?></p>
+            <p class="yve__kicker pixel-font"><?php echo 'archive' === $filters['view'] ? 'PAST ENCOUNTERS' : 'WHAT IS HAPPENING'; ?></p>
             <h2 id="yve-events-title"><?php echo 'archive' === $filters['view'] ? 'Previously listed events' : 'Upcoming across Vancouver'; ?></h2>
             <p class="yve__results-count" role="status"><?php echo (int) $total; ?> matching <?php echo 1 === $total ? 'listing' : 'listings'; ?> from <?php echo (int) count( $events_all ); ?> known <?php echo 'archive' === $filters['view'] ? 'past' : 'upcoming'; ?> events.<?php if ( $total > $per_page ) : ?> Showing <?php echo (int) ( ( $page - 1 ) * $per_page + 1 ); ?>–<?php echo (int) min( $total, $page * $per_page ); ?>.<?php endif; ?></p>
         </header>
