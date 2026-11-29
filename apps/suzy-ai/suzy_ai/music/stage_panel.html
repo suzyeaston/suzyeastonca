@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SUZY//AI · Perform</title>
+<style>
+:root{color-scheme:dark;--bg:#090b0f;--card:#141820;--card2:#1a2128;--edge:#343b43;--ink:#f5f6f0;--muted:#a7b2b4;--lime:#c4fb69;--violet:#c0a3ff;--danger:#fc718f}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 70% -5%,#252035,transparent 36%),var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,Segoe UI,system-ui,sans-serif}
+main{max-width:1000px;margin:0 auto;padding:26px 20px 80px}
+header{display:flex;justify-content:space-between;gap:20px;align-items:center;border-bottom:1px solid var(--edge);padding-bottom:22px}
+h1{font:900 clamp(35px,7vw,66px)/.95 Arial Black,Arial,sans-serif;letter-spacing:-.075em;margin:8px 0}h1 span{color:var(--violet)}
+.eyebrow{color:var(--lime);font:700 12px ui-monospace,monospace;letter-spacing:.16em;text-transform:uppercase}
+.small,.note{font-size:13px;color:var(--muted)}.note{margin:6px 0}
+.status{font:bold 13px ui-monospace,monospace;color:var(--lime);border:1px solid var(--edge);border-radius:100px;padding:7px 14px;white-space:nowrap}
+.status[data-state="failed"]{color:var(--danger)}.status[data-state="disconnected"]{color:var(--muted)}
+h2{font-size:18px;line-height:1.25;margin:0 0 16px}.section{border:1px solid var(--edge);background:var(--card);padding:22px;border-radius:16px;margin-top:18px}
+.big{font-size:clamp(21px,3.7vw,31px);font-weight:850;letter-spacing:-.035em;margin:10px 0 4px}
+.role-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.role{display:flex;flex-direction:column;gap:5px;min-height:118px;justify-content:center;text-align:left;padding:18px;border-radius:12px;background:#1d222c;border:1px solid var(--edge);color:var(--ink);cursor:pointer}
+.role b{font-size:17px}.role small{font-size:12px;color:var(--muted);line-height:1.35}
+.role[aria-pressed="true"]{background:#273027;border:2px solid var(--lime);padding:17px}.role[aria-pressed="true"] b{color:var(--lime)}
+.controls{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:12px;margin-top:20px}
+button{cursor:pointer;font:800 14px inherit;border:1px solid var(--edge);border-radius:10px;min-height:58px;background:#28303c;color:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--violet);outline-offset:3px}
+button:disabled{cursor:not-allowed;opacity:.4}
+button.capture{background:var(--lime);border-color:var(--lime);color:#0d160a;font-weight:900;font-size:17px}
+button.stop{background:#491f2c;border-color:var(--danger);color:#fff}
+button:hover:not(:disabled){filter:brightness(1.12)}
+.progress{height:12px;width:100%;margin:18px 0 4px;accent-color:var(--lime)}
+#feedback{color:var(--muted);margin:11px 0 0;font-size:14px;min-height:22px}
+#error{color:var(--danger);font-size:13px;min-height:0;white-space:pre-wrap}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.setting{margin:0 0 12px}
+label{display:block;font-weight:650;font-size:12px;color:var(--muted);margin-bottom:6px}
+input,select,textarea{width:100%;background:#0b0e12;border:1px solid #555b67;border-radius:8px;color:var(--ink);font:14px/1.5 inherit;padding:11px}
+textarea{resize:vertical;min-height:75px}
+details{border:1px solid var(--edge);border-radius:12px;background:#101318;margin-top:18px;overflow:hidden}
+summary{cursor:pointer;list-style:none;padding:19px 20px;font-weight:750}
+summary::-webkit-details-marker{display:none}summary:after{content:"+";float:right;color:var(--lime);font-size:21px;line-height:1}
+details[open] summary:after{content:"−"}
+.detailsBody{border-top:1px solid var(--edge);padding:18px 20px}
+#connect,#test{padding:12px 18px;min-height:46px}
+#connect{background:#34442b;border-color:#a8d66c}.textRow{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:10px}
+.checkbox{display:flex;gap:9px;align-items:center;color:var(--ink);font-size:14px}.checkbox input{width:auto;accent-color:var(--lime)}
+kbd{font:11px ui-monospace,monospace;border:1px solid #515d64;border-radius:4px;padding:2px 6px}
+#notes{font:12px/1.65 ui-monospace,monospace;white-space:pre-wrap;overflow:auto;max-height:250px;color:#cad6e1;background:#0a0d11;border:1px solid var(--edge);padding:12px;border-radius:8px}
+footer{color:var(--muted);font-size:12px;line-height:1.7;margin:20px 0}
+@media(max-width:680px){header{display:block}.status{display:inline-block;margin-top:8px}.role-grid,.controls,.two{grid-template-columns:1fr}.role{min-height:75px}.controls button{min-height:55px}}
+</style>
+</head>
+<body><main>
+<header><div><div class="eyebrow">The Appliance Latent Space / Performance</div>
+<h1>SUZY<span>//</span>AI</h1><div class="small">You are the performer. The AI proposes. You decide.</div></div>
+<div id="state" class="status" data-state="disconnected">AUDIO DISCONNECTED</div></header>
+
+<section class="section" aria-labelledby="what">
+  <div class="eyebrow">01 · What should your bandmate do?</div>
+  <div class="big" id="what">Give it a musical role.</div>
+  <p class="note">No album-name typing while you're singing. These directions guide the existing local Qwen composer, not separate synthesis engines.</p>
+  <div class="role-grid" role="group" aria-label="AI note-arrangement intention">
+    <button class="role" type="button" data-role="space" aria-pressed="true"><b>SPACE</b><small>Wait. Leave gaps for the lead.</small></button>
+    <button class="role" type="button" data-role="answer" aria-pressed="false"><b>ANSWER</b><small>New phrase after my vocal.</small></button>
+    <button class="role" type="button" data-role="counter" aria-pressed="false"><b>COUNTERLINE</b><small>Moving melody, separate from mine.</small></button>
+  </div>
+  <div class="controls">
+    <button type="button" class="capture" id="capture" disabled>● LISTEN TO PHRASE</button>
+    <button type="button" id="play" disabled>▶ HEAR AI</button>
+    <button type="button" class="stop" id="stop">■ STOP AI · QWEN ONLY</button>
+  </div>
+  <progress id="progress" class="progress" max="1" value="0" aria-label="Phrase capture progress"></progress>
+  <div id="feedback" role="status">Open Audio setup below to connect your Scarlett.</div>
+  <p class="note" id="recordingTruth" role="note"><strong>NOT RECORDING TO DISK.</strong> This listens to a short microphone phrase in memory. To save your performance, arm and record tracks separately in Logic. This panel cannot verify Logic recording or capture Magenta audio.</p>
+  <div id="error" role="alert"></div>
+  <p class="small"><kbd>Shift+1/2/3</kbd> musical role · <kbd>Shift+L</kbd> listen · <kbd>Shift+P</kbd> hear · <kbd>Esc</kbd> stop Qwen audition. Bare <kbd>Space</kbd> / <kbd>Enter</kbd> remain available for normal transport and button behavior.</p>
+  <p class="note">STOP here silences only this legacy Qwen audition. It does <strong>not</strong> mute the Magenta AU in Logic. Use the separate Logic AI-track mute for actual neural audio.</p>
+</section>
+
+<section class="section">
+ <div class="eyebrow">02 · Phrase listening settings (not Logic recording)</div>
+ <div class="two" style="margin-top:12px">
+   <div class="setting"><label for="bpm">Tempo from your Logic session · BPM</label><input id="bpm" type="number" min="40" max="240" step="1" value="92"></div>
+   <div class="setting"><label for="beats">Listening window</label><select id="beats"><option value="4">4 beats</option><option value="8" selected>8 beats</option><option value="12">12 beats</option><option value="16">16 beats</option></select></div>
+   <div class="setting"><label for="chord">Known chord, if you have one</label><input id="chord" maxlength="20" placeholder="Optional (e.g. Am9)"></div>
+   <div class="setting"><label for="countdown">Listen delay</label><select id="countdown"><option value="0">Immediately</option><option value="3" selected>3 seconds</option></select></div>
+ </div>
+ <label class="checkbox"><input id="research" type="checkbox" checked> Use our researched 90s hip-hop/R&B knowledge cards</label>
+ <p class="note">These are cultural references, not a guarantee that Qwen understands the beat. At present it only hears the Scarlett microphone, not Logic's internal backing track.</p>
+</section>
+
+<details id="setup"><summary>Audio setup · Scarlett / headphones</summary>
+ <div class="detailsBody"><p class="note">Connect before performing. Use headphones and low volume to prevent feedback.</p>
+  <div class="two">
+   <div class="setting"><label for="inputDevice">Mic input</label><select id="inputDevice"></select></div>
+   <div class="setting"><label for="outputDevice">AI output</label><select id="outputDevice"></select></div>
+   <div class="setting"><label for="channel">Physical Scarlett channel</label><select id="channel"><option value="1">Input 1 / Mic XLR</option><option value="2">Input 2</option></select></div>
+  </div>
+  <div class="textRow"><button id="connect" type="button">Connect audio</button><button id="test" type="button" disabled>Quiet test tone</button></div>
+ </div>
+</details>
+
+<details id="details"><summary>Diagnostics · What did the AI actually do?</summary>
+<div class="detailsBody"><p class="note">Visible for rehearsal QA, hidden during performance. The panel has no Logic transport or recorded-track connection.</p>
+<div class="two">
+ <div><label>Mic peak</label><strong id="peak">—</strong></div>
+ <div><label>Model time</label><strong id="elapsed">—</strong></div>
+ <div><label>Generated notes</label><strong id="noteCount">0</strong></div>
+ <div><label>Phrase duration</label><strong id="seconds">—</strong></div>
+</div><p class="small">MIDI pitch, timing and velocity generated by Qwen:</p>
+<pre id="notes">No notes yet.</pre><p class="small">Research IDs supplied to the model:</p><pre id="refs">None.</pre>
+</div></details>
+
+<footer>LOCAL REHEARSAL · Current engine: Qwen3 text-to-notes with a basic test synthesizer. Not an audio-native AI, DAW-synchronized MIDI instrument or autonomous beat listener. The Magenta RealTime 2 experiment is separate and not connected to this panel. Logic keeps playing when you press STOP AI.</footer>
+</main>
+<script>
+"use strict";
+const token="__SUZY_PANEL_TOKEN__", el=id=>document.getElementById(id);
+const roles={
+ space:"Make a sparse ORIGINAL 1990s R&B/hip-hop response to my vocal, with deliberate silence and plenty of space before my next entrance. Do not repeat my melody.",
+ answer:"Compose an ORIGINAL four-to-eight-note melodic ANSWER to my sung phrase over a 90s hip-hop/R&B groove. Answer in the gap, using fresh melodic motion rather than an echo.",
+ counter:"Compose an ORIGINAL flowing MONOPHONIC counterline with contrasting motion and clearly different pitches from my vocal. Leave room before my next vocal entry."
+};
+let role="space",last={state:"disconnected",connected:false},countdown=null;
+let commandTail=Promise.resolve(),stopEpoch=0,armPending=false,stopRequested=false;
+async function get(url){const r=await fetch(url,{cache:"no-store"});if(!r.ok)throw Error("Local panel unavailable");return r.json();}
+async function post(url,payload={}){const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","X-Suzy-Panel-Token":token},body:JSON.stringify(payload)});const data=await r.json();if(!r.ok)throw Error(data.error||"Request failed");return data;}
+// Browser commands execute in request order. A STOP increments stopEpoch so a
+// delayed countdown or not-yet-sent arm may not revive the old capture.
+function queuedPost(url,payload={},allowed=()=>true){
+ const task=commandTail.then(()=>allowed()?post(url,payload):null);
+ commandTail=task.then(()=>{},()=>{});
+ return task;
+}
+async function send(url,payload={},allowed=()=>true,epoch=stopEpoch){
+ try{
+  const x=await queuedPost(url,payload,allowed);
+  if(x!==null&&epoch===stopEpoch){el("error").textContent="";last=x;draw(x);}
+  return x!==null;
+ }catch(e){
+  if(epoch===stopEpoch)el("error").textContent=e.message||String(e);
+  return false;
+ }
+}
+function selectRole(x){role=x;for(const b of document.querySelectorAll("[data-role]"))b.setAttribute("aria-pressed",String(b.dataset.role===role));}
+for(const b of document.querySelectorAll("[data-role]"))b.addEventListener("click",()=>selectRole(b.dataset.role));
+function selectDevices(id,items){const select=el(id);select.replaceChildren();for(const item of items){const opt=document.createElement("option");opt.value=item.id;opt.textContent=item.name;select.add(opt);}}
+async function devices(){try{const data=await get("/api/devices");selectDevices("inputDevice",data.inputs);selectDevices("outputDevice",data.outputs);for(const o of el("inputDevice").options)if(/Scarlett|Focusrite/i.test(o.textContent)){el("inputDevice").value=o.value;break;}}catch(e){el("error").textContent=e.message;}}
+function musicalControls(){const chord=el("chord").value.trim();return {bpm:Number(el("bpm").value),beats:Number(el("beats").value),instruction:roles[role],chord:chord||null,research:el("research").checked};}
+function draw(s){last=s;el("state").dataset.state=s.state;el("state").textContent=s.state.toUpperCase();const busy=["capturing","captured","processing","playing"].includes(s.state);
+ el("recordingTruth").hidden=false; // No Logic transport or disk recorder is connected to this panel.
+ el("capture").disabled=!s.connected||busy||countdown!==null||armPending||stopRequested;
+ el("play").disabled=s.state!=="ready"||stopRequested;
+ el("connect").disabled=busy||countdown!==null||armPending||stopRequested;
+ el("test").disabled=!s.connected||busy||s.state==="ready"||stopRequested;
+ el("progress").value=s.progress||0;
+ el("peak").textContent=s.peak==null?"—":(s.peak*100).toFixed(1)+"%";
+ el("elapsed").textContent=s.elapsed_seconds==null?"—":s.elapsed_seconds+"s";
+ el("noteCount").textContent=(s.notes||[]).length;
+ el("seconds").textContent=s.capture_seconds?s.capture_seconds+"s":"—";
+ if(s.error)el("error").textContent=s.error;
+ el("notes").textContent=(s.notes||[]).length?JSON.stringify({model:s.model,events:s.notes},null,2):"No generated notes.";
+ el("refs").textContent=(s.references_offered||[]).length?JSON.stringify({offered:s.references_offered,claimed:s.reference_used},null,2):"None.";
+ if(s.state==="capturing")el("feedback").textContent="LISTENING IN MEMORY · Sing or play your phrase. Logic recording is separate.";
+ else if(s.state==="processing")el("feedback").textContent="Qwen is composing. Your Logic backing continues.";
+ else if(s.state==="ready")el("feedback").textContent="AI answer ready. HEAR AI or CAPTURE again.";
+ else if(s.state==="playing")el("feedback").textContent="Playing AI notes. STOP AI immediately if needed.";
+ else if(s.connected)el("feedback").textContent="Audio connected. Press LISTEN TO PHRASE when ready. Save takes in Logic.";
+ else el("feedback").textContent="Open Audio setup below to connect your Scarlett.";
+}
+el("connect").onclick=()=>send("/api/connect",{input_id:Number(el("inputDevice").value),output_id:Number(el("outputDevice").value),mic_channel:Number(el("channel").value)});
+el("test").onclick=()=>send("/api/test");
+el("play").onclick=()=>send("/api/audition",{repeats:2});
+el("stop").onclick=async()=>{
+ const epoch=++stopEpoch;
+ if(countdown!==null){clearTimeout(countdown);countdown=null;}
+ stopRequested=true;
+ draw(last);
+ el("feedback").textContent="Stopping Qwen audition… This does not mute the Logic AI track.";
+ // Fast safety path first: cancel current sound even when a capture request stalls.
+ // Follow with an ordered STOP so a late /api/arm cannot restart afterward.
+ void post("/api/stop").catch(()=>{});
+ const ok=await send("/api/stop",{},()=>true,epoch);
+ if(epoch!==stopEpoch)return;
+ stopRequested=!ok; // fail closed until STOP is acknowledged or retried
+ if(ok)draw(last);
+ else el("error").textContent="STOP NOT CONFIRMED. Mute the Logic AI track directly, then retry STOP.";
+};
+el("capture").onclick=()=>{
+ if(countdown!==null||armPending||stopRequested)return;
+ const epoch=stopEpoch;
+ let remaining=Number(el("countdown").value);
+ const begin=async()=>{
+  countdown=null;
+  if(epoch!==stopEpoch||stopRequested)return;
+  armPending=true;draw(last);
+  const payload=musicalControls();
+  await send("/api/arm",payload,()=>epoch===stopEpoch&&!stopRequested,epoch);
+  armPending=false;
+  if(!stopRequested)draw(last);
+ };
+ if(!remaining){void begin();return;}
+ el("capture").disabled=true;
+ const tick=()=>{
+  if(epoch!==stopEpoch||stopRequested)return;
+  if(remaining<=0){void begin();return;}
+  el("feedback").textContent="Listening in "+remaining+"…";
+  remaining--;countdown=setTimeout(tick,1000);
+ };
+ tick();
+};
+document.addEventListener("keydown",e=>{
+ if(e.isComposing||e.repeat||e.altKey||e.ctrlKey||e.metaKey)return;
+ // Escape is an intentional local-Qwen stop, even while a text field has focus.
+ if(e.key==="Escape"){e.preventDefault();el("stop").click();return;}
+ // Shift is required: never hijack the bare Space/Enter a DAW user expects.
+ if(!e.shiftKey)return;
+ const focus=e.target||document.activeElement;
+ if(focus&&(focus.isContentEditable||["INPUT","SELECT","TEXTAREA","BUTTON","A","SUMMARY"].includes(focus.tagName)))return;
+ if(e.code==="Digit1"){e.preventDefault();selectRole("space");}
+ else if(e.code==="Digit2"){e.preventDefault();selectRole("answer");}
+ else if(e.code==="Digit3"){e.preventDefault();selectRole("counter");}
+ else if(e.code==="KeyL"){e.preventDefault();if(!el("capture").disabled)el("capture").click();}
+ else if(e.code==="KeyP"){e.preventDefault();if(!el("play").disabled)el("play").click();}
+});
+async function poll(){try{const x=await get("/api/status");if(countdown===null&&!stopRequested&&!armPending)draw(x);}catch(e){el("error").textContent=e.message;}}
+devices();poll();setInterval(poll,300);
+</script></body></html>

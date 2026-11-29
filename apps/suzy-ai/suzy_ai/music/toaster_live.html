@@ -1,0 +1,645 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SUZY//TOAST LIVE · Futureproof</title>
+<style>
+:root{color-scheme:dark;--bg:#121019;--panel:#26202f;--muted:#bfb0c7;--pink:#ffc2d5;--mint:#b9f3d4;--peach:#ffd3ad;--edge:#6a576f}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 20% 0%,#4d2d48,transparent 48%),var(--bg);color:#fff6ef;font:16px/1.45 system-ui,-apple-system,sans-serif}
+main{max-width:1180px;margin:auto;padding:20px 20px 45px}
+header{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap;margin:0 0 20px}
+h1{font-size:clamp(30px,5vw,53px);letter-spacing:-.06em;line-height:1;margin:4px 0}
+h2{font-size:21px;margin:0 0 8px}h3{font-size:15px;margin:0}
+.tiny{font:700 12px ui-monospace,monospace;letter-spacing:.09em;color:var(--mint)}
+.muted,small{color:var(--muted);font-size:12px}.status{border:1px solid var(--edge);border-radius:30px;padding:12px 17px;font:800 12px ui-monospace,monospace}
+.grid{display:grid;grid-template-columns:1.3fr .85fr;gap:18px}.stack{display:grid;gap:16px}
+.panel{background:#ffffff0b;border:1px solid #ffffff28;border-radius:20px;padding:20px}
+button,select,input{font:inherit}button{cursor:pointer;background:#47394e;border:1px solid #8b758e;border-radius:13px;padding:13px;color:#fff8f1;font-weight:850;touch-action:manipulation}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--mint);outline-offset:3px}
+button:disabled{opacity:.5;cursor:not-allowed}button[aria-pressed="true"]{background:var(--mint);color:#1d2b25}
+.scene{display:flex;gap:10px;margin:12px 0}.scene button{flex:1;min-height:55px}
+.pads{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:15px 0}
+.pad{padding:22px 5px;min-height:122px;border:2px solid #f4baca;background:linear-gradient(155deg,#5f3b54,#322639);display:flex;flex-direction:column;justify-content:center;gap:9px;transition:transform .07s}
+.pad:active{transform:scale(.97)}.pad[aria-pressed=true]{background:linear-gradient(140deg,#ffdbb4,#ffafd0);color:#4f283c;border-color:#fff3d7}
+.pad b{font-size:clamp(15px,2.4vw,27px)}.pad kbd{display:block;font:800 14px ui-monospace,monospace}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:13px}
+.control{display:grid;gap:6px}.control label{font-weight:700;font-size:13px}
+select,input[type=number]{width:100%;background:#1c1923;color:white;border:1px solid #857189;border-radius:10px;padding:12px}
+input[type=range]{width:100%;accent-color:var(--mint)}
+.actions{display:flex;gap:10px;margin-top:13px;flex-wrap:wrap}.actions button{flex:1;min-width:130px}
+.main{background:var(--peach);color:#4c283b;border:0}.stop{background:#773c4e;border-color:#ffc5d0}
+hr{border:0;border-top:1px solid #ffffff29;margin:16px 0}
+.meter{background:#100d15;border-radius:12px;overflow:hidden;height:13px;margin:12px 0}.bar{height:100%;background:var(--mint);width:0%;transition:width .1s}
+#message{min-height:40px;color:var(--mint);font:700 13px ui-monospace,monospace}#error{color:#ffb2bd;white-space:pre-wrap}
+.voice-buttons{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:13px 0}
+.voice-buttons button{min-height:54px}
+.notice{border-left:3px solid var(--peach);background:#40323d;padding:12px;border-radius:0 10px 10px 0;margin-top:14px;font-size:13px;color:#ffe8dc}
+footer{font-size:12px;color:var(--muted);margin:25px 0}a{color:var(--mint)}
+@media(max-width:860px){.grid{grid-template-columns:1fr}}@media(max-width:520px){main{padding:12px}.panel{padding:15px}.pads{gap:6px}.pad{min-height:95px}button{padding:9px}.controls{grid-template-columns:1fr}}
+.looprack{margin-bottom:18px;background:linear-gradient(115deg,#30263c,#221d2e);border:1px solid #a48ca6;border-radius:22px;padding:20px}
+.rack-head{display:flex;align-items:start;justify-content:space-between;flex-wrap:wrap;gap:14px}
+.rack-inputs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.rack-inputs button{min-height:64px;border-color:#987d92}.rack-inputs button:nth-child(1){background:#51405b}.rack-inputs button:nth-child(2){background:#35544d}.rack-inputs button:nth-child(3){background:#5e4a30}
+.rack-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0}
+.rack-toolbar button{min-width:125px}.rack-toolbar label{display:flex;align-items:center;gap:8px}
+.rack-toolbar select{max-width:110px}.rack-tracklist{display:grid;gap:9px;margin-top:10px}
+.rack-layer{padding:10px 12px;border:1px solid #806783;border-left:5px solid #d5a6e6;border-radius:12px;background:#0c0a1091}
+.rack-layer[data-kind="vocal"]{border-left-color:#a6e8c3}
+.rack-layer[data-kind="ai"]{border-left-color:#ffcb96}
+.rack-layer-top{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px}
+.rack-layer-top span{font-size:11px;color:var(--muted)}
+.rack-wave{height:47px;display:flex;align-items:center;gap:2px;overflow:hidden;margin:8px 0}
+.rack-wave i{flex:1;min-width:2px;background:#d8b5dd;border-radius:4px}
+.rack-layer[data-kind="vocal"] .rack-wave i{background:#a6e8c3}
+.rack-layer[data-kind="ai"] .rack-wave i{background:#ffcb96}
+.rack-layer-actions{display:flex;gap:7px;flex-wrap:wrap}
+.rack-layer-actions button{font-size:11px;padding:7px 10px;border-radius:8px}
+.rack-progress{height:12px;border-radius:20px;background:#15101b;overflow:hidden;margin:10px 0}
+.rack-progress>div{width:0%;height:100%;background:linear-gradient(90deg,#ddb0cc,#baf3db)}
+#rackMessage{font:700 13px/1.45 ui-monospace,monospace;color:var(--mint)}
+@media(max-width:650px){.rack-inputs{grid-template-columns:1fr}.looprack{padding:14px}}
+
+/* v2 stage desk: musician-first surface. Audio signal graph is unchanged except
+   an independent browser master bus; Collider is still a separate application. */
+main{max-width:1480px;padding:16px clamp(12px,2vw,26px) 52px}
+header{margin-bottom:14px;border-bottom:1px solid #ffffff24;padding-bottom:14px}
+header h1{font-size:clamp(28px,3.2vw,42px)}
+header>.status{background:#302a3c;border-radius:9px}
+.stage-desk-title{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.stage-mixer{background:#191723;border:1px solid #6a607c;border-radius:17px;padding:16px;margin-bottom:12px}
+.stage-mixer h2,.looprack h2{font-size:20px;letter-spacing:-.02em}
+.stage-io{display:grid;grid-template-columns:minmax(160px,1fr) minmax(160px,1fr) auto;gap:12px;align-items:end;margin-top:14px}
+.stage-io>.control,.stage-io>.voice-buttons{margin:0!important}
+.stage-io label{display:block;margin-bottom:6px;color:#ddd5e2;font-size:12px;font-weight:700}
+.stage-io select{padding:9px;font-size:13px}
+.stage-io .voice-buttons{display:flex;gap:6px}.stage-io button{padding:9px;min-height:40px;font-size:11px}
+.route-strip{border-top:1px solid #ffffff20;margin-top:14px;padding-top:13px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.route-channel{background:#241e2f;border:1px solid #5b5368;border-radius:12px;padding:10px;min-width:0}
+.route-channel .tiny{color:#e6d6ed}.route-channel h3{font-size:14px;margin:4px 0 2px}
+.route-channel p{color:#afa6b9;font-size:11px;margin:0 0 10px;min-height:29px}
+.route-channel .control{margin:0}.route-channel .control label{font-size:12px}
+.route-channel input[type=range]{width:100%;display:block}
+.route-channel .actions{margin-top:7px;gap:4px}.route-channel .actions button{min-width:0;flex:1;padding:8px 6px;border-radius:8px;font-size:10px;white-space:normal}
+.route-channel .route-state{font-size:10px;line-height:1.45;margin-top:9px;color:#c3b1c9;min-height:26px;overflow-wrap:anywhere}
+.route-channel .stage-fader-value{font:700 12px ui-monospace,monospace}
+.route-footer{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:11px;color:#d5bdcb;margin-top:8px}
+.looprack{background:#17151f;border:1px solid #777081;border-radius:16px;padding:14px;margin-bottom:12px}
+.looprack .rack-head{align-items:center}
+.looprack .rack-head h2{margin-bottom:1px}
+.looprack .rack-head p{margin:0}
+.rack-session-transport{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0}
+.rack-session-transport button{min-width:140px;padding:9px 12px}
+.rack-session-transport .rack-time{font:750 22px ui-monospace,monospace;color:var(--mint)}
+.rack-session-transport select{padding:7px 11px}
+.rack-trackfield{--phase:0%;position:relative;background:#0f0e17;border:1px solid #555061;border-radius:10px;overflow:hidden;padding:0 0 6px}
+.rack-ruler{display:flex;background:#272534;min-height:24px;border-bottom:1px solid #635a70;gap:0;padding-left:172px;padding-right:220px}
+.rack-ruler span{flex:1;min-width:0;border-left:1px solid #ffffff25;color:#c9c1d0;padding:4px 8px;font:750 10px ui-monospace,monospace}
+.rack-tracklist{display:grid;gap:0}
+.rack-layer{display:grid;grid-template-columns:170px minmax(120px,1fr) 216px;gap:7px;align-items:center;margin:0;border:0;border-bottom:1px solid #433d4c;border-left:5px solid #d5a6e6;border-radius:0;padding:7px 8px;background:#161420}
+.rack-layer:nth-child(2n){background:#1e1b29}
+.rack-layer-top{display:grid;gap:1px;font-size:12px}
+.rack-layer-top strong{font-size:12px;overflow:hidden;text-overflow:ellipsis}
+.rack-layer-top span{font-size:10px}
+.rack-wave{position:relative;height:50px;margin:0;padding:1px 3px;border-radius:5px;background:repeating-linear-gradient(90deg,#fff1 0 1px,transparent 1px 25%);gap:2px}
+.rack-wave::after{content:"";position:absolute;top:0;bottom:0;left:var(--phase);border-left:2px solid #fff;box-shadow:0 0 10px #fff8;pointer-events:none;z-index:1}
+.rack-layer-actions{display:flex;gap:3px;justify-content:flex-end}
+.rack-layer-actions button{font-size:10px;padding:6px 7px;min-width:0}
+.rack-progress{height:4px;border-radius:0;margin:0;background:#241e2f}
+#rackEmpty{padding:42px 14px!important;text-align:center}
+.rack-inputs{margin:12px 0 8px}
+.rack-inputs button{min-height:55px;font-size:13px}
+.rack-toolbar{margin:8px 0}
+.rack-toolbar button{min-width:0;font-size:12px;padding:8px 11px}
+#rackMessage{font-size:12px;margin:4px 0}
+.looprack .notice{font-size:11px;padding:8px 10px;margin-top:8px}
+.stage-performance{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(300px,.85fr);gap:12px}
+.stage-performance>.stack{display:grid;gap:12px;align-content:start}
+.stage-performance .panel{padding:15px;border-radius:14px}
+.stage-performance .pad{min-height:93px;padding:12px 4px}
+.stage-performance .pads{gap:7px}
+.stage-performance .scene{margin:8px 0}
+.stage-performance .notice{font-size:11px;margin-top:10px;padding:8px 10px}
+.stage-advanced{margin-top:12px;border:1px solid #4e4756;border-radius:12px;padding:12px;background:#15141d}
+.stage-advanced summary{cursor:pointer;font-size:13px;color:#d4bdce;font-weight:700}
+.stage-advanced[open]>.panel{margin-top:12px}
+@media(max-width:1060px){.route-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.stage-performance{grid-template-columns:1fr}.rack-ruler{padding-left:128px;padding-right:0}.rack-layer{grid-template-columns:125px minmax(100px,1fr);}.rack-layer-actions{grid-column:1/-1;justify-content:start}.rack-io{grid-template-columns:1fr 1fr}}
+@media(max-width:720px){.stage-io{grid-template-columns:1fr}.route-strip{grid-template-columns:1fr 1fr}.rack-ruler{padding-left:4px}.rack-layer{grid-template-columns:1fr}.rack-layer-top{display:flex}.rack-wave{height:48px}.rack-layer-actions{grid-column:auto}.rack-ruler{padding-right:0}}
+@media(max-width:480px){.route-strip{grid-template-columns:1fr}.rack-inputs{grid-template-columns:1fr}.stage-io .voice-buttons{display:grid;grid-template-columns:1fr 1fr}}
+</style></head>
+<body><main>
+<header><div><div class="tiny">FUTUREPROOF 2026 · APPLIANCE LATENT SPACE</div><h1>SUZY//TOAST <span style="color:var(--pink)">LIVE</span> 🍞</h1><div class="muted">Your computer keys are the chord instrument. Magenta is the accompanying neural voice.</div></div><div class="status" id="status">CONNECTING MIDI…</div></header>
+<section class="stage-mixer" id="stageMixer" aria-label="Audio mixer and routing">
+  <div class="stage-desk-title"><div><div class="tiny">01 / STAGE PATCH</div><h2>AUDIO ROUTING + MIXER</h2></div><div class="tiny" id="stageRouteStatus">BROWSER AUDIO / COLLIDER SEPARATE</div></div>
+  <div class="stage-io">
+    <div class="control"><label for="mic">Microphone input</label><select id="mic"><option value="">Click ENABLE MIC to discover inputs</option></select></div>
+    <div class="control" style="margin-top:10px"><label for="speaker">Audio output (browser support varies)</label><select id="speaker"><option value="">System default · use Scarlett headphones</option></select></div>
+    <div class="voice-buttons" aria-label="Input monitoring"><button id="enableMic" class="main">ENABLE MIC</button><button id="monitor" aria-pressed="false">MONITOR OFF</button><button id="stageRefreshDevices" type="button">↻ DEVICES</button></div>
+  </div>
+  <div class="route-strip">
+    <div class="route-channel"><div class="tiny">CH 01 · SYNTH</div><h3>Keys · TOASTER</h3><p>Live chords 1–4, local browser synth</p>
+      <div class="control"><label for="localGain">Instrument output · <span id="localGainValue">35</span>%</label><input id="localGain" type="range" min="0" max="70" value="35"></div>
+      <div class="actions"><button id="localAudio" class="main" aria-pressed="false">▶ ENABLE TOASTER SOUND</button><button id="localMute" class="stop">MUTE TOASTER SOUND</button></div>
+      <div class="route-state" id="localAudioStatus">AUDIO OFF UNTIL YOU PRESS ENABLE · MODEL AND MIDI NOT REQUIRED FOR SOUND</div>
+      <div class="route-state" id="stageChordLoopState">Recorded chord loops: 100%</div><input type="range" min="0" max="100" value="100" id="stageChordLoopLevel" aria-label="Recorded chord loop level">
+    </div>
+    <div class="route-channel"><div class="tiny">CH 02 · MIC</div><h3>Voice · VE-22</h3><p>Mic → VE-22 → Scarlett, input as selected above</p>
+      <label for="stageVocalLevel">Recorded vocal loops · <span id="stageVocalNum">100</span>%</label>
+      <input id="stageVocalLevel" type="range" min="0" max="100" value="100">
+      <div class="meter" style="height:8px;margin:9px 0"><div class="bar" id="stageMicMeter"></div></div>
+      <div class="route-state" id="stageVocalStatus">Mic permission not requested</div>
+    </div>
+    <div class="route-channel"><div class="tiny">CH 03 · AI LOOP</div><h3>Magenta · printed</h3><p>Recorded/imported AI audio, not Collider live</p>
+      <label for="stageAILevel">Recorded AI loops · <span id="stageAINum">100</span>%</label>
+      <input id="stageAILevel" type="range" min="0" max="100" value="100">
+      <div class="actions"><button class="main" id="connectCollider">CONNECT COLLIDER DIRECT</button><button id="disconnectCollider">DISCONNECT</button></div>
+      <div class="route-state" id="colliderState">COLLIDER MIDI NOT CONNECTED</div>
+    </div>
+    <div class="route-channel"><div class="tiny">MAIN OUT</div><h3>Browser master</h3><p>Synth, loops, optional mic monitor. Not Collider live</p>
+      <label for="stageMasterLevel">Master · <span id="stageMasterNum">80</span>%</label>
+      <input id="stageMasterLevel" type="range" min="0" max="100" value="80">
+      <div class="route-state" id="stageOutputStatus">System audio default. Choose Scarlett above if supported.</div>
+      <button id="stageMuteMaster" class="stop" type="button">MUTE BROWSER MASTER</button>
+    </div>
+  </div>
+  <div class="route-footer"><span>Headphones → Scarlett · VE-22 remains connected</span><span>Collider live output/mute stays in Collider · Browser master does not silence it</span></div>
+</section>
+
+
+<section class="looprack" id="looprack" aria-label="Live looping timeline">
+  <div class="rack-head"><div><div class="tiny">02 / LIVE SESSION · LOOP LAB</div><h2>LOOP TIMELINE</h2></div><div id="rackMeta" class="muted">NO LOOP YET · first captured lane sets the duration</div></div>
+  <div class="rack-session-transport">
+    <button id="rackToggle" type="button" class="main">Ⅱ PAUSE RACK</button>
+    <span class="rack-time" id="rackClock">0.0s</span>
+    <label class="tiny" for="rackBars">BARS <select id="rackBars"><option value="1">1</option><option value="2" selected>2</option><option value="4">4</option></select></label>
+    <span class="muted">Loop takes repeat; changing song scenes does not erase them.</span>
+  </div>
+  <div class="rack-trackfield" id="rackTrackField">
+    <div class="rack-ruler" id="rackRuler" aria-label="Loop bar timeline"></div>
+    <div class="rack-progress" role="progressbar" aria-label="Current loop phase"><div id="rackProgress"></div></div>
+    <div id="rackEmpty" class="muted">NO CLIPS · Capture a chord phrase to begin building</div>
+    <div id="rackLayers" class="rack-tracklist" aria-label="Editable audio loop tracks"></div>
+  </div>
+  <div class="rack-inputs" aria-label="Record a layer">
+    <button id="rackChord" type="button">● REC KEYS <small>TOASTER synth</small></button>
+    <button id="rackVocal" type="button">● REC VOICE <small>VE-22 → Scarlett</small></button>
+    <button id="rackAI" type="button">● REC AI <small>Collider audio sharing if available</small></button>
+  </div>
+  <div class="rack-toolbar">
+    <button id="rackStopCapture" type="button" disabled>■ STOP CAPTURE</button>
+    <button id="rackExport" type="button" disabled>↓ EXPORT MIX WAV</button>
+    <button id="rackClear" type="button" disabled>CLEAR SESSION</button>
+    <label class="muted" for="rackImport">Import printed Magenta audio: <input id="rackImport" type="file" accept="audio/*,.wav,.aiff,.aif,.mp3,.m4a" style="max-width:180px;font-size:11px"></label>
+  </div>
+  <div id="rackMessage" role="status" aria-live="polite">Ready to capture the first take. Enable TOASTER sound at the mixer, then play 1–4.</div>
+  <div class="muted" style="font-size:11px">Actual AI only: Loop rack and waveform playback are browser-local, not sample-synced to Logic. Real Magenta audio requires an audio capture or printed WAV; MIDI notes alone are not an AI recording. Export to keep your clips.</div>
+</section>
+<div class="stage-performance"><div class="stack">
+<section class="panel"><div class="tiny">03 / SONG SCENES + CHORD PADS</div>
+<h2>Pick the song. Play the harmony.</h2>
+<div class="scene" role="group" aria-label="Song scene">
+<button id="pyramid" aria-pressed="true">◁ PYRAMID SONG</button>
+<button id="fishes" aria-pressed="false">WEIRD FISHES ▷</button>
+</div>
+<p class="muted" id="guide">PYRAMID: 1 → 2 → 3 → 2 → 4. Trigger the chords yourself, without a mechanical backing rhythm.</p>
+<div class="pads" id="pads">
+<button class="pad" data-pad="0" aria-pressed="false"><kbd>1</kbd><b>F♯</b></button>
+<button class="pad" data-pad="1" aria-pressed="false"><kbd>2</kbd><b>Gmaj7</b></button>
+<button class="pad" data-pad="2" aria-pressed="false"><kbd>3</kbd><b>A6</b></button>
+<button class="pad" data-pad="3" aria-pressed="false"><kbd>4</kbd><b>F♯</b></button>
+</div>
+<div class="tiny" id="chordNow">CHOOSE PAD 1–4 · NOTES LATCH UNTIL NEXT PAD OR MIDI RELEASE</div>
+<div class="notice">Pyramid rhythm: you trigger the changes, not the old MIDI file. For the five-accent shape use 1, 2, 3, 2, 4 with your own breathing/phrasing. Four on-screen chord buttons are mapped to computer keys <b>1–4</b>.</div>
+</section>
+<section class="panel"><div class="tiny">04 / MIDI RHYTHM · MAGENTA CONDITIONING</div>
+<h2>Change the pulse while you play.</h2>
+<div class="controls">
+<div class="control"><label for="rhythm">MIDI groove</label><select id="rhythm">
+<option value="off">OFF · free rubato</option>
+<option value="float" selected>FLOAT · 3+3+4+3+3</option>
+<option value="pulse">PULSE · quarters</option>
+<option value="arpeggio">ARPEGGIO · cycling thirds</option>
+</select></div>
+<div class="control"><label for="tempo">Tempo (MIDI clock only)</label><input type="number" id="tempo" min="60" max="190" step="1" value="105"></div>
+<div class="control" style="grid-column:1/-1"><label for="intensity">MIDI attack · <span id="intensityValue">55</span>%</label><input type="range" id="intensity" min="0" max="100" value="55"></div>
+</div>
+<div class="actions"><button class="main" id="start">▶ START RHYTHM <span class="muted">(Q)</span></button><button id="stop" class="stop">■ STOP RHYTHM</button><button id="panic" class="stop">EJECT MIDI · ESC</button></div>
+<div class="tiny" id="clockStatus">MIDI rhythm stopped</div>
+<div class="muted">No Logic sync yet. This groove sends chord-tone note pulses over virtual CoreMIDI; it does not change Magenta's audio mix or model style.</div>
+</section>
+</div>
+<div class="stack">
+<section class="panel" id="localInstrument"><div class="tiny">05 / SYNTH SOUND DESIGN</div>
+<h2>Shape the chord sound</h2>
+<p class="muted">Computer keys 1–4 now trigger <strong>actual local audio</strong>, not only MIDI requests. An original soft electric-piano-style synthesizer is built into this page using your browser's Web Audio engine. Pause Collider to hear the instrument by itself.</p>
+<div class="controls">
+<div class="control"><label for="localVoice">Instrument</label><select id="localVoice"><option value="felt">FELT · warm struck keys</option><option value="glass">GLASS · suspended shimmer</option><option value="organ">ORGAN · long soft notes</option></select></div>
+
+<div class="control" style="grid-column:1/-1"><label for="localReverb">Reverb · <span id="localReverbValue">30</span>%</label><input id="localReverb" type="range" min="0" max="90" value="30"></div>
+</div>
+
+
+<div class="notice"><strong>Performance safety:</strong> This is independent browser audio. The Magenta / Collider volume must be controlled in its own app. Reverb and instrument gain here never change Collider's generated beats. Use headphones and start quietly.</div>
+</section>
+<details class="stage-advanced" id="stageLegacy"><summary>ADVANCED · older single-track vocal looper (separate from session timeline)</summary>
+<section class="panel" id="legacyVocal"><div class="tiny">04 · OPTIONAL SINGLE VOICE LOOP</div><h2>Old one-track vocal loop</h2>
+<p class="muted">The browser captures your VE-22/Scarlett input. Headphones required to prevent feedback. Its loop plays through the browser audio output, separately from Magenta.</p>
+
+
+
+<div class="meter"><div id="vu" class="bar"></div></div>
+<div class="tiny" id="voiceStatus">MIC OFF · NO VOCAL LOOP</div>
+<div class="controls">
+<div class="control"><label for="bars">Capture length</label><select id="bars"><option value="1">1 bar</option><option value="2" selected>2 bars</option><option value="4">4 bars</option></select></div>
+<div class="control"><label for="voiceLevel">Loop level · <span id="voiceLevelValue">55</span>%</label><input id="voiceLevel" type="range" min="0" max="100" value="55"></div>
+</div>
+<div class="voice-buttons">
+<button id="record" class="main">● CAPTURE VOICE</button>
+<button id="overdub">+ OVERDUB</button>
+<button id="playLoop">▶ LOOP ON/OFF</button>
+<button id="clearLoop" class="stop">CLEAR VOICE</button>
+</div>
+<div class="actions"><button id="saveVoice">↓ SAVE VOICE WAV</button></div>
+<div class="notice">The vocal loop is <strong>local browser audio</strong>, not a Magenta input and not sample-synced to the MIDI groove. Captures are limited to 4 bars. Use Logic/VE-22 for show-critical vocal recording until hardware QA is complete.</div>
+</section>
+</details>
+<section class="panel"><div class="tiny">06 / CONNECTION DIAGNOSTICS</div>
+
+
+<div id="message" role="status" aria-live="polite">Waiting for localhost MIDI bridge…</div><div id="error" role="alert"></div>
+<p class="muted" id="routing">MIDI path: TOASTER computer pads → CONNECT COLLIDER DIRECT → MRT2 - Collider Input. Jam still uses the separate SUZY AI MIDI source. No Keystation required.</p>
+<div class="notice"><strong>Actual AI panic:</strong> use MRT2 Jam's Stop/Mute or Logic's dedicated MRT2 track mute. Esc/EJECT stops **MIDI notes only**; neural audio might keep streaming.</div>
+<div class="muted">Shortcut guide: 1–4 chords · P Pyramid · F Fishes · Q rhythm · [ / ] tempo · Esc MIDI release. No shortcuts when typing in fields.</div>
+</section></div></div>
+<footer>No Qwen, no extra Python audio device, no model download. Browser audio output depends on the system/default selection. Mic permission and Magenta audible response need real rehearsal verification.</footer>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id), token="__MAGENTA_TOKEN__";
+let state=null, serial=Promise.resolve(), ctx=null, micStream=null, source=null, monitorGain=null, vuNode=null, meterHandle=null;
+let masterBus=null, masterMuted=false;
+let recorder=null, chunks=[], recordTimer=null, captured=null, loopSource=null, loopGain=null, overdubbing=false;
+const pads=[...document.querySelectorAll("[data-pad]")];
+function say(m){$("message").textContent=m;$("error").textContent="";}
+function error(e){$("error").textContent=(e.message||String(e))+" · Magenta audio must be muted in its own host.";}
+async function post(route,body={}){
+ const r=await fetch(route,{method:"POST",headers:{"Content-Type":"application/json","X-Suzy-Token":token},body:JSON.stringify(body)});
+ const j=await r.json();if(!r.ok)throw Error(j.error||"MIDI command failed");return j;
+}
+const send=(route,body={})=>{
+ serial=serial.catch(()=>{}).then(()=>post("/api/perform/"+route,body)).then(j=>{draw(j);return j;});
+ return serial.catch(e=>{error(e);return null;});
+};
+function draw(s){
+ state=s;$("status").textContent="TOASTER MIDI · "+(s.collider_direct_ready?"COLLIDER ROUTED":"NOT CONNECTED TO COLLIDER");
+ $("colliderState").textContent=s.collider_direct_ready?"COREMIDI → "+s.collider_direct_output+" (AUDIO UNVERIFIED)":"COLLIDER NOT ROUTED. OPEN APP, THEN CONNECT.";
+ $("connectCollider").disabled=!!s.collider_direct_ready;
+ $("disconnectCollider").disabled=!s.collider_direct_ready;
+ $("pyramid").setAttribute("aria-pressed",String(s.scene==="pyramid"));
+ $("fishes").setAttribute("aria-pressed",String(s.scene==="fishes"));
+ $("tempo").value=s.bpm;$("rhythm").value=s.rhythm;$("intensity").value=s.intensity;
+ $("intensityValue").textContent=s.intensity;
+ const names=s.chords||[];
+ for(let i=0;i<4;i++){
+   const b=pads[i];b.querySelector("b").textContent=names[i]||"—";
+   b.setAttribute("aria-pressed",String(s.chord_index===i));
+ }
+ $("clockStatus").textContent=s.running?"RHYTHM LIVE · step "+s.step+" · "+s.bpm+" BPM":"RHYTHM STOPPED · "+s.bpm+" BPM";
+ $("chordNow").textContent=s.chord_index===null?"CHOOSE PAD 1–4":"HOLDING "+names[s.chord_index]+" · PAD "+(s.chord_index+1);
+ $("start").disabled=s.rhythm==="off";
+ $("guide").textContent=s.scene==="pyramid"?
+ "PYRAMID: 1 → 2 → 3 → 2 → 4. Use a rubato breath first; the groove is optional.":
+ "FISHES: 1 → 2 → 3 → 4. Turn on ARPEGGIO for three-note rotation against 4/4.";
+}
+async function pad(i){
+ if(localEnabled)playLocalChord(i).catch(error);
+ const s=await send("chord",{index:i});
+ if(s)say("PAD "+(i+1)+" · "+s.chords[i]+" MIDI sent. Listen for Magenta's actual response.");
+}
+async function scene(which){
+ const s=await send("scene",{scene:which});
+ if(s)say((which==="pyramid"?"PYRAMID":"WEIRD FISHES")+" ready. Press 1–4.");
+}
+async function settings(){
+ const s=await send("settings",{bpm:Number($("tempo").value),rhythm:$("rhythm").value,intensity:Number($("intensity").value)});
+ if(s)say("MIDI rhythm settings updated · "+s.bpm+" BPM");
+}
+async function release(){
+ // Bypass the serialized UI command queue for urgent note-off.
+ try{
+   const r=await post("/api/perform/stop");draw(r);
+   await post("/api/release");say("All TOASTER MIDI notes released. Magenta may continue audio!");
+ }catch(e){error(e);}
+}
+$("pyramid").onclick=()=>scene("pyramid");$("fishes").onclick=()=>scene("fishes");
+pads.forEach((b,i)=>b.onclick=()=>pad(i));
+$("rhythm").onchange=settings;$("tempo").onchange=settings;$("intensity").onchange=settings;
+$("start").onclick=async()=>{const s=await send("start");if(s)say("Rhythm MIDI started. Audio response needs ears.");};
+$("stop").onclick=async()=>{const s=await send("stop");if(s)say("Rhythm and chord MIDI released.");};
+$("panic").onclick=release;
+$("connectCollider").onclick=async()=>{
+ try{const j=await post("/api/collider/connect");draw(j);say("CoreMIDI output connected directly to Collider. Press Play in Collider, then chord 1.");}
+ catch(e){error(e);}
+};
+$("disconnectCollider").onclick=async()=>{
+ try{const j=await post("/api/collider/disconnect");draw(j);say("Direct Collider MIDI endpoint disconnected.");}
+ catch(e){error(e);}
+};
+document.addEventListener("keydown",e=>{
+ if(e.repeat||e.isComposing||e.altKey||e.ctrlKey||e.metaKey)return;
+ const t=e.target;
+ if(t&&(t.isContentEditable||["INPUT","SELECT","TEXTAREA"].includes(t.tagName)))return;
+ if(t&&t.tagName==="BUTTON"&&[" ","Enter"].includes(e.key))return;
+ if(/^[1-4]$/.test(e.key)){e.preventDefault();pad(Number(e.key)-1);}
+ else if(e.key.toLowerCase()==="p"){e.preventDefault();scene("pyramid");}
+ else if(e.key.toLowerCase()==="f"){e.preventDefault();scene("fishes");}
+ else if(e.key.toLowerCase()==="q"){e.preventDefault();(state&&state.running?$("stop"):$("start")).click();}
+ else if(e.key==="Escape"){e.preventDefault();release();}
+ else if(e.key==="["||e.key==="]"){e.preventDefault();$("tempo").value=Math.max(60,Math.min(190,Number($("tempo").value)+(e.key==="]"?5:-5)));settings();}
+});
+async function poll(){
+ try{const r=await fetch("/api/perform/status",{cache:"no-store"});if(!r.ok)throw Error("MIDI server offline");const j=await r.json();
+  // Do not overwrite settings during an in-flight local edit.
+  if(!state || (document.activeElement!==$("tempo")&&document.activeElement!==$("intensity")))draw(j);
+ }catch(e){$("status").textContent="MIDI SERVER OFFLINE";error(e);}
+}
+poll();setInterval(poll,550);
+// HUMAN FIRST: a deterministic, immediately playable browser instrument.
+// Native Web Audio API only; no neural model, no network, no samples to download.
+// Chord notes are original rehearsal sketches (NOT Radiohead transcription).
+const LOCAL_CHORDS={
+ pyramid:[[54,58,61,66],[55,59,62,66],[57,61,64,66],[54,58,61,66]],
+ fishes:[[52,55,59,62],[54,57,61,64],[57,61,64,69],[55,59,62,66]],
+};
+let localEnabled=false, localOutput=null, localDry=null, localWet=null, localConvolver=null, localVoices=[];
+function makeImpulse(context){
+ const sr=context.sampleRate,len=Math.floor(sr*1.35);
+ const impulse=context.createBuffer(2,len,sr);
+ // Seeded impulse; deterministic across rehearsal restarts.
+ let seed=1234567;
+ function noise(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return (seed/4294967296)*2-1;}
+ for(let ch=0;ch<2;ch++){
+  const d=impulse.getChannelData(ch);
+  for(let i=0;i<len;i++){
+   const t=i/sr;
+   d[i]=noise()*Math.pow(1-t/1.35,2.8)*0.34;
+  }
+ }
+ return impulse;
+}
+async function startLocal(){
+ await audio();
+ if(!localOutput){
+  localOutput=ctx.createGain();
+  localDry=ctx.createGain();
+  localWet=ctx.createGain();
+  localConvolver=ctx.createConvolver();
+  localConvolver.buffer=makeImpulse(ctx);
+  localOutput.connect(localDry);
+  localOutput.connect(localConvolver);
+  localConvolver.connect(localWet);
+  localDry.connect(masterBus);
+  localWet.connect(masterBus);
+ }
+ localDry.gain.value=Number($("localGain").value)/100;
+ localWet.gain.value=Number($("localGain").value)*Number($("localReverb").value)/10000;
+ localEnabled=true;
+ $("localAudio").textContent="● TOASTER SOUND ACTIVE";
+ $("localAudio").setAttribute("aria-pressed","true");
+ $("localAudioStatus").textContent="TOASTER AUDIO READY · SELECT PAD 1–4 · SEPARATE FROM MAGENTA";
+ say("Local TOASTER synthesizer ready. Press 1–4 to hear your chord, with or without Collider.");
+}
+function stopVoices(){
+ if(!ctx)return;
+ const now=ctx.currentTime;
+ for(const v of localVoices){
+  try{v.gain.cancelScheduledValues(now);v.gain.setTargetAtTime(0,now,.018);}catch{}
+  for(const osc of v.osc){try{osc.stop(now+.12);}catch{}}
+ }
+ localVoices=[];
+}
+async function playLocalChord(index){
+ if(!localEnabled)return;
+ await audio();
+ if(!localOutput)await startLocal();
+ const scene=state?.scene==="fishes"?"fishes":"pyramid";
+ const notes=LOCAL_CHORDS[scene][index];
+ if(!notes)return;
+ stopVoices();
+ const now=ctx.currentTime+0.008;
+ const kind=$("localVoice").value;
+ const decay=kind==="organ"?6:kind==="glass"?4.5:2.8;
+ const level=kind==="organ"?.65:kind==="glass"?.6:1;
+ for(const midi of notes){
+  const voice=ctx.createGain(),freq=440*Math.pow(2,(midi-69)/12);
+  voice.connect(localOutput);
+  const partials=kind==="organ"?[[1,"sine",.62],[2,"sine",.20],[3,"sine",.08]]:
+      kind==="glass"?[[1,"sine",.55],[2.01,"sine",.17],[3.99,"sine",.035]]:
+      [[1,"triangle",.5],[2,"sine",.14],[3,"sine",.04]];
+  const oscs=[];
+  for(const [ratio,type,amplitude] of partials){
+   const o=ctx.createOscillator(),g=ctx.createGain();
+   o.type=type;o.frequency.value=freq*ratio;g.gain.value=amplitude;
+   o.connect(g);g.connect(voice);o.start(now);o.stop(now+decay+1);
+   oscs.push(o);
+  }
+  const gain=voice.gain;
+  const peak=(level/notes.length)*.3;
+  gain.setValueAtTime(.00001,now);
+  gain.exponentialRampToValueAtTime(Math.max(.0002,peak),now+(kind==="organ"?.09:.012));
+  gain.exponentialRampToValueAtTime(Math.max(.00001,peak*.5),now+Math.min(decay*.38,1.8));
+  gain.exponentialRampToValueAtTime(.00001,now+decay);
+  localVoices.push({gain,osc:oscs});
+ }
+ $("localAudioStatus").textContent="HEARD LOCALLY: "+(state?.chords?.[index]||("PAD "+(index+1)))+" · NO AI REQUIRED";
+}
+$("localAudio").onclick=async()=>{
+ try{await startLocal();await playLocalChord(state?.chord_index??0);}
+ catch(e){error(e);}
+};
+$("localMute").onclick=()=>{
+ stopVoices();localEnabled=false;
+ if(localDry)localDry.gain.value=0;
+ if(localWet)localWet.gain.value=0;
+ $("localAudio").textContent="▶ ENABLE TOASTER SOUND";
+ $("localAudio").setAttribute("aria-pressed","false");
+ $("localAudioStatus").textContent="TOASTER AUDIO MUTED · MAGENTA AUDIO UNAFFECTED";
+};
+$("localGain").oninput=()=>{
+ const g=Number($("localGain").value);
+ $("localGainValue").textContent=g;
+ if(localDry)localDry.gain.value=localEnabled?g/100:0;
+ if(localWet)localWet.gain.value=localEnabled?g*Number($("localReverb").value)/10000:0;
+};
+$("localReverb").oninput=()=>{
+ const wet=Number($("localReverb").value);
+ $("localReverbValue").textContent=wet;
+ if(localWet)localWet.gain.value=localEnabled?Number($("localGain").value)*wet/10000:0;
+};
+
+// BROWSER VOCALS: entirely independent of the backend MIDI bridge and Magenta.
+async function audio(){
+ if(!ctx){
+   ctx=new (window.AudioContext||window.webkitAudioContext)();
+   masterBus=ctx.createGain();masterBus.gain.value=masterMuted?0:Number($("stageMasterLevel").value)/100;masterBus.connect(ctx.destination);
+   loopGain=ctx.createGain();loopGain.gain.value=.55;loopGain.connect(masterBus);
+ }
+ if(ctx.state!=="running")await ctx.resume();
+ return ctx;
+}
+async function enumerate(){
+ const devices=await navigator.mediaDevices.enumerateDevices();
+ for(const [id,kind] of [["mic","audioinput"],["speaker","audiooutput"]]){
+   const sel=$(id),last=sel.value;
+   sel.replaceChildren();
+   const opt=document.createElement("option");opt.value="";opt.textContent=kind==="audioinput"?"System default microphone":"System default output";sel.add(opt);
+   devices.filter(d=>d.kind===kind).forEach(d=>{const x=document.createElement("option");x.value=d.deviceId;x.textContent=d.label||kind;sel.add(x);});
+   if([...sel.options].some(o=>o.value===last))sel.value=last;
+   else if(kind==="audioinput"){
+     const actual=micStream?.getAudioTracks()?.[0]?.getSettings()?.deviceId;
+     if(actual&&[...sel.options].some(o=>o.value===actual))sel.value=actual;
+     else if(!micStream){const preferred=[...sel.options].find(o=>/scarlett|focusrite/i.test(o.textContent));if(preferred)sel.value=preferred.value;}
+   }
+ }
+}
+async function enableMic(){
+ try{
+   if(!navigator.mediaDevices?.getUserMedia)throw Error("Microphone access unavailable in this browser");
+   if(micStream){micStream.getTracks().forEach(t=>t.stop());micStream=null;}
+   await audio();
+   const id=$("mic").value;
+   micStream=await navigator.mediaDevices.getUserMedia({audio:{deviceId:id?{ideal:id}:undefined,echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+   if(source)source.disconnect();
+   source=ctx.createMediaStreamSource(micStream);
+   if(monitorGain)monitorGain.disconnect();
+   monitorGain=ctx.createGain();monitorGain.gain.value=0;source.connect(monitorGain);monitorGain.connect(masterBus);
+   vuNode=ctx.createAnalyser();vuNode.fftSize=512;source.connect(vuNode);
+   if(meterHandle)cancelAnimationFrame(meterHandle);
+   function meter(){const a=new Uint8Array(vuNode.frequencyBinCount);vuNode.getByteTimeDomainData(a);let p=0;for(const v of a){const n=(v-128)/128;p+=n*n;}
+    const measured=Math.min(100,Math.sqrt(p/a.length)*280);
+    $("vu").style.width=measured+"%";
+    const stageMeter=$("stageMicMeter");if(stageMeter)stageMeter.style.width=measured+"%";meterHandle=requestAnimationFrame(meter);}
+   meter();
+   await enumerate();$("voiceStatus").textContent="MIC CONNECTED · MONITOR OFF";
+   const inputLabel=$("mic").selectedOptions[0]?.textContent||"Scarlett input";
+   $("stageVocalStatus").textContent="INPUT ACTIVE · "+inputLabel;
+   say("Microphone ready. Listen through Scarlett headphones; monitor is initially OFF.");
+ }catch(e){error(e);}
+}
+$("enableMic").onclick=enableMic;$("mic").onchange=enableMic;
+$("speaker").onchange=async()=>{
+ try{await audio();if(!ctx.setSinkId)throw Error("Browser does not support output switching. Choose Scarlett as macOS system output");
+  await ctx.setSinkId($("speaker").value||"");
+  $("stageOutputStatus").textContent="BROWSER AUDIO OUTPUT · "+($("speaker").selectedOptions[0]?.textContent||"System default");
+  say("Browser output selected.");}catch(e){error(e);}
+};
+$("monitor").onclick=()=>{
+ if(!monitorGain)return error(Error("Enable microphone first"));
+ const next=monitorGain.gain.value===0?0.7:0;monitorGain.gain.value=next;
+ $("monitor").textContent=next?"MONITOR ON":"MONITOR OFF";
+ $("monitor").setAttribute("aria-pressed",String(!!next));
+ $("voiceStatus").textContent=next?"MONITORING · HEADPHONES ONLY":"MIC CONNECTED · MONITOR OFF";
+};
+$("voiceLevel").oninput=()=>{
+ $("voiceLevelValue").textContent=$("voiceLevel").value;
+ if(loopGain)loopGain.gain.value=Number($("voiceLevel").value)/100;
+};
+function haltLoop(){if(loopSource){try{loopSource.stop();}catch{}loopSource.disconnect();loopSource=null;}}
+async function playLoop(){
+ await audio();
+ if(!captured)return error(Error("Capture a voice loop first"));
+ haltLoop();loopSource=ctx.createBufferSource();loopSource.buffer=captured;loopSource.loop=true;loopSource.connect(loopGain);loopSource.start();
+ $("voiceStatus").textContent="VOCAL LOOP PLAYING · separate browser output";
+}
+async function overdubBuffers(base,added){
+ const channels=Math.min(2,base.numberOfChannels);
+ const offline=new OfflineAudioContext(channels,base.length,base.sampleRate);
+ for(const [buffer,gain] of [[base,1],[added,.65]]){
+   const s=offline.createBufferSource();s.buffer=buffer;s.loop=true;
+   const v=offline.createGain();v.gain.value=gain;s.connect(v);v.connect(offline.destination);s.start();
+ }
+ return offline.startRendering();
+}
+async function capture(extra=false){
+ try{
+   if(recorder&&recorder.state==="recording")throw Error("Already recording");
+   if(!micStream)throw Error("Enable microphone first");
+   if(typeof MediaRecorder==="undefined")throw Error("MediaRecorder unsupported here");
+   await audio();overdubbing=extra&&!!captured;
+   chunks=[];recorder=new MediaRecorder(micStream);
+   recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+   recorder.onerror=e=>error(Error(e.error?.message||"Audio capture error"));
+   recorder.onstop=async()=>{
+     try{
+       const raw=await new Blob(chunks,{type:recorder.mimeType}).arrayBuffer();
+       const decoded=await ctx.decodeAudioData(raw);
+       captured=overdubbing?await overdubBuffers(captured,decoded):decoded;
+       await playLoop();
+       say(overdubbing?"Voice overdub added to browser loop.":"Voice phrase captured and looping.");
+     }catch(e){error(e);}finally{recorder=null;}
+   };
+   recorder.start();
+   const seconds=extra&&captured?captured.duration:Number($("bars").value)*4*60/Number($("tempo").value);
+   if(seconds>17)throw Error("Maximum capture length exceeded");
+   $("voiceStatus").textContent=(overdubbing?"OVERDUB":"CAPTURING")+" · "+seconds.toFixed(1)+" s";
+   recordTimer=setTimeout(()=>{if(recorder&&recorder.state==="recording")recorder.stop();},seconds*1000);
+ }catch(e){error(e);}
+}
+$("record").onclick=()=>capture(false);$("overdub").onclick=()=>capture(true);
+$("playLoop").onclick=async()=>{if(loopSource){haltLoop();$("voiceStatus").textContent="VOCAL LOOP PAUSED";}else await playLoop();};
+$("clearLoop").onclick=()=>{if(recordTimer)clearTimeout(recordTimer);if(recorder&&recorder.state==="recording")recorder.stop();
+ haltLoop();captured=null;$("voiceStatus").textContent="VOCAL LOOP CLEARED";say("Browser vocal loop cleared; MIDI and Magenta unaffected.");};
+$("saveVoice").onclick=()=>{
+ if(!captured)return error(Error("No captured vocal phrase"));
+ const channels=captured.numberOfChannels,samples=captured.length,sr=captured.sampleRate;
+ const b=new ArrayBuffer(44+samples*channels*2),d=new DataView(b);
+ function word(at,text){for(let i=0;i<text.length;i++)d.setUint8(at+i,text.charCodeAt(i));}
+ word(0,"RIFF");d.setUint32(4,36+samples*channels*2,true);word(8,"WAVE");word(12,"fmt ");d.setUint32(16,16,true);
+ d.setUint16(20,1,true);d.setUint16(22,channels,true);d.setUint32(24,sr,true);
+ d.setUint32(28,sr*channels*2,true);d.setUint16(32,channels*2,true);d.setUint16(34,16,true);
+ word(36,"data");d.setUint32(40,samples*channels*2,true);
+ for(let i=0;i<samples;i++)for(let ch=0;ch<channels;ch++){
+   const x=Math.max(-1,Math.min(1,captured.getChannelData(ch)[i]));
+   d.setInt16(44+2*(i*channels+ch),x<0?Math.round(x*32768):Math.round(x*32767),true);
+ }
+ const url=URL.createObjectURL(new Blob([b],{type:"audio/wav"}));
+ const a=document.createElement("a");a.href=url;a.download="SUZY_TOAST_VOICE_LOOP.wav";a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);
+};
+window.addEventListener("beforeunload",()=>{if(micStream)micStream.getTracks().forEach(t=>t.stop());});
+</script>
+<script src="/toaster/loop-rack.js"></script>
+<script>
+window.toasterRack = new SuzyLoopRack({
+  audio,
+  ensureLocal: async()=>{if(!localEnabled)await startLocal();},
+  getChordBus:()=>localOutput,
+  getAudioBus:()=>masterBus,
+  getMicStream:()=>micStream,
+  ensureMic:async()=>{await enableMic();if(!micStream)throw Error("Scarlett/VE-22 microphone was not enabled");},
+  onMessage:msg=>{if(msg)say(msg);}
+});
+// Real mixer faders: keyboard synth, recorded chord/vocal/AI lanes, and browser master.
+function channelFader(id,kind,textId){
+ const el=$(id);if(!el)return;
+ el.oninput=()=>{
+   $("stage"+(kind==="vocal"?"Vocal":kind==="ai"?"AI":"ChordLoop")+(kind==="chord"?"State":"Num")).textContent=
+      kind==="chord"?"Recorded chord loops: "+el.value+"%":el.value;
+   toasterRack.setKindGain(kind,Number(el.value)/100);
+ };
+}
+channelFader("stageChordLoopLevel","chord","stageChordLoopState");
+channelFader("stageVocalLevel","vocal","stageVocalNum");
+channelFader("stageAILevel","ai","stageAINum");
+$("stageMasterLevel").oninput=()=>{
+ const val=Number($("stageMasterLevel").value);
+ $("stageMasterNum").textContent=val;
+ if(masterBus)masterBus.gain.setTargetAtTime(masterMuted?0:val/100,ctx.currentTime,.015);
+};
+$("stageMuteMaster").onclick=()=>{
+ masterMuted=!masterMuted;
+ $("stageMuteMaster").textContent=masterMuted?"UNMUTE BROWSER MASTER":"MUTE BROWSER MASTER";
+ $("stageMuteMaster").setAttribute("aria-pressed",String(masterMuted));
+ if(masterBus)masterBus.gain.setTargetAtTime(masterMuted?0:Number($("stageMasterLevel").value)/100,ctx.currentTime,.015);
+};
+$("stageRefreshDevices").onclick=async()=>{
+ try{await audio();await enumerate();$("stageOutputStatus").textContent="Devices refreshed. Select Scarlett for browser output where supported.";}
+ catch(e){error(e);}
+};
+</script></body></html>
