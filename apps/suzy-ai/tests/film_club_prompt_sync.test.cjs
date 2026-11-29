@@ -7,7 +7,8 @@ const desired=["neon FM piano","rubbery analog bass","supersaw lead","granular g
 const defaults=()=>Array.from({length:5},(_,i)=>"Futureproof "+i);
 function harness({bank=defaults(),auBank,bookmark=true,phase="host-running",engine,
   loops=0,confirm=true,failReload=false,failStatus=false,applyAu=true,
-  legacy=false,modelSource="native_google_au_ui",rejectEditor=false}={}){
+  legacy=false,modelSource="native_google_au_ui",rejectEditor=false,
+  activeCapture=false,ready=true}={}){
   let host=Array.from(bank),actual=auBank?Array.from(auBank):Array.from(bank);
   let currentPhase=phase,currentEngine=engine??phase==="host-running";
   const calls=[],events={confirms:0,scrolls:0,legacyFired:0};
@@ -29,13 +30,20 @@ function harness({bank=defaults(),auBank,bookmark=true,phase="host-running",engi
   names.forEach((id,i)=>dom.set(id,el(desired[i])));
   for(const id of ["filmExportCues","filmPromptStatus","filmSyncNativePrompts",
     "filmNativePromptStatus","filmCopyStatus","filmManualBridge","filmOpenGooglePrompts",
-    "filmGoogleEditorStatus","applyPrompts","applyJazzDrumsPrompt"])dom.set(id,el());
+    "filmGoogleEditorStatus","applyPrompts","applyJazzDrumsPrompt","filmLaneSelection"])dom.set(id,el());
+  const selectButtons=["pyramid:chords","pyramid:lead"].map(role=>{
+    const b=el();b.dataset.filmSelect=role;
+    b.closest=()=>({querySelector:()=>({textContent:role})});
+    return b;
+  });
+  const routed=[];
   const copyButtons=names.map((id,i)=>{
     const item=el();item.dataset.promptCopy=id;item.textContent="COPY "+(i+1);return item;
   });
   const document={
     getElementById:id=>dom.get(id)||null,
-    querySelectorAll:selector=>selector==="[data-prompt-copy]"?copyButtons:[],
+    querySelectorAll:selector=>selector==="[data-prompt-copy]"?copyButtons:
+      selector==="[data-film-select]"?selectButtons:[],
     body:{appendChild(){}}
   };
   const window={
@@ -45,7 +53,11 @@ function harness({bank=defaults(),auBank,bookmark=true,phase="host-running",engi
   const sandbox={
     window,document,Promise,URL,Blob,console,
     navigator:{clipboard:{async writeText(v){copied=v}}},
-    stageStarted:false,setDrumGroove(){},
+    stageStarted:false,setDrumGroove(){},aiNativeReady:ready,
+    nativeTake:activeCapture?{}:null,nativeTakeArming:null,audioPrint:null,
+    recording:null,setRecorder:null,activeNativeLane:null,activeChordLane:null,
+    async selectNativeLane(which,role){routed.push([which,role]);sandbox.activeNativeLane=which+":"+role;},
+    updateNativeLaneControls(){},
     async fetch(url){
       assert.equal(url,"/api/ai/status");
       if(failStatus)throw Error("Native status unavailable");
@@ -89,7 +101,7 @@ function harness({bank=defaults(),auBank,bookmark=true,phase="host-running",engi
     aiDisplay(){},syncAIMix:async()=>{}
   };
   vm.runInNewContext(source,sandbox,{filename:"film-club.js"});
-  return {dom,copyButtons,calls,events,settle:()=>new Promise(resolve=>setImmediate(resolve)),
+  return {dom,copyButtons,selectButtons,routed,calls,events,settle:()=>new Promise(resolve=>setImmediate(resolve)),
     async apply(){await dom.get("filmSyncNativePrompts").click()},
     async openEditor(){await dom.get("filmOpenGooglePrompts").click()},
     get bank(){return host},get actual(){return actual},
@@ -193,4 +205,16 @@ test("already selected bank never reloads or confirms even with active loops",as
  const h=harness({bank:desired,loops:2});await h.settle();await h.apply();
  assert.deepEqual(h.calls,[]);assert.equal(h.events.confirms,0);
  assert.match(h.dom.get("filmNativePromptStatus").textContent,/ALREADY SELECTED/);
+});
+
+test("compact instrument selection uses existing lane router without notes or reload",async()=>{
+ const h=harness();await h.settle();await h.selectButtons[1].click();
+ assert.deepEqual(h.routed,[["pyramid","lead"]]);assert.deepEqual(h.calls,[]);
+ assert.match(h.dom.get("filmLaneSelection").textContent,/SELECTED/);
+});
+test("compact selection cannot interrupt native recording or a stopped host",async()=>{
+ for(const options of [{activeCapture:true},{ready:false}]){
+  const h=harness(options);await h.settle();await h.selectButtons[0].click();
+  assert.deepEqual(h.routed,[]);assert.deepEqual(h.calls,[]);
+ }
 });

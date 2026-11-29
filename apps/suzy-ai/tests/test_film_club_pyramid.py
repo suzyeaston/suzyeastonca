@@ -99,6 +99,7 @@ class FilmClubPyramidTests(unittest.TestCase):
         self.assertIn('names:["F♯","Gmaj7","A6","F♯"]', self.source)
         self.assertNotIn('KeyV:"v"', self.source)
         self.assertIn("ACCELERANDO", self.film)
+        self.assertIn("LOOPER", self.film)
         self.assertIn("refuses to erase active native loops", self.film)
         self.assertIn("restart", self.film.lower())
 
@@ -220,6 +221,9 @@ class FilmClubPyramidTests(unittest.TestCase):
         self.assertIn('href="/mosaic/"', self.film)
         self.assertIn('<details class="film-native-sync">', self.film)
         self.assertIn('id="toaster"', self.film)
+        self.assertEqual(self.film.count('data-film-select="'), 5)
+        self.assertIn('id="filmLaneSelection"', self.film)
+        self.assertIn('id="nativeDrumPads"', self.film)
         self.assertNotIn("PLAY THIS TRACK</button>", self.film.split('id="legacyTrackTwo"')[0])
         self.assertNotIn("AI makes the atmosphere", self.film)
         self.assertNotIn('id="filmInstrumentTools"', self.film)

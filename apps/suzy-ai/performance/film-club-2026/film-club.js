@@ -385,6 +385,9 @@
     const [which,role]=b.dataset.filmSelect.split(":");
     selecting=true;
     selects.forEach(control=>control.disabled=true);
+    // Block the existing capture entry points while routing changes are in flight.
+    const captureButtons=[...document.querySelectorAll('[id^="nativeRecord-"]')];
+    captureButtons.forEach(control=>control.disabled=true);
     try{
       await selectNativeLane(which,role);
       activeChordLane={which,role,harmony:"pyramid"};
@@ -394,6 +397,7 @@
     }finally{
       selecting=false;
       selects.forEach(control=>control.disabled=false);
+      if(typeof updateNativeLaneControls==="function")updateNativeLaneControls();
       refreshSelection();
     }
   });

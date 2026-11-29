@@ -61,10 +61,18 @@ def compact_looper(page):
                             "LIVE LOOPER", 1)
     markup = markup.replace("FILM CLUB · PYRAMID / SOFT RESET · MAKE ART NOT WAR",
                             "ACCELERANDO", 1)
+    markup = markup.replace("<title>SUZY//TOAST · PLAY</title>",
+                            "<title>SUZY//TOAST · LOOPER / FILM CLUB · SOFT RESET</title>", 1)
 
     markup, rhythm = _take(markup, "button", "rhythm")
     markup, clock = _take(markup, "div", "pedalClock")
     markup, status = _take(markup, "output", "filmMixerStatus")
+    markup, message = _take(markup, "div", "message")
+    markup, warning = _take(markup, "div", "warning")
+    markup, note_bank = _take(markup, "section", "note-bank", "class")
+    markup, groove = _take(markup, "div", "filmControlBar")
+    markup, cues = _take(markup, "details", "filmCueTools")
+    markup, full_record = _take(markup, "details", "filmRecordStudio")
     markup, transport = _take(markup, "div", "deck-transport", "class")
     markup, audio_layer = _take(markup, "div", "audio-loop-pedal", "class")
     markup, clips = _take(markup, "div", "clips-pyramid")
@@ -96,7 +104,24 @@ def compact_looper(page):
     for tag, lane_id, name, role in lane_specs:
         lanes, lane = _take(lanes, tag, lane_id)
         rows.append(_lane(lane, name, role))
-    rows.append(_lane(drums, "AI BEAT", "drums:drums"))
+    # The drum rack uses the same recording controls as the other lanes.
+    # Put its redundant saved-volume control and trigger pad bank together
+    # in the per-lane drawer (the primary mixer still controls this track).
+    drums, drum_select = _take(drums, "button", "selectDrumChords")
+    drums, drum_pads = _take(drums, "div", "nativeDrumPads")
+    drums, drum_level = _take(drums, "label", "nativeDrumSavedLevel", "for")
+    # Range inputs are void elements, not closing-tag containers.
+    import re
+    pattern = re.compile(r'<input id="nativeDrumSavedLevel"[^>]*>')
+    match = pattern.search(drums)
+    if match is None:
+        raise ValueError("Film drum volume anchor missing")
+    drum_slider = match.group(0)
+    drums = drums[:match.start()] + drums[match.end():]
+    drums = _lane(drums, "AI BEAT", "drums:drums")
+    last = drums.rfind("</details>")
+    drums = drums[:last] + drum_select + drum_pads + drum_level + drum_slider + drums[last:]
+    rows.append(drums)
     rows.append(_lane(voice, "VOICE", None))
     # Keep shared engine's archived deck and old source controls available.
     # Insert the stripped primary deck back inside its original deck group.
@@ -146,36 +171,57 @@ def compact_looper(page):
         '<span class="film-memory-note">Export before refresh.</span></div>' +
         '<div class="film-native-status">' + status +
         '<output id="filmLaneSelection" role="status">Select a sound · Z X C V</output></div>' +
+        message + warning +
         '<div class="film-rack" aria-label="Live loop lanes">' + "".join(rows) + '</div>' +
         local + '</section>' +
         '<section id="filmMixer" aria-label="Mixer and native audio">' +
         native_mix + '<div class="film-mrt2"><h3>MAGENTA / LIVE</h3>' +
         ai_primary + ai_faders + '</div></section>' +
         '<details class="film-advanced"><summary>SETUP / ROUTING / PROMPTS</summary>' +
-        ai_setup + voice_setup + drum_setup + session + '</details>' +
+        groove + ai_setup + voice_setup + drum_setup + session + cues + '</details>' +
+        full_record +
         '<details class="film-advanced"><summary>ARCHIVE / ALTERNATE KEYS</summary>' +
-        pads + '<div class="instrument-mixer-grid">' + "".join(archived) +
+        pads + note_bank + '<div class="instrument-mixer-grid">' + "".join(archived) +
         '</div>' + old_decks + '</details>'
     )
     markup = markup.replace("</header>", "</header>" + workspace, 1)
+    markup = markup.replace("PLAY THIS TRACK", "Select alternate bus")
+    # All the actual controls remain in the DOM; only the UI is reorganized.
     markup = markup.replace("</style>", _STYLE + "</style>", 1)
     # This script was exclusively the removed audition surface. Its asset
     # endpoint remains available for older callers, but the new UI never
     # sends an audition chord or starts a second engine on selection.
     scripts = scripts.replace('<script src="/film-club/soft-reset/audition.js" defer></script>', "", 1)
+    # The shared controller updates the record labels at runtime. Preserve
+    # all behavior, specialize its Film-only terminology (not Futureproof).
+    scripts = scripts.replace(
+        'role==="textureLow"?"CELLO":role==="textureHigh"?"GLASS":',
+        'role==="textureLow"?"SUB BASS":role==="textureHigh"?"PIXEL GLASS":', 1)
+    scripts = scripts.replace(
+        '(which==="pyramid"?"VIOLIN":"CLASSICAL GUITAR"):(which==="pyramid"?"PIANO":"ARPEGGIOS"))+" TAKE"',
+        '(which==="pyramid"?"SUPERSAW":"CLASSICAL GUITAR"):(which==="pyramid"?"FM KEYS":"ARPEGGIOS"))+" TAKE"', 1)
+    scripts = scripts.replace(':"● RECORD AI DRUM TAKE";', ':"● RECORD AI BEAT";', 1)
     return markup + end + scripts
 
 
 def _lane(lane, name, role):
     # Remove static sales/rehearsal copy, not any live status or clip rows.
     lane, _ = _take(lane, "div", "tiny", "class")
-    begin = lane.index("<h3>")
-    finish = lane.index("</h3>", begin) + len("</h3>")
+    begin = lane.find("<h3>")
+    if begin == -1:  # The native drum lane has no heading in Futureproof.
+        begin = finish = lane.index(">") + 1
+    else:
+        finish = lane.index("</h3>", begin) + len("</h3>")
     select = ('<button type="button" class="film-select" data-film-select="' +
               role + '" aria-pressed="false">SELECT</button>') if role else ""
     lane = lane[:begin] + '<div class="film-lane-name"><h3>' + name + '</h3>' + select + '</div>' + lane[finish:]
     if role:
         which, instrument = role.split(":")
+        lane = lane.replace("● RECORD PIANO TAKE", "● RECORD FM KEYS").replace(
+            "● RECORD VIOLIN TAKE", "● RECORD SUPERSAW").replace(
+            "● RECORD CELLO TAKE", "● RECORD SUB BASS").replace(
+            "● RECORD GLASS TAKE", "● RECORD PIXEL GLASS").replace(
+            "● RECORD AI DRUM TAKE", "● RECORD AI BEAT")
         lane, keys = _take(lane, "div", "nativeChords-" + which + "-" + instrument)
         close = "</section>" if lane.rstrip().endswith("</section>") else "</div>"
         index = lane.rfind(close)
@@ -212,7 +258,13 @@ _STYLE = """
 .film-performance .film-rack .lane-buttons{gap:5px;flex-wrap:wrap}
 .film-performance .film-rack .lane-status{min-height:0;font-size:10px;line-height:1.3;overflow-wrap:anywhere}
 .film-performance .film-rack .lane-clips{grid-column:1/-1;margin:0;gap:4px;min-width:0}
-.film-performance .film-rack .lane-clips:has(> .subtle:only-child){grid-column:3;margin:0;font-size:10px}
+.film-performance .film-rack .lane-clips:has(> .subtle:only-child){margin:0;font-size:10px}
+.film-performance .film-rack .lane-clips:has(> .subtle:only-child) .subtle{font-size:10px}
+.film-performance #filmLooper #message{margin:0;min-height:0;color:var(--muted);font-size:10px}
+.film-performance #filmLooper #warning:empty{display:none}
+.film-performance #filmLooper #warning{margin:3px 0;color:#ffc5b3}
+.film-performance #filmLooper .film-local #audioPrintStatus-pyramid{font-size:10px}
+.film-performance .film-rack .film-chords{justify-self:start}
 .film-performance .film-rack .clip{padding:4px 7px;gap:5px;border-radius:5px;background:#1e1925}
 .film-performance .film-rack .clip>span:first-child{flex:1;min-width:130px}
 .film-performance .film-rack .clip input[type=range]{width:74px}
@@ -224,7 +276,7 @@ _STYLE = """
 .film-performance .film-rack .native-harmony-selector{padding:5px;margin:4px 0}
 .film-performance .native-harmony-row[data-harmony=pyramid]{grid-template-columns:85px repeat(4,minmax(0,1fr))}
 .film-performance .film-rack .native-harmony-label{display:none}
-.film-performance .film-rack .drum-pads{grid-column:1/-1;margin:0;gap:5px}
+.film-performance .film-rack .drum-pads{grid-column:1/-1;margin:4px 0;gap:5px}
 .film-performance .film-rack .drum-pad{min-height:35px}
 .film-performance #nativeDrumLane>button,.film-performance #nativeDrumLane>label,.film-performance #nativeDrumSavedLevel{grid-column:1/-1}
 .film-performance #nativeDrumLane>label,.film-performance #nativeDrumSavedLevel{font-size:10px}
