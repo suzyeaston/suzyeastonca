@@ -355,6 +355,7 @@ serialized prompt text, but only listening can verify generated audio.</small></
     page = page.replace('<section class="film-native-sync" aria-label="Native MRT2 prompt synchronization">', '<details class="film-native-sync"><summary>Sound bank setup / advanced</summary><div aria-label="Native MRT2 prompt synchronization">', 1)
     page = page.replace('refuses to erase active native loops. The host verifies\nserialized prompt text, but only listening can verify generated audio.</small></section>', 'refuses to erase active native loops. The host verifies\nserialized prompt text, but only listening can verify generated audio.</small></div></details>', 1)
     page = page.replace('<summary>✦ INSTRUMENT AUDITION · FIVE NATIVE SOUNDS / NOTE SUSTAIN</summary>', '<summary>✦ SELECT / AUDITION FIVE NATIVE SOUNDS</summary>', 1)
+    page = page.replace('<details class="film-tools" id="filmInstrumentTools">', '<details class="film-tools" id="filmInstrumentTools" open>', 1)
     mixer_open = '<div class="mixer">'
     mixer_end = '</div>\n</section>'
     mixer_start = page.index(mixer_open)
@@ -376,6 +377,17 @@ serialized prompt text, but only listening can verify generated audio.</small></
     ai_faders = page[ai_start:ai_end]
     page = page[:ai_start] + page[ai_end:]
     page = page.replace('<div class="mixer">', '<div class="mixer">' + ai_faders, 1)
+    # Put model authorization, mute and transport alongside the live AI fader.
+    # Keep the original IDs and listeners; the advanced strip retains diagnostics.
+    primary = []
+    for control in ("aiGoogleModel", "aiMute", "aiTransport", "aiEnable"):
+        pattern = re.compile(r'<button id="' + control + r'"[^>]*>.*?</button>', re.DOTALL)
+        match = pattern.search(page)
+        if match is None:
+            raise ValueError("Film primary control missing: " + control)
+        primary.append(match.group(0))
+        page = page[:match.start()] + page[match.end():]
+    page = page.replace('<div class="mixer">', '<div class="mixer"><div class="film-ai-primary" aria-label="Magenta setup and transport">' + "".join(primary) + "</div>", 1)
     # The track mixer remains first; actual host status and model selection stay visible.
     page = page.replace('<h3>01 / LOOP MIXER</h3>', '<h3>01 / LOOP MIXER</h3><output id="filmMixerStatus" role="status" aria-live="polite">Checking Google MRT2…</output>', 1)
     page = page.replace('</header>', '<a class="film-mosaic-link" href="/mosaic/" target="_blank" rel="noopener noreferrer">MOSAIC ↗ · local audiovisual layering</a></header>', 1)
@@ -386,7 +398,12 @@ serialized prompt text, but only listening can verify generated audio.</small></
 .film-performance .instrument-mixer{order:-10;padding:10px}
 .film-performance .instrument-mixer-grid{grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:6px}
 .film-performance .instrument-mixer-grid label[for^="roleLevel-fishes"]{opacity:.8}
-.film-performance .mixer>.ai-faders{grid-column:1/-1;order:-9}
+.film-performance .mixer>.ai-faders{grid-column:1/-1;order:-8}
+.film-performance .film-ai-primary{grid-column:1/-1;order:-9;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.film-performance .film-ai-primary button{font-size:12px;padding:7px 10px}
+.film-performance .film-ai-primary #aiGoogleModel{background:#b8edcf;color:#18352b}
+.film-performance .ai-strip{padding:10px}
+.film-performance .ai-strip>div:first-child p{font-size:12px}
 .film-performance #filmMixerStatus{display:block;color:#b9f1d6;font-size:12px;margin:5px 0}
 .film-performance .film-mixer-first>.mixer>.strip{padding:8px}
 .film-performance .film-mixer-first>.mixer>.strip small{display:none}

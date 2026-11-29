@@ -771,9 +771,6 @@ final class MRT2Host {
                     unit.auAudioUnit.fullState = state
                     try audio.start()
                     self.outputRate = audio.outputNode.outputFormat(forBus: 0).sampleRate
-                    if abs(self.outputRate - 48000) > 5 {
-                        self.errorMessage = "MRT2 requires 48 kHz. Set the Mac output device to 48000 Hz in Audio MIDI Setup before restarting TOAST."
-                    }
                     self.engine = audio
                     self.active = true
                     self.configure()

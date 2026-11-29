@@ -222,6 +222,10 @@ class FilmClubPyramidTests(unittest.TestCase):
         self.assertIn('class="film-mixer-first"', self.film)
         self.assertIn('href="/mosaic/"', self.film)
         self.assertIn('<details class="film-native-sync">', self.film)
+        self.assertIn('id="filmInstrumentTools" open', self.film)
+        for id_ in ("aiGoogleModel", "aiVolume", "aiMute", "aiTransport", "aiEnable"):
+            self.assertEqual(self.film.count(f'id="{id_}"'), 1)
+            self.assertLess(self.film.index(f'id="{id_}"'), self.film.index('id="rhythm"'))
         self.assertNotIn("film-mixer-first", self.source)
 
 
