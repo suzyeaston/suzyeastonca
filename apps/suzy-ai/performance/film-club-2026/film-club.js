@@ -389,6 +389,7 @@
     const captureButtons=[...document.querySelectorAll('[id^="nativeRecord-"]')];
     captureButtons.forEach(control=>control.disabled=true);
     try{
+      if(typeof setInstrumentSource==="function")setInstrumentSource("pyramid","ai");
       await selectNativeLane(which,role);
       activeChordLane={which,role,harmony:"pyramid"};
       selectionStatus.textContent="SELECTED · "+b.closest(".instrument-lane").querySelector("h3").textContent+" · Z X C V";
@@ -402,4 +403,78 @@
     }
   });
   if(selects.length)window.setInterval?.(refreshSelection,500);
+
+  const recordSource=document.getElementById("filmRecordSource");
+  const recordLoop=document.getElementById("filmRecordLoop");
+  const feedback=document.getElementById("filmRecordFeedback");
+  const speed=document.getElementById("filmBeatSpeed");
+  const speedValue=document.getElementById("filmBeatSpeedValue");
+  if(speed&&speedValue)speed.addEventListener("input",()=>{
+    speedValue.textContent=speed.value+"%";
+  });
+  for(const button of document.querySelectorAll("[data-film-apply]"))
+    button.addEventListener("click",()=>{
+      if(nativeTake||nativeTakeArming||audioPrint||recording||setRecorder||vocalArming){
+        feedback.textContent="Finish the active take before applying prompts.";
+        return;
+      }
+      nativeApply?.click();
+    });
+  if(recordSource&&recordLoop&&feedback){
+    const currentCapture=()=>{
+      if(nativeTake)return nativeTake.which+":"+nativeTake.role;
+      if(recording?.kind==="vocal")return "voice";
+      if(recording||audioPrint)return "local";
+      return null;
+    };
+    const refreshRecord=()=>{
+      const active=currentCapture();
+      if(active)recordSource.value=active;
+      const preparing=!!(nativeTakeArming||vocalArming||selecting);
+      recordLoop.disabled=preparing||!!setRecorder||!!audioPrint?.freeze;
+      recordSource.disabled=preparing||!!active||!!setRecorder;
+      recordLoop.dataset.recording=String(!!active);
+      recordLoop.textContent=preparing?"PREPARING…":active?"■ DONE → LOOP":"● RECORD LOOP";
+    };
+    recordLoop.addEventListener("click",async()=>{
+      if(selecting||nativeTakeArming||vocalArming||setRecorder)return;
+      if(!stageStarted){feedback.textContent="Start rhythm first.";return;}
+      const active=currentCapture();
+      const target=active||recordSource.value;
+      try{
+        if(target==="local"){
+          if(!active){
+            activeNativeLane=null;activeChordLane=null;
+            setInstrumentSource("pyramid","local");
+            const field=document.getElementById("printSource-pyramid");
+            if(field)field.value="keys";
+          }
+          await record("pyramid");
+        }else if(target==="voice"){
+          await voiceLoop("pyramid");
+        }else{
+          const [which,role]=target.split(":");
+          if(!aiNativeReady){feedback.textContent="Enable Magenta and choose the model first.";return;}
+          if(!active)setInstrumentSource("pyramid","ai");
+          await startNativeInstrumentTake(which,role);
+        }
+      }catch(error){feedback.textContent=error?.message||String(error);}
+      refreshRecord();
+    });
+    for(const b of selects)b.addEventListener("click",()=>{
+      if(!recordSource.disabled)recordSource.value=b.dataset.filmSelect;
+    });
+    recordSource.addEventListener("change",()=>{
+      if(currentCapture()||selecting)return;
+      if(recordSource.value==="local"){
+        activeNativeLane=null;activeChordLane=null;
+        setInstrumentSource("pyramid","local");
+      }else if(recordSource.value!=="voice"){
+        const b=selects.find(x=>x.dataset.filmSelect===recordSource.value);
+        if(b)b.click();
+      }
+    });
+    refreshRecord();
+    window.setInterval?.(refreshRecord,150);
+  }
 })();
