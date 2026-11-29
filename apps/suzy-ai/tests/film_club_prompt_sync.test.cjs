@@ -8,7 +8,7 @@ const defaults=()=>Array.from({length:5},(_,i)=>"Futureproof "+i);
 function harness({bank=defaults(),auBank,bookmark=true,phase="host-running",engine,
   loops=0,confirm=true,failReload=false,failStatus=false,applyAu=true,
   legacy=false,modelSource="native_google_au_ui",rejectEditor=false,
-  activeCapture=false,ready=true}={}){
+  activeCapture=false,ready=true,recordControls=false,playing=false}={}){
   let host=Array.from(bank),actual=auBank?Array.from(auBank):Array.from(bank);
   let currentPhase=phase,currentEngine=engine??phase==="host-running";
   const calls=[],events={confirms:0,scrolls:0,legacyFired:0};
@@ -36,7 +36,11 @@ function harness({bank=defaults(),auBank,bookmark=true,phase="host-running",engi
     b.closest=()=>({querySelector:()=>({textContent:role})});
     return b;
   });
-  const routed=[];
+  const routed=[],recorded=[];
+  if(recordControls){
+    dom.set("filmRecordSource",el("pyramid:chords"));
+    dom.set("filmRecordLoop",el());dom.set("filmRecordFeedback",el());
+  }
   const copyButtons=names.map((id,i)=>{
     const item=el();item.dataset.promptCopy=id;item.textContent="COPY "+(i+1);return item;
   });
@@ -53,7 +57,11 @@ function harness({bank=defaults(),auBank,bookmark=true,phase="host-running",engi
   const sandbox={
     window,document,Promise,URL,Blob,console,
     navigator:{clipboard:{async writeText(v){copied=v}}},
-    stageStarted:false,setDrumGroove(){},aiNativeReady:ready,
+    stageStarted:playing,setDrumGroove(){},aiNativeReady:ready,
+    vocalArming:null,setInstrumentSource(which,source){recorded.push(["source",which,source]);},
+    async startNativeInstrumentTake(which,role){recorded.push(["native",which,role]);},
+    async record(which){recorded.push(["local",which]);},
+    async voiceLoop(which){recorded.push(["voice",which]);},
     nativeTake:activeCapture?{}:null,nativeTakeArming:null,audioPrint:null,
     recording:null,setRecorder:null,activeNativeLane:null,activeChordLane:null,
     async selectNativeLane(which,role){routed.push([which,role]);sandbox.activeNativeLane=which+":"+role;},
@@ -101,7 +109,7 @@ function harness({bank=defaults(),auBank,bookmark=true,phase="host-running",engi
     aiDisplay(){},syncAIMix:async()=>{}
   };
   vm.runInNewContext(source,sandbox,{filename:"film-club.js"});
-  return {dom,copyButtons,selectButtons,routed,calls,events,settle:()=>new Promise(resolve=>setImmediate(resolve)),
+  return {dom,copyButtons,selectButtons,routed,recorded,sandbox,calls,events,settle:()=>new Promise(resolve=>setImmediate(resolve)),
     async apply(){await dom.get("filmSyncNativePrompts").click()},
     async openEditor(){await dom.get("filmOpenGooglePrompts").click()},
     get bank(){return host},get actual(){return actual},
@@ -216,5 +224,38 @@ test("compact selection cannot interrupt native recording or a stopped host",asy
  for(const options of [{activeCapture:true},{ready:false}]){
   const h=harness(options);await h.settle();await h.selectButtons[0].click();
   assert.deepEqual(h.routed,[]);assert.deepEqual(h.calls,[]);
+ }
+});
+
+test("record-first pedal dispatches to native, local and voice rather than a fake loop",async()=>{
+ const h=harness({recordControls:true,playing:true});await h.settle();
+ await h.dom.get("filmRecordLoop").click();
+ assert.deepEqual(h.recorded,[["source","pyramid","ai"],["native","pyramid","chords"]]);
+ h.dom.get("filmRecordSource").value="local";await h.dom.get("filmRecordLoop").click();
+ assert.deepEqual(h.recorded.slice(-2),[["source","pyramid","local"],["local","pyramid"]]);
+ h.dom.get("filmRecordSource").value="voice";await h.dom.get("filmRecordLoop").click();
+ assert.deepEqual(h.recorded.at(-1),["voice","pyramid"]);
+ h.sandbox.nativeTake={which:"pyramid",role:"lead"};
+ await h.dom.get("filmRecordLoop").click();
+ assert.deepEqual(h.recorded.at(-1),["native","pyramid","lead"]);
+});
+test("record-first pedal refuses to start before rhythm",async()=>{
+ const h=harness({recordControls:true});await h.settle();await h.dom.get("filmRecordLoop").click();
+ assert.deepEqual(h.recorded,[]);assert.match(h.dom.get("filmRecordFeedback").textContent,/Start rhythm/);
+});
+
+test("live beat speed emits half, normal and double-time ticks without changing the master clock",()=>{
+ const {execFileSync}=require("node:child_process");
+ const app=path.join(__dirname,"..");
+ const script=execFileSync("python3",["-c","from suzy_ai.music.film_club_pyramid import render_film_club_page; from suzy_ai.music.magenta_stage import PLAY_PAGE; print(render_film_club_page(PLAY_PAGE.read_text(), 'qa-token'))"],{cwd:app,encoding:"utf8",maxBuffer:2*1024*1024});
+ const start=script.indexOf("let filmBeatPhase=");
+ const stop=script.indexOf("function schedule(time,count){",start);
+ assert.ok(start>=0&&stop>start);
+ for(const [rate,expected] of [[50,[0,2]],[100,[0,1,2,3]],[200,[0,.5,1,1.5,2,2.5,3,3.5]]]){
+  const events=[],s={tickSeconds:()=>1,clamp:(x,a,b)=>Math.max(a,Math.min(b,x)), $:()=>({value:String(rate)}),pulse:(time,index)=>events.push([time,index])};
+  vm.runInNewContext(script.slice(start,stop),s);
+  for(let count=0;count<4;count++)s.filmLivePulse(count,count);
+  assert.deepEqual(events.map(e=>e[0]),expected);
+  assert.deepEqual(events.map(e=>e[1]),expected.map((_,i)=>i));
  }
 });

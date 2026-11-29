@@ -101,9 +101,15 @@ def compact_looper(page):
         ("section", "instrument-pyramid-textureHigh", "PIXEL GLASS", "pyramid:textureHigh"),
     )
     rows = []
-    for tag, lane_id, name, role in lane_specs:
+    prompt_slots = ("promptPyramid", "promptFishes", "promptViolin", "promptGuitar", "promptJazzDrums")
+    prompt_fields = []
+    for prompt_id in prompt_slots:
+        markup, prompt = _take(markup, "textarea", prompt_id)
+        markup, _ = _take(markup, "label", prompt_id, "for")
+        prompt_fields.append(prompt)
+    for number, (tag, lane_id, name, role) in enumerate(lane_specs, 1):
         lanes, lane = _take(lanes, tag, lane_id)
-        rows.append(_lane(lane, name, role))
+        rows.append(_lane(lane, "MAGENTA %02d" % number, role, prompt_fields[number - 1]))
     # The drum rack uses the same recording controls as the other lanes.
     # Put its redundant saved-volume control and trigger pad bank together
     # in the per-lane drawer (the primary mixer still controls this track).
@@ -118,7 +124,7 @@ def compact_looper(page):
         raise ValueError("Film drum volume anchor missing")
     drum_slider = match.group(0)
     drums = drums[:match.start()] + drums[match.end():]
-    drums = _lane(drums, "AI BEAT", "drums:drums")
+    drums = _lane(drums, "MAGENTA 05", "drums:drums", prompt_fields[4])
     last = drums.rfind("</details>")
     drums = drums[:last] + drum_select + drum_pads + drum_level + drum_slider + drums[last:]
     rows.append(drums)
@@ -157,31 +163,62 @@ def compact_looper(page):
     session, tempo = _take(session, "div", "strip", "class")
     if 'id="tempo"' not in tempo:
         raise ValueError("Film tempo strip moved")
+    session, rhythm_mix = _take(session, "div", "strip", "class")
+    if 'id="rhythmLevel"' not in rhythm_mix:
+        raise ValueError("Rhythm level strip moved")
+    session, style = _take(session, "select", "drumStyle")
+    session, _ = _take(session, "label", "drumStyle", "for")
+    style = style.replace("</select>", """
+<option value="techno">Warehouse techno</option>
+<option value="electro">Electro / syncopation</option>
+<option value="garage">UK garage / shuffle</option>
+<option value="jungle">Jungle / broken beat</option>
+</select>""", 1)
+    groove = groove.replace("ACCELERANDO · Em → E7 → Am → E · 100 BPM", "GROOVE", 1)
+    groove = groove.replace("Two interlocking grooves, one 4/4 clock.", "", 1)
+    rhythm_panel = ('<div class="film-rhythm">' + rhythm + tempo +
+                    '<label>STYLE' + style + '</label>' + rhythm_mix +
+                    '<label>LIVE BEAT SPEED <output id="filmBeatSpeedValue">100%</output>'
+                    '<input id="filmBeatSpeed" type="range" min="50" max="200" step="5" value="100">'
+                    '</label><small>Beat speed changes during takes; saved loops keep their clock.</small>' +
+                    groove + '</div>')
     # Keep the rhythm button, source controls and loop pedals in sight.
     transport = transport.replace("RECORD FIRST LOOP", "RECORD KEYS", 1)
     # The generic layer list includes native and vocal takes as well as local
     # clips. Collapse that duplicate list, not the actual lane clip rows.
-    local = ('<section class="film-local"><h3>LOCAL / AUDIO LAYERS</h3>' +
-             transport + audio_layer + '<details><summary>All saved clips</summary>' +
-             clips + '</details><details><summary>Local sound / transpose</summary>' +
-             source + tools + '</details></section>')
+    local = ('<section class="film-local"><h3>LOCAL INSTRUMENT / YOUR AUDIO</h3>' +
+             source + tools + transport + audio_layer +
+             '<details><summary>All saved clips</summary>' + clips + '</details></section>')
+    master_pedal = ('<div class="film-master-record"><label>RECORD SOURCE '
+        '<select id="filmRecordSource">'
+        '<option value="pyramid:chords">Magenta 01</option>'
+        '<option value="pyramid:textureLow">Magenta 02</option>'
+        '<option value="pyramid:lead">Magenta 03</option>'
+        '<option value="pyramid:textureHigh">Magenta 04</option>'
+        '<option value="drums:drums">Magenta 05</option>'
+        '<option value="local">Local instrument</option>'
+        '<option value="voice">Microphone / voice</option>'
+        '</select></label><button id="filmRecordLoop" type="button">● RECORD LOOP</button>'
+        '<output id="filmRecordFeedback" role="status">Choose a source, start rhythm, record.</output></div>')
     workspace = (
         clock + '<section id="filmLooper" aria-label="Live looper">' +
-        '<div class="film-transport"><h2>LOOPER</h2>' + rhythm + tempo + wav +
+        '<div class="film-transport"><h2>LOOPER</h2>' + master_pedal + wav +
         '<span class="film-memory-note">Export before refresh.</span></div>' +
+        rhythm_panel +
         '<div class="film-native-status">' + status +
         '<output id="filmLaneSelection" role="status">Select a sound · Z X C V</output></div>' +
         message + warning +
-        '<div class="film-rack" aria-label="Live loop lanes">' + "".join(rows) + '</div>' +
-        local + '</section>' +
+        '<div class="film-play-pads"><small>KEYS Z X C V · Em → E7 → Am → E</small>' + pads + '</div>' +
+        local + '<div class="film-rack" aria-label="Live loop lanes">' + "".join(rows) + '</div>' +
+        '</section>' +
         '<section id="filmMixer" aria-label="Mixer and native audio">' +
         native_mix + '<div class="film-mrt2"><h3>MAGENTA / LIVE</h3>' +
         ai_primary + ai_faders + '</div></section>' +
         '<details class="film-advanced"><summary>SETUP / ROUTING / PROMPTS</summary>' +
-        groove + ai_setup + voice_setup + drum_setup + session + cues + '</details>' +
+        ai_setup + voice_setup + drum_setup + session + cues + '</details>' +
         full_record +
         '<details class="film-advanced"><summary>ARCHIVE / ALTERNATE KEYS</summary>' +
-        pads + note_bank + '<div class="instrument-mixer-grid">' + "".join(archived) +
+        note_bank + '<div class="instrument-mixer-grid">' + "".join(archived) +
         '</div>' + old_decks + '</details>'
     )
     markup = markup.replace("</header>", "</header>" + workspace, 1)
@@ -192,19 +229,101 @@ def compact_looper(page):
     # endpoint remains available for older callers, but the new UI never
     # sends an audition chord or starts a second engine on selection.
     scripts = scripts.replace('<script src="/film-club/soft-reset/audition.js" defer></script>', "", 1)
-    # The shared controller updates the record labels at runtime. Preserve
-    # all behavior, specialize its Film-only terminology (not Futureproof).
-    scripts = scripts.replace(
-        'role==="textureLow"?"CELLO":role==="textureHigh"?"GLASS":',
-        'role==="textureLow"?"SUB BASS":role==="textureHigh"?"PIXEL GLASS":', 1)
-    scripts = scripts.replace(
-        '(which==="pyramid"?"VIOLIN":"CLASSICAL GUITAR"):(which==="pyramid"?"PIANO":"ARPEGGIOS"))+" TAKE"',
-        '(which==="pyramid"?"SUPERSAW":"CLASSICAL GUITAR"):(which==="pyramid"?"FM KEYS":"ARPEGGIOS"))+" TAKE"', 1)
-    scripts = scripts.replace(':"● RECORD AI DRUM TAKE";', ':"● RECORD AI BEAT";', 1)
+    # Preserve runtime control state, but name the slots independently of
+    # their initial prompt. A musician can change a slot's timbre.
+    import re
+    scripts, renamed = re.subn(
+        r'"● RECORD "\+\(role==="textureLow"\?"CELLO".*?\+" TAKE"',
+        '"● RECORD LOOP"', scripts, count=1, flags=re.DOTALL)
+    if renamed != 1:
+        raise ValueError("Native record button label changed")
+    scripts = scripts.replace(':"● RECORD AI DRUM TAKE";', ':"● RECORD LOOP";', 1)
+    for old_label, new_label in (
+        ("PYRAMID PIANO", "MAGENTA 01"), ("PYRAMID VIOLIN", "MAGENTA 03"),
+        ("PYRAMID LOW CELLO / HARMONIUM", "MAGENTA 02"),
+        ("PYRAMID GLASS BELLS / HARP", "MAGENTA 04"),
+        ("AI JAZZ DRUMS", "MAGENTA 05"),
+    ):
+        # Only replace the native label map, not protocol or other code.
+        scripts = scripts.replace(':"' + old_label + '"', ':"' + new_label + '"', 1)
+    for old, new in (("FM KEYS", "MAGENTA 01"), ("SUB BASS", "MAGENTA 02"),
+                     ("SUPERSAW", "MAGENTA 03"), ("PIXEL GLASS", "MAGENTA 04"),
+                     ("AI BEAT", "MAGENTA 05")):
+        markup = markup.replace("<strong>" + old + "</strong>", "<strong>" + new + "</strong>")
+        markup = markup.replace("● RECORD " + old + " TAKE", "● RECORD LOOP")
+        markup = markup.replace("● RECORD " + old + "</button>", "● RECORD LOOP</button>")
+    # On-screen chord pads follow the selected lane just like keyboard
+    # shortcuts. Pointer-up must release the same lane even after selection.
+    start = scripts.index('document.querySelectorAll(".pad").forEach(el=>{\n const which=')
+    stop = scripts.index('\nconst isTyping=', start)
+    pads_script = scripts[start:stop]
+    pads_script = pads_script.replace('beginChord(which,index,key)', 'filmPadDown(which,index,key,el)').replace('endChord(key)', 'filmPadUp(key,el)')
+    scripts = scripts[:start] + """
+function filmPadDown(which,index,key,el){
+ const parts=activeNativeLane?.split(":");
+ const lane=activeChordLane||(parts?{which:parts[0],role:parts[1]}:null);
+ if(lane&&aiNativeReady){
+  beginLaneHarmony(lane.which,lane.role,which,index,key,el);
+ }else beginChord(which,index,key);
+}
+function filmPadUp(key,el){
+ if(laneChordHeld.has(key))endLaneHarmony(key,el);
+ else endChord(key);
+}
+""" + pads_script + scripts[stop:]
+    scripts = _live_rhythm(scripts)
     return markup + end + scripts
 
 
-def _lane(lane, name, role):
+def _live_rhythm(scripts):
+    # Film-only changes to the existing scheduler. Recorded PCM stays at
+    # its original rate, and rhythm speed is separate from master BPM.
+    scripts = scripts.replace('house:"Electro house · four-on-the-floor"});',
+        'house:"Electro house · four-on-the-floor",techno:"Warehouse techno",electro:"Electro / syncopation",garage:"UK garage / shuffle",jungle:"Jungle / broken beat"});', 1)
+    anchor = '}else if(drumStyle==="drive"){'
+    patterns = """}else if(["techno","electro","garage","jungle"].includes(drumStyle)&&drumMeter==="4/4"){
+  const s=beat%8;
+  if(drumStyle==="techno"){kick=s%2===0;snare=s===2||s===6;hat=s%2===1;}
+  if(drumStyle==="electro"){kick=[0,3,5].includes(s);snare=[2,6].includes(s);hat=[1,3,5,7].includes(s);}
+  if(drumStyle==="garage"){kick=[0,3,4,7].includes(s);snare=[2,6].includes(s);hat=[1,5,7].includes(s);}
+  if(drumStyle==="jungle"){kick=[0,3,5,7].includes(s);snare=[2,4,6].includes(s);hat=s%2===1;}
+ }else if(drumStyle==="drive"){"""
+    if scripts.count(anchor) != 1:
+        raise ValueError("Rhythm pattern anchor changed")
+    scripts = scripts.replace(anchor, patterns, 1)
+    scripts = scripts.replace('function pulse(time,count){', 'function pulse(time,count,beatInterval=tickSeconds()){', 1)
+    scripts = scripts.replace('const at=time+tickSeconds()*fraction;', 'const at=time+beatInterval*fraction;', 1)
+    scripts = scripts.replace('const kinetic=drumStyle==="drive"||drumStyle==="frame"||drumStyle==="house";',
+        'const kinetic=["drive","frame","house","techno","electro","garage","jungle"].includes(drumStyle);', 1)
+    scheduler_anchor = 'function schedule(time,count){'
+    scheduler = """
+let filmBeatPhase=0,filmBeatIndex=0,filmLastMasterTick=null;
+function filmLivePulse(time,count){
+ const interval=tickSeconds();
+ const speed=clamp(Number($("filmBeatSpeed").value)/100,.5,2);
+ if(filmLastMasterTick===null||count!==filmLastMasterTick+1){
+  filmBeatPhase=0;filmBeatIndex=count;
+ }
+ filmLastMasterTick=count;
+ while(filmBeatPhase<speed-1e-9){
+  pulse(time+interval*filmBeatPhase/speed,filmBeatIndex++,interval/speed);
+  filmBeatPhase+=1;
+ }
+ filmBeatPhase-=speed;
+}
+"""
+    if scripts.count(scheduler_anchor) != 1 or scripts.count(' pulse(time,count);') != 1:
+        raise ValueError("Rhythm scheduler anchor changed")
+    scripts = scripts.replace(scheduler_anchor, scheduler + scheduler_anchor, 1)
+    scripts = scripts.replace(' pulse(time,count);',' filmLivePulse(time,count);',1)
+    guard = 'recording||nativeTake||nativeTakeArming||audioPrint||vocalArming||setRecorder||hasAudioLoops()||[...Object.values(decks),drumDeck].some(d=>d.layers.some(l=>l.nativeLive))'
+    scripts = scripts.replace('if(recording||hasAudioLoops()){','if('+guard+'){',1)
+    scripts = scripts.replace(' if(pendingBpm===null)return;\n bpm=pendingBpm;',
+        ' if(pendingBpm===null)return;\n if('+guard+'){pendingBpm=null;$("tempo").value=String(bpm);$("tempoValue").textContent=bpm+" BPM";return;}\n bpm=pendingBpm;',1)
+    return scripts
+
+
+def _lane(lane, name, role, prompt=None):
     # Remove static sales/rehearsal copy, not any live status or clip rows.
     lane, _ = _take(lane, "div", "tiny", "class")
     begin = lane.find("<h3>")
@@ -213,7 +332,7 @@ def _lane(lane, name, role):
     else:
         finish = lane.index("</h3>", begin) + len("</h3>")
     select = ('<button type="button" class="film-select" data-film-select="' +
-              role + '" aria-pressed="false">SELECT</button>') if role else ""
+              role + '" aria-pressed="false">USE SOUND</button>') if role else ""
     lane = lane[:begin] + '<div class="film-lane-name"><h3>' + name + '</h3>' + select + '</div>' + lane[finish:]
     if role:
         which, instrument = role.split(":")
@@ -225,12 +344,38 @@ def _lane(lane, name, role):
         lane, keys = _take(lane, "div", "nativeChords-" + which + "-" + instrument)
         close = "</section>" if lane.rstrip().endswith("</section>") else "</div>"
         index = lane.rfind(close)
-        lane = lane[:index] + '<details class="film-chords"><summary>CHORD PADS</summary>' + keys + '</details>' + lane[index:]
+        prompt_box = ('<div class="film-prompt"><label for="' +
+                      prompt.split('id="', 1)[1].split('"', 1)[0] +
+                      '">INSTRUMENT PROMPT</label>' + prompt +
+                      '<button type="button" data-film-apply>APPLY EDITED BANK</button>'
+                      '<small>Apply between takes, after exporting native loops.</small></div>') if prompt else ""
+        lane, buttons = _take(lane, "div", "lane-buttons", "class")
+        index = lane.rfind(close)
+        lane = lane[:index] + prompt_box + buttons + '<details class="film-chords"><summary>CHORD PADS</summary>' + keys + '</details>' + lane[index:]
     return lane
 
 
 _STYLE = """
 /* Performance view only. No placeholder waveforms or synthetic status. */
+.film-performance .film-master-record{display:flex;flex:1;align-items:center;gap:8px;flex-wrap:wrap}
+.film-performance .film-master-record label,.film-performance .film-rhythm label{display:grid;gap:3px;font:750 11px ui-monospace,monospace}
+.film-performance #filmRecordLoop{background:#b5f1d6;color:#18352b;min-height:44px;font-size:15px;padding:9px 16px}
+.film-performance #filmRecordLoop[data-recording="true"]{background:#ffc0b8;color:#402332}
+.film-performance #filmRecordFeedback{font-size:11px;color:var(--muted)}
+.film-performance .film-rhythm{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:7px;border:1px solid #67536b;border-radius:8px;margin:7px 0}
+.film-performance .film-rhythm .strip{min-width:140px;max-width:190px;padding:5px}
+.film-performance .film-rhythm input[type=range]{display:block;width:100%;min-width:110px}
+.film-performance .film-rhythm .film-control-bar{width:100%;margin:0;padding:4px 6px}
+.film-performance .film-rhythm .strip small{display:none}
+.film-performance .film-rhythm>small{font-size:10px}
+.film-performance .film-play-pads .pads{grid-template-columns:repeat(4,minmax(0,1fr));margin:6px 0}
+.film-performance .film-play-pads .pad{min-height:38px;height:42px;padding:4px;font-size:12px}
+.film-performance .film-rack .film-prompt{grid-column:1/-1;display:grid;grid-template-columns:minmax(100px,1fr) minmax(0,5fr) auto;align-items:center;gap:5px;font-size:10px}
+.film-performance .film-prompt textarea{width:100%;min-height:46px;max-height:100px;resize:vertical;font:11px/1.35 system-ui}
+.film-performance .film-prompt small{grid-column:2/-1;font-size:10px}
+.film-performance .film-local .instrument-tools,.film-performance .film-local .instrument-source{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:5px 0}
+.film-performance .film-local .instrument-source small{font-size:10px}
+@media(max-width:700px){.film-performance .film-rack .film-prompt{grid-template-columns:1fr}.film-performance .film-prompt small{grid-column:1}}
 .film-performance main{max-width:1240px;padding:8px 14px 36px}
 .film-performance header{min-height:0;padding:4px 0;gap:10px;margin-bottom:8px}
 .film-performance header .brand{gap:8px}

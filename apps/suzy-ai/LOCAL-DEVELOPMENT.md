@@ -27,7 +27,7 @@ Open http://127.0.0.1:7345/film-club/pyramid/ in Chrome. Localhost only. The Acc
 
 ## Live looper layout
 
-Accelerando opens directly to the real loop rack: FM keys, sub bass, supersaw, pixel glass, AI beat and voice. SELECT changes the active Magenta sound without an audition chord or model reload; RECORD arms that lane and DONE saves the actual native PCM pass. Each saved clip has its own mute, volume and removal controls; browser-only FX remain disabled for native memory loops. The local keys/audio-layer controls sit below the rack, followed by the mixer. Model setup, alternate keys, archived tracks and detailed routing remain in closed drawers. Export recordings before refreshing.
+Accelerando opens with a source-aware RECORD LOOP pedal and live rhythm controls, then editable Magenta instrument slots, voice and local audio. USE SOUND selects Magenta weights without an audition or model reload; RECORD arms that lane and DONE saves actual PCM. Master BPM remains protected during recording and while PCM loops exist; LIVE BEAT SPEED changes only the live browser rhythm, not recorded loops or native model tempo. New synthesized rhythm patterns include techno, electro, garage and jungle-inspired grooves. Prompt edits require applying the bank safely between takes. Each saved clip has its own mute, volume and removal controls; browser-only FX remain disabled for native memory loops. The local keys/audio-layer controls sit below the rack, followed by the mixer. Model setup, alternate keys, archived tracks and detailed routing remain in closed drawers. Export recordings before refreshing.
 
 ## MOSAIC companion
 

@@ -222,6 +222,24 @@ class FilmClubPyramidTests(unittest.TestCase):
         self.assertIn('<details class="film-native-sync">', self.film)
         self.assertIn('id="toaster"', self.film)
         self.assertEqual(self.film.count('data-film-select="'), 5)
+        self.assertLess(self.film.index('id="filmRecordLoop"'), self.film.index('id="nativeRecord-pyramid-chords"'))
+        for id_ in ('tempo', 'drumStyle', 'filmBeatSpeed', 'filmGrooveEnergy', 'rhythmLevel'):
+            self.assertEqual(self.film.count(f'id="{id_}"'), 1)
+            self.assertLess(self.film.index(f'id="{id_}"'), self.film.index('id="nativeRecord-pyramid-chords"'))
+        self.assertIn('function filmLivePulse', self.film)
+        self.assertNotIn('function filmLivePulse', self.source)
+        self.assertIn('Warehouse techno', self.film)
+        self.assertIn('data-film-apply', self.film)
+        for lane, prompt, role in (
+            ("instrument-pyramid-chords", "promptPyramid", "pyramid-chords"),
+            ("instrument-pyramid-textureLow", "promptFishes", "pyramid-textureLow"),
+            ("instrument-pyramid-lead", "promptViolin", "pyramid-lead"),
+            ("instrument-pyramid-textureHigh", "promptGuitar", "pyramid-textureHigh"),
+            ("nativeDrumLane", "promptJazzDrums", "drums-drums"),
+        ):
+            self.assertLess(self.film.index(f'id="{lane}"'), self.film.index(f'id="{prompt}"'))
+            self.assertLess(self.film.index(f'id="{prompt}"'), self.film.index(f'id="nativeRecord-{role}"'))
+            self.assertEqual(self.film.count(f'id="{prompt}"'), 1)
         self.assertIn('id="filmLaneSelection"', self.film)
         self.assertIn('id="nativeDrumPads"', self.film)
         self.assertNotIn("PLAY THIS TRACK</button>", self.film.split('id="legacyTrackTwo"')[0])
