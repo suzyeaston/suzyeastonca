@@ -1,0 +1,135 @@
+{
+  "schema_version": 1,
+  "platform_repository": "suzyeaston/suzyeastonca",
+  "default_branch": "main",
+  "policy": "Canonical planning in this repository; implementation ownership changes only after validated cutover.",
+  "projects": [
+    {
+      "id": "toast",
+      "name": "SUZY//TOAST",
+      "source_repository": "suzyeaston/suzy-ai",
+      "source_paths": [
+        "apps/macos",
+        "apps/toaster-magenta",
+        "plugins/suzy-toast",
+        "suzy_ai",
+        "protocol",
+        "performance"
+      ],
+      "target_path": "apps/suzy-ai",
+      "status": "migration-planned",
+      "deployment": "native/local; browser planned",
+      "planned_public_path": "/toast/"
+    },
+    {
+      "id": "suzy-ai",
+      "name": "SUZY//AI",
+      "source_repository": "suzyeaston/suzy-ai",
+      "source_paths": [
+        "suzy_ai",
+        "protocol",
+        "config",
+        "apps",
+        "plugins",
+        "performance"
+      ],
+      "target_path": "apps/suzy-ai",
+      "status": "migration-planned",
+      "deployment": "local/native"
+    },
+    {
+      "id": "mosaic",
+      "name": "MOSAIC",
+      "source_repository": "suzyeaston/mosaic-studio",
+      "source_paths": [
+        "."
+      ],
+      "integration_paths": [
+        "assets/mosaic",
+        "page-mosaic.php"
+      ],
+      "status": "vendored-snapshot",
+      "deployment": "wordpress-theme",
+      "public_path": "/mosaic/"
+    },
+    {
+      "id": "gastown",
+      "name": "Gastown Simulator",
+      "source_repository": "suzyeaston/suzyeastonca",
+      "source_paths": [
+        "page-gastown-sim.php",
+        "js/gastown-sim.js",
+        "assets/world"
+      ],
+      "status": "canonical",
+      "deployment": "wordpress-theme",
+      "public_path": "/gastown-sim/"
+    },
+    {
+      "id": "loop-lab",
+      "name": "Loop Lab",
+      "source_repository": "suzyeaston/suzyeastonca",
+      "source_paths": [
+        "page-loop-lab.php",
+        "js/loop-lab.js"
+      ],
+      "status": "canonical",
+      "deployment": "wordpress-theme",
+      "public_path": "/loop-lab/"
+    },
+    {
+      "id": "outages",
+      "name": "Lousy Outages",
+      "source_repository": "suzyeaston/suzyeastonca",
+      "source_paths": [
+        "lousy-outages"
+      ],
+      "status": "canonical",
+      "deployment": "wordpress-plugin",
+      "public_path": "/lousy-outages/"
+    },
+    {
+      "id": "radio",
+      "name": "Suzy Pirate Radio",
+      "source_repository": "suzyeaston/suzyeastonca",
+      "source_paths": [
+        "radio-station",
+        "template-yvr-radio.php"
+      ],
+      "status": "canonical",
+      "deployment": "separate-service-and-wordpress-receiver",
+      "public_path": "/radio/"
+    },
+    {
+      "id": "afterimage",
+      "name": "AFTERIMAGE / Vancouver",
+      "source_repository": "suzyeaston/afterimage-vancouver",
+      "integration_paths": [
+        "page-afterimage.php"
+      ],
+      "status": "external",
+      "deployment": "separate-host-and-wordpress-bridge",
+      "public_path": "/afterimage/"
+    },
+    {
+      "id": "skywhale",
+      "name": "Skywhale Airways",
+      "source_repository": "suzyeaston/skywhale-airways",
+      "status": "external",
+      "deployment": "review-required"
+    },
+    {
+      "id": "appliance",
+      "name": "Appliance Latent Space public prototype",
+      "source_repository": "suzyeaston/suzyeastonca",
+      "source_paths": [
+        "page-appliance-latent-space.php",
+        "assets/data/appliance-latent-space",
+        "docs/appliance-latent-space"
+      ],
+      "status": "canonical",
+      "deployment": "wordpress-theme",
+      "public_path": "/appliance-latent-space/"
+    }
+  ]
+}
