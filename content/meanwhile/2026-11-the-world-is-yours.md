@@ -3,7 +3,7 @@ title: "The World Is Yours"
 slug: the-world-is-yours
 series: "Meanwhile / November 2026"
 status: publish
-published_at: "2026-11-28 19:00:00"
+published_at: "2026-11-28 18:00:00"
 category: "notes / ideas"
 excerpt: "Blue hair, Jimi Hendrix, mushrooms on Davie Street and some thoughts on improvising with machines."
 featured_image: 2026-11-beach-portrait.jpg
