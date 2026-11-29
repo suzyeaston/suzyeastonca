@@ -586,3 +586,17 @@ class NativeCaptureSecurityTests(unittest.TestCase):
                        'case "capture-start":', 'case "capture-stop":',
                        '"native_loop_capture_supported": generator != nil'):
             self.assertIn(marker, swift)
+
+    def test_accelerando_startup_configures_before_start(self):
+        from unittest.mock import patch
+        from suzy_ai.music.film_club_pyramid import FILM_PROMPTS
+        host = NativeMagentaHost(startup_prompts=FILM_PROMPTS, google_picker=True)
+        with patch("platform.system", return_value="Darwin"), \
+             patch.object(Path, "is_file", return_value=True), \
+             patch.object(Path, "stat", return_value=type("Stat", (), {"st_mtime_ns": 1})()), \
+             patch.object(host, "_register_installed_au"), \
+             patch.object(host, "_start"), \
+             patch.object(host, "_request", return_value={"phase":"initializing"}) as request:
+            host._launch_worker()
+        self.assertEqual([c.args[0]["op"] for c in request.call_args_list], ["configure-prompts", "start"])
+        self.assertEqual(request.call_args_list[0].args[0]["prompts"], list(FILM_PROMPTS))

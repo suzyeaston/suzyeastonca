@@ -79,7 +79,9 @@ PROMPTS = {
 
 
 class NativeMagentaHost:
-    def __init__(self, binary=EXECUTABLE):
+    def __init__(self, binary=EXECUTABLE, *, startup_prompts=None, google_picker=False):
+        self.startup_prompts = list(startup_prompts) if startup_prompts is not None else None
+        self.google_picker = google_picker
         self.binary = Path(binary)
         self.process = None
         self.lock = RLock()
@@ -165,6 +167,10 @@ class NativeMagentaHost:
                 if self.closing:
                     return
                 self._start()
+                if self.startup_prompts is not None:
+                    configured = self._request({"op": "configure-prompts", "prompts": self.startup_prompts})
+                    if configured.get("error"):
+                        raise RuntimeError(str(configured["error"]))
                 response = self._request({"op": "start"})
                 if response.get("error"):
                     raise RuntimeError(str(response["error"]))
@@ -208,7 +214,7 @@ class NativeMagentaHost:
             [str(self.binary)],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE,
             stderr=self.log, cwd=ROOT, bufsize=1, text=True,
-            env=os.environ.copy(),
+            env={**os.environ, **({"SUZY_MRT2_MODEL_VIA_UI": "1"} if self.google_picker else {})},
         )
 
     def _request(self, payload):

@@ -216,3 +216,11 @@ class FilmClubPyramidTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_mixer_first_film_workspace(self):
+        self.assertIn('class="film-performance"', self.film)
+        self.assertIn("01 / LOOP MIXER", self.film)
+        self.assertIn('class="film-mixer-first"', self.film)
+        self.assertIn('href="https://suzyeaston.ca/mosaic/"', self.film)
+        self.assertIn('<details class="film-native-sync">', self.film)
+        self.assertNotIn("film-mixer-first", self.source)

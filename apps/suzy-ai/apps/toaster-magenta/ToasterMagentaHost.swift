@@ -771,6 +771,9 @@ final class MRT2Host {
                     unit.auAudioUnit.fullState = state
                     try audio.start()
                     self.outputRate = audio.outputNode.outputFormat(forBus: 0).sampleRate
+                    if abs(self.outputRate - 48000) > 5 {
+                        self.errorMessage = "MRT2 requires 48 kHz. Set the Mac output device to 48000 Hz in Audio MIDI Setup before restarting TOAST."
+                    }
                     self.engine = audio
                     self.active = true
                     self.configure()
@@ -809,6 +812,10 @@ final class MRT2Host {
         if !selectModelInGoogleUI && googleGrantedModelBookmark == nil {
             guard active && !loading else {
                 auUIError = "Native Magenta is still starting. Wait for the AU to run, then open the model selector."
+                return
+            }
+            guard nativeLoopPlayers.isEmpty && !nativeCaptureArmed.load(ordering: .relaxed) else {
+                auUIError = "Finish and export native recordings before switching model mode. Nothing stopped."
                 return
             }
             stop()
@@ -919,7 +926,11 @@ final class MRT2Host {
             for node in nativeLoopPlayers.values { node.volume = 0 }
             return ["native_loops_silenced": nativeLoopPlayers.count]
         case "start": start()
-        case "stop": stop()
+        case "stop":
+            guard nativeLoopPlayers.isEmpty && !nativeCaptureArmed.load(ordering: .relaxed) else {
+                return ["error": "Finish and export native recordings before stopping Magenta. Nothing stopped."]
+            }
+            stop()
         case "show-au-ui": showGoogleAUInterface()
         case "show-au-ui-safe":
             // Can also reopen the AU restored with Google's own bookmark.
@@ -954,6 +965,11 @@ final class MRT2Host {
                 return ["error": "Finish and export native recordings before replacing the sound bank; AI was not stopped"]
             }
             let currentState = au.fullState ?? [:]
+            if list == prompts,
+               let items = currentState["MGRT_Prompts"] as? [[String: Any]],
+               items.prefix(5).compactMap({ $0["text"] as? String }) == list {
+                return report() // Already selected; never rebuild the AU for the same bank.
+            }
             guard let granted = currentState["MGRT_ModelBookmark"] as? Data,
                   granted.count > 64 && granted.count < 1_048_576 else {
                 // Crucial: do NOT stop a playing model just to discover
@@ -1072,7 +1088,7 @@ final class MRT2Host {
             minimumChordHoldSeconds = seconds
         case "chord":
             guard active, let i = request["index"] as? Int,
-                  let notes = chords[scene], (0..<4).contains(i) else {
+                  chords[scene] != nil, (0..<4).contains(i) else {
                 return ["error":"AI host not ready or invalid chord index"]
             }
             let harmony = request["harmony"] as? String ?? scene

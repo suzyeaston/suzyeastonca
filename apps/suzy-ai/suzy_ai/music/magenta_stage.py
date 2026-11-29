@@ -18,7 +18,7 @@ from .magenta_midi import MagentaMidiBridge
 from .toaster_performance import ToasterPerformance
 from .audio_routing import inspect_audio_routing
 from .magenta_native_host import NativeMagentaHost, native_capture_wav
-from .film_club_pyramid import render_film_club_page
+from .film_club_pyramid import FILM_PROMPTS, render_film_club_page
 
 PAGE = Path(__file__).with_name("magenta_stage.html")
 TOASTER_PAGE = Path(__file__).with_name("toaster_stage.html")
@@ -244,6 +244,8 @@ class MagentaStageHandler(BaseHTTPRequestHandler):
 def main(argv=None):
     parser = argparse.ArgumentParser(description="SUZY//AI virtual CoreMIDI performance steering")
     parser.add_argument("--port", type=int, default=7345)
+    parser.add_argument("--bank", choices=("futureproof", "accelerando"), default="futureproof",
+                        help="Choose the native prompt bank before starting the AU")
     args = parser.parse_args(argv)
     if not 1024 <= args.port <= 65535:
         parser.error("use a high localhost port")
@@ -258,7 +260,10 @@ def main(argv=None):
         pass
     Handler.bridge = bridge
     Handler.performance = ToasterPerformance(bridge)
-    Handler.native_host = NativeMagentaHost()
+    Handler.native_host = NativeMagentaHost(
+        startup_prompts=FILM_PROMPTS if args.bank == "accelerando" else None,
+        google_picker=args.bank == "accelerando",
+    )
     Handler.token = secrets.token_urlsafe(32)
     try:
         with ThreadingHTTPServer(("127.0.0.1", args.port), Handler) as server:
@@ -266,6 +271,8 @@ def main(argv=None):
             print(f"SUZY//AI MAGENTA MIDI STAGE http://127.0.0.1:{args.port}/", flush=True)
             print(f"SUZY//TOAST SIMPLE PLAY http://127.0.0.1:{args.port}/toaster/live", flush=True)
             print("Magenta: starting native MRT2 Small automatically (one instance), browser synth remains independent.", flush=True)
+            if args.bank == "accelerando":
+                print(f"ACCELERANDO http://127.0.0.1:{args.port}/film-club/pyramid/ · choose Google model once if needed.", flush=True)
             Handler.native_host.launch_async()
             print(f"SUZY//TOAST ADVANCED STUDIO http://127.0.0.1:{args.port}/toaster/studio", flush=True)
             print(f"SUZY//TOAST prototype http://127.0.0.1:{args.port}/toaster", flush=True)

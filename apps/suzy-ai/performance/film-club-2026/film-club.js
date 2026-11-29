@@ -264,6 +264,10 @@
       reportNative("CANNOT VERIFY GOOGLE MODEL · NOTHING WAS STOPPED. "+(error?.message||error),false);
       return;
     }
+    if(current?.phase==="host-running" && matchesAU(current,desired) && matchesHost(current,desired)){
+      reportNative("FILM SOUND BANK ALREADY SELECTED · NO MODEL RELOAD. PLAY A CHORD TO VERIFY AUDIO.",true);
+      return;
+    }
     const loopCount=Number(current?.native_memory_loop_count||0);
     if(loopCount>0){
       reportNative("NATIVE AUDIO LOOPS ARE ACTIVE ("+loopCount+
