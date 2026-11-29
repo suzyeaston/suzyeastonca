@@ -66,4 +66,6 @@ I was. ♡
 
 <!-- PHOTO: 2026-11-there-is-still-time.jpg | Handwritten words reading There is still time with a heart. | Vancouver, November 2026. -->
 
+<!-- PHOTO: 2026-11-beach-walk.jpg | Walking by the ocean in a red toque with cargo ships and mountains on the horizon. | - -->
+
 The world is yours. ♡
