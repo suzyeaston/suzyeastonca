@@ -10,6 +10,7 @@ from html import escape
 import re
 
 from .magenta_native_host import PROMPTS
+from .film_looper_layout import compact_looper
 
 
 TITLE = "PYRAMID / SOFT RESET · Film Club"
@@ -431,4 +432,4 @@ serialized prompt text, but only listening can verify generated audio.</small></
         raise ValueError("Compact Film Club controls were not installed")
     if 'id="filmClubCues"' in page or 'id="filmAuditionPanel"' in page:
         raise ValueError("Legacy oversized film panels must not render")
-    return page
+    return compact_looper(page)

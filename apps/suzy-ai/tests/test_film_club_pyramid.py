@@ -48,7 +48,7 @@ class FilmClubPyramidTests(unittest.TestCase):
         # No giant composition, audition, cue-card or expanded recording
         # surface. The original recorder is still accessible on demand.
         self.assertIn('id="filmControlBar"', self.film)
-        self.assertIn('id="filmInstrumentTools"', self.film)
+        self.assertNotIn('id="filmInstrumentTools"', self.film)
         self.assertIn('id="filmCueTools"', self.film)
         self.assertIn('id="filmRecordStudio"', self.film)
         self.assertNotIn('id="filmRecordStudio" open', self.film)
@@ -64,8 +64,8 @@ class FilmClubPyramidTests(unittest.TestCase):
             self.assertEqual(self.source.count(f'id="{id_}"'), 1)
         self.assertLess(self.film.index('</header>'),
                         self.film.index('id="filmControlBar"'))
-        self.assertLess(self.film.index('01 / LOOP MIXER'),
-                        self.film.index('id="rhythm"'))
+        self.assertLess(self.film.index('id="filmLooper"'),
+                        self.film.index('id="filmMixer"'))
         self.assertLess(self.film.index('id="rhythm"'),
                         self.film.index('id="filmRecordStudio"'))
         self.assertIn('async function startSetRecording()', self.film)
@@ -88,7 +88,7 @@ class FilmClubPyramidTests(unittest.TestCase):
         self.assertIn('data-chord="3"><kbd>V</kbd><b>E</b>', self.film)
         self.assertIn("FILM CLUB: Z X C V", self.film)
         self.assertIn("Em → E7 → Am → E", self.film)
-        self.assertIn("PYRAMID / ACCELERANDO · THE LIVING LOOP", self.film)
+        self.assertNotIn("PYRAMID / ACCELERANDO · THE LIVING LOOP", self.film)
         self.assertIn('data-chord="1"><kbd>X</kbd><b>E7</b>', self.film)
         self.assertIn('pyramid:["Z","X","C","V"]', self.film)
         self.assertIn('KeyV:"v"', self.film)
@@ -98,7 +98,8 @@ class FilmClubPyramidTests(unittest.TestCase):
         self.assertIn('notes:[[52,55,59,64],[52,56,59,62],[57,60,64,69],[52,56,59,64]]', self.film)
         self.assertIn('names:["F♯","Gmaj7","A6","F♯"]', self.source)
         self.assertNotIn('KeyV:"v"', self.source)
-        self.assertIn("FILM CLUB · PYRAMID / SOFT RESET", self.film)
+        self.assertIn("ACCELERANDO", self.film)
+        self.assertIn("LOOPER", self.film)
         self.assertIn("refuses to erase active native loops", self.film)
         self.assertIn("restart", self.film.lower())
 
@@ -136,7 +137,7 @@ class FilmClubPyramidTests(unittest.TestCase):
         self.assertIn('for="filmGrooveEnergy">58%</output>', self.film)
         self.assertIn('value="62" aria-label="Layered syncopated counter-rhythm volume"', self.film)
         self.assertIn('for="filmCounterRhythm">62%</output>', self.film)
-        self.assertIn("NEON GROOVE:", self.film)
+        self.assertNotIn("NEON GROOVE:", self.film)
         self.assertIn("Em E7 Am E", piano)
         self.assertIn("100 BPM", piano)
         self.assertIn("3+3+2", bass)
@@ -146,15 +147,15 @@ class FilmClubPyramidTests(unittest.TestCase):
         self.assertIn("stereo echo cloud", glass)
         self.assertNotIn('id="filmSynthKeys"', self.film)
         self.assertNotIn("neon-synth.js", self.film)
-        self.assertIn("One Google MRT2 Small model", self.film)
+        self.assertNotIn("AI makes the atmosphere", self.film)
         self.assertIn('id="filmCounterRhythm"', self.film)
         self.assertIn('id="filmCounterReadout"', self.film)
         self.assertIn('id="filmGrooveEnergy"', self.film)
-        self.assertIn('id="filmNoteHold"', self.film)
-        self.assertIn('id="filmAuditionStatus"', self.film)
-        self.assertIn('id="filmAuditionBlend"', self.film)
-        self.assertIn('data-film-audition="cello"', self.film)
-        self.assertIn('id="filmNoteHoldValue"', self.film)
+        self.assertNotIn('id="filmNoteHold"', self.film)
+        self.assertNotIn('id="filmAuditionStatus"', self.film)
+        self.assertNotIn('id="filmAuditionBlend"', self.film)
+        self.assertIn('data-film-select="pyramid:textureLow"', self.film)
+        self.assertNotIn('id="filmNoteHoldValue"', self.film)
         self.assertNotIn('id="filmNoteHold"', self.source)
         self.assertNotIn('id="filmCounterRhythm"', self.source)
         self.assertIn('value="house">Electro house · four-on-the-floor',
@@ -201,9 +202,7 @@ class FilmClubPyramidTests(unittest.TestCase):
             self.film.count('<script src="/film-club/soft-reset/film-club.js" defer>'), 1
         )
         self.assertNotIn('<script src="https:', self.film)
-        self.assertEqual(
-            self.film.count('<script src="/film-club/soft-reset/audition.js" defer>'), 1
-        )
+        self.assertNotIn('<script src="/film-club/soft-reset/audition.js" defer>', self.film)
         self.assertIn('id="filmExportCues"', self.film)
 
     def test_missing_anchor_fails_closed_instead_of_weak_partial_view(self):
@@ -218,15 +217,27 @@ class FilmClubPyramidTests(unittest.TestCase):
 
     def test_mixer_first_film_workspace(self):
         self.assertIn('class="film-performance"', self.film)
-        self.assertIn("01 / LOOP MIXER", self.film)
-        self.assertIn('class="film-mixer-first"', self.film)
+        self.assertIn('id="filmMixer"', self.film)
         self.assertIn('href="/mosaic/"', self.film)
         self.assertIn('<details class="film-native-sync">', self.film)
-        self.assertIn('id="filmInstrumentTools" open', self.film)
+        self.assertIn('id="toaster"', self.film)
+        self.assertEqual(self.film.count('data-film-select="'), 5)
+        self.assertIn('id="filmLaneSelection"', self.film)
+        self.assertIn('id="nativeDrumPads"', self.film)
+        self.assertNotIn("PLAY THIS TRACK</button>", self.film.split('id="legacyTrackTwo"')[0])
+        self.assertNotIn("AI makes the atmosphere", self.film)
+        self.assertNotIn('id="filmInstrumentTools"', self.film)
+        for id_ in ("nativeRecord-pyramid-chords", "nativeRecord-pyramid-lead",
+                    "nativeRecord-pyramid-textureLow", "nativeRecord-pyramid-textureHigh",
+                    "nativeRecord-drums-drums", "vocalRecordPyramid", "record-pyramid",
+                    "overdubAudio-pyramid", "nativeClips-pyramid-chords"):
+            self.assertEqual(self.film.count(f'id="{id_}"'), 1)
+            self.assertLess(self.film.index('id="filmLooper"'), self.film.index(f'id="{id_}"'))
+            self.assertLess(self.film.index(f'id="{id_}"'), self.film.index('id="filmMixer"'))
         for id_ in ("aiGoogleModel", "aiVolume", "aiMute", "aiTransport", "aiEnable"):
             self.assertEqual(self.film.count(f'id="{id_}"'), 1)
-            self.assertLess(self.film.index(f'id="{id_}"'), self.film.index('id="rhythm"'))
-        self.assertNotIn("film-mixer-first", self.source)
+            self.assertLess(self.film.index('id="filmMixer"'), self.film.index(f'id="{id_}"'))
+        self.assertNotIn('id="filmLooper"', self.source)
 
 
 if __name__ == "__main__":

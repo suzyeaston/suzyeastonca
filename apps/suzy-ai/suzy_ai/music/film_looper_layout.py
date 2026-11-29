@@ -1,0 +1,305 @@
+"""Compact Accelerando instrument view. Move real DOM nodes, never clone controls.
+
+The shared Futureproof engine and event handlers stay untouched. All native,
+local and vocal clip containers remain bound to the existing loop state.
+"""
+from html.parser import HTMLParser
+
+
+class _Locator(HTMLParser):
+    def __init__(self, source, tag, attribute, value):
+        super().__init__(convert_charrefs=False)
+        self.source = source
+        self.tag = tag
+        self.attribute = attribute
+        self.value = value
+        self.offsets = [0]
+        for line in source.splitlines(keepends=True):
+            self.offsets.append(self.offsets[-1] + len(line))
+        self.depth = 0
+        self.start = None
+        self.end = None
+        self.feed(source)
+
+    def _source_index(self):
+        line, column = self.getpos()
+        return self.offsets[line - 1] + column
+
+    def handle_starttag(self, tag, attrs):
+        if tag != self.tag or self.end is not None:
+            return
+        if self.depth:
+            self.depth += 1
+        elif dict(attrs).get(self.attribute) == self.value:
+            self.start = self._source_index()
+            self.depth = 1
+
+    def handle_endtag(self, tag):
+        if tag != self.tag or not self.depth:
+            return
+        self.depth -= 1
+        if not self.depth:
+            self.end = self.source.index(">", self._source_index()) + 1
+
+
+def _take(source, tag, value, attribute="id"):
+    match = _Locator(source, tag, attribute, value)
+    if match.start is None or match.end is None:
+        raise ValueError("Film looper layout anchor missing: " + value)
+    return source[:match.start] + source[match.end:], source[match.start:match.end]
+
+
+def compact_looper(page):
+    """Restructure only the Film Club document, before its script elements."""
+    markup, end, scripts = page.partition("</main>")
+    if not end:
+        raise ValueError("Film looper main anchor missing")
+
+    # Keep the working mascot (including id=toaster and its animation).
+    markup = markup.replace("<h1>SUZY//TOAST 🍞</h1>", "<h1>SUZY//TOAST</h1>", 1)
+    markup = markup.replace("Play it. Loop it. Add a voice. Make it evolve.",
+                            "LIVE LOOPER", 1)
+    markup = markup.replace("FILM CLUB · PYRAMID / SOFT RESET · MAKE ART NOT WAR",
+                            "ACCELERANDO", 1)
+    markup = markup.replace("<title>SUZY//TOAST · PLAY</title>",
+                            "<title>SUZY//TOAST · LOOPER / FILM CLUB · SOFT RESET</title>", 1)
+
+    markup, rhythm = _take(markup, "button", "rhythm")
+    markup, clock = _take(markup, "div", "pedalClock")
+    markup, status = _take(markup, "output", "filmMixerStatus")
+    markup, message = _take(markup, "div", "message")
+    markup, warning = _take(markup, "div", "warning")
+    markup, note_bank = _take(markup, "section", "note-bank", "class")
+    markup, groove = _take(markup, "div", "filmControlBar")
+    markup, cues = _take(markup, "details", "filmCueTools")
+    markup, full_record = _take(markup, "details", "filmRecordStudio")
+    markup, transport = _take(markup, "div", "deck-transport", "class")
+    markup, audio_layer = _take(markup, "div", "audio-loop-pedal", "class")
+    markup, clips = _take(markup, "div", "clips-pyramid")
+    markup, wav = _take(markup, "button", "savePyramidLoop")
+    wav = wav.replace("SAVE PYRAMID WAV", "EXPORT WAV")
+    markup, deck = _take(markup, "section", "deck-pyramid")
+    # Old track selector still has a listener in the shared engine. Keep it
+    # inert and hidden, not as a pretend backing-track playback control.
+    deck, _ = _take(deck, "div", "deck-head", "class")
+    deck = deck.replace('id="select-pyramid"', 'id="select-pyramid" hidden', 1)
+    deck = deck.replace("PLAY THIS TRACK", "Select internal loop bus", 1)
+    deck, _ = _take(deck, "div", "pyramid-orbit-intro", "class")
+    deck, lanes = _take(deck, "div", "instrument-lanes", "class")
+    deck, pads = _take(deck, "div", "pads-pyramid")
+    deck, source = _take(deck, "div", "instrument-source", "class")
+    deck, tools = _take(deck, "div", "instrument-tools", "class")
+    # Primary native instrument lanes: actual clip rows and record controls.
+    markup, drums = _take(markup, "div", "nativeDrumLane")
+    markup, voice = _take(markup, "section", "voiceLane-pyramid")
+    # Existing lane containers (including generated chord-pad targets) are
+    # preserved. Collapse duplicate chord banks, leave them available.
+    lane_specs = (
+        ("section", "instrument-pyramid-chords", "FM KEYS", "pyramid:chords"),
+        ("section", "instrument-pyramid-textureLow", "SUB BASS", "pyramid:textureLow"),
+        ("section", "instrument-pyramid-lead", "SUPERSAW", "pyramid:lead"),
+        ("section", "instrument-pyramid-textureHigh", "PIXEL GLASS", "pyramid:textureHigh"),
+    )
+    rows = []
+    for tag, lane_id, name, role in lane_specs:
+        lanes, lane = _take(lanes, tag, lane_id)
+        rows.append(_lane(lane, name, role))
+    # The drum rack uses the same recording controls as the other lanes.
+    # Put its redundant saved-volume control and trigger pad bank together
+    # in the per-lane drawer (the primary mixer still controls this track).
+    drums, drum_select = _take(drums, "button", "selectDrumChords")
+    drums, drum_pads = _take(drums, "div", "nativeDrumPads")
+    drums, drum_level = _take(drums, "label", "nativeDrumSavedLevel", "for")
+    # Range inputs are void elements, not closing-tag containers.
+    import re
+    pattern = re.compile(r'<input id="nativeDrumSavedLevel"[^>]*>')
+    match = pattern.search(drums)
+    if match is None:
+        raise ValueError("Film drum volume anchor missing")
+    drum_slider = match.group(0)
+    drums = drums[:match.start()] + drums[match.end():]
+    drums = _lane(drums, "AI BEAT", "drums:drums")
+    last = drums.rfind("</details>")
+    drums = drums[:last] + drum_select + drum_pads + drum_level + drum_slider + drums[last:]
+    rows.append(drums)
+    rows.append(_lane(voice, "VOICE", None))
+    # Keep shared engine's archived deck and old source controls available.
+    # Insert the stripped primary deck back inside its original deck group.
+    markup = markup.replace('<div id="decks">', '<div id="decks">' + deck, 1)
+
+    markup, native_mix = _take(markup, "div", "instrument-mixer", "class")
+    markup, ai_primary = _take(markup, "div", "film-ai-primary", "class")
+    markup, ai_faders = _take(markup, "div", "ai-faders", "class")
+    # Archived channel faders live with the archived deck, not the main rack.
+    archived = []
+    for role in ("chords", "lead", "voice"):
+        native_mix, label = _take(native_mix, "label", "roleLevel-fishes-" + role, "for")
+        archived.append(label)
+    native_mix = native_mix.replace("01 / LOOP MIXER", "MIXER", 1)
+    native_mix = native_mix.replace(
+        "Independent saved PCM track volumes, including native Mac memory loops. "
+        "The LIVE AI VOLUME controls the single current Magenta-generated stereo sound. "
+        "Voice loops are separate from Scarlett live monitoring.",
+        "Saved layers · independent of the live generator.", 1)
+
+    # Only the audition surface is removed; no shared loop controls deleted.
+    markup, _ = _take(markup, "details", "filmInstrumentTools")
+    markup, ai_setup = _take(markup, "section", "ai-strip", "class")
+    ai_setup = ai_setup.replace("<h2>AI makes the atmosphere</h2>", "<h3>MRT2 diagnostics</h3>", 1)
+    start = ai_setup.index("<p>")
+    finish = ai_setup.index("</p>", start) + len("</p>")
+    ai_setup = ai_setup[:start] + ai_setup[finish:]
+    markup, voice_setup = _take(markup, "section", "live-voice-monitor", "class")
+    markup, drum_setup = _take(markup, "section", "jazzDrumDeck")
+    markup, old_decks = _take(markup, "section", "classicDecks")
+    markup, session = _take(markup, "section", "film-mixer-first", "class")
+    # First strip remaining in the existing mixer is the true tempo control.
+    session, tempo = _take(session, "div", "strip", "class")
+    if 'id="tempo"' not in tempo:
+        raise ValueError("Film tempo strip moved")
+    # Keep the rhythm button, source controls and loop pedals in sight.
+    transport = transport.replace("RECORD FIRST LOOP", "RECORD KEYS", 1)
+    # The generic layer list includes native and vocal takes as well as local
+    # clips. Collapse that duplicate list, not the actual lane clip rows.
+    local = ('<section class="film-local"><h3>LOCAL / AUDIO LAYERS</h3>' +
+             transport + audio_layer + '<details><summary>All saved clips</summary>' +
+             clips + '</details><details><summary>Local sound / transpose</summary>' +
+             source + tools + '</details></section>')
+    workspace = (
+        clock + '<section id="filmLooper" aria-label="Live looper">' +
+        '<div class="film-transport"><h2>LOOPER</h2>' + rhythm + tempo + wav +
+        '<span class="film-memory-note">Export before refresh.</span></div>' +
+        '<div class="film-native-status">' + status +
+        '<output id="filmLaneSelection" role="status">Select a sound · Z X C V</output></div>' +
+        message + warning +
+        '<div class="film-rack" aria-label="Live loop lanes">' + "".join(rows) + '</div>' +
+        local + '</section>' +
+        '<section id="filmMixer" aria-label="Mixer and native audio">' +
+        native_mix + '<div class="film-mrt2"><h3>MAGENTA / LIVE</h3>' +
+        ai_primary + ai_faders + '</div></section>' +
+        '<details class="film-advanced"><summary>SETUP / ROUTING / PROMPTS</summary>' +
+        groove + ai_setup + voice_setup + drum_setup + session + cues + '</details>' +
+        full_record +
+        '<details class="film-advanced"><summary>ARCHIVE / ALTERNATE KEYS</summary>' +
+        pads + note_bank + '<div class="instrument-mixer-grid">' + "".join(archived) +
+        '</div>' + old_decks + '</details>'
+    )
+    markup = markup.replace("</header>", "</header>" + workspace, 1)
+    markup = markup.replace("PLAY THIS TRACK", "Select alternate bus")
+    # All the actual controls remain in the DOM; only the UI is reorganized.
+    markup = markup.replace("</style>", _STYLE + "</style>", 1)
+    # This script was exclusively the removed audition surface. Its asset
+    # endpoint remains available for older callers, but the new UI never
+    # sends an audition chord or starts a second engine on selection.
+    scripts = scripts.replace('<script src="/film-club/soft-reset/audition.js" defer></script>', "", 1)
+    # The shared controller updates the record labels at runtime. Preserve
+    # all behavior, specialize its Film-only terminology (not Futureproof).
+    scripts = scripts.replace(
+        'role==="textureLow"?"CELLO":role==="textureHigh"?"GLASS":',
+        'role==="textureLow"?"SUB BASS":role==="textureHigh"?"PIXEL GLASS":', 1)
+    scripts = scripts.replace(
+        '(which==="pyramid"?"VIOLIN":"CLASSICAL GUITAR"):(which==="pyramid"?"PIANO":"ARPEGGIOS"))+" TAKE"',
+        '(which==="pyramid"?"SUPERSAW":"CLASSICAL GUITAR"):(which==="pyramid"?"FM KEYS":"ARPEGGIOS"))+" TAKE"', 1)
+    scripts = scripts.replace(':"● RECORD AI DRUM TAKE";', ':"● RECORD AI BEAT";', 1)
+    return markup + end + scripts
+
+
+def _lane(lane, name, role):
+    # Remove static sales/rehearsal copy, not any live status or clip rows.
+    lane, _ = _take(lane, "div", "tiny", "class")
+    begin = lane.find("<h3>")
+    if begin == -1:  # The native drum lane has no heading in Futureproof.
+        begin = finish = lane.index(">") + 1
+    else:
+        finish = lane.index("</h3>", begin) + len("</h3>")
+    select = ('<button type="button" class="film-select" data-film-select="' +
+              role + '" aria-pressed="false">SELECT</button>') if role else ""
+    lane = lane[:begin] + '<div class="film-lane-name"><h3>' + name + '</h3>' + select + '</div>' + lane[finish:]
+    if role:
+        which, instrument = role.split(":")
+        lane = lane.replace("● RECORD PIANO TAKE", "● RECORD FM KEYS").replace(
+            "● RECORD VIOLIN TAKE", "● RECORD SUPERSAW").replace(
+            "● RECORD CELLO TAKE", "● RECORD SUB BASS").replace(
+            "● RECORD GLASS TAKE", "● RECORD PIXEL GLASS").replace(
+            "● RECORD AI DRUM TAKE", "● RECORD AI BEAT")
+        lane, keys = _take(lane, "div", "nativeChords-" + which + "-" + instrument)
+        close = "</section>" if lane.rstrip().endswith("</section>") else "</div>"
+        index = lane.rfind(close)
+        lane = lane[:index] + '<details class="film-chords"><summary>CHORD PADS</summary>' + keys + '</details>' + lane[index:]
+    return lane
+
+
+_STYLE = """
+/* Performance view only. No placeholder waveforms or synthetic status. */
+.film-performance main{max-width:1240px;padding:8px 14px 36px}
+.film-performance header{min-height:0;padding:4px 0;gap:10px;margin-bottom:8px}
+.film-performance header .brand{gap:8px}
+.film-performance header .toaster{zoom:.57}
+.film-performance header h1{font:900 25px/1.05 ui-monospace,monospace;letter-spacing:-.05em}
+.film-performance header .tiny,.film-performance header p{font-size:10px;margin:2px 0}
+.film-performance #pedalClock{min-height:58px;max-width:1220px}
+.film-performance #pedalCueBig{font-size:23px;min-width:76px;padding:5px 9px}
+.film-performance #filmLooper,.film-performance #filmMixer{border:1px solid #947595;border-radius:12px;padding:10px;background:#241e2d;margin:8px 0}
+.film-performance .film-transport{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.film-performance .film-transport h2{font:900 18px ui-monospace,monospace;color:var(--mint);margin-right:7px}
+.film-performance .film-transport .strip{padding:3px 8px;min-width:118px;max-width:170px}
+.film-performance .film-transport .strip small{display:none}
+.film-performance .film-transport .strip input{margin:0}
+.film-performance .film-memory-note{font-size:10px;color:var(--muted)}
+.film-performance .film-native-status{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font:700 11px ui-monospace,monospace;color:var(--mint);margin:0 0 8px}
+.film-performance #filmMixerStatus{margin:0;font-size:11px}
+.film-performance .film-rack{display:grid;gap:6px}
+.film-performance .film-rack>.instrument-lane{display:grid;grid-template-columns:minmax(112px,145px) minmax(190px,auto) minmax(160px,1fr);align-items:center;gap:5px 9px;padding:7px 9px;margin:0;border-radius:8px;min-width:0;background:#292332}
+.film-performance .film-rack>.instrument-lane:focus-within{border-color:var(--mint)}
+.film-performance .film-rack h3{font:850 13px ui-monospace,monospace;color:#fff2e9;margin:0}
+.film-performance .film-lane-name{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.film-performance .film-select[aria-pressed=true]{background:var(--mint);color:#18352b}
+.film-performance #filmLooper button,.film-performance #filmMixer button{font-size:11px;min-height:31px;padding:5px 9px;border-radius:6px}
+.film-performance .film-rack .lane-buttons{gap:5px;flex-wrap:wrap}
+.film-performance .film-rack .lane-status{min-height:0;font-size:10px;line-height:1.3;overflow-wrap:anywhere}
+.film-performance .film-rack .lane-clips{grid-column:1/-1;margin:0;gap:4px;min-width:0}
+.film-performance .film-rack .lane-clips:has(> .subtle:only-child){margin:0;font-size:10px}
+.film-performance .film-rack .lane-clips:has(> .subtle:only-child) .subtle{font-size:10px}
+.film-performance #filmLooper #message{margin:0;min-height:0;color:var(--muted);font-size:10px}
+.film-performance #filmLooper #warning:empty{display:none}
+.film-performance #filmLooper #warning{margin:3px 0;color:#ffc5b3}
+.film-performance #filmLooper .film-local #audioPrintStatus-pyramid{font-size:10px}
+.film-performance .film-rack .film-chords{justify-self:start}
+.film-performance .film-rack .clip{padding:4px 7px;gap:5px;border-radius:5px;background:#1e1925}
+.film-performance .film-rack .clip>span:first-child{flex:1;min-width:130px}
+.film-performance .film-rack .clip input[type=range]{width:74px}
+.film-performance .film-rack .clip label{font-size:10px}
+.film-performance .film-rack .clip button:disabled{opacity:.35}
+.film-performance .film-rack .film-chords{grid-column:1/-1;font-size:10px}
+.film-performance .film-chords>summary{cursor:pointer;color:var(--muted)}
+.film-performance .film-rack>.instrument-lane>small{display:none}
+.film-performance .film-rack .native-harmony-selector{padding:5px;margin:4px 0}
+.film-performance .native-harmony-row[data-harmony=pyramid]{grid-template-columns:85px repeat(4,minmax(0,1fr))}
+.film-performance .film-rack .native-harmony-label{display:none}
+.film-performance .film-rack .drum-pads{grid-column:1/-1;margin:4px 0;gap:5px}
+.film-performance .film-rack .drum-pad{min-height:35px}
+.film-performance #nativeDrumLane>button,.film-performance #nativeDrumLane>label,.film-performance #nativeDrumSavedLevel{grid-column:1/-1}
+.film-performance #nativeDrumLane>label,.film-performance #nativeDrumSavedLevel{font-size:10px}
+.film-performance .film-local{padding:8px 0 0}
+.film-performance .film-local h3,.film-performance .film-mrt2 h3{font:850 12px ui-monospace,monospace;color:var(--mint);margin:0 0 5px}
+.film-performance .film-local .audio-loop-pedal{padding:6px;margin:5px 0}
+.film-performance .film-local details,.film-performance .film-advanced{margin:6px 0;padding:6px 9px;border:1px solid #65556b;border-radius:8px}
+.film-performance .film-advanced>summary,.film-performance .film-local summary{cursor:pointer;font:750 11px ui-monospace,monospace;color:var(--muted)}
+.film-performance #filmMixer{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:8px}
+.film-performance #filmMixer .instrument-mixer{grid-column:auto;padding:7px}
+.film-performance #filmMixer .instrument-mixer-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:5px}
+.film-performance #filmMixer .instrument-mix-channel{padding:5px;font-size:10px}
+.film-performance #filmMixer .instrument-mix-channel strong{font-size:10px}
+.film-performance .film-mrt2 .ai-faders{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:6px}
+.film-performance .film-mrt2 .ai-faders small{display:none}
+.film-performance .film-mrt2 .ai-faders label{font-size:11px}
+.film-performance #classicDecks #decks{grid-template-columns:1fr}
+.film-performance #select-pyramid[hidden]{display:none!important}
+.film-performance #message,.film-performance #warning{font-size:11px}
+.film-performance .film-control-bar,.film-performance .film-tools,.film-performance .film-record-small{font-size:11px}
+@media(max-width:800px){
+ .film-performance #filmMixer{grid-template-columns:1fr}
+ .film-performance .film-rack>.instrument-lane{grid-template-columns:minmax(100px,1fr) minmax(130px,2fr)}
+ .film-performance .film-rack .lane-status,.film-performance .film-rack .lane-clips:has(> .subtle:only-child){grid-column:1/-1}
+}
+"""
