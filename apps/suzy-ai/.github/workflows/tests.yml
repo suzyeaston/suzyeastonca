@@ -1,0 +1,50 @@
+name: Tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  unittest:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest]
+        python-version: ['3.11', '3.12', '3.13']
+        include:
+          - os: macos-latest
+            python-version: '3.12'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: bash scripts/test-native-loop.sh
+      - run: bash scripts/test.sh
+      - run: node --test tests/toaster_loop_rack.test.cjs
+      - run: node --test tests/toaster_play.test.cjs
+      - run: node --test tests/film_club_soft_reset.test.cjs
+      - run: node --test tests/film_club_prompt_sync.test.cjs
+      - run: node --test tests/film_club_audition.test.cjs
+      - run: node --test tests/film_club_density.test.cjs
+      - uses: actions/setup-node@v4
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
+        with:
+          node-version: '22'
+      - name: Render original film score in real headless Chrome
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
+        run: bash scripts/test-film-club-browser.sh
+      - run: bash -n scripts/setup-mac.sh scripts/start-mac.sh
+  mac-companion:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Typecheck real Magenta AU audio host
+        run: |
+          xcrun swiftc -O -framework AVFoundation -framework AudioToolbox apps/toaster-magenta/ToasterMagentaHost.swift -o "$RUNNER_TEMP/toaster-magenta-host"
+          bash -n scripts/build-toaster-magenta.sh
+      - name: Test and compile Mac companion
+        working-directory: apps/macos
+        run: swift test
+      - name: Build signed local app bundle
+        run: bash scripts/build-mac-companion.sh
+      - name: Check launch scripts
+        run: bash -n scripts/build-mac-companion.sh scripts/start-mac-companion.sh

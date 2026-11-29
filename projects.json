@@ -17,9 +17,10 @@
         "performance"
       ],
       "target_path": "apps/suzy-ai",
-      "status": "migration-planned",
+      "status": "import-staged-pending-cutover",
       "deployment": "native/local; browser planned",
-      "planned_public_path": "/toast/"
+      "planned_public_path": "/toast/",
+      "imported_revision": "d6c589e399bac74554415d9da7b8056cbaf03082"
     },
     {
       "id": "suzy-ai",
@@ -34,8 +35,9 @@
         "performance"
       ],
       "target_path": "apps/suzy-ai",
-      "status": "migration-planned",
-      "deployment": "local/native"
+      "status": "import-staged-pending-cutover",
+      "deployment": "local/native",
+      "imported_revision": "d6c589e399bac74554415d9da7b8056cbaf03082"
     },
     {
       "id": "mosaic",

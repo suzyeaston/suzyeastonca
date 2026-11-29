@@ -1,0 +1,34 @@
+.DS_Store
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.env
+.env.*
+!.env.example
+
+# Local sibling apps are synced outside this repo.
+apps/*
+!apps/macos/
+apps/macos/.build/
+apps/macos/.swiftpm/
+
+# Models and personal state NEVER belong in the public repository.
+models/
+memory/
+world/
+cache/
+data/
+recordings/
+training-data/
+
+# Python editable-install / build metadata.
+*.egg-info/
+
+# Additional safeguards for local runtime state and packaging output.
+.suzy-ai/
+*.sqlite3*
+build/
+dist/
+
+.venv-mac/

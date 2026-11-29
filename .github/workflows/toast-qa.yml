@@ -1,0 +1,75 @@
+name: TOAST / SUZY AI QA
+on:
+  pull_request:
+    paths:
+      - 'apps/suzy-ai/**'
+      - '.github/workflows/toast-qa.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'apps/suzy-ai/**'
+      - '.github/workflows/toast-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+defaults:
+  run:
+    working-directory: apps/suzy-ai
+jobs:
+  tests:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        python: ['3.11', '3.12', '3.13']
+        include:
+          - os: macos-latest
+            python: '3.12'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: bash scripts/test-native-loop.sh
+      - run: bash scripts/test.sh
+      - run: node --test tests/toaster_loop_rack.test.cjs tests/toaster_play.test.cjs tests/film_club_soft_reset.test.cjs tests/film_club_prompt_sync.test.cjs tests/film_club_audition.test.cjs tests/film_club_density.test.cjs tests/toaster_stage_frontend.test.cjs
+      - run: python -m compileall -q suzy_ai/music/magenta_midi.py suzy_ai/music/magenta_stage.py suzy_ai/music/audio_routing.py
+      - name: Render film score in headless Chrome
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.12'
+        run: bash scripts/test-film-club-browser.sh
+      - run: bash -n scripts/setup-mac.sh scripts/start-mac.sh
+  native-dsp:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          c++ -std=c++17 -O2 -Wall -Wextra -Werror plugins/suzy-toast/tests/loop_buffer_test.cpp -o /tmp/toast-loop-test
+          /tmp/toast-loop-test
+          c++ -std=c++17 -O2 -Wall -Wextra -Werror plugins/suzy-toast/tests/performance_scene_test.cpp -o /tmp/toast-scenes-test
+          /tmp/toast-scenes-test
+  mac-companion:
+    runs-on: macos-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          xcrun swiftc -O -framework AVFoundation -framework AudioToolbox apps/toaster-magenta/ToasterMagentaHost.swift -o "$RUNNER_TEMP/toaster-magenta-host"
+          bash -n scripts/build-toaster-magenta.sh
+      - run: swift test
+        working-directory: apps/suzy-ai/apps/macos
+      - run: bash scripts/build-mac-companion.sh
+      - run: bash -n scripts/build-mac-companion.sh scripts/start-mac-companion.sh
+  # AU compilation/artifact distribution requires separate JUCE licence review.
+  # Historical Futureproof auto-commit workflow deliberately not activated.
