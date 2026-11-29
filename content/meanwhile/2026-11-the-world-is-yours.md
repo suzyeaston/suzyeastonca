@@ -38,7 +38,7 @@ They also get into why we go to concerts. Grimes talks about the experience in a
 
 When you're improvising and somebody plays a note outside the harmony you were anticipating, your options change. You might even hear the previous phrase differently. Can I get a generative system to do something musically unexpected enough that I have to rethink what I'm playing? I want to explore that with my voice and synth, not have the software write a song for me.
 
-I'm going to start bringing the laptop and vocal loops to regular open mics in Vancouver. Very curious about the reaction from musicians who have absolutely no interest in AI lol. Looking toward January for Western Front, and definitely making something for the [December 10 BC+AI Film Club](https://luma.com/finalframe). A whole year of prompt challenges being played back. Rad. Would love to get the music room people together in January too.
+I'm going to start bringing the laptop and vocal loops to regular open mics in Vancouver. Very curious about the reaction from musicians who have absolutely no interest in AI lol. Maybe Western Front in January? Might make something for the [December 10 BC+AI Film Club](https://luma.com/finalframe) and would love to get the music room people together IRL at some point. Mostly I just want to play music again lol.
 
 Meanwhile I've been hacking on this site. There's a killer whale in space, an ASCII ocean and a simulated Gastown. Slowly turning my website into a video game lol.
 
