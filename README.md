@@ -10,7 +10,9 @@ Built in Vancouver, BC, on the shared, unceded, ancestral territories of the xʷ
 
 ## Engineering hub
 
-This repository is the proposed canonical development hub for the creative ecosystem. See [project registry](projects.json), [architecture decision](docs/architecture/monorepo.md), [TOAST migration plan](docs/architecture/toast-migration.md), and [engineering guide](AGENTS.md). Existing external projects retain their source ownership until their migration and cutover are verified; no production runtime changes are implied by this policy.
+This repository is the canonical development hub for the creative ecosystem. See [project registry](projects.json), [architecture decision](docs/architecture/monorepo.md), [TOAST migration plan](docs/architecture/toast-migration.md), and [engineering guide](AGENTS.md). Existing external projects retain their source ownership until their migration and cutover are verified; no production runtime changes are implied by this policy.
+
+**SUZY//TOAST and SUZY//AI:** new implementation PRs belong here under `apps/suzy-ai/`. [Local Mac development and QA instructions](apps/suzy-ai/LOCAL-DEVELOPMENT.md). Native performance verification remains pending; the old checkout is a fallback.
 
 ## Enter the site
 

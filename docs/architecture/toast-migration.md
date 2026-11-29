@@ -1,8 +1,8 @@
 # SUZY//TOAST / SUZY//AI migration
 
-Status: planned; no code ownership transfer yet.
+Status: history import merged in #838; development cutover to suzyeastonca with legacy #158/#157 ported. Physical audio QA and licence review remain pending. See [local development instructions](../../apps/suzy-ai/LOCAL-DEVELOPMENT.md).
 
-Source: https://github.com/suzyeaston/suzy-ai (public, Apache-2.0). Observed main on 2026-11-29: d6c589e399bac74554415d9da7b8056cbaf03082. Refresh this revision and review changes before import.
+Source: https://github.com/suzyeaston/suzy-ai (public, Apache-2.0). Observed main on 2026-11-29: d6c589e399bac74554415d9da7b8056cbaf03082. This is the verified original import baseline. Latest ported source: bc53ec7fbd7e74c89e1a8d795ad7c43472ba67a2.
 
 ## Import boundary
 
@@ -10,7 +10,7 @@ Prefer a non-squashed Git subtree of the entire reviewed source into apps/suzy-a
 
 ## In-flight work
 
-At inventory time the source had open PRs #158, #157, #104 and #65. Review their status and decide merge, defer or port before freeze; do not silently close them. A main-only import does not include unmerged branch work or GitHub PR metadata. Check local uncommitted work separately; back up recordings and presets without adding them to Git.
+Legacy PR #158 includes #157 and has been ported by exact changed-file snapshots. Drafts #104 and #65 remain deferred; they are substantially behind main. Review their status and decide merge, defer or port before freeze; do not silently close them. A main-only import does not include unmerged branch work or GitHub PR metadata. Check local uncommitted work separately; back up recordings and presets without adding them to Git.
 
 ## Sequence
 
@@ -21,7 +21,7 @@ At inventory time the source had open PRs #158, #157, #104 and #65. Review their
 - [ ] Run Python tests, native C++ loop-buffer and performance-scene tests, and macOS AU build using existing workflow requirements; verify Swift/local host entry points and MIDI routing.
 - [ ] On the actual Mac, verify known-good presets, loop capture/export, timing, audio routing, CPU/memory, and Google MRT2 AU behavior before switching the performance checkout. Preserve a working original checkout.
 - [ ] Verify WordPress deploy filters/manifest are unchanged and app-only changes do not upload native code.
-- [ ] Merge via a history-preserving merge commit (not squash/rebase) if retaining source ancestry; verify ancestry on main. Update project registry and legacy README links in a separate cutover PR, then direct new work here. Do not archive original repo until approved.
+- [ ] Merge via a history-preserving merge commit (not squash/rebase) if retaining source ancestry; verify ancestry on main. Update project registry and legacy README links in a separate cutover PR, then direct new work here. The maintainer has explicitly approved development cutover before physical audio QA; do not treat it as release approval. Do not archive original repo until approved.
 
 ## Browser roadmap (separate from import)
 
