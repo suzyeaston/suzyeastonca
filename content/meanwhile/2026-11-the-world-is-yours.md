@@ -34,7 +34,7 @@ The next night in the AI music chat on WhatsApp (one of the BC+AI subgroups), Th
 
 Tonight I'm a bit under the weather watching [Grimes and Billy Corgan](https://www.youtube.com/watch?v=eQC6g_hujh0). Love the discussion about Burial not using a grid and the almost religious experience of live music. Timing is part of the composition. It's wild how much technology we've developed to eliminate irregularities only to discover how much feeling lives in them.
 
-When you're improvising, a note can sound wrong until you hear the next one. Suddenly the whole phrase means something else. I'm getting back into the guts of [SUZY//TOAST, the instrument I performed with at Futureproof](https://www.suzyeaston.ca/2026/11/02/an-orchestra-in-8gb/) this week. Lots of playing, QA and PRs ahead. New music and live performances coming soon. ♡
+Someone at the BC+AI meetup on Wednesday brought up using AI as an improvisational tool. That's how I see it too. I come at it from jazz. A note can sound wrong until you hear the next one. Suddenly the whole phrase means something else. I'm getting back into the guts of [SUZY//TOAST, the instrument I performed with at Futureproof](https://www.suzyeaston.ca/2026/11/02/an-orchestra-in-8gb/) this week. Lots of playing, QA and PRs ahead. New music and live performances coming soon. ♡
 
 Also making something for the [December 10 BC+AI Film Club](https://luma.com/finalframe). Would love to get the music chat people together IRL too.
 
