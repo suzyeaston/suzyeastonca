@@ -244,6 +244,25 @@ def compact_looper(page):
         markup = markup.replace("<strong>" + old + "</strong>", "<strong>" + new + "</strong>")
         markup = markup.replace("● RECORD " + old + " TAKE", "● RECORD LOOP")
         markup = markup.replace("● RECORD " + old + "</button>", "● RECORD LOOP</button>")
+    # On-screen chord pads follow the selected lane just like keyboard
+    # shortcuts. Pointer-up must release the same lane even after selection.
+    start = scripts.index('document.querySelectorAll(".pad").forEach(el=>{\n const which=')
+    stop = scripts.index('\nconst isTyping=', start)
+    pads_script = scripts[start:stop]
+    pads_script = pads_script.replace('beginChord(which,index,key)', 'filmPadDown(which,index,key,el)').replace('endChord(key)', 'filmPadUp(key,el)')
+    scripts = scripts[:start] + """
+function filmPadDown(which,index,key,el){
+ const parts=activeNativeLane?.split(":");
+ const lane=activeChordLane||(parts?{which:parts[0],role:parts[1]}:null);
+ if(lane&&aiNativeReady){
+  beginLaneHarmony(lane.which,lane.role,which,index,key,el);
+ }else beginChord(which,index,key);
+}
+function filmPadUp(key,el){
+ if(laneChordHeld.has(key))endLaneHarmony(key,el);
+ else endChord(key);
+}
+""" + pads_script + scripts[stop:]
     scripts = _live_rhythm(scripts)
     return markup + end + scripts
 
@@ -322,7 +341,9 @@ def _lane(lane, name, role, prompt=None):
                       '">INSTRUMENT PROMPT</label>' + prompt +
                       '<button type="button" data-film-apply>APPLY EDITED BANK</button>'
                       '<small>Apply between takes, after exporting native loops.</small></div>') if prompt else ""
-        lane = lane[:index] + prompt_box + '<details class="film-chords"><summary>CHORD PADS</summary>' + keys + '</details>' + lane[index:]
+        lane, buttons = _take(lane, "div", "lane-buttons", "class")
+        index = lane.rfind(close)
+        lane = lane[:index] + prompt_box + buttons + '<details class="film-chords"><summary>CHORD PADS</summary>' + keys + '</details>' + lane[index:]
     return lane
 
 

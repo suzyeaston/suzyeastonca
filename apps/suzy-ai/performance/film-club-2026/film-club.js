@@ -427,6 +427,23 @@
       if(recording||audioPrint)return "local";
       return null;
     };
+    const localRoute=()=>{
+      if(typeof laneChordHeld!=="undefined"){
+        for(const key of [...laneChordHeld.keys()])endLaneHarmony(key);
+      }
+      activeNativeLane=null;activeChordLane=null;
+      setInstrumentSource("pyramid","local");
+    };
+    // The local lane's actual record button is local, not an accidental
+    // MIDI-only take aimed at Magenta. Preserve the original callback.
+    const localRecord=document.getElementById("record-pyramid");
+    localRecord?.addEventListener("click",()=>{
+      if(!currentCapture()&&!nativeTakeArming&&!vocalArming&&!selecting&&!setRecorder){
+        localRoute();recordSource.value="local";
+        const field=document.getElementById("printSource-pyramid");
+        if(field)field.value="keys";
+      }
+    },true);
     const refreshRecord=()=>{
       const active=currentCapture();
       if(active)recordSource.value=active;
@@ -444,8 +461,7 @@
       try{
         if(target==="local"){
           if(!active){
-            activeNativeLane=null;activeChordLane=null;
-            setInstrumentSource("pyramid","local");
+            localRoute();
             const field=document.getElementById("printSource-pyramid");
             if(field)field.value="keys";
           }
@@ -467,8 +483,7 @@
     recordSource.addEventListener("change",()=>{
       if(currentCapture()||selecting)return;
       if(recordSource.value==="local"){
-        activeNativeLane=null;activeChordLane=null;
-        setInstrumentSource("pyramid","local");
+        localRoute();
       }else if(recordSource.value!=="voice"){
         const b=selects.find(x=>x.dataset.filmSelect===recordSource.value);
         if(b)b.click();
