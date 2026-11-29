@@ -155,6 +155,11 @@ def compact_looper(page):
     start = ai_setup.index("<p>")
     finish = ai_setup.index("</p>", start) + len("</p>")
     ai_setup = ai_setup[:start] + ai_setup[finish:]
+    ai_setup, model_help = _take(ai_setup, "div", "aiModelHelp")
+    ai_setup, editor_button = _take(ai_setup, "button", "filmOpenGooglePrompts")
+    ai_setup, editor_status = _take(ai_setup, "output", "filmGoogleEditorStatus")
+    editor_button = editor_button.replace("↗ OPEN CURRENT GOOGLE PROMPT WINDOW · NO RESTART", "PLUGIN EDITOR ↗")
+    ai_primary = ai_primary.replace("🧩 OPEN GOOGLE MODEL SELECTOR", "CHOOSE MODEL ↗")
     markup, voice_setup = _take(markup, "section", "live-voice-monitor", "class")
     markup, drum_setup = _take(markup, "section", "jazzDrumDeck")
     markup, old_decks = _take(markup, "section", "classicDecks")
@@ -204,16 +209,20 @@ def compact_looper(page):
         clock + '<section id="filmLooper" aria-label="Live looper">' +
         '<div class="film-transport"><h2>LOOPER</h2>' + master_pedal + wav +
         '<span class="film-memory-note">Export before refresh.</span></div>' +
+        '<section id="filmMagentaPlayer" aria-label="Magenta instrument player">' +
+        '<div class="film-player-heading"><h3>MAGENTA / MRT2</h3>' +
+        status + '</div>' + ai_primary + ai_faders +
+        '<div class="film-player-help">' + model_help + '</div>' +
+        '<details class="film-player-editor"><summary>Native plugin settings</summary>' +
+        editor_button + editor_status + '</details></section>' +
         rhythm_panel +
-        '<div class="film-native-status">' + status +
-        '<output id="filmLaneSelection" role="status">Select a sound · Z X C V</output></div>' +
+        '<div class="film-native-status"><output id="filmLaneSelection" role="status">Select a sound · Z X C V</output></div>' +
         message + warning +
         '<div class="film-play-pads"><small>KEYS Z X C V · Em → E7 → Am → E</small>' + pads + '</div>' +
         local + '<div class="film-rack" aria-label="Live loop lanes">' + "".join(rows) + '</div>' +
         '</section>' +
         '<section id="filmMixer" aria-label="Mixer and native audio">' +
-        native_mix + '<div class="film-mrt2"><h3>MAGENTA / LIVE</h3>' +
-        ai_primary + ai_faders + '</div></section>' +
+        native_mix + '</section>' +
         '<details class="film-advanced"><summary>SETUP / ROUTING / PROMPTS</summary>' +
         ai_setup + voice_setup + drum_setup + session + cues + '</details>' +
         full_record +
@@ -357,6 +366,20 @@ def _lane(lane, name, role, prompt=None):
 
 _STYLE = """
 /* Performance view only. No placeholder waveforms or synthetic status. */
+.film-performance #filmMagentaPlayer{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,.7fr);gap:5px 12px;border:1px solid #8bbba7;border-radius:9px;padding:9px;margin:6px 0;background:#20332f}
+.film-performance .film-player-heading{display:flex;align-items:center;gap:10px;flex-wrap:wrap;grid-column:1/-1}
+.film-performance .film-player-heading h3{margin:0;color:var(--mint);font:850 13px ui-monospace,monospace}
+.film-performance #filmMagentaPlayer .film-ai-primary{display:flex;align-items:center;gap:5px;flex-wrap:wrap;grid-column:auto;order:0}
+.film-performance #filmMagentaPlayer #aiGoogleModel{background:var(--mint);color:#18352b}
+.film-performance #filmMagentaPlayer .ai-faders{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0;margin:0}
+.film-performance #filmMagentaPlayer .ai-faders small{display:none}
+.film-performance #filmMagentaPlayer .ai-faders label{font-size:10px}
+.film-performance .film-player-help,.film-performance .film-player-editor{grid-column:1/-1;font-size:11px;color:var(--muted)}
+.film-performance .film-player-editor summary{cursor:pointer}
+.film-performance #filmMagentaPlayer #aiModelHelp{font-size:11px;margin:0}
+.film-performance #filmMixer{grid-template-columns:1fr!important}
+@media(max-width:700px){.film-performance #filmMagentaPlayer{grid-template-columns:1fr}}
+
 .film-performance .film-master-record{display:flex;flex:1;align-items:center;gap:8px;flex-wrap:wrap}
 .film-performance .film-master-record label,.film-performance .film-rhythm label{display:grid;gap:3px;font:750 11px ui-monospace,monospace}
 .film-performance #filmRecordLoop{background:#b5f1d6;color:#18352b;min-height:44px;font-size:15px;padding:9px 16px}
