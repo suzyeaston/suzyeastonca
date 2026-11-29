@@ -208,7 +208,7 @@ def compact_looper(page):
         '<div class="film-native-status">' + status +
         '<output id="filmLaneSelection" role="status">Select a sound · Z X C V</output></div>' +
         message + warning +
-        '<div class="film-play-pads">' + pads + '</div>' +
+        '<div class="film-play-pads"><small>KEYS Z X C V · Em → E7 → Am → E</small>' + pads + '</div>' +
         local + '<div class="film-rack" aria-label="Live loop lanes">' + "".join(rows) + '</div>' +
         '</section>' +
         '<section id="filmMixer" aria-label="Mixer and native audio">' +
@@ -229,15 +229,23 @@ def compact_looper(page):
     # endpoint remains available for older callers, but the new UI never
     # sends an audition chord or starts a second engine on selection.
     scripts = scripts.replace('<script src="/film-club/soft-reset/audition.js" defer></script>', "", 1)
-    # The shared controller updates the record labels at runtime. Preserve
-    # all behavior, specialize its Film-only terminology (not Futureproof).
-    scripts = scripts.replace(
-        'role==="textureLow"?"CELLO":role==="textureHigh"?"GLASS":',
-        'role==="textureLow"?"SUB BASS":role==="textureHigh"?"PIXEL GLASS":', 1)
-    scripts = scripts.replace(
-        '(which==="pyramid"?"VIOLIN":"CLASSICAL GUITAR"):(which==="pyramid"?"PIANO":"ARPEGGIOS"))+" TAKE"',
-        '(which==="pyramid"?"SUPERSAW":"CLASSICAL GUITAR"):(which==="pyramid"?"FM KEYS":"ARPEGGIOS"))+" TAKE"', 1)
+    # Preserve runtime control state, but name the slots independently of
+    # their initial prompt. A musician can change a slot's timbre.
+    import re
+    scripts, renamed = re.subn(
+        r'"● RECORD "\+\(role==="textureLow"\?"CELLO".*?\+" TAKE"',
+        '"● RECORD LOOP"', scripts, count=1, flags=re.DOTALL)
+    if renamed != 1:
+        raise ValueError("Native record button label changed")
     scripts = scripts.replace(':"● RECORD AI DRUM TAKE";', ':"● RECORD LOOP";', 1)
+    for old_label, new_label in (
+        ("PYRAMID PIANO", "MAGENTA 01"), ("PYRAMID VIOLIN", "MAGENTA 03"),
+        ("PYRAMID LOW CELLO / HARMONIUM", "MAGENTA 02"),
+        ("PYRAMID GLASS BELLS / HARP", "MAGENTA 04"),
+        ("AI JAZZ DRUMS", "MAGENTA 05"),
+    ):
+        # Only replace the native label map, not protocol or other code.
+        scripts = scripts.replace(':"' + old_label + '"', ':"' + new_label + '"', 1)
     for old, new in (("FM KEYS", "MAGENTA 01"), ("SUB BASS", "MAGENTA 02"),
                      ("SUPERSAW", "MAGENTA 03"), ("PIXEL GLASS", "MAGENTA 04"),
                      ("AI BEAT", "MAGENTA 05")):

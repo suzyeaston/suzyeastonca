@@ -230,6 +230,16 @@ class FilmClubPyramidTests(unittest.TestCase):
         self.assertNotIn('function filmLivePulse', self.source)
         self.assertIn('Warehouse techno', self.film)
         self.assertIn('data-film-apply', self.film)
+        for lane, prompt, role in (
+            ("instrument-pyramid-chords", "promptPyramid", "pyramid-chords"),
+            ("instrument-pyramid-textureLow", "promptFishes", "pyramid-textureLow"),
+            ("instrument-pyramid-lead", "promptViolin", "pyramid-lead"),
+            ("instrument-pyramid-textureHigh", "promptGuitar", "pyramid-textureHigh"),
+            ("nativeDrumLane", "promptJazzDrums", "drums-drums"),
+        ):
+            self.assertLess(self.film.index(f'id="{lane}"'), self.film.index(f'id="{prompt}"'))
+            self.assertLess(self.film.index(f'id="{prompt}"'), self.film.index(f'id="nativeRecord-{role}"'))
+            self.assertEqual(self.film.count(f'id="{prompt}"'), 1)
         self.assertIn('id="filmLaneSelection"', self.film)
         self.assertIn('id="nativeDrumPads"', self.film)
         self.assertNotIn("PLAY THIS TRACK</button>", self.film.split('id="legacyTrackTwo"')[0])
