@@ -26,11 +26,9 @@ The response to my [job announcement on LinkedIn](https://www.linkedin.com/in/su
 
 Also [dyed my hair blue](https://instagram.com/suzyeaston) while watching [Palmer Luckey talk about autonomous weapons and cyberwarfare](https://youtu.be/QARxiqCkJF4). I did contract work for Oculus back when it was just getting started. Back then it was virtual reality. Now we're talking about AI and the future of warfare. The dye was setting and my brain was melting lol.
 
-Wednesday I went straight from work to the BC+AI meetup at the planetarium. Carl Faia was discussing *Shelley's Dream*, and Philippe Pasquier was talking about the Metacreation Lab at SFU training its own models on its own data. Really interested in what artists can do when they have some control over the material a model learns from.
+Wednesday I went straight from work to the [BC+AI](https://bc-ai.ca/) meetup at the planetarium. Carl Faia was discussing *Shelley's Dream*, and Philippe Pasquier was talking about the Metacreation Lab at SFU training its own models on its own data. Really interested in what artists can do when they have some control over the material a model learns from.
 
 Walked home in the middle of that [massive storm](https://vancouver.ca/news-calendar/coastal-flooding-risks-this-week-nov-2026.aspx). King tides, wind, torrential rain. Vancouver was going OFF. I love walking in the rain.
-
-<!-- PHOTO: 2026-11-gastown-night.jpg | Black-and-white street view at night with Harbour Centre in the distance. | - -->
 
 The next night we got onto the subject of musicianship in the AI Music Room. Thad said making music with AI had increased his appreciation for musicians, which I found pretty wonderful. I told him the world is yours and Matt immediately responded with a Nas GIF lol. Much love for *Illmatic*.
 
