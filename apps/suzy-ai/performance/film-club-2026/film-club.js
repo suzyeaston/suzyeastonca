@@ -212,6 +212,17 @@
       const state=await getNativeState();
       lastState=state;
       reportNative(explainState(state),matchesAU(state));
+      const mixerStatus=document.getElementById("filmMixerStatus");
+      if(mixerStatus){
+        const rate=Number(state.native_output_sample_rate||0);
+        mixerStatus.textContent=rate && Math.abs(rate-48000)>5 ? "MRT2: SET MAC OUTPUT TO 48 kHz IN AUDIO MIDI SETUP" :
+          state.error ? "MRT2: "+state.error :
+          state.output_signal_detected===true ? "MRT2: NATIVE PCM DETECTED · CHECK YOUR HEADPHONES" :
+          state.native_model_selection_required && !state.google_model_bookmark_available ? "MRT2: OPEN GOOGLE MODEL SELECTOR · CHOOSE mrt2_small" :
+          state.transport_playing===false ? "MRT2: GENERATION PAUSED · RESUME AI" :
+          state.muted===true || state.volume===0 ? "MRT2: MUTED / ZERO VOLUME" :
+          "MRT2: NO NATIVE PCM VERIFIED YET · PLAY Z/X/C/V";
+      }
     }catch(err){
       reportNative("CANNOT VERIFY MRT2 BANK · "+(err?.message||err),false);
     }

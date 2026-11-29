@@ -46,6 +46,15 @@ class StageHttpTests(unittest.TestCase):
         conn.close()
         return status, json.loads(raw) if raw.startswith(b"{") else raw.decode("utf8")
 
+    def test_local_mosaic_snapshot_is_allowlisted(self):
+        status, html = self.request("GET", "/mosaic/")
+        self.assertEqual(status, 200)
+        self.assertIn("MOSAIC", html)
+        self.assertNotIn("unit-test-local-token", html)
+        self.assertEqual(self.request("GET", "/mosaic/app.js?v=scenes9")[0], 200)
+        self.assertEqual(self.request("GET", "/mosaic/../README.md")[0], 404)
+        self.assertEqual(self.request("GET", "/mosaic/%2e%2e/README.md")[0], 404)
+
     def test_route_and_content_security(self):
         status, html = self.request("GET", "/")
         self.assertEqual(status, 200)

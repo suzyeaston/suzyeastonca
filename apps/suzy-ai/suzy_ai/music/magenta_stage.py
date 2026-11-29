@@ -31,6 +31,13 @@ VOCAL_CAPTURE_SCRIPT = Path(__file__).with_name("toaster_vocal_capture.js")
 PERFORMANCE_TIMELINE_SCRIPT = Path(__file__).with_name("toaster_performance_timeline.js")
 VOICE_FOLLOW_SCRIPT = Path(__file__).with_name("toaster_voice_follow.js")
 FILM_CLUB_DIR = Path(__file__).resolve().parents[2] / "performance" / "film-club-2026"
+# Serve the existing reviewed monorepo snapshot, never arbitrary files.
+MOSAIC_DIR = FILM_CLUB_DIR.parents[3] / "assets" / "mosaic"
+MOSAIC_FILES = {name: "text/javascript; charset=utf-8" for name in (
+    "core.js", "effects.js", "patterns.js", "soundbank.js", "instruments.js",
+    "timeline.js", "scenes.js", "audio-loops.js", "app.js",
+)}
+MOSAIC_FILES.update({"index.html": "text/html; charset=utf-8", "styles.css": "text/css; charset=utf-8"})
 
 # Most control calls are tiny. Five UTF-8 MRT2 prompts can each contain
 # 500 characters, however, so a 2 KiB JSON body cap rejects the full
@@ -55,7 +62,7 @@ class MagentaStageHandler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         pass
 
-    def reply(self, status, body, content_type="application/json; charset=utf-8"):
+    def reply(self, status, body, content_type="application/json; charset=utf-8", *, mosaic=False):
         raw = body if isinstance(body, bytes) else json.dumps(body).encode("utf-8")
         self.send_response(status)
         for k, v in [
@@ -66,7 +73,10 @@ class MagentaStageHandler(BaseHTTPRequestHandler):
             ("X-Content-Type-Options", "nosniff"),
             ("Referrer-Policy", "no-referrer"),
             ("Content-Security-Policy", "default-src 'none'; style-src 'self' 'unsafe-inline'; "
-             "script-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'"),
+             "script-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'"
+             if not mosaic else "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+             "img-src 'self' blob: data:; media-src blob: data:; worker-src blob:; "
+             "base-uri 'none'; form-action 'none'; frame-ancestors 'none'"),
         ]:
             self.send_header(k, v)
         self.end_headers()
@@ -74,6 +84,19 @@ class MagentaStageHandler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         requested_path = urlsplit(self.path).path
+        if requested_path == "/mosaic":
+            self.send_response(302)
+            self.send_header("Location", "/mosaic/")
+            self.end_headers()
+            return
+        if requested_path.startswith("/mosaic/"):
+            name = requested_path.removeprefix("/mosaic/") or "index.html"
+            if name not in MOSAIC_FILES:
+                return self.reply(404, {"error": "Unknown MOSAIC asset"})
+            asset = MOSAIC_DIR / name
+            if not asset.is_file():
+                return self.reply(404, {"error": "MOSAIC snapshot unavailable; use the full monorepo checkout"})
+            return self.reply(200, asset.read_bytes(), MOSAIC_FILES[name], mosaic=True)
         if self.path == "/":
             page = PAGE.read_text(encoding="utf8").replace("__MAGENTA_TOKEN__", self.token)
             return self.reply(200, page.encode("utf8"), "text/html; charset=utf-8")

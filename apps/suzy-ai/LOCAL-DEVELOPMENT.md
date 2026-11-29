@@ -25,6 +25,10 @@ If `.venv-mac` already exists, reuse it after checking its Python version (3.11+
 
 Open http://127.0.0.1:7345/film-club/pyramid/ in Chrome. Localhost only. The Accelerando bank is configured before the AU starts; open Google's model selector once per fresh host if authorization is needed, select the installed mrt2_small, and play Z/X/C/V. Do not reload an already selected bank. To run the original Futureproof bank instead, omit --bank accelerando and open /toaster/live. In Audio MIDI Setup, use 48 kHz for the actual output device (Google requires 48 kHz). Confirm actual audible audio, loop capture/export, timing, CPU and audio routing. Do not interpret prompt readback as proof of model embedding or sound.
 
+## MOSAIC companion
+
+Accelerando links to the existing vendored MOSAIC studio at http://127.0.0.1:7345/mosaic/. Open it in a separate tab on demand. Camera and microphone need explicit permission. Export takes before switching from the public site to localhost (browser storage is origin-specific). This is a local audiovisual workspace, not a synchronized TOAST loop mixer; no native audio capture, shared clock or automatic cross-app transfer is claimed. On an 8GB Mac, avoid simultaneous heavy video export and model inference until tested.
+
 ## Develop and submit
 
 From the hub root, use a topic branch such as `feat/toast/timing-qa`; edit within apps/suzy-ai, run relevant tests there, inspect git status/diff, stage only intended files, push the branch to origin and open a PR against main. Root TOAST CI is scoped to the app. Avoid git add -A: keep private state, models, binaries and recordings outside Git. For local regression QA run `.venv-mac/bin/python -m unittest discover -s tests -v` and `node --test tests/*.test.cjs` from the application directory.

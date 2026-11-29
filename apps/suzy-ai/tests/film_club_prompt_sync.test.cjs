@@ -175,7 +175,7 @@ test("legacy apply buttons delegate to the bookmark-validated operation",async()
  await h.dom.get("applyPrompts").click();
  await h.dom.get("applyJazzDrumsPrompt").click();
  assert.equal(h.events.legacyFired,0);
- assert.deepEqual(h.calls,["reload-prompts","reload-prompts"]);
+ assert.deepEqual(h.calls,["reload-prompts"]);
 });
 test("manual text copying remains an optional fallback, not a prerequisite",async()=>{
  const h=harness();await h.settle();
@@ -187,4 +187,10 @@ test("manual text copying remains an optional fallback, not a prerequisite",asyn
 test("legacy native binary without bookmark field must be rebuilt",async()=>{
  const h=harness({legacy:true});await h.settle();
  assert.match(h.dom.get("filmNativePromptStatus").textContent,/OLD SWIFT HOST/);
+});
+
+test("already selected bank never reloads or confirms even with active loops",async()=>{
+ const h=harness({bank:desired,loops:2});await h.settle();await h.apply();
+ assert.deepEqual(h.calls,[]);assert.equal(h.events.confirms,0);
+ assert.match(h.dom.get("filmNativePromptStatus").textContent,/ALREADY SELECTED/);
 });
