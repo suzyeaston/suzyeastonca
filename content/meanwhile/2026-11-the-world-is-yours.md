@@ -24,7 +24,7 @@ Much love to everyone, especially Fred, Chad and Hitoshi.
 
 Also dyed my hair blue while watching [Palmer Luckey talk about autonomous weapons, AI, cyberwarfare and his reunion with Zuckerberg](https://youtu.be/QARxiqCkJF4). I did contract work for Oculus back when it was just getting started. What an absolutely bizarre trajectory for that whole universe of technology.
 
-<!-- PHOTO: 2026-11-blue-hair.jpg | Portrait with freshly dyed blue hair tips and lavender bangs. -->
+<!-- PHOTO: 2026-11-blue-hair.jpg | Portrait with freshly dyed blue hair tips and lavender bangs. | - -->
 
 Wednesday I went straight from work to the BC+AI meetup at the planetarium. Had some spirited conversations and walked home in the pouring rain, which I love. There was a shout-out for the AI Music Room, and the next night we got talking about everything from Brazilian and Ukrainian EDM to Jimi Hendrix and using AI to make education more accessible.
 
@@ -44,18 +44,18 @@ I'm going to start taking my laptop and vocal loops to open mics around Vancouve
 
 Meanwhile I've been hacking on [this website](https://www.suzyeaston.ca/) again. There's a killer whale in space, an animated ASCII ocean and a simulated Gastown. I want it to feel more like a video game than a website.
 
-<!-- PHOTO: 2026-11-gastown-night.jpg | Black-and-white street view at night with Harbour Centre in the distance. -->
-<!-- PHOTO: 2026-11-granville-morning.jpg | Granville Street with the Vogue and Orpheum signs in the morning light. -->
+<!-- PHOTO: 2026-11-gastown-night.jpg | Black-and-white street view at night with Harbour Centre in the distance. | - -->
+<!-- PHOTO: 2026-11-granville-morning.jpg | Granville Street with the Vogue and Orpheum signs in the morning light. | - -->
 
 And out in Vancouver, look at these mushrooms growing on a tree on Davie Street!!!
 
-<!-- PHOTO: 2026-11-davie-fungi.jpg | Cream-coloured shelf fungi growing on dark tree bark. -->
+<!-- PHOTO: 2026-11-davie-fungi.jpg | Cream-coloured shelf fungi growing on dark tree bark. | - -->
 
 Went to the beach today and a lovely woman named Dandan filmed me walking along the water in my little toque. She emailed me the video afterward and said I looked happy and full of energy. I had such a nice afternoon. Even got a bit of sunshine in November.
 
-<!-- PHOTO: 2026-11-beach-portrait.jpg | Sunny beach portrait with lavender hair, blue-tipped braids and clear glasses. -->
-<!-- PHOTO: 2026-11-beach-gull.jpg | A gull standing beside foamy waves. -->
-<!-- PHOTO: 2026-11-there-is-still-time.jpg | Handwritten words reading There is still time with a heart. -->
+<!-- PHOTO: 2026-11-beach-portrait.jpg | Sunny beach portrait with lavender hair, blue-tipped braids and clear glasses. | - -->
+<!-- PHOTO: 2026-11-beach-gull.jpg | A gull standing beside foamy waves. | - -->
+<!-- PHOTO: 2026-11-there-is-still-time.jpg | Handwritten words reading There is still time with a heart. | - -->
 
 Something I said in the music chat the other night: it's such an exciting time right now. It's also pretty fucked. Both hands full. But I have a lot of gratitude that within those hands, we are artists.
 
