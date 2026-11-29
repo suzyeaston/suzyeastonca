@@ -18,12 +18,16 @@ cd apps/suzy-ai
 /opt/homebrew/bin/python3.12 -m venv .venv-mac
 .venv-mac/bin/python -m pip install -e '.[live-midi]'
 bash scripts/build-toaster-magenta.sh
-.venv-mac/bin/python -m suzy_ai.music.magenta_stage
+.venv-mac/bin/python -m suzy_ai.music.magenta_stage --bank accelerando
 ```
 
 If `.venv-mac` already exists, reuse it after checking its Python version (3.11+); do not overwrite it. If the compiler/SDK check fails, use the diagnostics in the build script rather than modifying Apple's SDK. The installed Google MRT2 AU and its existing model stay external; this workflow does not download a model or install a plugin. No need to run scripts/setup-mac.sh solely for TOAST.
 
-Open http://127.0.0.1:7345/toaster/live or http://127.0.0.1:7345/film-club/pyramid/ in Chrome. Localhost only. Test the native host with the existing Google model picker; select mrt2_small once, then try LOAD FIVE NEON SOUNDS. Confirm actual audible audio, loop capture/export, timing, CPU and audio routing. Do not interpret prompt readback as proof of model embedding or sound.
+Open http://127.0.0.1:7345/film-club/pyramid/ in Chrome. Localhost only. The Accelerando bank is configured before the AU starts; open Google's model selector once per fresh host if authorization is needed, select the installed mrt2_small, and play Z/X/C/V. Do not reload an already selected bank. To run the original Futureproof bank instead, omit --bank accelerando and open /toaster/live. In Audio MIDI Setup, use 48 kHz for the actual output device (Google requires 48 kHz). Confirm actual audible audio, loop capture/export, timing, CPU and audio routing. Do not interpret prompt readback as proof of model embedding or sound.
+
+## MOSAIC companion
+
+Accelerando links to the existing vendored MOSAIC studio at http://127.0.0.1:7345/mosaic/. Open it in a separate tab on demand. Camera and microphone need explicit permission. Export takes before switching from the public site to localhost (browser storage is origin-specific). This is a local audiovisual workspace, not a synchronized TOAST loop mixer; no native audio capture, shared clock or automatic cross-app transfer is claimed. On an 8GB Mac, avoid simultaneous heavy video export and model inference until tested.
 
 ## Develop and submit
 

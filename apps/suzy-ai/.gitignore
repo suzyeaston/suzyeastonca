@@ -32,3 +32,6 @@ build/
 dist/
 
 .venv-mac/
+
+# Native host executable, temporary captures and local diagnostics.
+.build/

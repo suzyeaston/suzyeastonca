@@ -251,7 +251,7 @@ If you're currently recording a take, finish and export it first.</small>
     editor = '<details class="prompt-editor" id="promptEditor">'
     sync_panel = """<section class="film-native-sync" aria-label="Native MRT2 prompt synchronization">
 <div class="film-tag">GOOGLE MRT2 · ACTIVE SOUND BANK</div>
-<p>Replace Google's original Futureproof sound bank with these five new
+<p>Normally start TOAST with <code>--bank accelerando</code> so the sounds are selected before loading the model. Only use this setup control to replace a different bank or edit text. Replace Google's original Futureproof sound bank with these five new
 electronic Film Club prompts <strong>inside the real MRT2 model</strong>.
 The app reuses the model bookmark granted by Google's own window so the
 new Audio Unit can load the new prompt embeddings without losing the
@@ -343,7 +343,79 @@ serialized prompt text, but only listening can verify generated audio.</small></
         '● RECORD SYSTEM AUDIO · LOGIC / OPTIONAL SCARLETT</summary>',
         1
     )
-    page = page.replace("</header>", "</header>" + banner + recorder, 1)
+    # Keep the existing controls and handlers; use a mixer-first Film-only layout.
+    session_end = '</section>\n<section class="ai-strip"'
+    if page.count(session_end) != 1:
+        raise ValueError("Film mixer section boundary changed")
+    page = page.replace(session_end, "</section>" + banner + recorder + '\n<section class="ai-strip"', 1)
+    page = page.replace("<body><main>", '<body class="film-performance"><main>', 1)
+    page = page.replace('<section aria-label="Session rhythm and master">', '<section class="film-mixer-first" aria-label="Session rhythm and master">', 1)
+    page = page.replace('<div class="strip drum-options">', '<details class="strip drum-options"><summary>Rhythm settings / MIDI editor</summary>', 1)
+    page = page.replace('</div>\n<details class="legacy-mixer">', '</details>\n<details class="legacy-mixer">', 1)
+    page = page.replace('<section class="film-native-sync" aria-label="Native MRT2 prompt synchronization">', '<details class="film-native-sync"><summary>Sound bank setup / advanced</summary><div aria-label="Native MRT2 prompt synchronization">', 1)
+    page = page.replace('refuses to erase active native loops. The host verifies\nserialized prompt text, but only listening can verify generated audio.</small></section>', 'refuses to erase active native loops. The host verifies\nserialized prompt text, but only listening can verify generated audio.</small></div></details>', 1)
+    page = page.replace('<summary>✦ INSTRUMENT AUDITION · FIVE NATIVE SOUNDS / NOTE SUSTAIN</summary>', '<summary>✦ SELECT / AUDITION FIVE NATIVE SOUNDS</summary>', 1)
+    page = page.replace('<details class="film-tools" id="filmInstrumentTools">', '<details class="film-tools" id="filmInstrumentTools" open>', 1)
+    mixer_open = '<div class="mixer">'
+    mixer_end = '</div>\n</section>'
+    mixer_start = page.index(mixer_open)
+    mixer_stop = page.index(mixer_end, mixer_start) + len('</div>')
+    mixer = page[mixer_start:mixer_stop]
+    page = page[:mixer_start] + page[mixer_stop:]
+    # The saved loop mixer is the first control group in DOM order, not only CSS.
+    track_start = mixer.index('<div class="instrument-mixer"')
+    track_block = mixer[track_start:-len('</div>')].rstrip()
+    mixer = mixer[:track_start] + '</div>'
+    mixer = mixer.replace(mixer_open, mixer_open + track_block, 1)
+    section_open = '<section class="film-mixer-first" aria-label="Session rhythm and master">'
+    page = page.replace(section_open, section_open + mixer, 1)
+    page = page.replace('<h3>🎚 LIVE TRACK MIX · EACH INSTRUMENT</h3>', '<h3>01 / LOOP MIXER</h3>', 1)
+    page = page.replace('<strong>🎹 PIANO</strong>', '<strong>FM KEYS</strong>', 1).replace('<strong>🎻 VIOLIN</strong>', '<strong>SUPERSAW</strong>', 1).replace('<strong>🎻 CELLO</strong>', '<strong>SUB BASS</strong>', 1).replace('<strong>✨ GLASS / HARP</strong>', '<strong>PIXEL GLASS</strong>', 1).replace('<strong>🥁 AI JAZZ DRUMS</strong>', '<strong>AI BEAT</strong>', 1)
+    # Keep the live AI faders next to the saved PCM mixer without cloning IDs.
+    ai_start = page.index('<div class="ai-faders">')
+    ai_end = page.index('<details class="film-native-sync">', ai_start)
+    ai_faders = page[ai_start:ai_end]
+    page = page[:ai_start] + page[ai_end:]
+    page = page.replace('<div class="mixer">', '<div class="mixer">' + ai_faders, 1)
+    # Put model authorization, mute and transport alongside the live AI fader.
+    # Keep the original IDs and listeners; the advanced strip retains diagnostics.
+    primary = []
+    for control in ("aiGoogleModel", "aiMute", "aiTransport", "aiEnable"):
+        pattern = re.compile(r'<button id="' + control + r'"[^>]*>.*?</button>', re.DOTALL)
+        match = pattern.search(page)
+        if match is None:
+            raise ValueError("Film primary control missing: " + control)
+        primary.append(match.group(0))
+        page = page[:match.start()] + page[match.end():]
+    page = page.replace('<div class="mixer">', '<div class="mixer"><div class="film-ai-primary" aria-label="Magenta setup and transport">' + "".join(primary) + "</div>", 1)
+    # The track mixer remains first; actual host status and model selection stay visible.
+    page = page.replace('<h3>01 / LOOP MIXER</h3>', '<h3>01 / LOOP MIXER</h3><output id="filmMixerStatus" role="status" aria-live="polite">Checking Google MRT2…</output>', 1)
+    page = page.replace('</header>', '<a class="film-mosaic-link" href="/mosaic/" target="_blank" rel="noopener noreferrer">MOSAIC ↗ · local audiovisual layering</a></header>', 1)
+    page = page.replace("</style>", """
+/* Mixer is first; preserve original controls in a compact performance view. */
+.film-performance .film-mixer-first{display:flex;flex-direction:column;gap:8px}
+.film-performance .film-mixer-first>.mixer{order:-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:8px;margin:0}
+.film-performance .instrument-mixer{order:-10;padding:10px}
+.film-performance .instrument-mixer-grid{grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:6px}
+.film-performance .instrument-mixer-grid label[for^="roleLevel-fishes"]{opacity:.8}
+.film-performance .mixer>.ai-faders{grid-column:1/-1;order:-8}
+.film-performance .film-ai-primary{grid-column:1/-1;order:-9;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.film-performance .film-ai-primary button{font-size:12px;padding:7px 10px}
+.film-performance .film-ai-primary #aiGoogleModel{background:#b8edcf;color:#18352b}
+.film-performance .ai-strip{padding:10px}
+.film-performance .ai-strip>div:first-child p{font-size:12px}
+.film-performance #filmMixerStatus{display:block;color:#b9f1d6;font-size:12px;margin:5px 0}
+.film-performance .film-mixer-first>.mixer>.strip{padding:8px}
+.film-performance .film-mixer-first>.mixer>.strip small{display:none}
+.film-performance .film-mixer-first>.mixer>.drum-options[open] small{display:block}
+.film-performance .instrument-mix-channel{padding:8px}
+.film-performance .strip small,.film-performance .instrument-mixer>small{font-size:11px}
+.film-performance .film-native-sync:not([open])>div{display:none}
+.film-performance .film-native-sync>summary{cursor:pointer;color:#b9f1d6;font-weight:800}
+.film-performance .film-mosaic-link{color:#b9f1d6;font-size:12px;font-weight:800}
+.film-performance .film-control-bar{padding:6px 9px;margin:6px 0}
+.film-performance .film-tools,.film-performance .film-record-small{margin:5px 0;padding:7px 10px}
+""" + "</style>", 1)
     if page.count('id="filmRecordStudio"') != 1:
         raise ValueError("Film Club recording panel was not mounted")
     if page.count('id="setRecordStart"') != 1:

@@ -18,7 +18,7 @@ from .magenta_midi import MagentaMidiBridge
 from .toaster_performance import ToasterPerformance
 from .audio_routing import inspect_audio_routing
 from .magenta_native_host import NativeMagentaHost, native_capture_wav
-from .film_club_pyramid import render_film_club_page
+from .film_club_pyramid import FILM_PROMPTS, render_film_club_page
 
 PAGE = Path(__file__).with_name("magenta_stage.html")
 TOASTER_PAGE = Path(__file__).with_name("toaster_stage.html")
@@ -31,6 +31,13 @@ VOCAL_CAPTURE_SCRIPT = Path(__file__).with_name("toaster_vocal_capture.js")
 PERFORMANCE_TIMELINE_SCRIPT = Path(__file__).with_name("toaster_performance_timeline.js")
 VOICE_FOLLOW_SCRIPT = Path(__file__).with_name("toaster_voice_follow.js")
 FILM_CLUB_DIR = Path(__file__).resolve().parents[2] / "performance" / "film-club-2026"
+# Serve the existing reviewed monorepo snapshot, never arbitrary files.
+MOSAIC_DIR = FILM_CLUB_DIR.parents[3] / "assets" / "mosaic"
+MOSAIC_FILES = {name: "text/javascript; charset=utf-8" for name in (
+    "core.js", "effects.js", "patterns.js", "soundbank.js", "instruments.js",
+    "timeline.js", "scenes.js", "audio-loops.js", "app.js",
+)}
+MOSAIC_FILES.update({"index.html": "text/html; charset=utf-8", "styles.css": "text/css; charset=utf-8"})
 
 # Most control calls are tiny. Five UTF-8 MRT2 prompts can each contain
 # 500 characters, however, so a 2 KiB JSON body cap rejects the full
@@ -55,7 +62,7 @@ class MagentaStageHandler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         pass
 
-    def reply(self, status, body, content_type="application/json; charset=utf-8"):
+    def reply(self, status, body, content_type="application/json; charset=utf-8", *, mosaic=False):
         raw = body if isinstance(body, bytes) else json.dumps(body).encode("utf-8")
         self.send_response(status)
         for k, v in [
@@ -66,7 +73,10 @@ class MagentaStageHandler(BaseHTTPRequestHandler):
             ("X-Content-Type-Options", "nosniff"),
             ("Referrer-Policy", "no-referrer"),
             ("Content-Security-Policy", "default-src 'none'; style-src 'self' 'unsafe-inline'; "
-             "script-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'"),
+             "script-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'"
+             if not mosaic else "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+             "img-src 'self' blob: data:; media-src blob: data:; worker-src blob:; "
+             "base-uri 'none'; form-action 'none'; frame-ancestors 'none'"),
         ]:
             self.send_header(k, v)
         self.end_headers()
@@ -74,6 +84,19 @@ class MagentaStageHandler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         requested_path = urlsplit(self.path).path
+        if requested_path == "/mosaic":
+            self.send_response(302)
+            self.send_header("Location", "/mosaic/")
+            self.end_headers()
+            return
+        if requested_path.startswith("/mosaic/"):
+            name = requested_path.removeprefix("/mosaic/") or "index.html"
+            if name not in MOSAIC_FILES:
+                return self.reply(404, {"error": "Unknown MOSAIC asset"})
+            asset = MOSAIC_DIR / name
+            if not asset.is_file():
+                return self.reply(404, {"error": "MOSAIC snapshot unavailable; use the full monorepo checkout"})
+            return self.reply(200, asset.read_bytes(), MOSAIC_FILES[name], mosaic=True)
         if self.path == "/":
             page = PAGE.read_text(encoding="utf8").replace("__MAGENTA_TOKEN__", self.token)
             return self.reply(200, page.encode("utf8"), "text/html; charset=utf-8")
@@ -244,6 +267,8 @@ class MagentaStageHandler(BaseHTTPRequestHandler):
 def main(argv=None):
     parser = argparse.ArgumentParser(description="SUZY//AI virtual CoreMIDI performance steering")
     parser.add_argument("--port", type=int, default=7345)
+    parser.add_argument("--bank", choices=("futureproof", "accelerando"), default="futureproof",
+                        help="Choose the native prompt bank before starting the AU")
     args = parser.parse_args(argv)
     if not 1024 <= args.port <= 65535:
         parser.error("use a high localhost port")
@@ -258,7 +283,10 @@ def main(argv=None):
         pass
     Handler.bridge = bridge
     Handler.performance = ToasterPerformance(bridge)
-    Handler.native_host = NativeMagentaHost()
+    Handler.native_host = NativeMagentaHost(
+        startup_prompts=FILM_PROMPTS if args.bank == "accelerando" else None,
+        google_picker=args.bank == "accelerando",
+    )
     Handler.token = secrets.token_urlsafe(32)
     try:
         with ThreadingHTTPServer(("127.0.0.1", args.port), Handler) as server:
@@ -266,6 +294,8 @@ def main(argv=None):
             print(f"SUZY//AI MAGENTA MIDI STAGE http://127.0.0.1:{args.port}/", flush=True)
             print(f"SUZY//TOAST SIMPLE PLAY http://127.0.0.1:{args.port}/toaster/live", flush=True)
             print("Magenta: starting native MRT2 Small automatically (one instance), browser synth remains independent.", flush=True)
+            if args.bank == "accelerando":
+                print(f"ACCELERANDO http://127.0.0.1:{args.port}/film-club/pyramid/ · choose Google model once if needed.", flush=True)
             Handler.native_host.launch_async()
             print(f"SUZY//TOAST ADVANCED STUDIO http://127.0.0.1:{args.port}/toaster/studio", flush=True)
             print(f"SUZY//TOAST prototype http://127.0.0.1:{args.port}/toaster", flush=True)

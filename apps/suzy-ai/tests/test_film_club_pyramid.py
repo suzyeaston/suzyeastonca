@@ -64,8 +64,10 @@ class FilmClubPyramidTests(unittest.TestCase):
             self.assertEqual(self.source.count(f'id="{id_}"'), 1)
         self.assertLess(self.film.index('</header>'),
                         self.film.index('id="filmControlBar"'))
-        self.assertLess(self.film.index('id="filmRecordStudio"'),
+        self.assertLess(self.film.index('01 / LOOP MIXER'),
                         self.film.index('id="rhythm"'))
+        self.assertLess(self.film.index('id="rhythm"'),
+                        self.film.index('id="filmRecordStudio"'))
         self.assertIn('async function startSetRecording()', self.film)
         self.assertIn('function stopSetRecording()', self.film)
         self.assertIn('<details class="advanced-session"><summary>',
@@ -212,6 +214,19 @@ class FilmClubPyramidTests(unittest.TestCase):
             )
         with self.assertRaisesRegex(ValueError, "anchor"):
             render_film_club_page(self.source.replace("</header>", ""), "token")
+
+
+    def test_mixer_first_film_workspace(self):
+        self.assertIn('class="film-performance"', self.film)
+        self.assertIn("01 / LOOP MIXER", self.film)
+        self.assertIn('class="film-mixer-first"', self.film)
+        self.assertIn('href="/mosaic/"', self.film)
+        self.assertIn('<details class="film-native-sync">', self.film)
+        self.assertIn('id="filmInstrumentTools" open', self.film)
+        for id_ in ("aiGoogleModel", "aiVolume", "aiMute", "aiTransport", "aiEnable"):
+            self.assertEqual(self.film.count(f'id="{id_}"'), 1)
+            self.assertLess(self.film.index(f'id="{id_}"'), self.film.index('id="rhythm"'))
+        self.assertNotIn("film-mixer-first", self.source)
 
 
 if __name__ == "__main__":
