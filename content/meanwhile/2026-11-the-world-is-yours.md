@@ -38,7 +38,7 @@ They also get into why we go to concerts. Grimes talks about the experience in a
 
 One of my favourite things about improvising is that a single note can change the meaning of everything you just heard. What sounded dissonant a second ago might suddenly make perfect sense. You have to be listening closely enough to let go of the music you thought you were making. I think that's what fascinates me about improvising with machines. Can I build an instrument that gets me out of my own habits? And can I be present enough to hear something in it that I wasn't looking for?
 
-I've got both hands pretty full at the moment, so we'll see. Maybe Western Front in January? Might make something for the [December 10 BC+AI Film Club](https://luma.com/finalframe) and would love to get the music room people together IRL at some point. Mostly I just want to play music again lol.
+I've got both hands pretty full at the moment lol but I'll be performing live again and releasing new music soon. Also making something for the [December 10 BC+AI Film Club](https://luma.com/finalframe). Would love to get the music room people together IRL too.
 
 Meanwhile I've been hacking on this site. There's a killer whale in space, an ASCII ocean and a simulated Gastown. Slowly turning my website into a video game lol.
 
