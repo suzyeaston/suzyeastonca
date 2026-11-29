@@ -22,9 +22,9 @@ First week as a platform engineer and I fucking love it. Really excited about th
 
 Submitted my final EI report today. No more reports required. HOLY SHIT. (See [last Sunday's episode](https://www.suzyeaston.ca/2026/11/22/no-checkout-tomorrow/) for context.)
 
-The response to my [job announcement on LinkedIn](https://www.linkedin.com/in/suzyeaston/) was so lovely. Someone sent congratulations from Winnipeg and suddenly I was reminiscing about the two times [Minto](https://www.straight.com/article-244417/minto-finally-gets-serious) played the Pyramid Cabaret and how they made us Thanksgiving dinner on our first time through. A former cabinet minister told me he used to be a rock n roller too lol. So many people from entirely different eras of my life showed up.
+The response to my [job announcement on LinkedIn](https://www.linkedin.com/in/suzyeaston/) was so lovely. Someone sent congratulations from Winnipeg and suddenly I was reminiscing about the two times [Minto](https://www.straight.com/article-244417/minto-finally-gets-serious) played the Pyramid Cabaret and how they made us Thanksgiving dinner on our first time through. A former cabinet minister told me he used to be a rock n roller too. So many people from entirely different eras of my life showed up.
 
-Also [dyed my hair blue](https://instagram.com/suzyeaston) while watching [Palmer Luckey talk about autonomous weapons and cyberwarfare](https://youtu.be/QARxiqCkJF4). I did contract work for Oculus back when it was just getting started. Back then it was virtual reality. Now we're talking about AI and the future of warfare. The dye was setting and my brain was melting lol.
+Also [dyed my hair blue](https://instagram.com/suzyeaston) while watching [Palmer Luckey talk about autonomous weapons and cyberwarfare](https://youtu.be/QARxiqCkJF4). I did contract work for Oculus back when it was just getting started. Back then it was virtual reality. Now we're talking about AI and the future of warfare. The dye was setting and my brain was melting.
 
 Wednesday I went straight from work to the [BC+AI](https://bc-ai.ca/) meetup at the planetarium. Carl Faia was discussing *Shelley's Dream*, and Philippe Pasquier was talking about the Metacreation Lab at SFU training its own models on its own data.
 
@@ -34,9 +34,9 @@ The next night in the AI music chat on WhatsApp (one of the BC+AI subgroups), Th
 
 Tonight I'm a bit under the weather watching [Grimes and Billy Corgan](https://www.youtube.com/watch?v=eQC6g_hujh0). Love the discussion about Burial not using a grid and the almost religious experience of live music. Timing is part of the composition. It's wild how much technology we've developed to eliminate irregularities only to discover how much feeling lives in them.
 
-When you're improvising, a note can sound wrong until you hear the next one. Suddenly the whole phrase means something else. I've already been exploring that space with [SUZY//TOAST, the instrument I performed with at Futureproof](https://www.suzyeaston.ca/2026/11/02/an-orchestra-in-8gb/). Over the next week or so I'll be refining the timing, playing with the sound and doing a bunch of QA for my next live sets. Lots of PRs incoming lol. Let's see where it goes.
+When you're improvising, a note can sound wrong until you hear the next one. Suddenly the whole phrase means something else. I've already been exploring that space with [SUZY//TOAST, the instrument I performed with at Futureproof](https://www.suzyeaston.ca/2026/11/02/an-orchestra-in-8gb/). Over the next week or so I'll be refining the timing, playing with the sound and doing a bunch of QA for my next live sets. Lots of PRs incoming. Let's see where it goes.
 
-I've got both hands pretty full at the moment lol but I'll be performing live again and releasing new music soon. Also making something for the [December 10 BC+AI Film Club](https://luma.com/finalframe). Would love to get the music room people together IRL too.
+I've got both hands pretty full at the moment, but I'll be performing live again and releasing new music soon. Also making something for the [December 10 BC+AI Film Club](https://luma.com/finalframe). Would love to get the music room people together IRL too.
 
 Meanwhile I've been hacking on this site. There's a killer whale in space, an ASCII ocean and a simulated Gastown. Slowly turning my website into a video game lol.
 
