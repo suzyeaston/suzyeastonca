@@ -30,13 +30,11 @@ Wednesday I went straight from work to the [BC+AI](https://bc-ai.ca/) meetup at 
 
 Walked home in the middle of that [massive storm](https://vancouver.ca/news-calendar/coastal-flooding-risks-this-week-nov-2026.aspx). King tides, wind, torrential rain. Vancouver was going OFF. I love walking in the rain.
 
-The next night we got onto the subject of musicianship in the AI Music Room. Thad said making music with AI had increased his appreciation for musicians, which I found pretty wonderful. I told him the world is yours and Matt immediately responded with a Nas GIF lol. Much love for *Illmatic*.
+The next night in the AI Music Room, Thad said making music with AI had made him appreciate musicians more. Loved that. I told him the world is yours and Matt immediately responded with a Nas GIF lol. Much love for *Illmatic*.
 
-Tonight I'm a bit under the weather and watching [Grimes and Billy Corgan](https://www.youtube.com/watch?v=eQC6g_hujh0). Love the part about Burial not using a grid. Old drum machines drift! The technology we've spent decades trying to perfect is now so precise that we're having to deliberately put some of the strangeness back into it.
+Tonight I'm a bit under the weather watching [Grimes and Billy Corgan](https://www.youtube.com/watch?v=eQC6g_hujh0). Love the discussion about Burial not using a grid and the almost religious experience of live music. Timing is part of the composition. It's wild how much technology we've developed to eliminate irregularities only to discover how much feeling lives in them.
 
-They also get into why we go to concerts. Grimes talks about the experience in almost religious terms. You go there to feel something with a room full of people. I'll be spending the next week or so working on [the instrument I built for Futureproof](https://www.suzyeaston.ca/2026/11/02/an-orchestra-in-8gb/), playing with it, doing a bunch of QA and making it more my own. Expect a bunch of PRs lol.
-
-One of my favourite things about improvising is that a single note can change the meaning of everything you just heard. What sounded dissonant a second ago might suddenly make perfect sense. You have to be listening closely enough to let go of the music you thought you were making. I think that's what fascinates me about improvising with machines. Can I build an instrument that gets me out of my own habits? And can I be present enough to hear something in it that I wasn't looking for?
+When you're improvising, a note can sound wrong until you hear the next one. Suddenly the whole phrase means something else. I want to build a generative instrument that can surprise me musically, and I want to be listening closely enough to follow it somewhere I hadn't intended to go. Going deeper into [the instrument I built for Futureproof](https://www.suzyeaston.ca/2026/11/02/an-orchestra-in-8gb/) over the next week. Lots of playing, QA and PRs incoming lol.
 
 I've got both hands pretty full at the moment lol but I'll be performing live again and releasing new music soon. Also making something for the [December 10 BC+AI Film Club](https://luma.com/finalframe). Would love to get the music room people together IRL too.
 
