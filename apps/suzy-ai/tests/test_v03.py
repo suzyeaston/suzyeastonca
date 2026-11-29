@@ -281,13 +281,19 @@ class PrivateStateTests(unittest.TestCase):
             self.assertEqual(request('/v1/world/teachings')[0], 200)
 
     def test_state_cannot_be_created_in_source_checkout(self):
-        checkout = Path(__file__).resolve().parents[1]
-        if not (checkout / '.git').exists():
+        project = Path(__file__).resolve().parents[1]
+        checkout = next((p for p in (project, *project.parents)
+                         if (p / '.git').exists()), None)
+        if checkout is None:
             self.skipTest('requires a source checkout')
-        with patch.dict(os.environ, {'SUZY_AI_HOME': str(checkout / 'private-state')}):
-            with self.assertRaises(ValueError):
-                ensure_home()
-        self.assertFalse((checkout / 'private-state').exists())
+        for parent in {project, checkout}:
+            with self.subTest(parent=parent):
+                target = parent / 'private-state'
+                self.assertFalse(target.exists())
+                with patch.dict(os.environ, {'SUZY_AI_HOME': str(target)}):
+                    with self.assertRaises(ValueError):
+                        ensure_home()
+                self.assertFalse(target.exists())
 
     def test_public_bind_is_rejected_even_without_cli(self):
         with self.assertRaises(ValueError):
