@@ -8,6 +8,10 @@ Built in Vancouver, BC, on the shared, unceded, ancestral territories of the xʷ
 
 > **Scope:** This repository holds the WordPress theme, the Lousy Outages plugin, selected browser applications, tooling, and source content. It is not a full WordPress database export, a copy of every service behind the site, or a guarantee that each experiment is currently deployed.
 
+## Engineering hub
+
+This repository is the proposed canonical development hub for the creative ecosystem. See [project registry](projects.json), [architecture decision](docs/architecture/monorepo.md), [TOAST migration plan](docs/architecture/toast-migration.md), and [engineering guide](AGENTS.md). Existing external projects retain their source ownership until their migration and cutover are verified; no production runtime changes are implied by this policy.
+
 ## Enter the site
 
 | Experience | What lives here |
