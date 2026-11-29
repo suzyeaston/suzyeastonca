@@ -23,7 +23,7 @@ bash scripts/build-toaster-magenta.sh
 
 If `.venv-mac` already exists, reuse it after checking its Python version (3.11+); do not overwrite it. If the compiler/SDK check fails, use the diagnostics in the build script rather than modifying Apple's SDK. The installed Google MRT2 AU and its existing model stay external; this workflow does not download a model or install a plugin. No need to run scripts/setup-mac.sh solely for TOAST.
 
-Open http://127.0.0.1:7345/film-club/pyramid/ in Chrome. Localhost only. The Accelerando bank is configured before the AU starts; open Google's model selector once per fresh host if authorization is needed, select the installed mrt2_small, and play Z/X/C/V. Do not reload an already selected bank. To run the original Futureproof bank instead, omit --bank accelerando and open /toaster/live. In Audio MIDI Setup, use 48 kHz for the actual output device (Google requires 48 kHz). Confirm actual audible audio, loop capture/export, timing, CPU and audio routing. Do not interpret prompt readback as proof of model embedding or sound.
+Open http://127.0.0.1:7345/film-club/pyramid/ in Chrome. Localhost only. The Accelerando bank is configured before the AU starts; use CHOOSE MODEL in the built-in MAGENTA / MRT2 panel directly under RECORD LOOP once per fresh host if authorization is needed, select the installed mrt2_small, and play Z/X/C/V. Do not reload an already selected bank. To run the original Futureproof bank instead, omit --bank accelerando and open /toaster/live. In Audio MIDI Setup, use 48 kHz for the actual output device (Google requires 48 kHz). Confirm actual audible audio, loop capture/export, timing, CPU and audio routing. Do not interpret prompt readback as proof of model embedding or sound.
 
 ## Live looper layout
 

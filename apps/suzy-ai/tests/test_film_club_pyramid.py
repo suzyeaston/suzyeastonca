@@ -252,9 +252,12 @@ class FilmClubPyramidTests(unittest.TestCase):
             self.assertEqual(self.film.count(f'id="{id_}"'), 1)
             self.assertLess(self.film.index('id="filmLooper"'), self.film.index(f'id="{id_}"'))
             self.assertLess(self.film.index(f'id="{id_}"'), self.film.index('id="filmMixer"'))
-        for id_ in ("aiGoogleModel", "aiVolume", "aiMute", "aiTransport", "aiEnable"):
+        for id_ in ("aiGoogleModel", "aiVolume", "aiMute", "aiTransport", "aiEnable",
+                    "aiModelHelp", "filmOpenGooglePrompts", "filmGoogleEditorStatus", "filmMixerStatus"):
             self.assertEqual(self.film.count(f'id="{id_}"'), 1)
-            self.assertLess(self.film.index('id="filmMixer"'), self.film.index(f'id="{id_}"'))
+            self.assertLess(self.film.index('id="filmMagentaPlayer"'), self.film.index(f'id="{id_}"'))
+            self.assertLess(self.film.index(f'id="{id_}"'), self.film.index('id="rhythm"'))
+        self.assertNotIn('id="filmMagentaPlayer"', self.source)
         self.assertNotIn('id="filmLooper"', self.source)
 
 
