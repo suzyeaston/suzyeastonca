@@ -28,9 +28,9 @@ Also dyed my hair blue while watching [Palmer Luckey talk about autonomous weapo
 
 Wednesday I went straight from work to the BC+AI meetup at the planetarium. Had some spirited conversations and walked home in the pouring rain, which I love. There was a shout-out for the AI Music Room, and the next night we got talking about everything from Brazilian and Ukrainian EDM to Jimi Hendrix and using AI to make education more accessible.
 
-A new member, Thad, had been experimenting with making music in different languages and exploring AI for career development. He mentioned that working with AI music had increased his appreciation for musicians. We got onto the subject of playing live. Someone else was learning piano chords with ChatGPT. I love the range of things people are doing with this stuff.
+A new member, Thad, had been experimenting with making music in different languages and exploring AI for career development. He mentioned that working with AI music had increased his appreciation for musicians. We got onto the subject of playing live. Matt was using ChatGPT to learn piano chords. I love the range of things people are doing with this stuff.
 
-I told him the world is yours, and somebody responded with a GIF lol.
+I told Thad the world is yours, and Matt responded with a Nas GIF lol. We both have a lot of love for *Illmatic*.
 
 Much respect to Kevin Friel, who's been sharing some very interesting audio production tools, including Universal Audio's LUNA builder tools. I'm registered for his December 10 Film Club and definitely making something for it. Would also love to get the music group together in person in January.
 
