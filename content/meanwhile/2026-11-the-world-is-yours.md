@@ -34,7 +34,7 @@ The next night we got onto the subject of musicianship in the AI Music Room. Tha
 
 Tonight I'm a bit under the weather and watching [Grimes and Billy Corgan](https://www.youtube.com/watch?v=eQC6g_hujh0). Love the part about Burial not using a grid. Old drum machines drift! The technology we've spent decades trying to perfect is now so precise that we're having to deliberately put some of the strangeness back into it.
 
-They also get into why we go to concerts. Grimes talks about the experience in almost religious terms. You go there to feel something with a room full of people. And I think that's why I'm so interested in getting back into playing live with [the instrument I built for Futureproof](https://www.suzyeaston.ca/2026/11/02/an-orchestra-in-8gb/).
+They also get into why we go to concerts. Grimes talks about the experience in almost religious terms. You go there to feel something with a room full of people. I'll be spending the next week or so working on [the instrument I built for Futureproof](https://www.suzyeaston.ca/2026/11/02/an-orchestra-in-8gb/), playing with it, doing a bunch of QA and making it more my own. Expect a bunch of PRs lol.
 
 One of my favourite things about improvising is that a single note can change the meaning of everything you just heard. What sounded dissonant a second ago might suddenly make perfect sense. You have to be listening closely enough to let go of the music you thought you were making. I think that's what fascinates me about improvising with machines. Can I build an instrument that gets me out of my own habits? And can I be present enough to hear something in it that I wasn't looking for?
 
