@@ -26,15 +26,15 @@ The response to my [job announcement on LinkedIn](https://www.linkedin.com/in/su
 
 Also [dyed my hair blue](https://instagram.com/suzyeaston) while watching [Palmer Luckey talk about autonomous weapons and cyberwarfare](https://youtu.be/QARxiqCkJF4). I did contract work for Oculus back when it was just getting started. Back then it was virtual reality. Now we're talking about AI and the future of warfare. The dye was setting and my brain was melting lol.
 
-Wednesday I went straight from work to the [BC+AI](https://bc-ai.ca/) meetup at the planetarium. Carl Faia was discussing *Shelley's Dream*, and Philippe Pasquier was talking about the Metacreation Lab at SFU training its own models on its own data. Really interested in what artists can do when they have some control over the material a model learns from.
+Wednesday I went straight from work to the [BC+AI](https://bc-ai.ca/) meetup at the planetarium. Carl Faia was discussing *Shelley's Dream*, and Philippe Pasquier was talking about the Metacreation Lab at SFU training its own models on its own data.
 
 Walked home in the middle of that [massive storm](https://vancouver.ca/news-calendar/coastal-flooding-risks-this-week-nov-2026.aspx). King tides, wind, torrential rain. Vancouver was going OFF. I love walking in the rain.
 
-The next night in the AI Music Room, Thad said making music with AI had made him appreciate musicians more. Loved that. I told him the world is yours and Matt immediately responded with a Nas GIF lol. Much love for *Illmatic*.
+The next night in the AI music chat on WhatsApp (one of the BC+AI subgroups), Thad said making music with AI had made him appreciate musicians more. Loved that. I told him the world is yours and Matt immediately responded with a Nas GIF lol. Much love for *Illmatic*.
 
 Tonight I'm a bit under the weather watching [Grimes and Billy Corgan](https://www.youtube.com/watch?v=eQC6g_hujh0). Love the discussion about Burial not using a grid and the almost religious experience of live music. Timing is part of the composition. It's wild how much technology we've developed to eliminate irregularities only to discover how much feeling lives in them.
 
-When you're improvising, a note can sound wrong until you hear the next one. Suddenly the whole phrase means something else. I want to build a generative instrument that can surprise me musically, and I want to be listening closely enough to follow it somewhere I hadn't intended to go. Going deeper into [the instrument I built for Futureproof](https://www.suzyeaston.ca/2026/11/02/an-orchestra-in-8gb/) over the next week. Lots of playing, QA and PRs incoming lol.
+When you're improvising, a note can sound wrong until you hear the next one. Suddenly the whole phrase means something else. I've already been exploring that space with [SUZY//TOAST, the instrument I performed with at Futureproof](https://www.suzyeaston.ca/2026/11/02/an-orchestra-in-8gb/). Over the next week or so I'll be refining the timing, playing with the sound and doing a bunch of QA for my next live sets. Lots of PRs incoming lol. Let's see where it goes.
 
 I've got both hands pretty full at the moment lol but I'll be performing live again and releasing new music soon. Also making something for the [December 10 BC+AI Film Club](https://luma.com/finalframe). Would love to get the music room people together IRL too.
 
