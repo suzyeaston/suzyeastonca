@@ -57,7 +57,7 @@ class FilmClubStageTests(unittest.TestCase):
         self.assertIn(b"PYRAMID", original)
         status, _, film = self.get("/film-club/soft-reset/")
         self.assertEqual(status, 200)
-        self.assertIn(b"RECORD FIRST LOOP", film)
+        self.assertIn(b'id="record-pyramid"', film)
         self.assertIn(b"RECORD VIOLIN TAKE", film)
         self.assertIn(b"RECORD", film)
         self.assertIn(b"test-token", film)

@@ -363,6 +363,39 @@
   for(const id of ["applyPrompts","applyJazzDrumsPrompt"]){
     document.getElementById(id)?.addEventListener("click",routeLegacyApplySafely,true);
   }
-  // Do not call any AI or MIDI route from this script. Native sounds are
-  // changed only through the musician's existing TOASTER button workflows.
+  // Compact rack selection changes weights through the existing native
+  // lane router. No audition chord, no model reload, no second engine.
+  const selects=[...document.querySelectorAll("[data-film-select]")];
+  const selectionStatus=document.getElementById("filmLaneSelection");
+  let selecting=false;
+  const refreshSelection=()=>{
+    if(typeof activeNativeLane==="undefined")return;
+    selects.forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.filmSelect===activeNativeLane)));
+  };
+  for(const b of selects)b.addEventListener("click",async()=>{
+    if(selecting)return;
+    if(typeof aiNativeReady==="undefined"||!aiNativeReady){
+      selectionStatus.textContent="Magenta not ready · open model selector in Mixer";
+      return;
+    }
+    if(nativeTake||nativeTakeArming||audioPrint||recording||setRecorder){
+      selectionStatus.textContent="Finish the active take before switching sounds";
+      return;
+    }
+    const [which,role]=b.dataset.filmSelect.split(":");
+    selecting=true;
+    selects.forEach(control=>control.disabled=true);
+    try{
+      await selectNativeLane(which,role);
+      activeChordLane={which,role,harmony:"pyramid"};
+      selectionStatus.textContent="SELECTED · "+b.closest(".instrument-lane").querySelector("h3").textContent+" · Z X C V";
+    }catch(error){
+      selectionStatus.textContent="Selection failed · "+(error?.message||error);
+    }finally{
+      selecting=false;
+      selects.forEach(control=>control.disabled=false);
+      refreshSelection();
+    }
+  });
+  if(selects.length)window.setInterval?.(refreshSelection,500);
 })();
