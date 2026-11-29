@@ -12,21 +12,19 @@ media_archive: the-world-is-yours.zip
 
 *Meanwhile / Saturday, November 28, 2026*
 
-First week as a platform engineer and I fucking love it. Really excited about the people I'm working with, and apparently they're pretty stoked that I'm a musician too. Yussss.
+First week as a platform engineer and I fucking love it. Really excited about the people I'm working with.
 
-Submitted my final EI report today. No more reports required. HOLY SHIT. (See [last Sunday's episode](https://www.suzyeaston.ca/2026/11/22/no-checkout-tomorrow/) for context.)
-
-The response to my job announcement was so lovely. Someone sent congratulations from Winnipeg and suddenly I was reminiscing about the two times Minto played the Pyramid Cabaret and how they made us Thanksgiving dinner on our first time through. A former cabinet minister told me he used to be a rock n roller too lol. So many people from entirely different eras of my life showed up. Much love to all of you, and especially Fred, Chad and Hitoshi. ♡
-
-Also dyed my hair blue while watching [Palmer Luckey talk about autonomous weapons and cyberwarfare](https://youtu.be/QARxiqCkJF4). I did contract work for Oculus back when it was just getting started. Back then it was virtual reality. Now we're talking about AI and the future of warfare. The dye was setting and my brain was melting lol.
-
-<div class="se-meanwhile-photo-pair" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:1rem;align-items:center">
-
-<!-- PHOTO: 2026-11-blue-hair.jpg | Portrait with freshly dyed blue hair tips and lavender bangs. | - -->
+<div style="max-width:420px;margin:1.5rem auto">
 
 <!-- PHOTO: 2026-11-it-accounting-meme.png | Muppet characters sitting in a theatre box beneath a joke about IT talking to accounting. | Meanwhile, in IT. -->
 
 </div>
+
+Submitted my final EI report today. No more reports required. HOLY SHIT. (See [last Sunday's episode](https://www.suzyeaston.ca/2026/11/22/no-checkout-tomorrow/) for context.)
+
+The response to my [job announcement on LinkedIn](https://www.linkedin.com/in/suzyeaston/) was so lovely. Someone sent congratulations from Winnipeg and suddenly I was reminiscing about the two times [Minto](https://www.straight.com/article-244417/minto-finally-gets-serious) played the Pyramid Cabaret and how they made us Thanksgiving dinner on our first time through. A former cabinet minister told me he used to be a rock n roller too lol. So many people from entirely different eras of my life showed up.
+
+Also [dyed my hair blue](https://instagram.com/suzyeaston) while watching [Palmer Luckey talk about autonomous weapons and cyberwarfare](https://youtu.be/QARxiqCkJF4). I did contract work for Oculus back when it was just getting started. Back then it was virtual reality. Now we're talking about AI and the future of warfare. The dye was setting and my brain was melting lol.
 
 Wednesday I went straight from work to the BC+AI meetup at the planetarium. Carl Faia was discussing *Shelley's Dream*, and Philippe Pasquier was talking about the Metacreation Lab at SFU training its own models on its own data. Really interested in what artists can do when they have some control over the material a model learns from.
 
