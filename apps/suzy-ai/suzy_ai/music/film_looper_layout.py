@@ -21,7 +21,7 @@ class _Locator(HTMLParser):
         self.end = None
         self.feed(source)
 
-    def offset(self):
+    def _source_index(self):
         line, column = self.getpos()
         return self.offsets[line - 1] + column
 
@@ -31,7 +31,7 @@ class _Locator(HTMLParser):
         if self.depth:
             self.depth += 1
         elif dict(attrs).get(self.attribute) == self.value:
-            self.start = self.offset()
+            self.start = self._source_index()
             self.depth = 1
 
     def handle_endtag(self, tag):
@@ -39,7 +39,7 @@ class _Locator(HTMLParser):
             return
         self.depth -= 1
         if not self.depth:
-            self.end = self.source.index(">", self.offset()) + 1
+            self.end = self.source.index(">", self._source_index()) + 1
 
 
 def _take(source, tag, value, attribute="id"):
