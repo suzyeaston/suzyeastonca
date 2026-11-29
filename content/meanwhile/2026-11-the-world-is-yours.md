@@ -26,15 +26,15 @@ Also dyed my hair blue while watching [Palmer Luckey talk about autonomous weapo
 
 <!-- PHOTO: 2026-11-blue-hair.jpg | Portrait with freshly dyed blue hair tips and lavender bangs. | - -->
 
-Wednesday I went straight from work to the BC+AI meetup at the planetarium. Had some spirited conversations and walked home in the pouring rain, which I love. There was a shout-out for the AI Music Room, and the next night we got talking about everything from Brazilian and Ukrainian EDM to Jimi Hendrix and using AI to make education more accessible.
+Wednesday I went straight from work to the BC+AI meetup at the planetarium. Got into some fairly animated conversations lol. Walked home in the pouring rain, which I love. There was a shout-out for the AI Music Room, and the next night we got talking about everything from Brazilian and Ukrainian EDM to Jimi Hendrix and using AI to make education more accessible.
 
-A new member, Thad, had been experimenting with making music in different languages and exploring AI for career development. He mentioned that working with AI music had increased his appreciation for musicians. We got onto the subject of playing live. Matt was using ChatGPT to learn piano chords. I love the range of things people are doing with this stuff.
+Thad, who's new to the music chat, shared an EDM track in Brazilian Portuguese and Ukrainian and told us a bit about his ideas for using AI to help people find work. One thing I really loved was that he said making music with AI had given him even more appreciation for musicians. Then we got onto playing live, and Matt posted a little ChatGPT piano chord diagram lol.
 
 I told Thad the world is yours, and Matt responded with a Nas GIF lol. We both have a lot of love for *Illmatic*.
 
-Much respect to Kevin Friel, who's been sharing some very interesting audio production tools, including Universal Audio's LUNA builder tools. I'm registered for his December 10 Film Club and definitely making something for it. Would also love to get the music group together in person in January.
+Kevin Friel dropped a link to Universal Audio's LUNA builder tools in the music chat this week. Very curious about what we can build with that. Also kind of wild that I've been going to BC+AI Film Club since January. I went in as an audio nerd and somehow ended up building an ASMR app and doing a fireside chat with Mayumi lol. Much love to the whole Film Club crew. I'm definitely making something for the December 10 prompt challenge finale. Would be rad to get the music room folks together in January too.
 
-Tonight I'm a bit under the weather and watching [Grimes and Billy Corgan](https://www.youtube.com/watch?v=eQC6g_hujh0). They're talking about Burial working without a grid, old drum machines drifting, the courage to release strange music, and the idea that AI art might be more interesting when it stops trying to imitate us. Also the fact that experiencing music live can be an experience of collective awe. So much good stuff in this interview.
+Tonight I'm a bit under the weather and watching [Grimes and Billy Corgan](https://www.youtube.com/watch?v=eQC6g_hujh0). They're talking about Burial working without a grid, old drum machines drifting, the courage to release strange music, and the idea that AI art might be more interesting when it stops trying to imitate us. They also get into the feeling of collective awe when you're experiencing music live. So much good stuff in this interview.
 
 I want to get back into the guts of [the instrument I built for Futureproof](https://www.suzyeaston.ca/2026/11/02/an-orchestra-in-8gb/). I'm particularly interested in improvisation. Having played bass professionally and studied jazz and composition, I love when somebody plays a note that completely changes how you hear the last few bars.
 
@@ -59,4 +59,4 @@ Went to the beach today and a lovely woman named Dandan filmed me walking along 
 
 Something I said in the music chat the other night: it's such an exciting time right now. It's also pretty fucked. Both hands full. But I have a lot of gratitude that within those hands, we are artists.
 
-The world is yours. Go make something weird. ♡
+The world is yours. ♡
