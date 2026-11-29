@@ -1,0 +1,34 @@
+# SUZY//TOAST local development
+
+Development source of truth: [suzyeastonca](https://github.com/suzyeaston/suzyeastonca), under `apps/suzy-ai/`. New changes and PRs go here. The old suzy-ai checkout stays intact as a fallback; do not sync changes back. Native audio QA is pending.
+
+## First local run (Apple Silicon)
+
+Stop the old local TOASTER process normally (Ctrl-C in its terminal). Export important in-memory loops and back up presets/recordings outside Git first. Use a separate clone of the hub or an existing clean hub checkout. Do not reset or overwrite a dirty working tree.
+
+```bash
+mkdir -p ~/Projects
+cd ~/Projects
+# Only if the directory does not already exist:
+git clone https://github.com/suzyeaston/suzyeastonca.git
+cd suzyeastonca
+git switch main
+git pull --ff-only origin main
+cd apps/suzy-ai
+/opt/homebrew/bin/python3.12 -m venv .venv-mac
+.venv-mac/bin/python -m pip install -e '.[live-midi]'
+bash scripts/build-toaster-magenta.sh
+.venv-mac/bin/python -m suzy_ai.music.magenta_stage
+```
+
+If `.venv-mac` already exists, reuse it after checking its Python version (3.11+); do not overwrite it. If the compiler/SDK check fails, use the diagnostics in the build script rather than modifying Apple's SDK. The installed Google MRT2 AU and its existing model stay external; this workflow does not download a model or install a plugin. No need to run scripts/setup-mac.sh solely for TOAST.
+
+Open http://127.0.0.1:7345/toaster/live or http://127.0.0.1:7345/film-club/pyramid/ in Chrome. Localhost only. Test the native host with the existing Google model picker; select mrt2_small once, then try LOAD FIVE NEON SOUNDS. Confirm actual audible audio, loop capture/export, timing, CPU and audio routing. Do not interpret prompt readback as proof of model embedding or sound.
+
+## Develop and submit
+
+From the hub root, use a topic branch such as `feat/toast/timing-qa`; edit within apps/suzy-ai, run relevant tests there, inspect git status/diff, stage only intended files, push the branch to origin and open a PR against main. Root TOAST CI is scoped to the app. Avoid git add -A: keep private state, models, binaries and recordings outside Git. For local regression QA run `.venv-mac/bin/python -m unittest discover -s tests -v` and `node --test tests/*.test.cjs` from the application directory.
+
+## Provenance / release gate
+
+The original 676-commit baseline was imported in #838. The 15 changed files from legacy #158 (including #157) are ported byte-for-byte at bc53ec7fbd7e74c89e1a8d795ad7c43472ba67a2; original PR history stays in the legacy repository. Legacy drafts #104 and #65 remain deferred, not silently merged. The privacy fix and scoped CI remain intact. Development ownership moves to this repository now per maintainer direction; physical audio QA, licensing review and distribution approval are separate release gates. Browser TOAST is not deployed.

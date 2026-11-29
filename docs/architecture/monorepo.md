@@ -1,10 +1,10 @@
 # ADR 001: Canonical creative engineering repository
 
-Status: proposed for adoption on merge. 2026-11-29.
+Status: accepted. 2026-11-29.
 
 ## Decision
 
-Use suzyeaston/suzyeastonca as the central project registry, architecture record, roadmap and eventually the canonical implementation repository for suitable public projects. Existing implementation repositories remain authoritative until their individual cutovers are verified. One repository does not imply one deployment, language or runtime.
+Use suzyeaston/suzyeastonca as the central project registry, architecture record, roadmap and eventually the canonical implementation repository for suitable public projects. Existing implementation repositories remain authoritative until their individual development cutovers. TOAST/SUZY//AI development has moved here; physical audio QA remains a separate release gate. One repository does not imply one deployment, language or runtime.
 
 ## Layout
 
@@ -26,7 +26,7 @@ The hub is public. Review source trees AND reachable history before importing, i
 
 1. Inventory source refs and open PRs; agree on a source revision and freeze window.
 2. Import into a review branch, retain history where cleared, preserve old repo and test baseline.
-3. Adapt and pass relevant CI, verify local real-device performance and rollback, and confirm public deployment remains unaffected.
+3. Adapt relevant CI, verify rollback and confirm public deployment remains unaffected. By explicit maintainer decision, development cutover may precede real-device QA; device QA and licensing remain release gates.
 4. Update registry and contribution docs, direct new PRs to the hub, retain old history/links; archive only after owner approval.
 
 ## Rollback

@@ -7,37 +7,45 @@
     {
       "id": "toast",
       "name": "SUZY//TOAST",
-      "source_repository": "suzyeaston/suzy-ai",
+      "source_repository": "suzyeaston/suzyeastonca",
       "source_paths": [
-        "apps/macos",
-        "apps/toaster-magenta",
-        "plugins/suzy-toast",
-        "suzy_ai",
-        "protocol",
-        "performance"
+        "apps/suzy-ai/apps/macos",
+        "apps/suzy-ai/apps/toaster-magenta",
+        "apps/suzy-ai/plugins/suzy-toast",
+        "apps/suzy-ai/suzy_ai",
+        "apps/suzy-ai/protocol",
+        "apps/suzy-ai/performance"
       ],
       "target_path": "apps/suzy-ai",
-      "status": "import-staged-pending-cutover",
+      "status": "canonical",
       "deployment": "native/local; browser planned",
       "planned_public_path": "/toast/",
-      "imported_revision": "d6c589e399bac74554415d9da7b8056cbaf03082"
+      "imported_revision": "d6c589e399bac74554415d9da7b8056cbaf03082",
+      "legacy_repository": "suzyeaston/suzy-ai",
+      "legacy_baseline_revision": "d6c589e399bac74554415d9da7b8056cbaf03082",
+      "ported_legacy_revision": "bc53ec7fbd7e74c89e1a8d795ad7c43472ba67a2",
+      "runtime_qa": "pending; legacy checkout retained as fallback"
     },
     {
       "id": "suzy-ai",
       "name": "SUZY//AI",
-      "source_repository": "suzyeaston/suzy-ai",
+      "source_repository": "suzyeaston/suzyeastonca",
       "source_paths": [
-        "suzy_ai",
-        "protocol",
-        "config",
-        "apps",
-        "plugins",
-        "performance"
+        "apps/suzy-ai/suzy_ai",
+        "apps/suzy-ai/protocol",
+        "apps/suzy-ai/config",
+        "apps/suzy-ai/apps",
+        "apps/suzy-ai/plugins",
+        "apps/suzy-ai/performance"
       ],
       "target_path": "apps/suzy-ai",
-      "status": "import-staged-pending-cutover",
+      "status": "canonical",
       "deployment": "local/native",
-      "imported_revision": "d6c589e399bac74554415d9da7b8056cbaf03082"
+      "imported_revision": "d6c589e399bac74554415d9da7b8056cbaf03082",
+      "legacy_repository": "suzyeaston/suzy-ai",
+      "legacy_baseline_revision": "d6c589e399bac74554415d9da7b8056cbaf03082",
+      "ported_legacy_revision": "bc53ec7fbd7e74c89e1a8d795ad7c43472ba67a2",
+      "runtime_qa": "pending; legacy checkout retained as fallback"
     },
     {
       "id": "mosaic",
