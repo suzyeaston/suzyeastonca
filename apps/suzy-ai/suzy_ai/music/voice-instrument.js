@@ -9,6 +9,7 @@
  const register=$("vocalRegister"),lead=$("vocalLead"),pitchStatus=$("vocalPitchStatus");
  const routing=()=>keys.value||"voice";
  const splitEnabled=()=>routing()==="split";
+ const linkedEnabled=()=>!!palette&&routing()==="linked";
  const settings=()=>({mode:selectedMode,mix:Number(mix.value)/100,notes:chord,register:register?.value||"close",lead:Number(lead?.value||0)/100});
  const paletteField=$("voicePalette"),paletteInfo=$("voicePaletteInfo");
  const palettes=paletteField?JSON.parse(paletteField.dataset.palettes):[];
@@ -18,9 +19,31 @@
  const noteName=n=>["C","C♯","D","D♯","E","F","F♯","G","G♯","A","A♯","B"][n%12]+(Math.floor(n/12)-1);
  const activeReadout=$("voiceActiveChord"),choirFields=$("voiceChoirSettings");
  const splitPanel=$("filmSplitKeys"),splitPads=$("filmSplitAIPads"),splitStatus=$("filmSplitAIChord");
+ const linkedStatus=$("linkedHarmonyStatus");let link=null;
  const aiButtons=[],aiShortcuts=["B","N","M",","];
  const effectActive=()=>selectedMode!=="dry";
  const returnToKeys=e=>e?.target?.blur?.();
+ function showLink(){
+  if(!linkedStatus)return;
+  linkedStatus.hidden=!linkedEnabled();
+  if(linkedEnabled())linkedStatus.textContent=link?link.text:"Linked · play a chord to send voice + Magenta";
+ }
+ function linkPending(key,name,notes){
+  link={key,notes:notes.slice(),text:"Sending "+name+" to Magenta…"};
+  showLink();
+ }
+ function linkAck(key,held,octave=0){
+  if(!link||link.key!==key)return;
+  const expected=link.notes.map(n=>n+octave).sort((a,b)=>a-b);
+  const actual=Array.isArray(held)?held.slice().sort((a,b)=>a-b):null;
+  const matched=actual? sameNotes(expected,actual):null;
+  link.text=matched===true?"Last AU chord acknowledged · "+actual.map(noteName).join(" / "):
+   matched===false?"AU note mismatch · expected "+expected.map(noteName).join(" / ")+" · held "+actual.map(noteName).join(" / "):
+   "AU command returned · held-note readback unavailable";
+  window.SuzyTrace?.event("linked-harmony-check",{key,expected,actual,matched,octave});
+  showLink();
+ }
+ function linkError(key){if(link?.key===key){link.text="Magenta chord failed · inspect Black Box";showLink();}}
  function showChord(){
   if(activeReadout)activeReadout.textContent=chordName+" · "+chord.map(noteName).join(" / ");
  }
@@ -42,6 +65,7 @@
  function redrawNativePads(){
   if(!palette)return;
   if(splitPanel)splitPanel.hidden=!splitEnabled();
+  showLink();
   aiButtons.forEach((b,i)=>{b.textContent=aiShortcuts[i]+" · "+palette.names[i];});
   const bank=nativePalette("pyramid")||(effectActive()&&routing()==="voice"?palette:SCENES.pyramid);
   document.querySelectorAll('.film-play-pads .pad[data-scene="pyramid"]').forEach(pad=>{
@@ -73,7 +97,23 @@
  }
  for(let index=0;index<SCENES.pyramid.notes.length;index++){
   const b=document.createElement("button");b.type="button";
-  b.onclick=()=>setChord("pyramid",index);
+  const linkKey="linked-voice-pad:"+index;
+  let pointerPlayed=false;
+  b.onpointerdown=e=>{
+   if(!linkedEnabled()||typeof filmLinkedChordDown!=="function"||(e.button!==undefined&&e.button!==0))return;
+   pointerPlayed=true;e.preventDefault?.();b.setPointerCapture?.(e.pointerId);
+   filmLinkedChordDown(index,linkKey,b);
+  };
+  for(const end of ["onpointerup","onpointercancel","onlostpointercapture"])b[end]=()=>{
+   if(typeof endLaneHarmony==="function")endLaneHarmony(linkKey,b);
+  };
+  b.onclick=e=>{
+   if(linkedEnabled()&&typeof filmLinkedChordDown==="function"){
+    if(pointerPlayed&&e?.detail>0){pointerPlayed=false;return;}
+    pointerPlayed=false;filmLinkedChordDown(index,linkKey,b);endLaneHarmony(linkKey,b);return;
+   }
+   pointerPlayed=false;setChord("pyramid",index);
+  };
   $("vocoderChords").append(b);buttons.push(b);
   if(splitPads&&palette){
    const ai=document.createElement("button");ai.type="button";const key="split-pad:"+index;
@@ -96,7 +136,7 @@
   const next=palettes.find(p=>p.id===paletteField.value);
   if(!next)return;
   // Changing palette changes the next played chord, not a held carrier.
-  palette=next;
+  palette=next;link=null;
   redraw();showChord();
   status.textContent=palette.name+" ready · press Z, X, C or V. Current voice chord holds.";
   returnToKeys(e);
@@ -104,7 +144,7 @@
  keys.addEventListener("change",e=>{
   if(typeof releaseAllChords==="function")releaseAllChords();
   if(typeof laneChordHeld!=="undefined")for(const key of [...laneChordHeld.keys()])endLaneHarmony(key);
-  redrawNativePads();
+  link=null;redrawNativePads();
   if(typeof updateMix==="function"){updateMix();updateOverdubBalance();}
   returnToKeys(e);
  });
@@ -120,9 +160,9 @@
  lead?.addEventListener("input",()=>{$("vocalLeadValue").textContent=lead.value+"%";notify();});
  window.SuzyVoiceInstrument={
   mode:()=>selectedMode,
-  nativePalette,splitEnabled,showNativeChord,
+  nativePalette,splitEnabled,linkedEnabled,showNativeChord,linkPending,linkAck,linkError,
   useChord(which,index,nativeLane=false){
-   if(selectedMode==="dry"||routing()==="instrument")return false;
+   if((selectedMode==="dry"&&!linkedEnabled())||routing()==="instrument")return false;
    if(splitEnabled()){
     if(!nativeLane)setChord(which,index,nativePalette(which)||SCENES[which]);
     return false;

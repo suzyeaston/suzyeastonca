@@ -299,9 +299,12 @@ function filmPadUp(key,el){
     if sketch:
         markup = markup.replace("KEYS Z X C V · Em → E7 → Am → E", "KEYS Z X C V · F♯m7 → Dmaj7 → Amaj7 → Esus4", 1)
         markup = markup.replace("ACCELERANDO", "NIGHT SKETCH", 1)
+        markup = markup.replace('Voice + instrument</option>', 'Linked · Voice + Magenta</option>', 1)
+        markup = markup.replace('Voice + instrument shares the chord with live accompaniment. The dedicated voice pads always change the voice alone.',
+                                'Linked sends the same palette chord to voice and Magenta from keys or pads. Split separates the two banks.', 1)
     scripts = _voice_hooks(scripts)
     if sketch:
-        scripts = _trace_hooks(_split_keyboard_hooks(_palette_native_hooks(scripts)))
+        scripts = _linked_harmony_hooks(_trace_hooks(_split_keyboard_hooks(_palette_native_hooks(scripts))))
         scripts = scripts.replace("</body>", '<script src="/toaster/performance-trace.js" defer></script></body>', 1)
     scripts = scripts.replace("</body>", '<script src="/toaster/voice-instrument.js" defer></script><script src="/toaster/composition.js" defer></script></body>', 1)
     return markup + end + scripts
@@ -351,6 +354,7 @@ def _palette_controls():
     return ('<label>HARMONY PALETTE <select id="voicePalette" data-palettes="' +
             data + '">' + options + '</select></label>'
             '<output id="voicePaletteInfo" role="status">Floating minor opening</output>'
+            '<output id="linkedHarmonyStatus" role="status">Linked mode: select to share harmony</output>'
             '<div id="filmSplitKeys" class="film-split-keys"><strong>LOCAL + VOICE · Z X C V</strong>'
             '<span> MAGENTA ONLY · B N M ,</span><output id="filmSplitAIChord" role="status"></output>'
             '<div id="filmSplitAIPads" aria-label="Independent Magenta chord pads"></div></div>'
@@ -541,6 +545,51 @@ def _trace_hooks(scripts):
          '  window.SuzyTrace?.event("key-up",{key:chordKey,split:filmSplitKeyboard()});\n  if(laneChordHeld.has("key-lane:"+chordKey))endLaneHarmony("key-lane:"+chordKey);')
     once('function warn(e){$("warning").textContent=e?.message||String(e);}',
          'function warn(e){$("warning").textContent=e?.message||String(e);window.SuzyTrace?.event("warning",{category:"engine-warning"});}')
+    return scripts
+
+
+def _linked_harmony_hooks(scripts):
+    # In linked mode every live chord entry point shares the current
+    # palette. Do not reinterpret already recorded indexed MIDI events.
+    def once(old, new):
+        nonlocal scripts
+        if scripts.count(old) != 1:
+            raise ValueError("Linked harmony anchor changed: " + old[:80])
+        scripts = scripts.replace(old, new, 1)
+    once('function filmPadDown(which,index,key,el){\n if(filmSplitKeyboard())',
+         'function filmPadDown(which,index,key,el){\n if(window.SuzyVoiceInstrument?.linkedEnabled?.()){filmLinkedChordDown(index,key,el);return;}\n if(filmSplitKeyboard())')
+    once('  if(filmSplitKeyboard()){\n   if(chord.which==="pyramid")',
+         '  if(window.SuzyVoiceInstrument?.linkedEnabled?.()){filmLinkedChordDown(chord.index,"key-lane:"+chordKey);return;}\n  if(filmSplitKeyboard()){\n   if(chord.which==="pyramid")')
+    once('function filmSplitNativeDown(index,key,pad=null){',
+         """function filmLinkedChordDown(index,key,pad=null){
+ if(!window.SuzyVoiceInstrument?.linkedEnabled?.())return;
+ if(recording?.kind==="chords"||audioPrint){warn(Error("Finish the local MIDI/audio take before playing linked Magenta chords."));return;}
+ if(!aiNativeReady||!ctx||!stageStarted){warn(Error("Start rhythm and enable Magenta before playing linked chords."));return;}
+ if(nativeTakeArming)return;
+ const parts=activeNativeLane?.split(":");
+ const lane=nativeTake||activeChordLane||(parts?{which:parts[0],role:parts[1]}:{which:"pyramid",role:"chords"});
+ beginLaneHarmony(lane.which,lane.role,"pyramid",index,key,pad);
+}
+function filmSplitNativeDown(index,key,pad=null){""")
+    # Move the voice update after the native readiness checks, and normalize
+    # legacy lane pads before resolving either the voice or native bank.
+    once(' if(window.SuzyVoiceInstrument?.useChord(harmony,index,true))return;\n if(!ctx||!stageStarted)',
+         ' const linked=window.SuzyVoiceInstrument?.linkedEnabled?.()===true;\n'
+         ' if(!linked&&window.SuzyVoiceInstrument?.useChord(harmony,index,true))return;\n'
+         ' if(!ctx||!stageStarted)')
+    once(' if(filmSplitKeyboard())harmony="pyramid";\n const livePalette=',
+         ' if(linked&&(recording?.kind==="chords"||audioPrint||nativeTakeArming))return warn(Error("Finish preparing or recording the other take before playing linked harmony."));\n'
+         ' if(filmSplitKeyboard()||linked)harmony="pyramid";\n'
+         ' if(linked)window.SuzyVoiceInstrument.useChord(harmony,index,true);\n'
+         ' const livePalette=')
+    once(' laneChordHeld.set(key,take);laneChordOwner=key;',
+         ' laneChordHeld.set(key,take);laneChordOwner=key;\n'
+         ' if(linked)window.SuzyVoiceInstrument.linkPending(key,liveChord,(livePalette||SCENES[harmony]).notes[index]);')
+    once('   await aiFetch("chord",bassOctave?{index,harmony:soundBank,legato:true,octave:bassOctave}:\n     {index,harmony:soundBank,legato:true},"native-lane:"+key);',
+         '   const result=await aiFetch("chord",bassOctave?{index,harmony:soundBank,legato:true,octave:bassOctave}:\n     {index,harmony:soundBank,legato:true},"native-lane:"+key);\n'
+         '   if(linked&&laneChordOwner===key)window.SuzyVoiceInstrument.linkAck(key,result?.held_notes,bassOctave);')
+    once('  await aiCommandQueue;\n })().catch(warn);\n tell("✦ "+nativeLaneLabel(which,role)',
+         '  await aiCommandQueue;\n })().catch(error=>{if(linked)window.SuzyVoiceInstrument.linkError(key);warn(error);});\n tell("✦ "+nativeLaneLabel(which,role)')
     return scripts
 
 

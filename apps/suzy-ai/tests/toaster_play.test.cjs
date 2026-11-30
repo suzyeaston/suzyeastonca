@@ -3403,4 +3403,34 @@ test("rendered Night Sketch split keyboard isolates local voice and native chord
  emit("keydown","b");assert.equal(run("heldKeys.size"),0,"no local fallback on AI keys");
  emit("keydown","v");assert.equal(run("heldKeys.get('key:v').voices.length"),4);
  emit("keyup","v");
+ // Linked is a single live palette for onscreen pads and both key banks,
+ // independent of the local synth source and old Fishes bank.
+ run("aiNativeReady=true;activeNativeLane='pyramid:chords';activeChordLane={which:'pyramid',role:'chords'}");
+ get("vocoderKeys").value="linked";get("vocoderKeys")._events.change[0]();
+ env.fetch=async(url,opts)=>{
+  const op=String(url).split("/").pop(),args=opts?.body?JSON.parse(opts.body):{};
+  if(opts?.body)commands.push({op,args});
+  return {ok:true,status:200,json:async()=>({held_notes:op==="chord"?bank.notes[args.index]:[],error:""})};
+ };
+ const before=commands.length;
+ emit("keydown","b");await run("aiCommandQueue");
+ assert.deepEqual(calls.voiceNotes,bank.notes[0]);
+ assert.ok(commands.slice(before).some(c=>c.op==="chord"&&c.args.harmony===bank.id&&c.args.index===0));
+ assert.match(get("linkedHarmonyStatus").textContent,/acknowledged/);
+ emit("keyup","b");await run("aiCommandQueue");
+ const pad=get("vocoderChords").children[3];
+ const padStart=commands.length;
+ pad.onpointerdown({button:0,preventDefault(){}});
+ await run("aiCommandQueue");
+ assert.deepEqual(calls.voiceNotes,bank.notes[3]);
+ assert.ok(commands.slice(padStart).some(c=>c.op==="chord"&&c.args.harmony===bank.id&&c.args.index===3));
+ pad.onpointerup();await run("aiCommandQueue");
+ const count=commands.filter(c=>c.op==="chord").length;
+ pad.onclick({detail:1});await run("aiCommandQueue");
+ assert.equal(commands.filter(c=>c.op==="chord").length,count,"pointer click must not double trigger");
+ assert.ok(JSON.parse(run("JSON.stringify(window.SuzyTrace.snapshot().events)")).some(e=>e.type==="linked-harmony-check"&&e.data.matched===true));
+ get("vocoderKeys").value="voice";get("vocoderKeys")._events.change[0]();
+ get("vocoderChords").children[1].onclick();
+ assert.deepEqual(calls.voiceNotes,bank.notes[1]);
+ assert.equal(commands.filter(c=>c.op==="chord").length,count,"voice only remains independent");
 });
