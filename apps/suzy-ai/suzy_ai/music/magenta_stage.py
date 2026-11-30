@@ -134,6 +134,9 @@ class MagentaStageHandler(BaseHTTPRequestHandler):
         if self.path == "/toaster/studio":
             page = LIVE_PAGE.read_text(encoding="utf8").replace("__MAGENTA_TOKEN__", self.token)
             return self.reply(200, page.encode("utf8"), "text/html; charset=utf-8")
+        if self.path in ("/toaster/voice-instrument.js", "/toaster/vocal-fx-worklet.js"):
+            name = self.path.rsplit("/", 1)[1]
+            return self.reply(200, PAGE.with_name(name).read_bytes(), "text/javascript; charset=utf-8")
         if self.path == "/toaster/composition.js":
             return self.reply(200, PAGE.with_name("toaster_composition.js").read_bytes(), "text/javascript; charset=utf-8")
         if self.path == "/toaster/loop-rack.js":

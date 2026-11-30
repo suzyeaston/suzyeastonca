@@ -58,7 +58,7 @@ SKETCH_PROMPTS = (
     "Round focused monophonic sub bass, restrained syncopation, short root notes, clean low register, silence between phrases. Follow the supplied MIDI notes. No competing harmony or vocals.",
     "Airy expressive electronic lead, soft portamento and one simple melodic answer at a time. Follow the supplied MIDI harmony, leave generous rests, no dense arpeggios or vocals.",
     "Quiet spectral texture, distant granular shimmer, restrained upper-register gestures and long decays. Stay within supplied harmony, avoid extra bass, drums and vocals.",
-    "Minimal dry electronic percussion, deep kick, metallic clicks and spare syncopation. Follow host tempo, leave space for live layers. No pitched accompaniment or vocals.",
+    "Intimate nocturnal electronic pop percussion: a soft deep kick, dry finger snaps and rim clicks, tiny brushed metallic ticks, loose syncopation with generous negative space. Follow the host pulse, restrained dynamics, subtle variations and silence for sung phrases. No fills, no pitched bass, no chords, no vocals.",
 )
 PROMPT_IDS = (
     "promptPyramid", "promptFishes", "promptViolin",

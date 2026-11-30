@@ -23,6 +23,9 @@ final class MRT2Host {
     // Switching modes rebuilds the SAME AU instance; never create two models.
     private var selectModelInGoogleUI = ProcessInfo.processInfo.environment["SUZY_MRT2_MODEL_VIA_UI"] == "1"
     private var showGoogleUIAfterRestart = false
+    // Open the official editor once per host process in Google-picker mode.
+    // Subsequent prompt reloads do not steal focus or create another AU.
+    private var openedStartupEditor = false
     // After the performer selects mrt2_small in Google's own AU editor,
     // its fullState contains an extension-created security-scoped bookmark.
     // Reuse THAT bookmark on a fresh AU to load the requested text bank.
@@ -781,7 +784,8 @@ final class MRT2Host {
                         // and live audio signal remain separate checks.
                         self.promptReloadPhase = "model-requested-awaiting-audio"
                     }
-                    if self.showGoogleUIAfterRestart {
+                    if self.showGoogleUIAfterRestart || (self.selectModelInGoogleUI && !self.openedStartupEditor) {
+                        self.openedStartupEditor = true
                         self.showGoogleUIAfterRestart = false
                         // The AU is now running without the external bookmark.
                         // Open its real custom view so Google can authorize the
@@ -843,6 +847,7 @@ final class MRT2Host {
         unit.auAudioUnit.requestViewController { [weak self] controller in
             DispatchQueue.main.async {
                 guard let self = self else { return }
+                guard self.active, self.generator === unit else { return }
                 self.auUIRequestPending = false
                 guard let controller = controller else {
                     self.auUIError = "Google MRT2 AU did not return a model-selection view. The AU may not expose its UI to this host."
