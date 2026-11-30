@@ -40,7 +40,7 @@ test("voice palettes change the next chord without reloading or mutating the rec
  const make=(value="")=>({value,checked:true,dataset:{},children:[],listeners:{},textContent:"",setAttribute(k,v){this[k]=v;},addEventListener(k,fn){this.listeners[k]=fn;},append(b){this.children.push(b);}});
  const home={id:"sketch",name:"Home",description:"home",names:["F#m7","Dmaj7","Amaj7","Esus4"],notes:[[54,57,61,64],[50,54,57,61],[57,61,64,68],[52,57,59,64]]};
  const glass={id:"sketch-glass",name:"Glass",description:"verse",names:["F#m9","Bm7","Dmaj7","Aadd9"],notes:[[54,57,64,68],[54,57,59,62],[50,54,57,61],[57,59,61,64]]};
- const fields=Object.fromEntries(["vocoderMode","vocoderMix","vocoderKeys","vocoderStatus","vocoderMixValue","vocoderChords","voicePalette","voicePaletteInfo"].map(k=>[k,make()]));
+ const fields=Object.fromEntries(["vocoderMode","vocoderMix","vocoderKeys","vocoderStatus","vocoderMixValue","vocoderChords","voicePalette","voicePaletteInfo","voiceActiveChord","voiceChoirSettings"].map(k=>[k,make()]));
  fields.vocoderMix.value="100";fields.vocoderKeys.value="voice";fields.voicePalette.dataset.palettes=JSON.stringify([home,glass]);
  const messages=[];
  const env={SCENES:{pyramid:home,fishes:home},vocalArming:null,recording:null,nativeTake:null,nativeTakeArming:null,audioPrint:null,window:{AudioWorkletNode:true},AudioWorkletNode:class{constructor(){this.port={postMessage:v=>messages.push(JSON.parse(JSON.stringify(v))),close(){}};}connect(){}disconnect(){}},document:{getElementById:id=>fields[id],createElement:()=>make(),querySelectorAll:()=>[]}};
@@ -57,7 +57,14 @@ test("voice palettes change the next chord without reloading or mutating the rec
   assert.equal(api.useChord("pyramid",0),false);
   fields.vocoderKeys.value="linked";fields.vocoderKeys.listeners.change();
   assert.equal(api.useChord("pyramid",2,true),false);assert.deepEqual(messages.at(-1).notes,glass.notes[2]);
-  assert.equal(api.useChord("pyramid",0,false),false);assert.deepEqual(messages.at(-1).notes,home.notes[0]);
+  assert.equal(api.useChord("pyramid",0,false),false);assert.deepEqual(messages.at(-1).notes,glass.notes[0]);
+  assert.match(fields.voiceActiveChord.textContent,/F#m9/);
+  assert.equal(fields.vocoderChords.children[0]["aria-pressed"],"true");
+  assert.equal(fields.voiceChoirSettings.hidden,true);
+  let blurred=false;fields.voicePalette.value="sketch";fields.voicePalette.listeners.change({target:{blur(){blurred=true;}}});assert.equal(blurred,true);
+  assert.deepEqual(messages.at(-1).notes,glass.notes[0]);
+  assert.equal(fields.vocoderChords.children[0]["aria-pressed"],"false");
+  assert.equal(api.useChord("pyramid",1,false),false);assert.deepEqual(messages.at(-1).notes,home.notes[1]);
   env.recording={kind:"chords"};assert.equal(api.nativePalette("pyramid"),null);
   source.disconnect();
  });

@@ -12,7 +12,20 @@
  const paletteField=$("voicePalette"),paletteInfo=$("voicePaletteInfo");
  const palettes=paletteField?JSON.parse(paletteField.dataset.palettes):[];
  let palette=palettes[0]||null;
- let selectedMode="dry", chord=SCENES.pyramid.notes[0].slice(), selected="pyramid:0", unavailable=false;
+ let selectedMode="dry", chord=SCENES.pyramid.notes[0].slice(), chordName=SCENES.pyramid.names[0], unavailable=false;
+ const sameNotes=(a,b)=>!!a&&!!b&&a.length===b.length&&a.every((n,i)=>n===b[i]);
+ const noteName=n=>["C","C♯","D","D♯","E","F","F♯","G","G♯","A","A♯","B"][n%12]+(Math.floor(n/12)-1);
+ const activeReadout=$("voiceActiveChord"),choirFields=$("voiceChoirSettings");
+ const effectActive=()=>selectedMode!=="dry";
+ const returnToKeys=e=>e?.target?.blur?.();
+ function showChord(){
+  if(activeReadout)activeReadout.textContent=chordName+" · "+chord.map(noteName).join(" / ");
+ }
+ function showEffect(){
+  if(choirFields)choirFields.hidden=selectedMode!=="harmony";
+  if(pitchStatus)pitchStatus.hidden=selectedMode!=="harmony";
+  if(selectedMode!=="harmony"&&pitchStatus)pitchStatus.textContent="Pitch tracking · sing a clear single note.";
+ }
  const busy=()=>!!(vocalArming||recording?.kind==="vocal");
  const notify=()=>{const value=settings();
   for(const node of nodes)node.port.postMessage(value);
@@ -20,11 +33,17 @@
  const buttons=[],shortcuts=["Z","X","C","V"];
  const bankFor=which=>palette&&(which==="pyramid"||which==="fishes")?palette:SCENES[which];
  function nativePalette(which){
-  return palette&&which==="pyramid"&&(routing()!=="voice"||selectedMode==="dry")&&recording?.kind!=="chords"?palette:null;
+  return palette&&which==="pyramid"&&(routing()!=="voice"||!effectActive())&&recording?.kind!=="chords"?palette:null;
  }
  function redrawNativePads(){
   if(!palette)return;
-  const bank=nativePalette("pyramid")||(selectedMode!=="dry"&&routing()==="voice"?palette:SCENES.pyramid);
+  const bank=nativePalette("pyramid")||(effectActive()&&routing()==="voice"?palette:SCENES.pyramid);
+  document.querySelectorAll('.film-play-pads .pad[data-scene="pyramid"]').forEach(pad=>{
+   const i=Number(pad.dataset.chord),name=pad.querySelector("b");
+   if(name&&bank.names[i])name.textContent=bank.names[i];
+  });
+  const label=$("filmMainChordLabel");
+  if(label)label.textContent="KEYS Z X C V · "+bank.names.join(" → ");
   document.querySelectorAll('.native-harmony-row[data-harmony="pyramid"]').forEach(row=>{
    row.querySelectorAll(".native-harmony-pad").forEach((pad,i)=>{
     if(!bank.names[i])return;
@@ -37,7 +56,7 @@
   const bank=bankFor("pyramid");
   buttons.forEach((b,i)=>{
    b.textContent=(palette?shortcuts[i]+" · ":"")+bank.names[i];
-   b.setAttribute("aria-pressed",String(selected==="pyramid:"+i));
+   b.setAttribute("aria-pressed",String(sameNotes(chord,bank.notes[i])));
   });
   if(paletteInfo&&palette)paletteInfo.textContent=palette.description;
   redrawNativePads();
@@ -50,30 +69,30 @@
  function setChord(which,index,bank=bankFor(which)){
   
   if(!bank?.notes[index])return false;
-  chord=bank.notes[index].slice();selected=(palette?"pyramid":which)+":"+index;
-  redraw();
-  status.textContent=(selectedMode==="dry"?"Carrier ready":selectedMode==="harmony"?"Harmony target":"Vocoder carrier")+" · "+bank.names[index];
+  chord=bank.notes[index].slice();chordName=bank.names[index];
+  redraw();showChord();
+  status.textContent=(selectedMode==="dry"?"Carrier ready":selectedMode==="harmony"?"Harmony target":"Vocoder carrier")+" · "+chordName;
   notify();return true;
  }
- paletteField?.addEventListener("change",()=>{
+ paletteField?.addEventListener("change",e=>{
   const next=palettes.find(p=>p.id===paletteField.value);
   if(!next)return;
-  // A palette change only changes future chord presses; don't retune a
-  // currently sounding carrier or a native held chord mid-phrase.
-  palette=next;selected="";
-  redraw();
-  status.textContent=palette.name+" · choose the next chord; current carrier holds.";
+  // Changing palette changes the next played chord, not a held carrier.
+  palette=next;
+  redraw();showChord();
+  status.textContent=palette.name+" ready · press Z, X, C or V. Current voice chord holds.";
+  returnToKeys(e);
  });
- keys.addEventListener("change",redrawNativePads);
- redraw();
- modeField.addEventListener("change",()=>{
+ keys.addEventListener("change",e=>{redrawNativePads();returnToKeys(e);});
+ redraw();showChord();showEffect();
+ modeField.addEventListener("change",e=>{
   if(busy()||unavailable){modeField.value=selectedMode;status.textContent=unavailable?"Voice DSP unavailable; dry only.":"Finish the vocal take before changing effect.";return;}
   selectedMode=modeField.value;
   status.textContent=selectedMode==="dry"?"Dry voice":selectedMode==="harmony"?"Vocal choir · sing a clear note; play four-part harmony.":"Vocoder · sing through the latched chord.";
-  redrawNativePads();notify();
+  redrawNativePads();showEffect();showChord();notify();returnToKeys(e);
  });
  mix.addEventListener("input",()=>{$("vocoderMixValue").textContent=mix.value+"%";notify();});
- register?.addEventListener("change",notify);
+ register?.addEventListener("change",e=>{notify();returnToKeys(e);});
  lead?.addEventListener("input",()=>{$("vocalLeadValue").textContent=lead.value+"%";notify();});
  window.SuzyVoiceInstrument={
   mode:()=>selectedMode,
@@ -81,9 +100,9 @@
   useChord(which,index,nativeLane=false){
    if(selectedMode==="dry"||routing()==="instrument")return false;
    if(routing()==="linked"){
-    // Follow the precise bank used by the chosen instrument path; never
-    // change the native/local recording or intercept its MIDI.
-    const bank=(nativeLane?nativePalette(which):null)||SCENES[which];
+    // Both ordinary live keys and selected native lanes use the exact
+    // same palette. Indexed MIDI takes retain the original bank.
+    const bank=nativePalette(which)||SCENES[which];
     setChord(which,index,bank);return false;
    }
    if(nativeTake||nativeTakeArming||audioPrint||recording?.kind==="chords")return false;

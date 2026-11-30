@@ -248,6 +248,11 @@ class FilmClubPyramidTests(unittest.TestCase):
                 self.assertTrue(all(n % 12 in allowed for n in chord))
         self.assertIn("const livePalette=window.SuzyVoiceInstrument?.nativePalette(harmony)", sketch)
         self.assertIn('const soundBank=livePalette?.id||(harmony==="pyramid"?"sketch":harmony)', sketch)
+        self.assertIn('const notes=(liveBank||SCENES[which]).notes[index]', sketch)
+        self.assertIn('h.aiChordToken=aiNote(which,index,{liveBank})', sketch)
+        self.assertIn('liveBank?{index,legato,harmony:liveBank.id}', sketch)
+        self.assertIn('id="voiceActiveChord"', sketch)
+        self.assertNotIn('liveBank?{index,legato,harmony:liveBank.id}', self.film)
         self.assertNotIn('id="voicePalette"', self.film)
         self.assertNotIn('id="voicePalette"', self.source)
 
