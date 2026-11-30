@@ -3370,7 +3370,8 @@ test("rendered Night Sketch split keyboard isolates local voice and native chord
  get("filmBeatSpeed").value="100";
  await run("startStop()");run("aiNativeReady=true;activeNativeLane='pyramid:chords';activeChordLane={which:'pyramid',role:'chords'}");
  await run("window.SuzyVoiceInstrument.createSource(ctx,{})");
- const commands=[];env.fetch=async(url,opts)=>{if(opts?.body)commands.push({op:String(url).split("/").pop(),args:JSON.parse(opts.body)});return {ok:true,json:async()=>({})};};
+ vm.runInContext(fs.readFileSync(path.join(__dirname,"..","suzy_ai/music/performance-trace.js"),"utf8"),env);
+ const commands=[];env.fetch=async(url,opts)=>{if(opts?.body)commands.push({op:String(url).split("/").pop(),args:JSON.parse(opts.body)});return {ok:true,status:200,json:async()=>({held_notes:[54,57,59,62],model_path:"PRIVATE",error:""})};};
  emit("keydown","z");await run("aiCommandQueue");
  assert.equal(run("heldKeys.get('key:z').voices.length"),4);
  assert.equal(run("heldKeys.get('key:z').native"),false);
@@ -3381,6 +3382,14 @@ test("rendered Night Sketch split keyboard isolates local voice and native chord
  for(let i=0;i<12;i++)await new Promise(resolve=>setImmediate(resolve));
  await run("aiCommandQueue");
  assert.ok(commands.some(c=>c.op==="chord"&&c.args.harmony==="sketch-glass"&&c.args.index===1));
+ const trace=JSON.parse(run("JSON.stringify(window.SuzyTrace.snapshot())"));
+ assert.ok(trace.events.some(e=>e.type==="local-chord"&&e.data.localVoices===4&&!e.data.native));
+ assert.ok(trace.events.some(e=>e.type==="voice-settings"&&e.data.notes.join(",")===bank.notes[0].join(",")));
+ const req=trace.events.find(e=>e.type==="au-request"&&e.data.action==="chord");assert.ok(req);assert.match(req.data.source,/native-lane:key-lane:n/);
+ assert.ok(trace.events.some(e=>e.type==="au-response"&&e.data.id===req.data.id&&e.data.host.held_notes.length===4));
+ assert.doesNotMatch(JSON.stringify(trace),/PRIVATE|model_path|qa-token/);
+ get("traceMark").onclick();assert.equal(run("window.SuzyTrace.snapshot().events.at(-1).type"),"anomaly-mark");
+ for(let i=0;i<4200;i++)run("window.SuzyTrace.event('test')");assert.equal(run("window.SuzyTrace.snapshot().events.length"),4096);assert.ok(run("window.SuzyTrace.snapshot().dropped")>0);
  assert.deepEqual(calls.voiceNotes,bank.notes[0],"AI keys cannot alter the voice carrier");
  assert.equal(run("heldKeys.size"),1,"AI key cannot create local oscillators");
  emit("keyup","z");await run("aiCommandQueue");
