@@ -1,5 +1,5 @@
 /* Original local voice DSP. A 16-channel envelope vocoder and an
- * experimental three-voice granular pitch harmonizer. No model or uploads. */
+ * experimental four-voice granular pitch harmonizer. No model or uploads. */
 (function(){
  "use strict";
  const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -18,23 +18,28 @@
   let energy=0;for(let i=0;i<samples.length;i++)energy+=samples[i]*samples[i];
   if(energy/samples.length<.000025)return 0;
   const min=Math.max(2,Math.floor(rate/600)),max=Math.min(samples.length>>1,Math.ceil(rate/75));
-  let prev=0,best=0,bestLag=0;
+  let prev=0,before=0,best=0,bestLag=0;
   for(let lag=min;lag<=max;lag++){
    let sum=0,a=0,b=0;
    for(let i=lag;i<samples.length;i++){const x=samples[i],y=samples[i-lag];sum+=x*y;a+=x*x;b+=y*y;}
    const score=sum/Math.sqrt(Math.max(1e-12,a*b));
-   if(prev>.82&&score<prev&&lag-1>min)return rate/(lag-1);
+   if(prev>.82&&score<prev&&prev>=before&&lag-1>min){
+    const denom=before-2*prev+score;
+    const offset=Math.abs(denom)>1e-9?clamp(.5*(before-score)/denom,-.5,.5):0;
+    return rate/(lag-1+offset);
+   }
    if(score>best){best=score;bestLag=lag;}
-   prev=score;
+   before=prev;prev=score;
   }
   return best>.78&&bestLag?rate/bestLag:0;
  }
- function targets(notes,pitch){
+ function targets(notes,pitch,register="close"){
   const midi=69+12*Math.log2(pitch/440);
-  return notes.slice(0,3).map(n=>{
-   const nearest=n+12*Math.round((midi-n)/12);
-   return Math.pow(2,(nearest-midi)/12);
-  });
+  // Close mode chooses one common octave for the entire chord, preserving
+  // its inversion rather than independently folding each voice.
+  const centre=notes.reduce((a,b)=>a+b,0)/notes.length;
+  const octave=register==="played"?0:12*Math.round((midi-centre)/12);
+  return notes.map(n=>Math.pow(2,(n+octave-midi)/12));
  }
  function polyblep(t,d){
   if(t<d){const x=t/d;return x+x-x*x-1;}
@@ -52,7 +57,8 @@
    this.attack=1-Math.exp(-1/(rate*.006));this.release=1-Math.exp(-1/(rate*.045));
    this.ring=new Float32Array(Math.ceil(rate*.15));this.write=0;
    this.window=Math.round(rate*.045);this.minDelay=Math.round(rate*.012);
-   this.grains=new Float64Array([0,.21,.42]);this.ratios=new Float64Array([1,1,1]);this.wanted=[1,1,1];
+   this.grains=new Float64Array([0,.21,.42,.63]);this.ratios=new Float64Array([1,1,1,1]);this.wanted=[1,1,1,1];
+   this.register="close";this.lead=0;this.voices=4;
    this.decimation=Math.max(1,Math.round(rate/4000));this.pitchRate=rate/this.decimation;
    this.pitchBuffer=new Float32Array(256);this.pitchOrdered=new Float32Array(256);
    this.pitchIndex=0;this.pitchCount=0;this.decimCount=0;this.decimSum=0;this.pitch=0;this.voiced=0;
@@ -60,11 +66,13 @@
   set(value){
    if(["dry","vocoder","harmony"].includes(value.mode))this.mode=value.mode;
    if(Number.isFinite(value.mix))this.mix=clamp(value.mix,0,1);
+   if(Number.isFinite(value.lead))this.lead=clamp(value.lead,0,1);
+   if(["close","played"].includes(value.register))this.register=value.register;
    if(Array.isArray(value.notes)&&value.notes.length&&value.notes.length<=4&&value.notes.every(n=>Number.isInteger(n)&&n>=36&&n<=96)){
     this.notes=value.notes.slice();
     for(let i=0;i<this.notes.length;i++)this.freq[i]=hz(this.notes[i]);
-    if(this.pitch)this.wanted=targets(this.notes,this.pitch);
    }
+   if(this.pitch)this.wanted=targets(this.notes,this.pitch,this.register);
   }
   carrier(){
    let total=0;
@@ -88,26 +96,32 @@
      this.pitchCount=0;
      for(let i=0;i<256;i++)this.pitchOrdered[i]=this.pitchBuffer[(i+this.pitchIndex)%256];
      this.pitch=estimatePitch(this.pitchOrdered,this.pitchRate);
-     if(this.pitch)this.wanted=targets(this.notes,this.pitch);
+     if(this.pitch)this.wanted=targets(this.notes,this.pitch,this.register);
     }
    }
    this.ring[this.write]=x;
    let wet=0;
-   for(let i=0;i<3;i++){
-    this.ratios[i]+=.001*(clamp(this.wanted[i]||1,.65,1.55)-this.ratios[i]);
+   for(let i=0;i<this.notes.length;i++){
+    // Wide pitch range without silently clamping to off-chord pitches.
+    // Voices outside the supported ratio range are omitted, not mistuned.
+    const wanted=this.wanted[i]||1;
+    if(wanted<.25||wanted>4)continue;
+    this.ratios[i]+=.002*(wanted-this.ratios[i]);
     let p=this.grains[i]+(1-this.ratios[i])/this.window;p-=Math.floor(p);this.grains[i]=p;
     const q=(p+.5)%1,a=Math.sin(Math.PI*p)**2;
-    wet+=(a*this.read(this.minDelay+p*this.window)+(1-a)*this.read(this.minDelay+q*this.window))/3;
+    wet+=(a*this.read(this.minDelay+p*this.window)+(1-a)*this.read(this.minDelay+q*this.window))/Math.sqrt(this.notes.length);
    }
    this.write=(this.write+1)%this.ring.length;
    this.voiced+=.001*((this.pitch?1:0)-this.voiced);
-   return wet*this.voiced+x*(1-this.voiced);
+   // Keep consonants intelligible without passing a full unpitched lead
+   // through the wet-only harmonizer. The lead is explicitly controlled.
+   return wet*this.voiced+x*(1-this.voiced)*.22;
   }
   sample(raw){
    const x=Number.isFinite(raw)?raw:0;
    if(this.mode==="dry"||this.mix===0)return x;
    let wet=0;
-   if(this.mode==="harmony")wet=this.harmony(x);
+   if(this.mode==="harmony")wet=this.harmony(x)+x*this.lead;
    else {
     const carrier=this.carrier();
     for(const b of this.bands){
@@ -122,11 +136,12 @@
  }
  if(typeof module==="object"&&module.exports){module.exports={VoiceDSP,estimatePitch,targets};return;}
  class VoiceProcessor extends AudioWorkletProcessor{
-  constructor(){super();this.dsp=new VoiceDSP(sampleRate);this.port.onmessage=e=>this.dsp.set(e.data||{});}
+  constructor(){super();this.dsp=new VoiceDSP(sampleRate);this.blocks=0;this.port.onmessage=e=>this.dsp.set(e.data||{});}
   process(inputs,outputs){
    const out=outputs[0]?.[0];if(!out)return true;
    const input=inputs[0]?.[0];
    for(let i=0;i<out.length;i++)out[i]=this.dsp.sample(input?.[i]||0);
+   if(++this.blocks%48===0&&this.dsp.mode==="harmony")this.port.postMessage({pitch:this.dsp.pitch,targets:this.dsp.pitch?this.dsp.wanted.map(r=>r*this.dsp.pitch):[]});
    return true;
   }
  }

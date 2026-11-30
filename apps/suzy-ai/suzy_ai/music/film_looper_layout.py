@@ -308,10 +308,13 @@ _VOICE_CONTROLS = """
 <div class="film-vocoder">
 <label>VOICE EFFECT <select id="vocoderMode"><option value="dry">Dry voice / VE-22</option>
 <option value="vocoder">Polyphonic vocoder</option>
-<option value="harmony">Chord harmonizer (experimental)</option></select></label>
+<option value="harmony">Vocal choir · pitch harmonizer</option></select></label>
 <label>EFFECT MIX <input id="vocoderMix" type="range" min="0" max="100" value="100">
 <output id="vocoderMixValue">100%</output></label>
-<label><input id="vocoderKeys" type="checkbox" checked> Chord keys control voice only</label>
+<label>CHORD ROUTING <select id="vocoderKeys"><option value="voice" selected>Voice only</option><option value="linked">Voice + instrument</option><option value="instrument">Instrument only</option></select></label>
+<label>CHOIR REGISTER <select id="vocalRegister"><option value="close">Near my singing range</option><option value="played">Exact played notes</option></select></label>
+<label>ORIGINAL VOICE <input id="vocalLead" type="range" min="0" max="100" value="0"><output id="vocalLeadValue">0%</output></label>
+<output id="vocalPitchStatus" role="status">Pitch tracking · sing a clear single note.</output>
 <!--VOICE_PALETTES-->
 <div id="vocoderChords" aria-label="Latched voice chords"></div>
 <output id="vocoderStatus" role="status">Dry voice · choose a voice effect, then monitor or record.</output>
@@ -329,9 +332,9 @@ def _palette_controls():
     return ('<label>HARMONY PALETTE <select id="voicePalette" data-palettes="' +
             data + '">' + options + '</select></label>'
             '<output id="voicePaletteInfo" role="status">Floating minor opening</output>'
-            '<small>Z X C V select the displayed voice chords when Voice only is on. '
-            'For matching Magenta harmony, uncheck Voice only and select a native instrument lane. '
-            'Saved loops and local instrument chords stay unchanged.</small>')
+            '<small>Z X C V play voice chords in Voice only. Voice + instrument follows '
+            'the selected native lane or the ordinary local instrument chord; Instrument only leaves '
+            'the vocal chord latched. Saved loops stay unchanged.</small>')
 
 
 def _voice_hooks(scripts):
@@ -365,7 +368,7 @@ def _voice_hooks(scripts):
     once('function beginChord(which,index,key){',
          'function beginChord(which,index,key){\n if(window.SuzyVoiceInstrument?.useChord(which,index))return;')
     once('function beginLaneHarmony(which,role,harmony,index,key,pad=null){',
-         'function beginLaneHarmony(which,role,harmony,index,key,pad=null){\n if(window.SuzyVoiceInstrument?.useChord(harmony,index))return;')
+         'function beginLaneHarmony(which,role,harmony,index,key,pad=null){\n if(window.SuzyVoiceInstrument?.useChord(harmony,index,true))return;')
     once('layer.kind==="vocal"?"🎙 Voice":"✦ AI"',
          'layer.kind==="vocal"?(layer.voiceEffect==="vocoder"?"🎙 Vocoder":layer.voiceEffect==="harmony"?"🎙 Harmony":"🎙 Voice"):"✦ AI"')
     return scripts

@@ -52,6 +52,10 @@ Choose Home, Glass, Lift, Eclipse or Afterglow in the voice panel. They share A 
 
 Rebuild the native host to support the additional live harmony IDs.
 
+## Vocal choir routing
+
+Vocal choir uses four shifted copies of the real microphone signal, not the vocoder oscillator. Choose Near my singing range to move the entire chord by a common octave, or Exact played notes to target the actual selected MIDI voicing. Original Voice controls an added dry lead (start at zero with Effect Mix 100% for choir alone). Pitch display reports the detected sung pitch and requested target notes, not measured output pitch. This remains an experimental granular pitch shifter, not a commercial formant-preserving harmonizer. Unvoiced consonants retain a small amount of the input for intelligibility. Voice only routes chord keys to the choir; Voice + instrument updates the choir and allows normal instrument note-on; Instrument only leaves the choir latched, with dedicated voice pads still available. Linked native lanes use the selected palette; linked ordinary local keys use their existing chord bank. No change to the working vocoder or prior loops.
+
 ## Voice instrument (Film / Night Sketch)
 
 The voice lane, microphone selector, monitor, loop pedal and effects are first. Start the rhythm, select your mic, use headphones, and choose Dry, Vocoder or experimental Chord harmonizer. Vocoder uses a local sixteen-band filter bank with a synthetic chord carrier; harmony mode estimates sung pitch and uses three shifted copies of the actual voice, with a short granular delay. Neither uses a voice model or claims to reproduce a commercial harmonizer. Unvoiced/uncertain pitch falls back to the dry voice in harmony mode. Listen before committing a take.
