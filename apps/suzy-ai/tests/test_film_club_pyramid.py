@@ -228,6 +228,29 @@ class FilmClubPyramidTests(unittest.TestCase):
         self.assertNotIn(SKETCH_PROMPTS[0], self.film)
         self.assertNotIn('id="toastComposition"', self.source)
 
+    def test_night_sketch_palette_voicings_match_native_and_scale(self):
+        import html
+        import json
+        from suzy_ai.music.voice_harmony import VOICE_PALETTES
+        sketch = render_film_club_page(self.source, "token", sketch=True)
+        encoded = re.search(r'data-palettes="([^"]+)"', sketch).group(1)
+        self.assertEqual(json.loads(html.unescape(encoded)), VOICE_PALETTES)
+        self.assertEqual(len(VOICE_PALETTES), 5)
+        swift = (Path(__file__).resolve().parents[1] /
+                 "apps/toaster-magenta/ToasterMagentaHost.swift").read_text()
+        allowed = {1, 2, 4, 6, 8, 9, 11}
+        for bank in VOICE_PALETTES:
+            self.assertEqual(len(bank["names"]), 4)
+            self.assertEqual(len(bank["notes"]), 4)
+            self.assertIn('"' + bank["id"] + '": ' + str(bank["notes"]), swift)
+            for chord in bank["notes"]:
+                self.assertEqual(len(chord), 4)
+                self.assertTrue(all(n % 12 in allowed for n in chord))
+        self.assertIn("const livePalette=window.SuzyVoiceInstrument?.nativePalette(harmony)", sketch)
+        self.assertIn('const soundBank=livePalette?.id||(harmony==="pyramid"?"sketch":harmony)', sketch)
+        self.assertNotIn('id="voicePalette"', self.film)
+        self.assertNotIn('id="voicePalette"', self.source)
+
     def test_voice_instrument_is_first_and_captures_effect_pcm(self):
         self.assertLess(self.film.index('id="filmVoice"'), self.film.index('id="filmMagentaPlayer"'))
         for id_ in ("vocalRecordPyramid", "micInput", "monitorVoice", "vocoderMode",

@@ -34,3 +34,28 @@ test("experimental harmony produces bounded audio, preserves silence and does no
   assert.ok(rms(out.slice(-4096))>.015);assert.ok(rms(out.slice(-4096).map((x,i)=>x-input[input.length-4096+i]))>.02);
  }
 });
+
+test("voice palettes change the next chord without reloading or mutating the recorded carrier",()=>{
+ const fs=require("node:fs"),vm=require("node:vm");
+ const make=(value="")=>({value,checked:true,dataset:{},children:[],listeners:{},textContent:"",setAttribute(k,v){this[k]=v;},addEventListener(k,fn){this.listeners[k]=fn;},append(b){this.children.push(b);}});
+ const home={id:"sketch",name:"Home",description:"home",names:["F#m7","Dmaj7","Amaj7","Esus4"],notes:[[54,57,61,64],[50,54,57,61],[57,61,64,68],[52,57,59,64]]};
+ const glass={id:"sketch-glass",name:"Glass",description:"verse",names:["F#m9","Bm7","Dmaj7","Aadd9"],notes:[[54,57,64,68],[54,57,59,62],[50,54,57,61],[57,59,61,64]]};
+ const fields=Object.fromEntries(["vocoderMode","vocoderMix","vocoderKeys","vocoderStatus","vocoderMixValue","vocoderChords","voicePalette","voicePaletteInfo"].map(k=>[k,make()]));
+ fields.vocoderMix.value="100";fields.voicePalette.dataset.palettes=JSON.stringify([home,glass]);
+ const messages=[];
+ const env={SCENES:{pyramid:home,fishes:home},vocalArming:null,recording:null,nativeTake:null,nativeTakeArming:null,audioPrint:null,window:{AudioWorkletNode:true},AudioWorkletNode:class{constructor(){this.port={postMessage:v=>messages.push(JSON.parse(JSON.stringify(v))),close(){}};}connect(){}disconnect(){}},document:{getElementById:id=>fields[id],createElement:()=>make(),querySelectorAll:()=>[]}};
+ vm.runInNewContext(fs.readFileSync(require.resolve("../suzy_ai/music/voice-instrument.js"),"utf8"),env);
+ const api=env.window.SuzyVoiceInstrument;
+ return api.createSource({audioWorklet:{addModule:async()=>{}},createMediaStreamSource:()=>({connect(){},disconnect(){}})},{}).then(source=>{
+  fields.vocoderMode.value="vocoder";fields.vocoderMode.listeners.change();
+  fields.voicePalette.value="sketch-glass";fields.voicePalette.listeners.change();
+  assert.deepEqual(messages.at(-1).notes,home.notes[0]);
+  assert.equal(fields.vocoderChords.children[0].textContent,"Z · F#m9");
+  assert.equal(api.useChord("pyramid",1),true);assert.deepEqual(messages.at(-1).notes,glass.notes[1]);
+  fields.vocoderKeys.checked=false;fields.vocoderKeys.listeners.change();
+  assert.equal(api.nativePalette("pyramid").id,"sketch-glass");assert.equal(api.nativePalette("fishes"),null);
+  assert.equal(api.useChord("pyramid",0),false);
+  env.recording={kind:"chords"};assert.equal(api.nativePalette("pyramid"),null);
+  source.disconnect();
+ });
+});

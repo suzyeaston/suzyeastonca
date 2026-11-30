@@ -6,34 +6,73 @@
  const modeField=$("vocoderMode"),mix=$("vocoderMix"),keys=$("vocoderKeys"),status=$("vocoderStatus");
  if(!modeField)return;
  const nodes=new Set(),modules=new WeakMap();
+ const paletteField=$("voicePalette"),paletteInfo=$("voicePaletteInfo");
+ const palettes=paletteField?JSON.parse(paletteField.dataset.palettes):[];
+ let palette=palettes[0]||null;
  let selectedMode="dry", chord=SCENES.pyramid.notes[0].slice(), selected="pyramid:0", unavailable=false;
  const busy=()=>!!(vocalArming||recording?.kind==="vocal");
  const notify=()=>{const value={mode:selectedMode,mix:Number(mix.value)/100,notes:chord};
   for(const node of nodes)node.port.postMessage(value);
  };
- const buttons=[];
+ const buttons=[],shortcuts=["Z","X","C","V"];
+ const bankFor=which=>palette&&(which==="pyramid"||which==="fishes")?palette:SCENES[which];
+ function nativePalette(which){
+  return palette&&which==="pyramid"&&!keys.checked&&recording?.kind!=="chords"?palette:null;
+ }
+ function redrawNativePads(){
+  if(!palette)return;
+  const bank=nativePalette("pyramid")||(selectedMode!=="dry"&&keys.checked?palette:SCENES.pyramid);
+  document.querySelectorAll('.native-harmony-row[data-harmony="pyramid"]').forEach(row=>{
+   row.querySelectorAll(".native-harmony-pad").forEach((pad,i)=>{
+    if(!bank.names[i])return;
+    pad.textContent=shortcuts[i]+" · "+bank.names[i];
+    pad.title="Live chord "+bank.names[i]+" · "+(keys.checked&&selectedMode!=="dry"?"voice carrier":"selected native lane");
+   });
+  });
+ }
+ function redraw(){
+  const bank=bankFor("pyramid");
+  buttons.forEach((b,i)=>{
+   b.textContent=(palette?shortcuts[i]+" · ":"")+bank.names[i];
+   b.setAttribute("aria-pressed",String(selected==="pyramid:"+i));
+  });
+  if(paletteInfo&&palette)paletteInfo.textContent=palette.description;
+  redrawNativePads();
+ }
  for(let index=0;index<SCENES.pyramid.notes.length;index++){
-  const b=document.createElement("button");b.type="button";b.textContent=SCENES.pyramid.names[index];
-  b.setAttribute("aria-pressed",String(index===0));
+  const b=document.createElement("button");b.type="button";
   b.onclick=()=>setChord("pyramid",index);
   $("vocoderChords").append(b);buttons.push(b);
  }
  function setChord(which,index){
-  if(!SCENES[which]?.notes[index])return false;
-  chord=SCENES[which].notes[index].slice();selected=which+":"+index;
-  buttons.forEach((b,i)=>b.setAttribute("aria-pressed",String(selected==="pyramid:"+i)));
-  status.textContent=(selectedMode==="dry"?"Carrier ready":selectedMode==="harmony"?"Harmony target":"Vocoder carrier")+" · "+SCENES[which].names[index];
+  const bank=bankFor(which);
+  if(!bank?.notes[index])return false;
+  chord=bank.notes[index].slice();selected=(palette?"pyramid":which)+":"+index;
+  redraw();
+  status.textContent=(selectedMode==="dry"?"Carrier ready":selectedMode==="harmony"?"Harmony target":"Vocoder carrier")+" · "+bank.names[index];
   notify();return true;
  }
+ paletteField?.addEventListener("change",()=>{
+  const next=palettes.find(p=>p.id===paletteField.value);
+  if(!next)return;
+  // A palette change only changes future chord presses; don't retune a
+  // currently sounding carrier or a native held chord mid-phrase.
+  palette=next;selected="";
+  redraw();
+  status.textContent=palette.name+" · choose the next chord; current carrier holds.";
+ });
+ keys.addEventListener("change",redrawNativePads);
+ redraw();
  modeField.addEventListener("change",()=>{
   if(busy()||unavailable){modeField.value=selectedMode;status.textContent=unavailable?"Voice DSP unavailable; dry only.":"Finish the vocal take before changing effect.";return;}
   selectedMode=modeField.value;
   status.textContent=selectedMode==="dry"?"Dry voice":selectedMode==="harmony"?"Experimental pitch harmony · sing a single clear note.":"Vocoder · sing through the latched chord.";
-  notify();
+  redrawNativePads();notify();
  });
  mix.addEventListener("input",()=>{$("vocoderMixValue").textContent=mix.value+"%";notify();});
  window.SuzyVoiceInstrument={
   mode:()=>selectedMode,
+  nativePalette,
   useChord(which,index){
    if(selectedMode==="dry"||!keys.checked||nativeTake||nativeTakeArming||audioPrint||recording?.kind==="chords")return false;
    return setChord(which,index);
