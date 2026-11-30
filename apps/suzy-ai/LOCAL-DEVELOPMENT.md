@@ -52,6 +52,10 @@ Choose Home, Glass, Lift, Eclipse or Afterglow in the voice panel. They share A 
 
 Rebuild the native host to support the additional live harmony IDs.
 
+## Split keyboard (Night Sketch)
+
+Split is the default chord routing. Z/X/C/V play the local synth and update the vocal effect carrier/choir; B/N/M/comma play the selected real Magenta instrument independently using the same harmony palette. If no lane was selected, the first Magenta chord selects its chord prompt. No AI fallback to local. Existing chromatic melody keys remain local in split mode. The upper AI pads are momentary; dedicated vocal pads latch the voice only. Selecting a native sound does not switch off the local synth. Existing native PCM and vocal recordings are unchanged; indexed Pyramid MIDI loops use the local synth in Split and retain their original pitches. Original routing modes remain selectable. Only one capture can be armed at once. Magenta is a generative audio stream, so its tails and saved loops can still be audible while playing local keys; use its own mute or fader when desired. No native rebuild.
+
 ## One live voice keyboard
 
 In Night Sketch, select Vocoder or Vocal Choir, choose a harmony palette, then sing and press Z/X/C/V. Voice only is the direct vocal instrument. Voice + instrument uses the same live chord voicing for both paths, even without preselecting a Magenta lane. The actual voice chord and MIDI note names are always shown; the palette description is only a musical suggestion. Changing palettes does not retune an already held chord. The dedicated vocal pads change the vocal chord alone. Changing the voice selectors returns keyboard focus to the instrument. Set Effect Mix to 100% to hear only the selected effect; original-voice and register controls are choir-only. During legacy indexed MIDI recording, linked playback uses the original chord bank so existing MIDI events cannot be misinterpreted. PCM loops stay unchanged. No native rebuild needed.

@@ -10,7 +10,7 @@ const arrangementJS = fs.readFileSync(path.join(__dirname,"..","suzy_ai/music/to
 const tracksJS = fs.readFileSync(path.join(__dirname,"..","suzy_ai/music/toaster_track_view.js"),"utf8");
 const timelineJS = fs.readFileSync(path.join(__dirname,"..","suzy_ai/music/toaster_performance_timeline.js"),"utf8");
 const voiceFollowJS = fs.readFileSync(path.join(__dirname,"..","suzy_ai/music/toaster_voice_follow.js"),"utf8");
-function rig(){
+function rig(script=javascript){
  const nodes=new Map(),listeners=new Map(),calls={midi:[],output:null,download:null,inputs:[],forceDeviceId:null,
  systemAudioAvailable:true,screenCaptures:0,recordingStream:null,recordingMime:null};
  const klass=()=>({add(){},remove(){},toggle(){},contains(){return false}});
@@ -108,7 +108,7 @@ function rig(){
  vm.runInContext(arrangementJS,env,{filename:"toaster_arrangement.js"});
  vm.runInContext(tracksJS,env,{filename:"toaster_track_view.js"});
  vm.runInContext(timelineJS,env,{filename:"toaster_performance_timeline.js"});
- vm.runInContext(javascript,env,{filename:"toaster_play.html"});
+ vm.runInContext(script,env,{filename:"toaster_play.html"});
  const emit=(name,key,target="BUTTON",repeat=false)=>{
   const event={key,code:/^[1-4]$/.test(String(key))?"Digit"+key:undefined,repeat,target:{tagName:target==="RANGE"?"INPUT":target,type:target==="RANGE"?"range":"text",isContentEditable:false,closest(){return null}},preventDefault(){}};
   for(const fn of listeners.get(name)||[])fn(event);
@@ -3353,4 +3353,45 @@ test("native texture lane scene survives idle Magenta status polling after cello
  assert.equal(run("aiScene"),"fishes");
  assert.equal(commands.slice(index).some(c=>c.op==="scene"&&c.args.scene==="pyramid"),
   false,"idle poll may not undo the cello prompt before it is played");
+});
+
+test("rendered Night Sketch split keyboard isolates local voice and native chord commands",async()=>{
+ const {execFileSync}=require("node:child_process");
+ const html=execFileSync("python3",["-c","from suzy_ai.music.film_club_pyramid import render_film_club_page; from suzy_ai.music.magenta_stage import PLAY_PAGE; print(render_film_club_page(PLAY_PAGE.read_text(), 'qa-token', sketch=True))"],{cwd:path.join(__dirname,".."),encoding:"utf8",maxBuffer:2*1024*1024});
+ const script=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).find(s=>s.includes("function beginChord("));
+ assert.ok(script);
+ const {run,emit,env,get,calls}=rig(script);
+ const bank={id:"sketch-glass",name:"Glass",description:"verse",names:["F#m9","Bm7","Dmaj7","Aadd9"],notes:[[54,57,64,68],[54,57,59,62],[50,54,57,61],[57,59,61,64]]};
+ get("voicePalette").dataset.palettes=JSON.stringify([bank]);
+ get("voicePalette").value=bank.id;get("vocoderKeys").value="split";get("vocoderMix").value="100";
+ env.AudioWorkletNode=class{constructor(){this.port={postMessage(data){calls.voiceNotes=JSON.parse(JSON.stringify(data.notes));},close(){}};}connect(){}disconnect(){}};
+ vm.runInContext(fs.readFileSync(path.join(__dirname,"..","suzy_ai/music/voice-instrument.js"),"utf8"),env);
+ get("vocoderMode").value="vocoder";get("vocoderMode")._events.change[0]();
+ get("filmBeatSpeed").value="100";
+ await run("startStop()");run("aiNativeReady=true;activeNativeLane='pyramid:chords';activeChordLane={which:'pyramid',role:'chords'}");
+ await run("window.SuzyVoiceInstrument.createSource(ctx,{})");
+ const commands=[];env.fetch=async(url,opts)=>{if(opts?.body)commands.push({op:String(url).split("/").pop(),args:JSON.parse(opts.body)});return {ok:true,json:async()=>({})};};
+ emit("keydown","z");await run("aiCommandQueue");
+ assert.equal(run("heldKeys.get('key:z').voices.length"),4);
+ assert.equal(run("heldKeys.get('key:z').native"),false);
+ assert.ok(run("decks.pyramid.bus.gain.value")>0);
+ assert.deepEqual(calls.voiceNotes,bank.notes[0]);
+ assert.equal(commands.some(c=>["chord","note","scene"].includes(c.op)),false);
+ emit("keydown","n");
+ for(let i=0;i<12;i++)await new Promise(resolve=>setImmediate(resolve));
+ await run("aiCommandQueue");
+ assert.ok(commands.some(c=>c.op==="chord"&&c.args.harmony==="sketch-glass"&&c.args.index===1));
+ assert.deepEqual(calls.voiceNotes,bank.notes[0],"AI keys cannot alter the voice carrier");
+ assert.equal(run("heldKeys.size"),1,"AI key cannot create local oscillators");
+ emit("keyup","z");await run("aiCommandQueue");
+ assert.equal(commands.some(c=>c.op==="release"),false,"local release cannot stop the AI chord");
+ emit("keyup","n");await run("aiCommandQueue");
+ assert.equal(commands.filter(c=>c.op==="release").length,1);
+ emit("keydown","x");await run("aiCommandQueue");
+ assert.deepEqual(calls.voiceNotes,bank.notes[1]);
+ emit("keyup","x");
+ run("aiNativeReady=false");
+ emit("keydown","b");assert.equal(run("heldKeys.size"),0,"no local fallback on AI keys");
+ emit("keydown","v");assert.equal(run("heldKeys.get('key:v').voices.length"),4);
+ emit("keyup","v");
 });

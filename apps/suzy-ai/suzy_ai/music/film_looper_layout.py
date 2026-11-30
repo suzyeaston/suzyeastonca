@@ -170,7 +170,8 @@ def compact_looper(page, *, sketch=False):
     voice_setup, vocal_fx = _take(voice_setup, "div", "vocal-fx-settings", "class")
     voice_setup, _ = _take(voice_setup, "p", "vocal-fx-note", "class")
     voice_panel = ('<section id="filmVoice" aria-label="Voice instrument">' +
-        voice + _VOICE_CONTROLS.replace('<!--VOICE_PALETTES-->', _palette_controls() if sketch else '') + vocal_status + monitor +
+        voice + _VOICE_CONTROLS.replace('<!--VOICE_PALETTES-->', _palette_controls() if sketch else '').replace(
+            '<option value="voice" selected>', '<option value="split" selected>Split · voice + local / Magenta</option><option value="voice">' if sketch else '<option value="voice" selected>') + vocal_status + monitor +
         '<details><summary>VOICE ECHO / TONE</summary>' +
         vocal_fx + '</details></section>')
     markup, drum_setup = _take(markup, "section", "jazzDrumDeck")
@@ -299,7 +300,7 @@ function filmPadUp(key,el){
         markup = markup.replace("ACCELERANDO", "NIGHT SKETCH", 1)
     scripts = _voice_hooks(scripts)
     if sketch:
-        scripts = _palette_native_hooks(scripts)
+        scripts = _split_keyboard_hooks(_palette_native_hooks(scripts))
     scripts = scripts.replace("</body>", '<script src="/toaster/voice-instrument.js" defer></script><script src="/toaster/composition.js" defer></script></body>', 1)
     return markup + end + scripts
 
@@ -332,8 +333,11 @@ def _palette_controls():
     return ('<label>HARMONY PALETTE <select id="voicePalette" data-palettes="' +
             data + '">' + options + '</select></label>'
             '<output id="voicePaletteInfo" role="status">Floating minor opening</output>'
-            '<small>Choose a chord palette, then play the four keys below. '
-            'Existing PCM and indexed MIDI loops stay unchanged.</small>')
+            '<div id="filmSplitKeys" class="film-split-keys"><strong>LOCAL + VOICE · Z X C V</strong>'
+            '<span> MAGENTA ONLY · B N M ,</span><output id="filmSplitAIChord" role="status"></output>'
+            '<div id="filmSplitAIPads" aria-label="Independent Magenta chord pads"></div></div>'
+            '<small>Choose a chord palette. Split keeps local synth and vocal effect independent '
+            'of Magenta. Existing PCM and indexed MIDI pitches stay unchanged.</small>')
 
 
 def _voice_hooks(scripts):
@@ -417,6 +421,56 @@ def _palette_native_hooks(scripts):
          'textureHeldNotes=(liveBank||SCENES.pyramid).notes[index].map(note=>note+bassOctave);')
     once('await aiFetch("chord",legato?{index,legato:true,harmony:which==="pyramid"?"sketch":"fishes"}:',
          'await aiFetch("chord",liveBank?{index,legato,harmony:liveBank.id}:legato?{index,legato:true,harmony:which==="pyramid"?"sketch":"fishes"}:')
+    return scripts
+
+
+def _split_keyboard_hooks(scripts):
+    # Night Sketch only. The local deck's Web Audio bus and the AU are
+    # separate instruments. Do not use a source toggle to play either.
+    def once(old, new):
+        nonlocal scripts
+        if scripts.count(old) != 1:
+            raise ValueError("Split keyboard anchor changed: " + old[:80])
+        scripts = scripts.replace(old, new, 1)
+    once('function localInstrumentAudible(which){\n return decks[which].enabled',
+         'function filmSplitKeyboard(){return window.SuzyVoiceInstrument?.splitEnabled?.()===true;}\n'
+         'function localInstrumentAudible(which){\n if(filmSplitKeyboard()&&which==="pyramid")return decks[which].enabled&&!aiSolo;\n return decks[which].enabled')
+    once('function nativeInstrumentEnabled(which){\n return decks[which].enabled',
+         'function nativeInstrumentEnabled(which){\n if(filmSplitKeyboard()&&which==="pyramid")return false;\n return decks[which].enabled')
+    once(' if(heldKeys.has(key))endChord(key);\n choose(which);',
+         ' if(heldKeys.has(key))endChord(key);\n if(filmSplitKeyboard()&&which==="pyramid"){scene=which;updateMix();updateOverdubBalance();}\n else choose(which);')
+    once('else if(!native&&decks[which].instrumentSource==="ai"&&!localKeysOnly&&!localAudioOverdubActive(which))',
+         'else if(!native&&!localInstrumentAudible(which)&&decks[which].instrumentSource==="ai"&&!localKeysOnly&&!localAudioOverdubActive(which))')
+    once('function filmPadDown(which,index,key,el){\n const parts=',
+         'function filmPadDown(which,index,key,el){\n if(filmSplitKeyboard()){if(which==="pyramid")beginChord(which,index,key);else filmSplitNativeDown(index,key,el);return;}\n const parts=')
+    once('  const chord=CHORD_LAYOUT[chordKey];\n  // Shortcuts select harmony;',
+         '  const chord=CHORD_LAYOUT[chordKey];\n'
+         '  if(filmSplitKeyboard()){\n'
+         '   if(chord.which==="pyramid")beginChord("pyramid",chord.index,"key:"+chordKey);\n'
+         '   else filmSplitNativeDown(chord.index,"key-lane:"+chordKey);\n'
+         '   return;\n  }\n  // Shortcuts select harmony;')
+    once('e.preventDefault();beginNote(NOTE_LAYOUT[e.key.toLowerCase()],"key-note:"+e.key.toLowerCase());',
+         'e.preventDefault();if(filmSplitKeyboard())scene="pyramid";beginNote(NOTE_LAYOUT[e.key.toLowerCase()],"key-note:"+e.key.toLowerCase());')
+    once('window.addEventListener("blur",()=>{releaseAllChords();releaseAllDrumPads();});',
+         'window.addEventListener("blur",()=>{releaseAllChords();releaseAllDrumPads();for(const key of [...laneChordHeld.keys()])endLaneHarmony(key);});')
+    once('if(document.hidden){releaseAllChords();releaseAllDrumPads();}',
+         'if(document.hidden){releaseAllChords();releaseAllDrumPads();for(const key of [...laneChordHeld.keys()])endLaneHarmony(key);}')
+    once('function filmPadUp(key,el){',
+         """function filmSplitNativeDown(index,key,pad=null){
+ if(!filmSplitKeyboard())return;
+ if(!aiNativeReady)return warn(Error("Enable Magenta and choose its model first."));
+ if(nativeTakeArming)return;
+ const parts=activeNativeLane?.split(":");
+ const lane=nativeTake||activeChordLane||(parts?{which:parts[0],role:parts[1]}:{which:"pyramid",role:"chords"});
+ beginLaneHarmony(lane.which,lane.role,"pyramid",index,key,pad);
+ window.SuzyVoiceInstrument?.showNativeChord(index);
+}
+function filmPadUp(key,el){""")
+    once('   if(!aiNativeReady)return;\n   // Harmony override prevents',
+         '   if(!aiNativeReady||laneChordOwner!==key)return;\n   // Harmony override prevents')
+    # Per-lane click targets must use the same harmony as the AI keys.
+    once(' const livePalette=window.SuzyVoiceInstrument?.nativePalette(harmony);',
+         ' if(filmSplitKeyboard())harmony="pyramid";\n const livePalette=window.SuzyVoiceInstrument?.nativePalette(harmony);')
     return scripts
 
 
@@ -523,6 +577,11 @@ _STYLE = """
 .film-performance #filmVoice #vocalRecordPyramid{background:var(--mint);color:#18352b;font-size:14px;padding:9px 15px}
 .film-performance #filmVoice .monitor-controls,.film-performance .film-vocoder{display:flex;flex-wrap:wrap;align-items:center;gap:7px 10px;font-size:11px}
 .film-performance .film-vocoder label,.film-performance #filmVoice .monitor-controls label{display:grid;gap:3px;font:700 10px ui-monospace,monospace}
+.film-performance .film-split-keys{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;flex-basis:100%;font:700 11px ui-monospace,monospace;color:var(--mint)}
+.film-performance .film-split-keys[hidden]{display:none}
+.film-performance #filmSplitAIPads{display:flex;flex-wrap:wrap;gap:5px}
+.film-performance #filmSplitAIPads button{min-height:36px;background:#29443d;color:#d2ffed}
+.film-performance #filmSplitAIPads button.on{background:#fff0ad;color:#413622}
 .film-performance .voice-keyboard{display:flex;align-items:center;gap:12px;flex-wrap:wrap;flex-basis:100%}
 .film-performance .voice-keyboard strong{font-size:10px;color:var(--mint)}
 .film-performance #voiceActiveChord{font-size:12px;color:var(--mint)}

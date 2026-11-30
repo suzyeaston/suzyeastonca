@@ -8,6 +8,7 @@
  const nodes=new Set(),modules=new WeakMap();
  const register=$("vocalRegister"),lead=$("vocalLead"),pitchStatus=$("vocalPitchStatus");
  const routing=()=>keys.value||"voice";
+ const splitEnabled=()=>routing()==="split";
  const settings=()=>({mode:selectedMode,mix:Number(mix.value)/100,notes:chord,register:register?.value||"close",lead:Number(lead?.value||0)/100});
  const paletteField=$("voicePalette"),paletteInfo=$("voicePaletteInfo");
  const palettes=paletteField?JSON.parse(paletteField.dataset.palettes):[];
@@ -16,6 +17,8 @@
  const sameNotes=(a,b)=>!!a&&!!b&&a.length===b.length&&a.every((n,i)=>n===b[i]);
  const noteName=n=>["C","C♯","D","D♯","E","F","F♯","G","G♯","A","A♯","B"][n%12]+(Math.floor(n/12)-1);
  const activeReadout=$("voiceActiveChord"),choirFields=$("voiceChoirSettings");
+ const splitPanel=$("filmSplitKeys"),splitPads=$("filmSplitAIPads"),splitStatus=$("filmSplitAIChord");
+ const aiButtons=[],aiShortcuts=["B","N","M",","];
  const effectActive=()=>selectedMode!=="dry";
  const returnToKeys=e=>e?.target?.blur?.();
  function showChord(){
@@ -37,6 +40,8 @@
  }
  function redrawNativePads(){
   if(!palette)return;
+  if(splitPanel)splitPanel.hidden=!splitEnabled();
+  aiButtons.forEach((b,i)=>{b.textContent=aiShortcuts[i]+" · "+palette.names[i];});
   const bank=nativePalette("pyramid")||(effectActive()&&routing()==="voice"?palette:SCENES.pyramid);
   document.querySelectorAll('.film-play-pads .pad[data-scene="pyramid"]').forEach(pad=>{
    const i=Number(pad.dataset.chord),name=pad.querySelector("b");
@@ -47,10 +52,14 @@
   document.querySelectorAll('.native-harmony-row[data-harmony="pyramid"]').forEach(row=>{
    row.querySelectorAll(".native-harmony-pad").forEach((pad,i)=>{
     if(!bank.names[i])return;
-    pad.textContent=shortcuts[i]+" · "+bank.names[i];
+    pad.textContent=(splitEnabled()?aiShortcuts[i]:shortcuts[i])+" · "+bank.names[i];
     pad.title="Live chord "+bank.names[i]+" · "+(routing()==="voice"&&selectedMode!=="dry"?"voice chord":"selected native lane");
    });
   });
+ }
+ function showNativeChord(index){
+  const bank=nativePalette("pyramid")||SCENES.pyramid;
+  if(splitStatus)splitStatus.textContent="Magenta · "+bank.names[index];
  }
  function redraw(){
   const bank=bankFor("pyramid");
@@ -65,6 +74,14 @@
   const b=document.createElement("button");b.type="button";
   b.onclick=()=>setChord("pyramid",index);
   $("vocoderChords").append(b);buttons.push(b);
+  if(splitPads&&palette){
+   const ai=document.createElement("button");ai.type="button";const key="split-pad:"+index;
+   ai.onpointerdown=e=>{if(e.button!==undefined&&e.button!==0)return;e.preventDefault?.();ai.setPointerCapture?.(e.pointerId);filmSplitNativeDown(index,key,ai);};
+   for(const end of ["onpointerup","onpointercancel","onlostpointercapture"])ai[end]=()=>endLaneHarmony(key,ai);
+   ai.onkeydown=e=>{if(!e.repeat&&(e.key==="Enter"||e.key===" ")){e.preventDefault();e.stopPropagation?.();filmSplitNativeDown(index,key,ai);}};
+   ai.onkeyup=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();endLaneHarmony(key,ai);}};
+   splitPads.append(ai);aiButtons.push(ai);
+  }
  }
  function setChord(which,index,bank=bankFor(which)){
   
@@ -83,7 +100,13 @@
   status.textContent=palette.name+" ready · press Z, X, C or V. Current voice chord holds.";
   returnToKeys(e);
  });
- keys.addEventListener("change",e=>{redrawNativePads();returnToKeys(e);});
+ keys.addEventListener("change",e=>{
+  if(typeof releaseAllChords==="function")releaseAllChords();
+  if(typeof laneChordHeld!=="undefined")for(const key of [...laneChordHeld.keys()])endLaneHarmony(key);
+  redrawNativePads();
+  if(typeof updateMix==="function"){updateMix();updateOverdubBalance();}
+  returnToKeys(e);
+ });
  redraw();showChord();showEffect();
  modeField.addEventListener("change",e=>{
   if(busy()||unavailable){modeField.value=selectedMode;status.textContent=unavailable?"Voice DSP unavailable; dry only.":"Finish the vocal take before changing effect.";return;}
@@ -96,9 +119,13 @@
  lead?.addEventListener("input",()=>{$("vocalLeadValue").textContent=lead.value+"%";notify();});
  window.SuzyVoiceInstrument={
   mode:()=>selectedMode,
-  nativePalette,
+  nativePalette,splitEnabled,showNativeChord,
   useChord(which,index,nativeLane=false){
    if(selectedMode==="dry"||routing()==="instrument")return false;
+   if(splitEnabled()){
+    if(!nativeLane)setChord(which,index,nativePalette(which)||SCENES[which]);
+    return false;
+   }
    if(routing()==="linked"){
     // Both ordinary live keys and selected native lanes use the exact
     // same palette. Indexed MIDI takes retain the original bank.
