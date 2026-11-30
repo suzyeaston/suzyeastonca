@@ -128,7 +128,7 @@ def compact_looper(page, *, sketch=False):
     last = drums.rfind("</details>")
     drums = drums[:last] + drum_select + drum_pads + drum_level + drum_slider + drums[last:]
     rows.append(drums)
-    rows.append(_lane(voice, "VOICE", None))
+    voice = _lane(voice, "VOICE / HARMONY", None)
     # Keep shared engine's archived deck and old source controls available.
     # Insert the stripped primary deck back inside its original deck group.
     markup = markup.replace('<div id="decks">', '<div id="decks">' + deck, 1)
@@ -161,6 +161,14 @@ def compact_looper(page, *, sketch=False):
     editor_button = editor_button.replace("↗ OPEN CURRENT GOOGLE PROMPT WINDOW · NO RESTART", "PLUGIN EDITOR ↗")
     ai_primary = ai_primary.replace("🧩 OPEN GOOGLE MODEL SELECTOR", "CHOOSE MODEL ↗")
     markup, voice_setup = _take(markup, "section", "live-voice-monitor", "class")
+    voice_setup, monitor = _take(voice_setup, "div", "monitor-controls", "class")
+    voice_setup, vocal_status = _take(voice_setup, "div", "vocal-recorder-status", "class")
+    voice_setup, vocal_fx = _take(voice_setup, "div", "vocal-fx-settings", "class")
+    voice_setup, _ = _take(voice_setup, "p", "vocal-fx-note", "class")
+    voice_panel = ('<section id="filmVoice" aria-label="Voice instrument">' +
+        voice + _VOICE_CONTROLS + vocal_status + monitor +
+        '<details><summary>VOICE ECHO / TONE</summary>' +
+        vocal_fx + '</details></section>')
     markup, drum_setup = _take(markup, "section", "jazzDrumDeck")
     markup, old_decks = _take(markup, "section", "classicDecks")
     markup, session = _take(markup, "section", "film-mixer-first", "class")
@@ -209,6 +217,7 @@ def compact_looper(page, *, sketch=False):
         clock + '<section id="filmLooper" aria-label="Live looper">' +
         '<div class="film-transport"><h2>LOOPER</h2>' + master_pedal + wav +
         '<span class="film-memory-note">Export before refresh.</span></div>' +
+        voice_panel +
         '<section id="filmMagentaPlayer" aria-label="Magenta instrument player">' +
         '<div class="film-player-heading"><h3>MAGENTA / MRT2</h3>' +
         status + '</div>' + ai_primary + ai_faders +
@@ -284,8 +293,61 @@ function filmPadUp(key,el){
     if sketch:
         markup = markup.replace("KEYS Z X C V · Em → E7 → Am → E", "KEYS Z X C V · F♯m7 → Dmaj7 → Amaj7 → Esus4", 1)
         markup = markup.replace("ACCELERANDO", "NIGHT SKETCH", 1)
-    scripts = scripts.replace("</body>", '<script src="/toaster/composition.js" defer></script></body>', 1)
+    scripts = _voice_hooks(scripts)
+    scripts = scripts.replace("</body>", '<script src="/toaster/voice-instrument.js" defer></script><script src="/toaster/composition.js" defer></script></body>', 1)
     return markup + end + scripts
+
+
+_VOICE_CONTROLS = """
+<div class="film-vocoder">
+<label>VOICE EFFECT <select id="vocoderMode"><option value="dry">Dry voice / VE-22</option>
+<option value="vocoder">Polyphonic vocoder</option>
+<option value="harmony">Chord harmonizer (experimental)</option></select></label>
+<label>EFFECT MIX <input id="vocoderMix" type="range" min="0" max="100" value="100">
+<output id="vocoderMixValue">100%</output></label>
+<label><input id="vocoderKeys" type="checkbox" checked> Chord keys control voice only</label>
+<div id="vocoderChords" aria-label="Latched voice chords"></div>
+<output id="vocoderStatus" role="status">Dry voice · choose a voice effect, then monitor or record.</output>
+<small>Chord holds until the next chord. Use headphones. LOOP VOICE captures the selected effect and preserves earlier takes. Choose the effect before recording; change chords and mix as you sing.</small>
+</div>
+"""
+
+
+def _voice_hooks(scripts):
+    # Only Film/Sketch uses this optional voice DSP. The existing worklet
+    # still records PCM on the original clock and owns loop duration.
+    def once(old, new):
+        nonlocal scripts
+        if scripts.count(old) != 1:
+            raise ValueError("Voice integration anchor changed: " + old[:60])
+        scripts = scripts.replace(old, new, 1)
+    once(" monitorSource=ctx.createMediaStreamSource(stream);",
+         """ const routedVoice=await window.SuzyVoiceInstrument.createSource(ctx,stream);
+ if(monitorPreparing!==preparing){routedVoice.disconnect();return;}
+ monitorSource=routedVoice;""")
+    once("  const d=inheritPedalPeriod(which);\n  const first=!d.locked;\n  const steps=first?Math.min(256,Math.floor(120/tickSeconds())):d.lengthSteps;",
+         """  source=await window.SuzyVoiceInstrument.createSource(ctx,stream);
+  if(vocalArming!==arming){source.disconnect();return;}
+  const d=inheritPedalPeriod(which);
+  const first=!d.locked;
+  const steps=first?Math.min(256,Math.floor(120/tickSeconds())):d.lengthSteps;""")
+    once('  source=ctx.createMediaStreamSource(stream);\n  processor=new AudioWorkletNode(ctx,"suzy-vocal-capture",',
+         '  processor=new AudioWorkletNode(ctx,"suzy-vocal-capture",')
+    once('  take={kind:"vocal",scene:which,processor,source,silent,finished:false,watchdog:null,',
+         '  take={kind:"vocal",voiceEffect:window.SuzyVoiceInstrument.mode(),scene:which,processor,source,silent,finished:false,watchdog:null,')
+    once('const layer={id:crypto.randomUUID(),kind:"vocal",buffer:clip,muted:false,source:null,gain:null,bars:clipSteps/rhythmBarSteps(),',
+         'const layer={id:crypto.randomUUID(),kind:"vocal",voiceEffect:take.voiceEffect,buffer:clip,muted:false,source:null,gain:null,bars:clipSteps/rhythmBarSteps(),')
+    once('$("vocalPeak").textContent="Last raw input peak: "+db.toFixed(1)',
+         '$("vocalPeak").textContent="Last "+(take.voiceEffect||"dry")+" capture peak: "+db.toFixed(1)')
+    once('if(hot>0)warn(Error("Vocal input near clipping. Turn DOWN VE-22 or Scarlett input gain. Browser headroom cannot repair clipped ADC input."));',
+         'if(hot>0)warn(Error("Vocal capture near clipping. Reduce hardware gain; check the raw mic meter."));')
+    once('function beginChord(which,index,key){',
+         'function beginChord(which,index,key){\n if(window.SuzyVoiceInstrument?.useChord(which,index))return;')
+    once('function beginLaneHarmony(which,role,harmony,index,key,pad=null){',
+         'function beginLaneHarmony(which,role,harmony,index,key,pad=null){\n if(window.SuzyVoiceInstrument?.useChord(harmony,index))return;')
+    once('layer.kind==="vocal"?"🎙 Voice":"✦ AI"',
+         'layer.kind==="vocal"?(layer.voiceEffect==="vocoder"?"🎙 Vocoder":layer.voiceEffect==="harmony"?"🎙 Harmony":"🎙 Voice"):"✦ AI"')
+    return scripts
 
 
 def _composition_panel(sketch):
@@ -385,6 +447,21 @@ def _lane(lane, name, role, prompt=None):
 
 _STYLE = """
 /* Performance view only. No placeholder waveforms or synthetic status. */
+.film-performance #filmVoice{border:1px solid #a98cb6;border-radius:9px;background:#32283b;padding:9px;margin:7px 0}
+.film-performance #filmVoice .instrument-lane{padding:6px;background:transparent;border:0;margin:0}
+.film-performance #filmVoice .film-lane-name h3{font:850 14px ui-monospace,monospace;color:var(--mint)}
+.film-performance #filmVoice #vocalRecordPyramid{background:var(--mint);color:#18352b;font-size:14px;padding:9px 15px}
+.film-performance #filmVoice .monitor-controls,.film-performance .film-vocoder{display:flex;flex-wrap:wrap;align-items:center;gap:7px 10px;font-size:11px}
+.film-performance .film-vocoder label,.film-performance #filmVoice .monitor-controls label{display:grid;gap:3px;font:700 10px ui-monospace,monospace}
+.film-performance #vocoderChords{display:flex;gap:5px;flex-wrap:wrap}
+.film-performance #vocoderChords button[aria-pressed=true]{background:var(--mint);color:#18352b}
+.film-performance .film-vocoder small{flex-basis:100%;font-size:10px;color:var(--muted)}
+.film-performance #vocoderStatus{font-size:11px;color:var(--mint)}
+.film-performance #filmVoice .vocal-recorder-status{padding:5px;margin:5px 0;font-size:10px}
+.film-performance #filmVoice .monitor-controls input[type=range]{width:92px}
+.film-performance #filmVoice .monitor-controls>span{font-size:10px}
+.film-performance #filmVoice details{margin-top:5px;font-size:11px}
+
 .film-performance #toastComposition{border:1px solid #9c81ab;border-radius:10px;padding:10px;margin:8px 0;background:#302638}
 .film-performance .composition-heading,.film-performance .composition-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:5px 0}
 .film-performance .composition-heading h3{font:850 13px ui-monospace,monospace;margin:0;color:var(--mint)}

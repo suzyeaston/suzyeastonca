@@ -39,7 +39,7 @@ jobs:
           node-version: '22'
       - run: bash scripts/test-native-loop.sh
       - run: bash scripts/test.sh
-      - run: node --test tests/toaster_loop_rack.test.cjs tests/toaster_play.test.cjs tests/film_club_soft_reset.test.cjs tests/film_club_prompt_sync.test.cjs tests/film_club_audition.test.cjs tests/film_club_density.test.cjs tests/toaster_stage_frontend.test.cjs
+      - run: node --test tests/toaster_loop_rack.test.cjs tests/toaster_play.test.cjs tests/film_club_soft_reset.test.cjs tests/film_club_prompt_sync.test.cjs tests/film_club_audition.test.cjs tests/film_club_density.test.cjs tests/toaster_stage_frontend.test.cjs tests/voice_instrument.test.cjs
       - run: python -m compileall -q suzy_ai/music/magenta_midi.py suzy_ai/music/magenta_stage.py suzy_ai/music/audio_routing.py
       - name: Render film score in headless Chrome
         if: matrix.os == 'ubuntu-latest' && matrix.python == '3.12'

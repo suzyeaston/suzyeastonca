@@ -228,6 +228,19 @@ class FilmClubPyramidTests(unittest.TestCase):
         self.assertNotIn(SKETCH_PROMPTS[0], self.film)
         self.assertNotIn('id="toastComposition"', self.source)
 
+    def test_voice_instrument_is_first_and_captures_effect_pcm(self):
+        self.assertLess(self.film.index('id="filmVoice"'), self.film.index('id="filmMagentaPlayer"'))
+        for id_ in ("vocalRecordPyramid", "micInput", "monitorVoice", "vocoderMode",
+                    "vocoderMix", "vocoderKeys", "vocoderChords"):
+            self.assertEqual(self.film.count(f'id="{id_}"'), 1)
+            self.assertLess(self.film.index(f'id="{id_}"'), self.film.index('id="rhythm"'))
+        self.assertIn('window.SuzyVoiceInstrument.createSource(ctx,stream)', self.film)
+        self.assertIn('source.connect(processor)', self.film)
+        self.assertIn('voiceEffect:take.voiceEffect', self.film)
+        self.assertIn('/toaster/voice-instrument.js', self.film)
+        self.assertNotIn('id="vocoderMode"', self.source)
+        self.assertNotIn('SuzyVoiceInstrument', self.source)
+
     def test_mixer_first_film_workspace(self):
         self.assertIn('class="film-performance"', self.film)
         self.assertIn('id="filmMixer"', self.film)
