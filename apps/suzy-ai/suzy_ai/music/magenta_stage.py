@@ -18,7 +18,8 @@ from .magenta_midi import MagentaMidiBridge
 from .toaster_performance import ToasterPerformance
 from .audio_routing import inspect_audio_routing
 from .magenta_native_host import NativeMagentaHost, native_capture_wav
-from .film_club_pyramid import FILM_PROMPTS, render_film_club_page
+from .film_club_pyramid import FILM_PROMPTS, SKETCH_PROMPTS, render_film_club_page
+from .composition import suggest, CompositionUnavailable
 
 PAGE = Path(__file__).with_name("magenta_stage.html")
 TOASTER_PAGE = Path(__file__).with_name("toaster_stage.html")
@@ -57,6 +58,7 @@ class MagentaStageHandler(BaseHTTPRequestHandler):
     bridge: MagentaMidiBridge | None = None
     token: str
     performance: ToasterPerformance | None = None
+    sketch = False
     native_host: NativeMagentaHost | None = None
 
     def log_message(self, fmt, *args):
@@ -106,7 +108,7 @@ class MagentaStageHandler(BaseHTTPRequestHandler):
         # No prompt is automatically applied to the shared native host.
         if requested_path in ("/film-club/soft-reset", "/film-club/soft-reset/",
                          "/film-club/pyramid", "/film-club/pyramid/"):
-            page = render_film_club_page(PLAY_PAGE.read_text(encoding="utf8"), self.token)
+            page = render_film_club_page(PLAY_PAGE.read_text(encoding="utf8"), self.token, sketch=self.sketch)
             return self.reply(200, page.encode("utf8"), "text/html; charset=utf-8")
         # Only named assets, not arbitrary filesystem paths.
         film_files = {
@@ -132,6 +134,8 @@ class MagentaStageHandler(BaseHTTPRequestHandler):
         if self.path == "/toaster/studio":
             page = LIVE_PAGE.read_text(encoding="utf8").replace("__MAGENTA_TOKEN__", self.token)
             return self.reply(200, page.encode("utf8"), "text/html; charset=utf-8")
+        if self.path == "/toaster/composition.js":
+            return self.reply(200, PAGE.with_name("toaster_composition.js").read_bytes(), "text/javascript; charset=utf-8")
         if self.path == "/toaster/loop-rack.js":
             return self.reply(200, LOOP_RACK_SCRIPT.read_bytes(), "text/javascript; charset=utf-8")
         if self.path == "/toaster/voice-follow.js":
@@ -189,7 +193,9 @@ class MagentaStageHandler(BaseHTTPRequestHandler):
             data = json.loads(self.rfile.read(int(length)))
             if not isinstance(data, dict):
                 raise ValueError("JSON object expected")
-            if self.path.startswith("/api/ai/"):
+            if self.path == "/api/composition/suggest":
+                result = suggest(data)
+            elif self.path.startswith("/api/ai/"):
                 if self.native_host is None:
                     return self.reply(503, {"error": "native Magenta bridge not configured"})
                 result = self.native_host.command(self.path.removeprefix("/api/ai/"), data)
@@ -260,6 +266,8 @@ class MagentaStageHandler(BaseHTTPRequestHandler):
                 result = self.bridge.test_chord()
             else:
                 return self.reply(404, {"error": "unknown action"})
+        except CompositionUnavailable:
+            return self.reply(503, {"error": "Local composition model unavailable or invalid; use IDEA instead"})
         except RuntimeError as exc:
             return self.reply(503, {"error": str(exc)[:180]})
         except (ValueError, TypeError, KeyError) as exc:
@@ -273,7 +281,7 @@ class MagentaStageHandler(BaseHTTPRequestHandler):
 def main(argv=None):
     parser = argparse.ArgumentParser(description="SUZY//AI virtual CoreMIDI performance steering")
     parser.add_argument("--port", type=int, default=7345)
-    parser.add_argument("--bank", choices=("futureproof", "accelerando"), default="futureproof",
+    parser.add_argument("--bank", choices=("futureproof", "accelerando", "sketch"), default="futureproof",
                         help="Choose the native prompt bank before starting the AU")
     parser.add_argument("--no-midi", action="store_true",
                         help="Skip optional external CoreMIDI bridge; keep native AU and browser looper")
@@ -293,9 +301,10 @@ def main(argv=None):
         pass
     Handler.bridge = bridge
     Handler.performance = ToasterPerformance(bridge) if bridge is not None else None
+    Handler.sketch = args.bank == "sketch"
     Handler.native_host = NativeMagentaHost(
-        startup_prompts=FILM_PROMPTS if args.bank == "accelerando" else None,
-        google_picker=args.bank == "accelerando",
+        startup_prompts={"accelerando": FILM_PROMPTS, "sketch": SKETCH_PROMPTS}.get(args.bank),
+        google_picker=args.bank != "futureproof",
     )
     Handler.token = secrets.token_urlsafe(32)
     try:
@@ -306,7 +315,7 @@ def main(argv=None):
             print(f"SUZY//AI MAGENTA MIDI STAGE http://127.0.0.1:{args.port}/", flush=True)
             print(f"SUZY//TOAST SIMPLE PLAY http://127.0.0.1:{args.port}/toaster/live", flush=True)
             print("Magenta: starting native MRT2 Small automatically (one instance), browser synth remains independent.", flush=True)
-            if args.bank == "accelerando":
+            if args.bank in ("accelerando", "sketch"):
                 print(f"ACCELERANDO http://127.0.0.1:{args.port}/film-club/pyramid/ · choose Google model once if needed.", flush=True)
             Handler.native_host.launch_async()
             print(f"SUZY//TOAST ADVANCED STUDIO http://127.0.0.1:{args.port}/toaster/studio", flush=True)

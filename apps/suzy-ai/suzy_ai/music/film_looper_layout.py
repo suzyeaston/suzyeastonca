@@ -49,7 +49,7 @@ def _take(source, tag, value, attribute="id"):
     return source[:match.start] + source[match.end:], source[match.start:match.end]
 
 
-def compact_looper(page):
+def compact_looper(page, *, sketch=False):
     """Restructure only the Film Club document, before its script elements."""
     markup, end, scripts = page.partition("</main>")
     if not end:
@@ -215,7 +215,7 @@ def compact_looper(page):
         '<div class="film-player-help">' + model_help + '</div>' +
         '<details class="film-player-editor"><summary>Native plugin settings</summary>' +
         editor_button + editor_status + '</details></section>' +
-        rhythm_panel +
+        rhythm_panel + _composition_panel(sketch) +
         '<div class="film-native-status"><output id="filmLaneSelection" role="status">Select a sound · Z X C V</output></div>' +
         message + warning +
         '<div class="film-play-pads"><small>KEYS Z X C V · Em → E7 → Am → E</small>' + pads + '</div>' +
@@ -281,7 +281,26 @@ function filmPadUp(key,el){
 }
 """ + pads_script + scripts[stop:]
     scripts = _live_rhythm(scripts)
+    if sketch:
+        markup = markup.replace("KEYS Z X C V · Em → E7 → Am → E", "KEYS Z X C V · F♯m7 → Dmaj7 → Amaj7 → Esus4", 1)
+        markup = markup.replace("ACCELERANDO", "NIGHT SKETCH", 1)
+    scripts = scripts.replace("</body>", '<script src="/toaster/composition.js" defer></script></body>', 1)
     return markup + end + scripts
+
+
+def _composition_panel(sketch):
+    bank = "sketch" if sketch else "accelerando"
+    return """<section id="toastComposition" data-bank="%s" aria-label="Composition workspace">
+<div class="composition-heading"><h3>SONG / SCENES</h3><output id="compositionStatus" role="status">Capture your mix, change it, capture another. Recall without deleting loops.</output></div>
+<div class="composition-controls"><label>Section <input id="compositionName" maxlength="40" value="Intro"></label>
+<button id="compositionSave" type="button">+ SAVE SCENE</button><button id="compositionNext" type="button">NEXT SCENE</button>
+<button id="compositionExport" type="button">EXPORT CUES</button></div>
+<div id="compositionScenes" aria-label="Ordered saved scenes"></div>
+<div class="composition-controls"><label>Direction <select id="compositionIntent"><option value="contrast">Contrast</option><option value="space">Space</option><option value="energy">Energy</option><option value="resolve">Resolve</option></select></label>
+<button id="compositionIdea" type="button">IDEA</button><button id="compositionAI" type="button">ASK LOCAL AI</button>
+<output id="compositionSuggestion" role="status">Suggestions only · you choose what to play.</output></div>
+<small>Scene recall changes layer mute/level and rhythm level, not pitch, tempo or the recorded audio. New layers are muted in earlier scenes. Export cues for video editing; audio remains in TOAST.</small>
+</section>""" % bank
 
 
 def _live_rhythm(scripts):
@@ -366,6 +385,14 @@ def _lane(lane, name, role, prompt=None):
 
 _STYLE = """
 /* Performance view only. No placeholder waveforms or synthetic status. */
+.film-performance #toastComposition{border:1px solid #9c81ab;border-radius:10px;padding:10px;margin:8px 0;background:#302638}
+.film-performance .composition-heading,.film-performance .composition-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:5px 0}
+.film-performance .composition-heading h3{font:850 13px ui-monospace,monospace;margin:0;color:var(--mint)}
+.film-performance .composition-heading output,.film-performance #compositionSuggestion{font-size:12px;flex:1;min-width:160px}
+.film-performance #compositionScenes{display:flex;gap:6px;flex-wrap:wrap}
+.film-performance #compositionScenes button[aria-pressed=true]{background:var(--mint);color:#18352b}
+.film-performance #compositionName{width:120px;background:#241c2c;color:#fff;border:1px solid #78607b;border-radius:5px;padding:5px}
+
 .film-performance #filmMagentaPlayer{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,.7fr);gap:5px 12px;border:1px solid #8bbba7;border-radius:9px;padding:9px;margin:6px 0;background:#20332f}
 .film-performance .film-player-heading{display:flex;align-items:center;gap:10px;flex-wrap:wrap;grid-column:1/-1}
 .film-performance .film-player-heading h3{margin:0;color:var(--mint);font:850 13px ui-monospace,monospace}

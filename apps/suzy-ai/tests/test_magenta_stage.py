@@ -74,6 +74,21 @@ class StageHttpTests(unittest.TestCase):
         native.return_value.close.assert_called_once()
         server.return_value.__enter__.return_value.serve_forever.assert_called_once()
 
+    def test_sketch_and_no_midi_startup_together(self):
+        from suzy_ai.music.film_club_pyramid import SKETCH_PROMPTS
+        with patch("suzy_ai.music.magenta_stage.platform.system", return_value="Darwin"), \
+             patch("suzy_ai.music.magenta_stage.MagentaMidiBridge") as bridge, \
+             patch("suzy_ai.music.magenta_stage.NativeMagentaHost") as native, \
+             patch("suzy_ai.music.magenta_stage.ThreadingHTTPServer") as server:
+            main(["--bank", "sketch", "--no-midi"])
+        bridge.assert_not_called()
+        native.assert_called_once_with(startup_prompts=SKETCH_PROMPTS, google_picker=True)
+        handler = server.call_args.args[1]
+        self.assertTrue(handler.sketch)
+        self.assertIsNone(handler.bridge)
+        self.assertIsNone(handler.performance)
+
+
     def test_local_mosaic_snapshot_is_allowlisted(self):
         status, html = self.request("GET", "/mosaic/")
         self.assertEqual(status, 200)

@@ -215,6 +215,19 @@ class FilmClubPyramidTests(unittest.TestCase):
             render_film_club_page(self.source.replace("</header>", ""), "token")
 
 
+    def test_fresh_sketch_bank_is_separate(self):
+        from suzy_ai.music.film_club_pyramid import SKETCH_PROMPTS
+        sketch = render_film_club_page(self.source, "token", sketch=True)
+        self.assertIn('F♯m7 → Dmaj7 → Amaj7 → Esus4', sketch)
+        self.assertIn('harmony==="pyramid"?"sketch":harmony', sketch)
+        self.assertIn('harmony:which==="pyramid"?"sketch":"fishes"', sketch)
+        self.assertIn('data-bank="sketch"', sketch)
+        self.assertIn('id="compositionSave"', sketch)
+        self.assertIn('/toaster/composition.js', sketch)
+        self.assertIn(SKETCH_PROMPTS[0], sketch)
+        self.assertNotIn(SKETCH_PROMPTS[0], self.film)
+        self.assertNotIn('id="toastComposition"', self.source)
+
     def test_mixer_first_film_workspace(self):
         self.assertIn('class="film-performance"', self.film)
         self.assertIn('id="filmMixer"', self.film)

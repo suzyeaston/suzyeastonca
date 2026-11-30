@@ -112,6 +112,7 @@ final class MRT2Host {
         // transcription: Em → E7 → Am → E. Keep original Pyramid untouched.
         // The second chord carries G-sharp and D-natural (the E7 tension).
         "accelerando": [[52, 55, 59, 64], [52, 56, 59, 62], [57, 60, 64, 69], [52, 56, 59, 64]],
+        "sketch": [[54, 57, 61, 64], [50, 54, 57, 61], [57, 61, 64, 68], [52, 57, 59, 64]],
         "fishes": [[52, 55, 59, 62], [54, 57, 61, 64], [57, 61, 64, 69], [55, 59, 62, 66]],
     ]
 
@@ -1090,7 +1091,7 @@ final class MRT2Host {
             }
             let harmony = request["harmony"] as? String ?? scene
             guard let nextNotes = chords[harmony] else {
-                return ["error": "harmony must be pyramid, fishes or accelerando"]
+                return ["error": "harmony must be pyramid, fishes, accelerando or sketch"]
             }
             // Optional Film Club low-cello voicing. The *same* suspended
             // chord is played an octave below piano, giving the cello and
