@@ -31,6 +31,7 @@
  }
  const busy=()=>!!(vocalArming||recording?.kind==="vocal");
  const notify=()=>{const value=settings();
+  window.SuzyTrace?.event("voice-settings",{...value,routing:routing(),palette:palette?.id||null,nodes:nodes.size});
   for(const node of nodes)node.port.postMessage(value);
  };
  const buttons=[],shortcuts=["Z","X","C","V"];
@@ -154,16 +155,18 @@
     node=new AudioWorkletNode(ctx,"suzy-voice-fx",{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1],channelCount:1,channelCountMode:"explicit"});
     node.port.postMessage(settings());
     node.port.onmessage=e=>{
+     if(e.data?.meter)window.SuzyTrace?.meter(e.data.meter,e.data.pitch,e.data.targets);
      if(!pitchStatus||selectedMode!=="harmony")return;
      const hz=e.data?.pitch;
      const name=f=>{const n=Math.round(69+12*Math.log2(f/440));return ["C","C♯","D","D♯","E","F","F♯","G","G♯","A","A♯","B"][(n%12+12)%12]+(Math.floor(n/12)-1);};
      pitchStatus.textContent=hz>0?"Sung "+name(hz)+" · choir "+(e.data.targets||[]).filter(f=>f>0).map(name).join(" / "):"Listening for a clear sung pitch…";
     };
     raw.connect(node);nodes.add(node);
+    window.SuzyTrace?.event("voice-node",{action:"connect",mode:selectedMode,nodes:nodes.size,sampleRate:ctx.sampleRate});
    }catch(error){raw.disconnect();try{node?.disconnect();node?.port.close();}catch{}throw error;}
    let closed=false;
    return {connect(destination){return node.connect(destination);},
-    disconnect(){if(closed)return;closed=true;nodes.delete(node);raw.disconnect();node.disconnect();node.port.close();}};
+    disconnect(){if(closed)return;closed=true;nodes.delete(node);raw.disconnect();node.disconnect();node.port.close();window.SuzyTrace?.event("voice-node",{action:"disconnect",nodes:nodes.size});}};
   }
  };
 })();

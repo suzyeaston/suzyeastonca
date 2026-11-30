@@ -136,12 +136,20 @@
  }
  if(typeof module==="object"&&module.exports){module.exports={VoiceDSP,estimatePitch,targets};return;}
  class VoiceProcessor extends AudioWorkletProcessor{
-  constructor(){super();this.dsp=new VoiceDSP(sampleRate);this.blocks=0;this.port.onmessage=e=>this.dsp.set(e.data||{});}
+  constructor(){super();this.dsp=new VoiceDSP(sampleRate);this.blocks=0;this.inputPower=0;this.outputPower=0;this.peak=0;this.samples=0;this.port.onmessage=e=>this.dsp.set(e.data||{});}
   process(inputs,outputs){
    const out=outputs[0]?.[0];if(!out)return true;
    const input=inputs[0]?.[0];
-   for(let i=0;i<out.length;i++)out[i]=this.dsp.sample(input?.[i]||0);
-   if(++this.blocks%48===0&&this.dsp.mode==="harmony")this.port.postMessage({pitch:this.dsp.pitch,targets:this.dsp.pitch?this.dsp.wanted.map(r=>r*this.dsp.pitch):[]});
+   for(let i=0;i<out.length;i++){
+    const x=input?.[i]||0,y=this.dsp.sample(x);out[i]=y;
+    this.inputPower+=x*x;this.outputPower+=y*y;this.peak=Math.max(this.peak,Math.abs(y));this.samples++;
+   }
+   if(++this.blocks%48===0){
+    const db=p=>Math.round(10*Math.log10(Math.max(1e-12,p))*10)/10;
+    this.port.postMessage({pitch:this.dsp.mode==="harmony"?this.dsp.pitch:0,targets:this.dsp.mode==="harmony"&&this.dsp.pitch?this.dsp.wanted.map(r=>r*this.dsp.pitch):[],
+     meter:{mode:this.dsp.mode,inputDb:db(this.inputPower/this.samples),outputDb:db(this.outputPower/this.samples),peakDb:db(this.peak*this.peak)}});
+    this.inputPower=this.outputPower=this.peak=this.samples=0;
+   }
    return true;
   }
  }

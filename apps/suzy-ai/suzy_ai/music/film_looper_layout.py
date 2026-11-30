@@ -223,6 +223,7 @@ def compact_looper(page, *, sketch=False):
         '<div class="film-transport"><h2>LOOPER</h2>' + master_pedal + wav +
         '<span class="film-memory-note">Export before refresh.</span></div>' +
         voice_panel +
+        (_TRACE_PANEL if sketch else '') +
         '<section id="filmMagentaPlayer" aria-label="Magenta instrument player">' +
         '<div class="film-player-heading"><h3>MAGENTA / MRT2</h3>' +
         status + '</div>' + ai_primary + ai_faders +
@@ -300,9 +301,26 @@ function filmPadUp(key,el){
         markup = markup.replace("ACCELERANDO", "NIGHT SKETCH", 1)
     scripts = _voice_hooks(scripts)
     if sketch:
-        scripts = _split_keyboard_hooks(_palette_native_hooks(scripts))
+        scripts = _trace_hooks(_split_keyboard_hooks(_palette_native_hooks(scripts)))
+        scripts = scripts.replace("</body>", '<script src="/toaster/performance-trace.js" defer></script></body>', 1)
     scripts = scripts.replace("</body>", '<script src="/toaster/voice-instrument.js" defer></script><script src="/toaster/composition.js" defer></script></body>', 1)
     return markup + end + scripts
+
+
+_TRACE_PANEL = """
+<details id="filmTracePanel" class="film-trace">
+<summary>PERFORMANCE BLACK BOX · diagnostics</summary>
+<div class="film-trace-controls">
+<button type="button" id="traceToggle">STOP TRACE</button>
+<button type="button" id="traceClear">NEW TRACE</button>
+<button type="button" id="traceMark">MARK ANOMALY</button>
+<button type="button" id="traceExport">EXPORT QA JSON</button>
+<output id="traceStatus" role="status">Initializing trace…</output>
+</div>
+<small>Local, bounded event log. Musical keys, routing, levels, MIDI commands and native status. No audio recordings, prompts, file paths or control tokens. Mark an unexpected sound, then export before refreshing.</small>
+<pre id="traceRecent" aria-label="Recent performance trace"></pre>
+</details>
+"""
 
 
 _VOICE_CONTROLS = """
@@ -474,6 +492,58 @@ function filmPadUp(key,el){""")
     return scripts
 
 
+def _trace_hooks(scripts):
+    """Observe existing engine paths without changing their routing."""
+    def once(old, new):
+        nonlocal scripts
+        if scripts.count(old) != 1:
+            raise ValueError("Performance trace anchor changed: " + old[:80])
+        scripts = scripts.replace(old, new, 1)
+
+    once('async function aiFetch(action,data={}){',
+         'async function aiFetch(action,data={},source="other"){\n'
+         ' const trace=window.SuzyTrace;\n'
+         ' const request=trace?.request(action,data,source);\n try{')
+    once(' if(!response.ok||result.error)throw Error(result.error||"MRT2 native host unavailable");\n return result;\n}',
+         ' trace?.response(request,action,response.status??(response.ok?200:0),result);\n'
+         ' if(!response.ok||result.error)throw Error(result.error||"MRT2 native host unavailable");\n'
+         ' return result;\n }catch(error){trace?.failure(request,action);throw error;}\n}')
+    once('const s=await r.json();aiDisplay(s);',
+         'const s=await r.json();window.SuzyTrace?.host(s);aiDisplay(s);')
+    once('const h={which,index,voices,start,instrument,native,event:null,liveChord:(liveBank||SCENES[which]).names[index]};heldKeys.set(key,h);',
+         'const h={which,index,voices,start,instrument,native,event:null,liveChord:(liveBank||SCENES[which]).names[index]};heldKeys.set(key,h);\n'
+         ' window.SuzyTrace?.event("local-chord",{key,which,index,chord:h.liveChord,notes,localVoices:voices.length,native,instrument,transpose:decks[which].transpose});')
+    once(' heldKeys.delete(key);\n const now=ctx?.currentTime??0;',
+         ' heldKeys.delete(key);\n window.SuzyTrace?.event("local-release",{key,which:h.which,index:h.index,native:h.native});\n const now=ctx?.currentTime??0;')
+    once('const h={voice,midi:playedMidi,scene,start,instrument,native,event:null};heldNotes.set(key,h);',
+         'const h={voice,midi:playedMidi,scene,start,instrument,native,event:null};heldNotes.set(key,h);\n'
+         ' window.SuzyTrace?.event("local-note",{key,note:playedMidi,localVoices:voice?1:0,native,instrument});')
+    once('laneChordHeld.set(key,take);laneChordOwner=key;',
+         'laneChordHeld.set(key,take);laneChordOwner=key;\n'
+         ' window.SuzyTrace?.event("native-lane",{key,which,role,harmony,index,chord:liveChord,notes:(livePalette||SCENES[harmony]).notes[index]});')
+    once(' held.down=false;laneChordHeld.delete(key);',
+         ' window.SuzyTrace?.event("native-release",{key,which:held.which,role:held.role,index:held.index,started:held.started});\n held.down=false;laneChordHeld.delete(key);')
+    once('await aiFetch("chord",bassOctave?{index,harmony:soundBank,legato:true,octave:bassOctave}:\n     {index,harmony:soundBank,legato:true});',
+         'await aiFetch("chord",bassOctave?{index,harmony:soundBank,legato:true,octave:bassOctave}:\n     {index,harmony:soundBank,legato:true},"native-lane:"+key);')
+    once('await aiFetch("chord",liveBank?{index,legato,harmony:liveBank.id}:legato?{index,legato:true,harmony:which==="pyramid"?"sketch":"fishes"}:\n      {index,harmony:which==="pyramid"?"sketch":"fishes"});',
+         'await aiFetch("chord",liveBank?{index,legato,harmony:liveBank.id}:legato?{index,legato:true,harmony:which==="pyramid"?"sketch":"fishes"}:\n      {index,harmony:which==="pyramid"?"sketch":"fishes"},loopEvent?"scheduled-loop":"ordinary-ai-chord");')
+    once('aiChordOwner={token,which,loopEvent};',
+         'aiChordOwner={token,which,loopEvent};\n window.SuzyTrace?.event("ai-chord-queued",{which,index,source:loopEvent?"scheduled-loop":"ordinary-ai-chord"});')
+    once('await aiFetch("note",{note:voice.note});',
+         'await aiFetch("note",{note:voice.note},"drum-pad:"+key);')
+    once('await aiFetch(on?"note":"note-off",{note});',
+         'await aiFetch(on?"note":"note-off",{note},"melody");')
+    once('if(next!==null&&aiNativeReady)aiMelody(next,true);',
+         'if(next!==null&&aiNativeReady){window.SuzyTrace?.event("voice-follow-note",{note:next});aiMelody(next,true);}')
+    once('  const chord=CHORD_LAYOUT[chordKey];\n  if(filmSplitKeyboard()){',
+         '  const chord=CHORD_LAYOUT[chordKey];\n  window.SuzyTrace?.event("key-down",{key:chordKey,which:chord.which,index:chord.index,split:filmSplitKeyboard()});\n  if(filmSplitKeyboard()){')
+    once('  if(laneChordHeld.has("key-lane:"+chordKey))endLaneHarmony("key-lane:"+chordKey);',
+         '  window.SuzyTrace?.event("key-up",{key:chordKey,split:filmSplitKeyboard()});\n  if(laneChordHeld.has("key-lane:"+chordKey))endLaneHarmony("key-lane:"+chordKey);')
+    once('function warn(e){$("warning").textContent=e?.message||String(e);}',
+         'function warn(e){$("warning").textContent=e?.message||String(e);window.SuzyTrace?.event("warning",{category:"engine-warning"});}')
+    return scripts
+
+
 def _composition_panel(sketch):
     bank = "sketch" if sketch else "accelerando"
     return """<section id="toastComposition" data-bank="%s" aria-label="Composition workspace">
@@ -582,6 +652,9 @@ _STYLE = """
 .film-performance #filmSplitAIPads{display:flex;flex-wrap:wrap;gap:5px}
 .film-performance #filmSplitAIPads button{min-height:36px;background:#29443d;color:#d2ffed}
 .film-performance #filmSplitAIPads button.on{background:#fff0ad;color:#413622}
+.film-performance .film-trace{margin:8px 0;padding:8px;border:1px solid #6c6577;border-radius:8px;font:11px ui-monospace,monospace}
+.film-performance .film-trace-controls{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+.film-performance #traceRecent{max-height:180px;overflow:auto;white-space:pre-wrap;font-size:10px}
 .film-performance .voice-keyboard{display:flex;align-items:center;gap:12px;flex-wrap:wrap;flex-basis:100%}
 .film-performance .voice-keyboard strong{font-size:10px;color:var(--mint)}
 .film-performance #voiceActiveChord{font-size:12px;color:var(--mint)}
