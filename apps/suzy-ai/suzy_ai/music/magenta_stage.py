@@ -54,7 +54,7 @@ PROMPT_BODY_ROUTES = frozenset((
 
 
 class MagentaStageHandler(BaseHTTPRequestHandler):
-    bridge: MagentaMidiBridge
+    bridge: MagentaMidiBridge | None = None
     token: str
     performance: ToasterPerformance | None = None
     native_host: NativeMagentaHost | None = None
@@ -158,9 +158,13 @@ class MagentaStageHandler(BaseHTTPRequestHandler):
         if self.path == "/api/perform/status":
             return self.reply(200, self.performance.status()) if self.performance else self.reply(503, {"error":"performance unavailable"})
         if self.path == "/api/status":
-            return self.reply(200, self.bridge.status())
+            return self.reply(200, self.bridge.status() if self.bridge else {
+                "enabled": False, "virtual_source": None, "gate_open": False,
+                "magenta_connection": "not_observed", "ai_audio_muted": "not_observed",
+                "message": "External MIDI disabled; native Magenta and browser instruments remain available.",
+            })
         if self.path == "/api/inputs":
-            return self.reply(200, {"inputs": self.bridge.inputs()})
+            return self.reply(200, {"inputs": self.bridge.inputs() if self.bridge else []})
         if self.path == "/api/audio-routing":
             return self.reply(200, inspect_audio_routing())
         return self.reply(404, {"error": "unknown route"})
@@ -189,6 +193,8 @@ class MagentaStageHandler(BaseHTTPRequestHandler):
                 if self.native_host is None:
                     return self.reply(503, {"error": "native Magenta bridge not configured"})
                 result = self.native_host.command(self.path.removeprefix("/api/ai/"), data)
+            elif self.bridge is None:
+                return self.reply(503, {"error": "External MIDI disabled; use native Magenta or browser instruments"})
             elif self.path in ("/api/collider/connect", "/api/collider/disconnect"):
                 if data:
                     raise ValueError("Collider MIDI command takes no arguments")
@@ -269,20 +275,24 @@ def main(argv=None):
     parser.add_argument("--port", type=int, default=7345)
     parser.add_argument("--bank", choices=("futureproof", "accelerando"), default="futureproof",
                         help="Choose the native prompt bank before starting the AU")
+    parser.add_argument("--no-midi", action="store_true",
+                        help="Skip optional external CoreMIDI bridge; keep native AU and browser looper")
     args = parser.parse_args(argv)
     if not 1024 <= args.port <= 65535:
         parser.error("use a high localhost port")
     if platform.system() != "Darwin":
         parser.error("the stage MIDI bridge requires macOS CoreMIDI")
-    try:
-        import rtmidi
-    except ImportError:
-        parser.error('Install python-rtmidi: .venv-mac/bin/python -m pip install -e ".[live-midi]"')
-    bridge = MagentaMidiBridge(rtmidi)
+    bridge = None
+    if not args.no_midi:
+        try:
+            import rtmidi
+        except ImportError:
+            parser.error('Install python-rtmidi or use --no-midi to bypass external MIDI')
+        bridge = MagentaMidiBridge(rtmidi)
     class Handler(MagentaStageHandler):
         pass
     Handler.bridge = bridge
-    Handler.performance = ToasterPerformance(bridge)
+    Handler.performance = ToasterPerformance(bridge) if bridge is not None else None
     Handler.native_host = NativeMagentaHost(
         startup_prompts=FILM_PROMPTS if args.bank == "accelerando" else None,
         google_picker=args.bank == "accelerando",
@@ -291,6 +301,8 @@ def main(argv=None):
     try:
         with ThreadingHTTPServer(("127.0.0.1", args.port), Handler) as server:
             server.daemon_threads = True
+            if args.no_midi:
+                print("External CoreMIDI bridge disabled; native Magenta and browser looper still enabled.", flush=True)
             print(f"SUZY//AI MAGENTA MIDI STAGE http://127.0.0.1:{args.port}/", flush=True)
             print(f"SUZY//TOAST SIMPLE PLAY http://127.0.0.1:{args.port}/toaster/live", flush=True)
             print("Magenta: starting native MRT2 Small automatically (one instance), browser synth remains independent.", flush=True)
@@ -304,9 +316,11 @@ def main(argv=None):
     except KeyboardInterrupt:
         pass
     finally:
-        Handler.performance.close()
+        if Handler.performance is not None:
+            Handler.performance.close()
         Handler.native_host.close()
-        bridge.close()
+        if bridge is not None:
+            bridge.close()
 
 
 if __name__ == "__main__":
