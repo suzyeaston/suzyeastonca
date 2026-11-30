@@ -185,10 +185,10 @@ class NativeMRT2Tests(unittest.TestCase):
                   / "apps/toaster-magenta/ToasterMagentaHost.swift").read_text()
         self.assertIn('"accelerando": [[52, 55, 59, 64], [52, 56, 59, 62], [57, 60, 64, 69], [52, 56, 59, 64]]', source)
         self.assertIn('"pyramid": [[54, 58, 61, 66]', source)
-        self.assertIn('data["harmony"] not in ("pyramid", "fishes", "accelerando")',
+        self.assertIn('data["harmony"] not in ("pyramid", "fishes", "accelerando", "sketch")',
                       (Path(__file__).resolve().parents[1]
                        / "suzy_ai/music/magenta_native_host.py").read_text())
-        self.assertIn('harmony must be pyramid, fishes or accelerando', source)
+        self.assertIn('harmony must be pyramid, fishes, accelerando or sketch', source)
         self.assertEqual(ACTIONS["chord"], {"index"})
 
     def test_film_low_cello_chord_option_requires_exact_octave(self):

@@ -25,6 +25,23 @@ If `.venv-mac` already exists, reuse it after checking its Python version (3.11+
 
 Open http://127.0.0.1:7345/film-club/pyramid/ in Chrome. Localhost only. The Accelerando bank is configured before the AU starts; use CHOOSE MODEL in the built-in MAGENTA / MRT2 panel directly under RECORD LOOP once per fresh host if authorization is needed, select the installed mrt2_small, and play Z/X/C/V. Do not reload an already selected bank. To run the original Futureproof bank instead, omit --bank accelerando and open /toaster/live. In Audio MIDI Setup, use 48 kHz for the actual output device (Google requires 48 kHz). Confirm actual audible audio, loop capture/export, timing, CPU and audio routing. Do not interpret prompt readback as proof of model embedding or sound.
 
+## New composition session
+
+For fresh work, export your old takes, stop the server, rebuild the Swift host and run:
+
+```bash
+bash scripts/build-toaster-magenta.sh
+.venv-mac/bin/python -m suzy_ai.music.magenta_stage --bank sketch
+```
+
+Open the same /film-club/pyramid/ route. Night Sketch uses new F-sharp minor/A major voicings and five sparse, harmony-neutral prompts. It does not retune old recorded audio. The old --bank accelerando remains available. Use one tonal centre, record one layer at a time, and leave room for the voice. Magenta is a generative model, not a guarantee of pitch or chord accuracy.
+
+SONG / SCENES saves ordered snapshots of actual clip mute/level states and rhythm volume. Capture an intro, add a layer, capture a lift, then recall the intro or next scene. Recall is manual, not sample-accurate automation; it preserves the audio and loop periods. Finish active loop takes before recalling. A scene mutes later layers that were absent when saved. Snapshots live in session memory, not a saved DAW project; export cue JSON before refresh. Cue export contains names, elapsed bars and settings, not audio/video.
+
+IDEA is a rule-based suggestion. ASK LOCAL AI sends only bounded musical metadata to an existing local OpenAI-compatible model configured with SUZY_AI_MODEL and SUZY_AI_INFERENCE_URL (loopback /v1). It selects a musical direction, never sends MIDI or changes the mix. No audio or camera data is transmitted, no cloud fallback, and no automatic generation. On an 8GB Mac, don't start a second model during a demanding audio take; use IDEA if the model is unavailable.
+
+For a short portrait-format performance video, record the full set and use MOSAIC for consensual camera takes. Capture an intro, a contrast and a return; export the cue sheet to align visuals in editing. No automatic video generation or synchronized camera capture is implemented here.
+
 ## Live looper layout
 
 Accelerando opens with a source-aware RECORD LOOP pedal and live rhythm controls, then editable Magenta instrument slots, voice and local audio. USE SOUND selects Magenta weights without an audition or model reload; RECORD arms that lane and DONE saves actual PCM. Master BPM remains protected during recording and while PCM loops exist; LIVE BEAT SPEED changes only the live browser rhythm, not recorded loops or native model tempo. New synthesized rhythm patterns include techno, electro, garage and jungle-inspired grooves. Prompt edits require applying the bank safely between takes. Each saved clip has its own mute, volume and removal controls; browser-only FX remain disabled for native memory loops. The local keys/audio-layer controls sit below the rack, followed by the mixer. Model setup, alternate keys, archived tracks and detailed routing remain in closed drawers. Export recordings before refreshing.

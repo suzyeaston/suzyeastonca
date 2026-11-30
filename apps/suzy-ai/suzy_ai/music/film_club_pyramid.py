@@ -53,6 +53,13 @@ FILM_PROMPTS = (
     "full-groove return. Punchy, kinetic, slightly alien electro, no acoustic "
     "jazz kit, rock fills or sung samples.",
 )
+SKETCH_PROMPTS = (
+    "Sparse crystalline synth keys, wide gentle voicings, soft attack, short motifs with long rests. Follow the supplied MIDI harmony and tempo. Leave space for a human singer. No independent chord progression, no vocals.",
+    "Round focused monophonic sub bass, restrained syncopation, short root notes, clean low register, silence between phrases. Follow the supplied MIDI notes. No competing harmony or vocals.",
+    "Airy expressive electronic lead, soft portamento and one simple melodic answer at a time. Follow the supplied MIDI harmony, leave generous rests, no dense arpeggios or vocals.",
+    "Quiet spectral texture, distant granular shimmer, restrained upper-register gestures and long decays. Stay within supplied harmony, avoid extra bass, drums and vocals.",
+    "Minimal dry electronic percussion, deep kick, metallic clicks and spare syncopation. Follow host tempo, leave space for live layers. No pitched accompaniment or vocals.",
+)
 PROMPT_IDS = (
     "promptPyramid", "promptFishes", "promptViolin",
     "promptGuitar", "promptJazzDrums",
@@ -64,7 +71,7 @@ assert len(FILM_PROMPTS) == len(PROMPT_IDS) == 5
 assert all(0 < len(prompt) <= 500 for prompt in FILM_PROMPTS)
 
 
-def render_film_club_page(original: str, token: str) -> str:
+def render_film_club_page(original: str, token: str, *, sketch=False) -> str:
     """Return Film Club variant without editing the source Futureproof page.
 
     Expects the same ids, scripts and PCM loop controls as /toaster/live.
@@ -161,7 +168,7 @@ def render_film_club_page(original: str, token: str) -> str:
             raise ValueError("Film Club visible chord hint anchor changed: " + old[:65])
         page = page.replace(old, new)
 
-    for key, prompt in zip(PROMPT_IDS, FILM_PROMPTS):
+    for key, prompt in zip(PROMPT_IDS, SKETCH_PROMPTS if sketch else FILM_PROMPTS):
         pattern = re.compile(
             r'(<textarea\s+id="' + re.escape(key) +
             r'"\s+maxlength="500">)(.*?)(</textarea>)',
@@ -432,4 +439,14 @@ serialized prompt text, but only listening can verify generated audio.</small></
         raise ValueError("Compact Film Club controls were not installed")
     if 'id="filmClubCues"' in page or 'id="filmAuditionPanel"' in page:
         raise ValueError("Legacy oversized film panels must not render")
-    return compact_looper(page)
+    if sketch:
+        # Use exactly the same four MIDI voicings in Swift and Web Audio.
+        page = page.replace('pyramid:{names:["Em","E7","Am","E"],notes:[[52,55,59,64],[52,56,59,62],[57,60,64,69],[52,56,59,64]]',
+                            'pyramid:{names:["F♯m7","Dmaj7","Amaj7","Esus4"],notes:[[54,57,61,64],[50,54,57,61],[57,61,64,68],[52,57,59,64]]', 1)
+        for index, (old, new) in enumerate(zip(("Em", "E7", "Am", "E"), ("F♯m7", "Dmaj7", "Amaj7", "Esus4"))):
+            page = re.sub(r'(data-scene="pyramid" data-chord="' + str(index) + r'"><kbd>[^<]+</kbd><b>)' + old + r'(</b>)',
+                          lambda m: m.group(1) + new + m.group(2), page, count=1)
+        page = page.replace('?"accelerando":harmony', '?"sketch":harmony')
+        page = page.replace('?"accelerando":"fishes"', '?"sketch":"fishes"')
+        page = page.replace("LOAD FIVE NEON SOUNDS INTO GOOGLE MRT2", "APPLY SESSION PROMPTS")
+    return compact_looper(page, sketch=sketch)

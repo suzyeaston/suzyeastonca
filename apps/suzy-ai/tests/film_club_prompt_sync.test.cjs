@@ -259,3 +259,14 @@ test("live beat speed emits half, normal and double-time ticks without changing 
   assert.deepEqual(events.map(e=>e[1]),expected.map((_,i)=>i));
  }
 });
+
+test("scene recall preserves recorded objects and mutes layers added later",()=>{
+ const {snapshot,recall}=require("../suzy_ai/music/toaster_composition.js");
+ const first={id:1,muted:false,level:.4,buffer:{sample:"original"}};
+ const later={id:2,muted:false,level:.8};
+ const intro=snapshot("Intro",[{key:"pyramid:1",layer:first}],40);
+ first.muted=true;first.level=.9;
+ recall(intro,[{key:"pyramid:1",layer:first},{key:"pyramid:2",layer:later}]);
+ assert.equal(first.muted,false);assert.equal(first.level,.4);assert.equal(first.buffer.sample,"original");
+ assert.equal(later.muted,true);assert.equal(later.level,.8);
+});
