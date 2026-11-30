@@ -46,6 +46,12 @@ IDEA is a rule-based suggestion. ASK LOCAL AI sends only bounded musical metadat
 
 For a short portrait-format performance video, record the full set and use MOSAIC for consensual camera takes. Capture an intro, a contrast and a return; export the cue sheet to align visuals in editing. No automatic video generation or synchronized camera capture is implemented here.
 
+## Night Sketch harmony palettes
+
+Choose Home, Glass, Lift, Eclipse or Afterglow in the voice panel. They share A major / F-sharp minor pitch classes, with varied seventh, added-note and suspended voicings. The palette changes the next pressed chord, not a sounding carrier or saved loop. Z/X/C/V (and B/N/M/comma in voice-only mode) use the selected palette; the dedicated voice buttons always do. Uncheck "Chord keys control voice only" and USE SOUND on a native instrument lane to play the matching live Magenta voicings with Z/X/C/V. Local chords and archived song decks are unchanged. Native and local recorded MIDI chord playback are not reharmonized. Recorded PCM is not pitch-shifted. Shared scale helps, but dense overlapping sustained chords can still clash: mute incompatible layers or recall a different scene.
+
+Rebuild the native host to support the additional live harmony IDs.
+
 ## Voice instrument (Film / Night Sketch)
 
 The voice lane, microphone selector, monitor, loop pedal and effects are first. Start the rhythm, select your mic, use headphones, and choose Dry, Vocoder or experimental Chord harmonizer. Vocoder uses a local sixteen-band filter bank with a synthetic chord carrier; harmony mode estimates sung pitch and uses three shifted copies of the actual voice, with a short granular delay. Neither uses a voice model or claims to reproduce a commercial harmonizer. Unvoiced/uncertain pitch falls back to the dry voice in harmony mode. Listen before committing a take.

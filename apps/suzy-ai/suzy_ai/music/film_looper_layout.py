@@ -4,6 +4,10 @@ The shared Futureproof engine and event handlers stay untouched. All native,
 local and vocal clip containers remain bound to the existing loop state.
 """
 from html.parser import HTMLParser
+from html import escape
+import json
+
+from .voice_harmony import VOICE_PALETTES
 
 
 class _Locator(HTMLParser):
@@ -166,7 +170,7 @@ def compact_looper(page, *, sketch=False):
     voice_setup, vocal_fx = _take(voice_setup, "div", "vocal-fx-settings", "class")
     voice_setup, _ = _take(voice_setup, "p", "vocal-fx-note", "class")
     voice_panel = ('<section id="filmVoice" aria-label="Voice instrument">' +
-        voice + _VOICE_CONTROLS + vocal_status + monitor +
+        voice + _VOICE_CONTROLS.replace('<!--VOICE_PALETTES-->', _palette_controls() if sketch else '') + vocal_status + monitor +
         '<details><summary>VOICE ECHO / TONE</summary>' +
         vocal_fx + '</details></section>')
     markup, drum_setup = _take(markup, "section", "jazzDrumDeck")
@@ -294,6 +298,8 @@ function filmPadUp(key,el){
         markup = markup.replace("KEYS Z X C V · Em → E7 → Am → E", "KEYS Z X C V · F♯m7 → Dmaj7 → Amaj7 → Esus4", 1)
         markup = markup.replace("ACCELERANDO", "NIGHT SKETCH", 1)
     scripts = _voice_hooks(scripts)
+    if sketch:
+        scripts = _palette_native_hooks(scripts)
     scripts = scripts.replace("</body>", '<script src="/toaster/voice-instrument.js" defer></script><script src="/toaster/composition.js" defer></script></body>', 1)
     return markup + end + scripts
 
@@ -306,11 +312,26 @@ _VOICE_CONTROLS = """
 <label>EFFECT MIX <input id="vocoderMix" type="range" min="0" max="100" value="100">
 <output id="vocoderMixValue">100%</output></label>
 <label><input id="vocoderKeys" type="checkbox" checked> Chord keys control voice only</label>
+<!--VOICE_PALETTES-->
 <div id="vocoderChords" aria-label="Latched voice chords"></div>
 <output id="vocoderStatus" role="status">Dry voice · choose a voice effect, then monitor or record.</output>
 <small>Chord holds until the next chord. Use headphones. LOOP VOICE captures the selected effect and preserves earlier takes. Choose the effect before recording; change chords and mix as you sing.</small>
 </div>
 """
+
+
+def _palette_controls():
+    data = escape(json.dumps(VOICE_PALETTES, ensure_ascii=False), quote=True)
+    options = "".join(
+        '<option value="' + bank["id"] + '">' + escape(bank["name"]) + '</option>'
+        for bank in VOICE_PALETTES
+    )
+    return ('<label>HARMONY PALETTE <select id="voicePalette" data-palettes="' +
+            data + '">' + options + '</select></label>'
+            '<output id="voicePaletteInfo" role="status">Floating minor opening</output>'
+            '<small>Z X C V select the displayed voice chords when Voice only is on. '
+            'For matching Magenta harmony, uncheck Voice only and select a native instrument lane. '
+            'Saved loops and local instrument chords stay unchanged.</small>')
 
 
 def _voice_hooks(scripts):
@@ -348,6 +369,27 @@ def _voice_hooks(scripts):
     once('layer.kind==="vocal"?"🎙 Voice":"✦ AI"',
          'layer.kind==="vocal"?(layer.voiceEffect==="vocoder"?"🎙 Vocoder":layer.voiceEffect==="harmony"?"🎙 Harmony":"🎙 Voice"):"✦ AI"')
     return scripts
+
+
+def _palette_native_hooks(scripts):
+    # Resolve the live bank at note-on, not later in the asynchronous queue.
+    # The ordinary local chord recorder and loop playback still use SCENES.
+    anchor = ' const take={which,role,harmony,index,down:true,started:false};'
+    if scripts.count(anchor) != 1:
+        raise ValueError("Native live harmony anchor changed")
+    scripts = scripts.replace(anchor,
+        ' const livePalette=window.SuzyVoiceInstrument?.nativePalette(harmony);\n' +
+        ' const liveChord=livePalette?.names[index]||SCENES[harmony].names[index];\n' + anchor, 1)
+    anchor = 'const soundBank=harmony==="pyramid"?"sketch":harmony;'
+    if scripts.count(anchor) != 1:
+        raise ValueError("Native sketch bank anchor changed")
+    scripts = scripts.replace(anchor,
+        'const soundBank=livePalette?.id||(harmony==="pyramid"?"sketch":harmony);', 1)
+    # Limit display changes to this lane handler, not other engine functions.
+    start = scripts.index("function beginLaneHarmony(")
+    end = scripts.index("function endLaneHarmony(", start)
+    lane = scripts[start:end].replace('+" "+SCENES[harmony].names[index]+', '+" "+liveChord+')
+    return scripts[:start] + lane + scripts[end:]
 
 
 def _composition_panel(sketch):

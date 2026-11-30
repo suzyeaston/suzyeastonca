@@ -16,6 +16,8 @@ import re
 import subprocess
 from threading import RLock, Thread
 
+from .voice_harmony import VOICE_HARMONIES
+
 ROOT = Path(__file__).resolve().parents[2]
 EXECUTABLE = ROOT / ".build" / "toaster-magenta-host"
 ACTIONS = {
@@ -278,8 +280,8 @@ class NativeMagentaHost:
                 if "legato" in data and type(data["legato"]) is not bool:
                     raise ValueError("legato must be boolean")
                 if "harmony" in data and (type(data["harmony"]) is not str
-                                          or data["harmony"] not in ("pyramid", "fishes", "accelerando", "sketch")):
-                    raise ValueError("chord harmony must be pyramid, fishes, accelerando or sketch")
+                                          or data["harmony"] not in ("pyramid", "fishes", "accelerando", *VOICE_HARMONIES)):
+                    raise ValueError("chord harmony must be an existing or Night Sketch palette")
                 if "octave" in data and (
                     type(data["octave"]) is not int or data["octave"] not in (-12, 0)
                 ):

@@ -116,6 +116,10 @@ final class MRT2Host {
         // The second chord carries G-sharp and D-natural (the E7 tension).
         "accelerando": [[52, 55, 59, 64], [52, 56, 59, 62], [57, 60, 64, 69], [52, 56, 59, 64]],
         "sketch": [[54, 57, 61, 64], [50, 54, 57, 61], [57, 61, 64, 68], [52, 57, 59, 64]],
+        "sketch-glass": [[54, 57, 64, 68], [54, 57, 59, 62], [50, 54, 57, 61], [57, 59, 61, 64]],
+        "sketch-lift": [[50, 54, 57, 61], [52, 56, 59, 66], [54, 57, 61, 64], [57, 61, 64, 68]],
+        "sketch-eclipse": [[54, 57, 59, 62], [54, 57, 61, 64], [52, 56, 59, 61], [50, 54, 57, 61]],
+        "sketch-afterglow": [[57, 61, 64, 68], [56, 59, 64, 68], [50, 54, 57, 61], [52, 57, 59, 64]],
         "fishes": [[52, 55, 59, 62], [54, 57, 61, 64], [57, 61, 64, 69], [55, 59, 62, 66]],
     ]
 
@@ -1096,7 +1100,7 @@ final class MRT2Host {
             }
             let harmony = request["harmony"] as? String ?? scene
             guard let nextNotes = chords[harmony] else {
-                return ["error": "harmony must be pyramid, fishes, accelerando or sketch"]
+                return ["error": "harmony must be an existing or Night Sketch palette"]
             }
             // Optional Film Club low-cello voicing. The *same* suspended
             // chord is played an octave below piano, giving the cello and
