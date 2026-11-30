@@ -52,6 +52,10 @@ Choose Home, Glass, Lift, Eclipse or Afterglow in the voice panel. They share A 
 
 Rebuild the native host to support the additional live harmony IDs.
 
+## One live voice keyboard
+
+In Night Sketch, select Vocoder or Vocal Choir, choose a harmony palette, then sing and press Z/X/C/V. Voice only is the direct vocal instrument. Voice + instrument uses the same live chord voicing for both paths, even without preselecting a Magenta lane. The actual voice chord and MIDI note names are always shown; the palette description is only a musical suggestion. Changing palettes does not retune an already held chord. The dedicated vocal pads change the vocal chord alone. Changing the voice selectors returns keyboard focus to the instrument. Set Effect Mix to 100% to hear only the selected effect; original-voice and register controls are choir-only. During legacy indexed MIDI recording, linked playback uses the original chord bank so existing MIDI events cannot be misinterpreted. PCM loops stay unchanged. No native rebuild needed.
+
 ## Vocal choir routing
 
 Vocal choir uses four shifted copies of the real microphone signal, not the vocoder oscillator. Choose Near my singing range to move the entire chord by a common octave, or Exact played notes to target the actual selected MIDI voicing. Original Voice controls an added dry lead (start at zero with Effect Mix 100% for choir alone). Pitch display reports the detected sung pitch and requested target notes, not measured output pitch. This remains an experimental granular pitch shifter, not a commercial formant-preserving harmonizer. Unvoiced consonants retain a small amount of the input for intelligibility. Voice only routes chord keys to the choir; Voice + instrument updates the choir and allows normal instrument note-on; Instrument only leaves the choir latched, with dedicated voice pads still available. Linked native lanes use the selected palette; linked ordinary local keys use their existing chord bank. No change to the working vocoder or prior loops.

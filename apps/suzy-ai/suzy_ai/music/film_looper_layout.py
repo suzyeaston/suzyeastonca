@@ -231,7 +231,7 @@ def compact_looper(page, *, sketch=False):
         rhythm_panel + _composition_panel(sketch) +
         '<div class="film-native-status"><output id="filmLaneSelection" role="status">Select a sound · Z X C V</output></div>' +
         message + warning +
-        '<div class="film-play-pads"><small>KEYS Z X C V · Em → E7 → Am → E</small>' + pads + '</div>' +
+        '<div class="film-play-pads"><small id="filmMainChordLabel">KEYS Z X C V · Em → E7 → Am → E</small>' + pads + '</div>' +
         local + '<div class="film-rack" aria-label="Live loop lanes">' + "".join(rows) + '</div>' +
         '</section>' +
         '<section id="filmMixer" aria-label="Mixer and native audio">' +
@@ -312,13 +312,13 @@ _VOICE_CONTROLS = """
 <label>EFFECT MIX <input id="vocoderMix" type="range" min="0" max="100" value="100">
 <output id="vocoderMixValue">100%</output></label>
 <label>CHORD ROUTING <select id="vocoderKeys"><option value="voice" selected>Voice only</option><option value="linked">Voice + instrument</option><option value="instrument">Instrument only</option></select></label>
-<label>CHOIR REGISTER <select id="vocalRegister"><option value="close">Near my singing range</option><option value="played">Exact played notes</option></select></label>
+<div id="voiceChoirSettings" hidden><label>CHOIR REGISTER <select id="vocalRegister"><option value="close">Near my singing range</option><option value="played">Exact played notes</option></select></label>
 <label>ORIGINAL VOICE <input id="vocalLead" type="range" min="0" max="100" value="0"><output id="vocalLeadValue">0%</output></label>
-<output id="vocalPitchStatus" role="status">Pitch tracking · sing a clear single note.</output>
+<output id="vocalPitchStatus" role="status">Pitch tracking · sing a clear single note.</output></div>
 <!--VOICE_PALETTES-->
-<div id="vocoderChords" aria-label="Latched voice chords"></div>
+<div class="voice-keyboard"><div id="vocoderChords" aria-label="Latched voice chords"></div><div><strong>ACTIVE VOICE CHORD</strong> <output id="voiceActiveChord" role="status"></output></div></div>
 <output id="vocoderStatus" role="status">Dry voice · choose a voice effect, then monitor or record.</output>
-<small>Chord holds until the next chord. Use headphones. LOOP VOICE captures the selected effect and preserves earlier takes. Choose the effect before recording; change chords and mix as you sing.</small>
+<small>Sing and press Z X C V. Voice only plays the effect; Voice + instrument shares the chord with live accompaniment. The dedicated voice pads always change the voice alone. The chord holds until the next press. LOOP VOICE captures the selected effect. Use headphones; set EFFECT MIX to 100% to hear the effect alone.</small>
 </div>
 """
 
@@ -332,9 +332,8 @@ def _palette_controls():
     return ('<label>HARMONY PALETTE <select id="voicePalette" data-palettes="' +
             data + '">' + options + '</select></label>'
             '<output id="voicePaletteInfo" role="status">Floating minor opening</output>'
-            '<small>Z X C V play voice chords in Voice only. Voice + instrument follows '
-            'the selected native lane or the ordinary local instrument chord; Instrument only leaves '
-            'the vocal chord latched. Saved loops stay unchanged.</small>')
+            '<small>Choose a chord palette, then play the four keys below. '
+            'Existing PCM and indexed MIDI loops stay unchanged.</small>')
 
 
 def _voice_hooks(scripts):
@@ -392,7 +391,33 @@ def _palette_native_hooks(scripts):
     start = scripts.index("function beginLaneHarmony(")
     end = scripts.index("function endLaneHarmony(", start)
     lane = scripts[start:end].replace('+" "+SCENES[harmony].names[index]+', '+" "+liveChord+')
-    return scripts[:start] + lane + scripts[end:]
+    scripts = scripts[:start] + lane + scripts[end:]
+    # The old ordinary chord route ignored the selected palette unless
+    # USE SOUND had first selected a native lane. Resolve one live bank
+    # on key-down and carry it through to both local and native note-on.
+    def once(old, new):
+        nonlocal scripts
+        if scripts.count(old) != 1:
+            raise ValueError("Live voice chord anchor changed: " + old[:80])
+        scripts = scripts.replace(old, new, 1)
+    once(' const notes=SCENES[which].notes[index],start=ctx.currentTime+.008,voices=[];',
+         ' const liveBank=window.SuzyVoiceInstrument?.nativePalette(which);\n'
+         ' const notes=(liveBank||SCENES[which]).notes[index],start=ctx.currentTime+.008,voices=[];')
+    once('const h={which,index,voices,start,instrument,native,event:null};',
+         'const h={which,index,voices,start,instrument,native,event:null,liveChord:(liveBank||SCENES[which]).names[index]};')
+    once('h.aiChordToken=aiNote(which,index);',
+         'h.aiChordToken=aiNote(which,index,{liveBank});')
+    once('tell(SCENES[which].names[index]+" · "+(native?',
+         'tell(h.liveChord+" · "+(native?')
+    once('tell(SCENES[h.which].names[h.index]+" · RELEASED (soft decay)");',
+         'tell((h.liveChord||SCENES[h.which].names[h.index])+" · RELEASED (soft decay)");')
+    once('function aiNote(which,index,{loopEvent=null,legato=false}={}){',
+         'function aiNote(which,index,{loopEvent=null,legato=false,liveBank=null}={}){')
+    once('textureHeldNotes=SCENES.pyramid.notes[index].map(note=>note+bassOctave);',
+         'textureHeldNotes=(liveBank||SCENES.pyramid).notes[index].map(note=>note+bassOctave);')
+    once('await aiFetch("chord",legato?{index,legato:true,harmony:which==="pyramid"?"sketch":"fishes"}:',
+         'await aiFetch("chord",liveBank?{index,legato,harmony:liveBank.id}:legato?{index,legato:true,harmony:which==="pyramid"?"sketch":"fishes"}:')
+    return scripts
 
 
 def _composition_panel(sketch):
@@ -498,7 +523,13 @@ _STYLE = """
 .film-performance #filmVoice #vocalRecordPyramid{background:var(--mint);color:#18352b;font-size:14px;padding:9px 15px}
 .film-performance #filmVoice .monitor-controls,.film-performance .film-vocoder{display:flex;flex-wrap:wrap;align-items:center;gap:7px 10px;font-size:11px}
 .film-performance .film-vocoder label,.film-performance #filmVoice .monitor-controls label{display:grid;gap:3px;font:700 10px ui-monospace,monospace}
+.film-performance .voice-keyboard{display:flex;align-items:center;gap:12px;flex-wrap:wrap;flex-basis:100%}
+.film-performance .voice-keyboard strong{font-size:10px;color:var(--mint)}
+.film-performance #voiceActiveChord{font-size:12px;color:var(--mint)}
+.film-performance #voiceChoirSettings:not([hidden]){display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.film-performance #voiceChoirSettings[hidden]{display:none}
 .film-performance #vocoderChords{display:flex;gap:5px;flex-wrap:wrap}
+.film-performance #vocoderChords button{min-height:42px;min-width:92px}
 .film-performance #vocoderChords button[aria-pressed=true]{background:var(--mint);color:#18352b}
 .film-performance .film-vocoder small{flex-basis:100%;font-size:10px;color:var(--muted)}
 .film-performance #vocoderStatus{font-size:11px;color:var(--mint)}
