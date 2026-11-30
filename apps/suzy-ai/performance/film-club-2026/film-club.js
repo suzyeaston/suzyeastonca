@@ -391,10 +391,10 @@
     const captureButtons=[...document.querySelectorAll('[id^="nativeRecord-"]')];
     captureButtons.forEach(control=>control.disabled=true);
     try{
-      if(typeof setInstrumentSource==="function")setInstrumentSource("pyramid","ai");
+      if(typeof setInstrumentSource==="function"&&!window.SuzyVoiceInstrument?.splitEnabled?.())setInstrumentSource("pyramid","ai");
       await selectNativeLane(which,role);
       activeChordLane={which,role,harmony:"pyramid"};
-      selectionStatus.textContent="SELECTED · "+b.closest(".instrument-lane").querySelector("h3").textContent+" · Z X C V";
+      selectionStatus.textContent="SELECTED · "+b.closest(".instrument-lane").querySelector("h3").textContent+(window.SuzyVoiceInstrument?.splitEnabled?.()?" · B N M ,":" · Z X C V");
     }catch(error){
       selectionStatus.textContent="Selection failed · "+(error?.message||error);
     }finally{
@@ -430,6 +430,7 @@
       return null;
     };
     const localRoute=()=>{
+      if(window.SuzyVoiceInstrument?.splitEnabled?.()){setInstrumentSource("pyramid","local");return;}
       if(typeof laneChordHeld!=="undefined"){
         for(const key of [...laneChordHeld.keys()])endLaneHarmony(key);
       }
@@ -473,7 +474,7 @@
         }else{
           const [which,role]=target.split(":");
           if(!aiNativeReady){feedback.textContent="Enable Magenta and choose the model first.";return;}
-          if(!active)setInstrumentSource("pyramid","ai");
+          if(!active&&!window.SuzyVoiceInstrument?.splitEnabled?.())setInstrumentSource("pyramid","ai");
           await startNativeInstrumentTake(which,role);
         }
       }catch(error){feedback.textContent=error?.message||String(error);}
