@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import patch, Mock
 from http.server import ThreadingHTTPServer
 
-from suzy_ai.music.magenta_stage import MagentaStageHandler, PAGE
+from suzy_ai.music.magenta_stage import MagentaStageHandler, PAGE, main
 from tests.test_magenta_midi import FakeRtMidi
 from suzy_ai.music.magenta_midi import MagentaMidiBridge
 
@@ -45,6 +45,49 @@ class StageHttpTests(unittest.TestCase):
         status = response.status
         conn.close()
         return status, json.loads(raw) if raw.startswith(b"{") else raw.decode("utf8")
+
+    def test_no_midi_keeps_native_and_browser_routes(self):
+        handler = self.server.RequestHandlerClass
+        handler.bridge = None
+        handler.native_host = Mock()
+        handler.native_host.status.return_value = {"phase": "host-running"}
+        handler.native_host.command.return_value = {"phase": "host-running"}
+        self.assertEqual(self.request("GET", "/api/status")[1]["enabled"], False)
+        self.assertEqual(self.request("GET", "/api/inputs")[1], {"inputs": []})
+        self.assertEqual(self.request("GET", "/film-club/pyramid/")[0], 200)
+        self.assertEqual(self.request("GET", "/api/ai/status")[1]["phase"], "host-running")
+        self.assertEqual(self.request("POST", "/api/ai/status")[0], 200)
+        self.assertEqual(self.request("POST", "/api/ai/status", token=False)[0], 403)
+        self.assertEqual(self.request("POST", "/api/select", {"input": "keyboard"})[0], 503)
+        self.assertEqual(self.request("POST", "/api/perform/chord", {"index": 0})[0], 503)
+
+    def test_no_midi_startup_never_constructs_external_bridge(self):
+        with patch("suzy_ai.music.magenta_stage.platform.system", return_value="Darwin"), \
+             patch("suzy_ai.music.magenta_stage.MagentaMidiBridge") as bridge, \
+             patch("suzy_ai.music.magenta_stage.ToasterPerformance") as performance, \
+             patch("suzy_ai.music.magenta_stage.NativeMagentaHost") as native, \
+             patch("suzy_ai.music.magenta_stage.ThreadingHTTPServer") as server:
+            main(["--bank", "accelerando", "--no-midi"])
+        bridge.assert_not_called()
+        performance.assert_not_called()
+        native.return_value.launch_async.assert_called_once()
+        native.return_value.close.assert_called_once()
+        server.return_value.__enter__.return_value.serve_forever.assert_called_once()
+
+    def test_sketch_and_no_midi_startup_together(self):
+        from suzy_ai.music.film_club_pyramid import SKETCH_PROMPTS
+        with patch("suzy_ai.music.magenta_stage.platform.system", return_value="Darwin"), \
+             patch("suzy_ai.music.magenta_stage.MagentaMidiBridge") as bridge, \
+             patch("suzy_ai.music.magenta_stage.NativeMagentaHost") as native, \
+             patch("suzy_ai.music.magenta_stage.ThreadingHTTPServer") as server:
+            main(["--bank", "sketch", "--no-midi"])
+        bridge.assert_not_called()
+        native.assert_called_once_with(startup_prompts=SKETCH_PROMPTS, google_picker=True)
+        handler = server.call_args.args[1]
+        self.assertTrue(handler.sketch)
+        self.assertIsNone(handler.bridge)
+        self.assertIsNone(handler.performance)
+
 
     def test_local_mosaic_snapshot_is_allowlisted(self):
         status, html = self.request("GET", "/mosaic/")

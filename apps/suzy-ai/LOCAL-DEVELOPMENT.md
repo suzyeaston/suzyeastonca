@@ -25,6 +25,10 @@ If `.venv-mac` already exists, reuse it after checking its Python version (3.11+
 
 Open http://127.0.0.1:7345/film-club/pyramid/ in Chrome. Localhost only. The Accelerando bank is configured before the AU starts; use CHOOSE MODEL in the built-in MAGENTA / MRT2 panel directly under RECORD LOOP once per fresh host if authorization is needed, select the installed mrt2_small, and play Z/X/C/V. Do not reload an already selected bank. To run the original Futureproof bank instead, omit --bank accelerando and open /toaster/live. In Audio MIDI Setup, use 48 kHz for the actual output device (Google requires 48 kHz). Confirm actual audible audio, loop capture/export, timing, CPU and audio routing. Do not interpret prompt readback as proof of model embedding or sound.
 
+## CoreMIDI startup recovery
+
+If python-rtmidi aborts with `MidiInCore::initialize: error creating OS-X MIDI client object (-304)`, the optional external MIDI bridge can be skipped entirely. Run `.venv-mac/bin/python -m suzy_ai.music.magenta_stage --bank accelerando --no-midi`. Native Google AU, browser keys, rhythm and loop capture are separate from that bridge. External MIDI steering/Collider is disabled, not simulated. If native AU itself fails, diagnose separately. To restore hardware MIDI, save work, restart macOS, check Audio MIDI Setup > Window > Show MIDI Studio, and relaunch without `--no-midi`. No reinstall or model deletion required.
+
 ## New composition session
 
 For fresh work, export your old takes, stop the server, rebuild the Swift host and run:
