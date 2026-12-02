@@ -118,7 +118,7 @@ $project_sections = [
                 'title' => 'Vancouver Music & Culture',
                 'status' => 'Public cultural directory + calendar',
                 'description' => 'A home for independent gigs, experimental sound, music technology, poetry, philosophy, artist talks and smaller Vancouver rooms. Twenty-six curated venue/organizer links plus a growing historical event archive.',
-                'detail' => 'Eight configured automated source adapters are separate from the larger browse-only venue directory. A linked venue is not a promise of complete ingestion.',
+                'detail' => 'Ten configured automated source adapters are separate from the larger browse-only venue directory. A linked venue is not a promise of complete ingestion.',
                 'tags' => [ 'Local music', 'Independent venues', 'Experimental arts', 'Multi-source research' ],
                 'links' => [
                     [ 'label' => 'Explore culture', 'url' => $project_url( 'vancouver-music-culture' ) ],
