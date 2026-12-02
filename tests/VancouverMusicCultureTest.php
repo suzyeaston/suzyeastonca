@@ -75,6 +75,13 @@ function wp_remote_get($url,$opts=[]) {
     if (str_contains($url,'quockerwodger.ca')) {
         return ['code'=>200,'body'=>"BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nSUMMARY:Local Guitar Bands\r\nCATEGORIES:Indie Rock\r\nDTSTART:20261205T030000Z\r\nLOCATION:Green Auto\r\nURL:https://quockerwodger.ca/shows/example/\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nSUMMARY:Out of city Punk\r\nDTSTART:20261205T030000Z\r\nLOCATION:Unknown Hall\, Victoria\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nSUMMARY:Unknown venue\r\nDTSTART:20261205T030000Z\r\nLOCATION:Unknown Hall\r\nEND:VEVENT\r\nEND:VCALENDAR"];
     }
+    if (str_contains($url,'humanitix.com/host/') || str_contains($url,'humanitix.com/us/events/')) {
+        return ['code'=>200,'body'=>'<a href="https://events.humanitix.com/local-folk-show?ref=1">Folk</a><a href="https://events.humanitix.com/local-folk-show">Duplicate</a><a href="https://events.humanitix.com/elsewhere-show">Elsewhere</a><a href="https://evil.example/steal">Bad</a><a href="https://events.humanitix.com/local-folk-show/tickets">Tickets</a>'];
+    }
+    if (str_contains($url,'events.humanitix.com/')) {
+        $node = ['@type'=>'MusicEvent','name'=>'Fixture Folk Concert','startDate'=>'2026-12-15T19:30:00-07:00','endDate'=>'2026-12-15T22:00:00-07:00','location'=>['name'=>'Gallery @ Artech','address'=>['streetAddress'=>'336 E 1st Ave','addressLocality'=>str_contains($url,'elsewhere')?'North Vancouver':'Vancouver','addressRegion'=>'BC','addressCountry'=>'CA']]];
+        return ['code'=>200,'body'=>'<script type="application/ld+json">'.json_encode(['@graph'=>[$node]]).'</script>'];
+    }
     return ['code'=>404,'body'=>'not found'];
 }
 function wp_remote_retrieve_response_code($r) { return $r['code']; }
@@ -86,7 +93,7 @@ function check_vmc($good,$message) {
     if (!$good) { fwrite(STDERR,"FAILED: $message\n"); exit(1); }
     ++$checks;
 }
-check_vmc( count(suzy_vmc_sources()) === 8, 'eight independent automatic source adapters including venues and jazz listings' );
+check_vmc( count(suzy_vmc_sources()) === 10, 'ten independent automatic sources including Humanitix' );
 check_vmc( count(suzy_vmc_directory()) >= 10, 'organizer directory spans more than one ecosystem' );
 $directory = suzy_vmc_directory();
 $groups = suzy_vmc_directory_groups();
@@ -171,6 +178,18 @@ check_vmc(suzy_vmc_infer_category('Hardcore Punk Night') === 'punk', 'punk class
 check_vmc(suzy_vmc_infer_category('Death Metal Night') === 'metal', 'metal classification');
 check_vmc(suzy_vmc_infer_category('Indie Sleaze Night') === 'indie', 'indie classification');
 check_vmc(in_array('Pointed Sticks - Final Show', array_column($seeds,'title'), true), 'venue sourced punk seed');
+$humanitix = suzy_vmc_fetch_source(suzy_vmc_sources()[8]);
+check_vmc($humanitix['status'] === 'ok' && count($humanitix['events']) === 1, 'Humanitix imports local detail and skips North Vancouver');
+check_vmc($humanitix['events'][0]['start'] === strtotime('2026-12-16T02:30:00Z'), 'Humanitix event offset retained');
+check_vmc($humanitix['events'][0]['category'] === 'music', 'folk concert classified as music');
+check_vmc(count(suzy_vmc_humanitix_links('<a href="https://evil.example/test">x</a><a href="https://events.humanitix.com/test/tickets">y</a><a href="/not-a-city-event">z</a>')) === 0, 'external and non-detail links rejected');
+check_vmc(count(suzy_vmc_humanitix_links('<a href="/local-folk-show">x</a>', true)) === 1, 'organizer relative event link supported');
+check_vmc(suzy_vmc_humanitix_time('2026-12-01') === 0, 'date-only Humanitix listing cannot invent time');
+check_vmc(suzy_vmc_humanitix_time('2026-02-31T19:30:00-07:00') === 0, 'invalid date rejected');
+$aaron = "Aaron Wylder: Songs for a Winter's Night";
+check_vmc(in_array($aaron, array_column(suzy_vmc_events(suzy_vmc_at('2026-12-01 21:00')), 'title'), true), 'verified Artech listing remains visible during show');
+check_vmc(!in_array($aaron, array_column(suzy_vmc_events(suzy_vmc_at('2026-12-01 22:01')), 'title'), true), 'finished Artech show no longer upcoming');
+check_vmc(in_array($aaron, array_column(suzy_vmc_history(suzy_vmc_at('2026-12-01 22:01')), 'title'), true), 'verified Artech show retained in archive');
 $original=$seeds[0];
 check_vmc(count(suzy_vmc_dedupe([$original,$original])) === 1,'same event occurrence dedupes');
 $next_now=suzy_vmc_at('2026-11-13 18:00');
@@ -179,10 +198,11 @@ check_vmc(in_array('Twisted Poets Literary Salon',array_column(suzy_vmc_events($
 check_vmc(in_array('at the root: listening party, poetry & open mic',array_column(suzy_vmc_history($next_now),'title'),true),'archive seeds actual historical events');
 suzy_vmc_collect();
 $statuses = get_option('suzy_vmc_source_status_v1',[]);
-check_vmc(count($statuses['sources'] ?? []) === 8,'all eight sources separately report coverage');
+check_vmc(count($statuses['sources'] ?? []) === 10,'all ten sources separately report coverage');
 check_vmc(str_contains($statuses['sources'][1]['status'],'HTTP 403'),'blocked source represented without fabricated events');
 $live = get_option('suzy_vmc_latest_v1',[]);
 check_vmc(in_array('Local Guitar Bands', array_column($live,'title'), true), 'new ICS source reaches collector storage');
+check_vmc(count(array_filter($live, static fn($e) => $e['title'] === 'Fixture Folk Concert')) === 1, 'Humanitix cross-source duplicate reaches collector once');
 check_vmc(in_array('Free Improvisation Jam',array_column($live,'title'),true),'Tribe source ingested');
 check_vmc(in_array('Modular Spatial Audio Lab',array_column($live,'title'),true),'Squarespace source ingested');
 check_vmc(in_array('Music & sound art listening lab',array_column($live,'title'),true),'Luma local cultural event ingested');

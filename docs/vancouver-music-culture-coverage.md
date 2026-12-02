@@ -94,3 +94,22 @@ Inspect the upcoming calendar, category filters and archived listings. After an 
 ## November 28: underground frequencies
 
 Added Quockerwodger Media's public iCalendar endpoint (https://www.quockerwodger.ca/ical/shows.ics, observed text/calendar) as the eighth collector. It uses the existing bounded timed ICS adapter, conservative Vancouver-city checks, source attribution and existing cron/cache. Explicit genre labels and title keywords support punk, metal and indie filters; unknown genres remain generic. Feed payload and WordPress production ingestion still need verification. Six dated Rickshaw organizer listings provide immediate coverage, with door-time notes and the Pointed Sticks sold-out status observed November 28. See https://rickshawtheatre.com/ for changes. Source time differences can still yield duplicate occurrences; check during QA. CiTR/Discorder, SHiNDiG, Powerchord, Punk BC and the Rickshaw are browse links, not claimed automatic feeds. The hub adds quick genre filters and compact responsive gig cards while retaining archive and saved lineup. Post-merge: check source count/status after cron, location filtering, duplicate shows, genre filters, mobile readability and save/export.
+
+## December 1, 2026: Humanitix and Gallery @ Artech
+
+The public [Aaron Wylder concert listing](https://events.humanitix.com/aaron-wylder-songs-for-a-winter-s-night)
+confirms December 1, 7:30 pm doors, 8 pm show, 10 pm scheduled end, at
+Gallery @ Artech, 336 E 1st Ave, Vancouver. The collector had no Humanitix
+source. Add a verified dated fallback (not a recurring event), plus the
+[organizer profile](https://events.humanitix.com/host/gallery-at-artech) and
+[Vancouver music discovery](https://humanitix.com/us/events/ca--bc--vancouver/trending--music)
+as independent automatic sources.
+
+Only canonical Humanitix event links are fetched, at most 12 per source
+per refresh; JSON-LD must identify a timed event physically in Vancouver,
+Canada, not a nearby municipality or online event. Existing hourly collection,
+source cache, deduplication, history and unified calendar are reused.
+Fixture tests cover details, location checks, bounded links, time parsing,
+deduplication and archive transition. Public source pages were checked, but
+live WordPress HTTP ingestion is not established by fixture tests; the
+upstream pages may change or block requests. Check source status after deployment.

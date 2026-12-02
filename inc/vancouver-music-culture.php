@@ -32,6 +32,8 @@ function suzy_vmc_sources(): array {
         [ 'id' => 'redgate', 'label' => 'Red Gate Arts Society', 'url' => 'https://redgate.tv/tickets/', 'endpoint' => 'https://redgate.tv/tickets/', 'kind' => 'redgate', 'venue' => 'Red Gate, 1965 Main St, Vancouver', 'category' => 'music' ],
         [ 'id' => 'rhythmchanges', 'label' => 'Rhythm Changes (secondary jazz listing)', 'url' => 'https://www.rhythmchanges.ca/gig-list-vancouver/', 'endpoint' => 'https://www.rhythmchanges.ca/gig-list-vancouver/', 'kind' => 'jazz_html', 'venue' => 'Vancouver jazz venues', 'category' => 'music' ],
         [ 'id' => 'quockerwodger', 'label' => 'Quockerwodger Media (independent listings)', 'url' => 'https://quockerwodger.ca/shows/', 'endpoint' => 'https://www.quockerwodger.ca/ical/shows.ics', 'kind' => 'ical', 'venue' => '', 'category' => 'music', 'city_only' => true, 'secondary' => true ],
+        [ 'id' => 'humanitix_artech', 'label' => 'Gallery @ Artech (Humanitix)', 'url' => 'https://events.humanitix.com/host/gallery-at-artech', 'endpoint' => 'https://events.humanitix.com/host/gallery-at-artech', 'kind' => 'humanitix', 'category' => 'arts' ],
+        [ 'id' => 'humanitix_music', 'label' => 'Humanitix Vancouver music discovery', 'url' => 'https://humanitix.com/us/events/ca--bc--vancouver/trending--music', 'endpoint' => 'https://humanitix.com/us/events/ca--bc--vancouver/trending--music', 'kind' => 'humanitix', 'category' => 'music' ],
     ];
 }
 
@@ -112,6 +114,7 @@ function suzy_vmc_verified_events(): array {
         [ 'Driving Crazy to the Front Door: Michael Foy book launch', '2026-11-13 18:30', '2026-11-13 20:00', 'Upstart & Crow, 1387 Railspur Alley, Vancouver', 'https://upstartandcrow.com/event/driving-crazy-to-the-front-door-book-launch/', 'Upstart & Crow', 'poetry' ],
         [ 'Dead Peasant: Lisa Baldissera in conversation', '2026-11-26 18:30', '', 'Upstart & Crow, 1387 Railspur Alley, Vancouver', 'https://upstartandcrow.com/event/dead-peasant-vancouver-book-launch/', 'Upstart & Crow', 'poetry' ],
         [ 'Radio Discord: Gregor Craigie book launch', '2026-12-01 18:30', '', 'Upstart & Crow, 1387 Railspur Alley, Vancouver', 'https://upstartandcrow.com/event/radio-discord-book-launch-with-gregor-craigie/', 'Upstart & Crow', 'poetry' ],
+        [ "Aaron Wylder: Songs for a Winter's Night", '2026-12-01 19:30', '2026-12-01 22:00', 'Gallery @ Artech, 336 E 1st Ave, Vancouver', 'https://events.humanitix.com/aaron-wylder-songs-for-a-winter-s-night', 'Gallery @ Artech (Humanitix)', 'music', 'Doors 7:30 PM; show starts 8 PM' ],
         // Venue-confirmed doors (not set times); ticket status may change.
         [ 'Pointed Sticks - Final Show', '2026-11-28 19:30', '', 'Rickshaw Theatre, 254 E Hastings St, Vancouver', 'https://rickshawtheatre.com/show_listings/pointed-sticks-final-show/', 'Rickshaw Theatre', 'punk', 'Doors 7:30 PM; listed sold out on Nov 28' ],
         [ 'Insomnium & Amorphis', '2026-11-30 18:30', '', 'Rickshaw Theatre, 254 E Hastings St, Vancouver', 'https://rickshawtheatre.com/show_listings/insomnium-amorphis/', 'Rickshaw Theatre', 'metal', 'Doors 6:30 PM; show time unconfirmed' ],
@@ -287,7 +290,8 @@ function suzy_vmc_fetch_source( array $source ): array {
     } else {
         $response = wp_remote_get( $source['endpoint'], [
             'timeout' => 6, 'redirection' => 2,
-            'headers' => [ 'Accept' => 'ical' === $source['kind'] ? 'text/calendar' : ( in_array( $source['kind'], [ 'redgate', 'jazz_html' ], true ) ? 'text/html' : 'application/json' ),
+            'limit_response_size' => 'humanitix' === $source['kind'] ? 2000000 : 1000000,
+            'headers' => [ 'Accept' => 'ical' === $source['kind'] ? 'text/calendar' : ( in_array( $source['kind'], [ 'redgate', 'jazz_html', 'humanitix' ], true ) ? 'text/html' : 'application/json' ),
                 'User-Agent' => 'SuzyMusicCultureCalendar/1.1' ],
         ] );
         if ( is_wp_error( $response ) ) {
@@ -295,11 +299,13 @@ function suzy_vmc_fetch_source( array $source ): array {
         } else {
             $http_code = (int) wp_remote_retrieve_response_code( $response );
             $body = (string) wp_remote_retrieve_body( $response );
-            if ( $http_code >= 200 && $http_code < 300 && strlen( $body ) < 1000000 ) {
+            if ( $http_code >= 200 && $http_code < 300 && strlen( $body ) < ( 'humanitix' === $source['kind'] ? 2000000 : 1000000 ) ) {
                 if ( 'ical' === $source['kind'] ) {
                     $events = suzy_vmc_parse_ical( $body, $source );
                 } elseif ( 'redgate' === $source['kind'] ) {
                     $events = suzy_vmc_parse_redgate_html( $body, $source );
+                } elseif ( 'humanitix' === $source['kind'] ) {
+                    $events = suzy_vmc_fetch_humanitix_details( $body, $source );
                 } elseif ( 'jazz_html' === $source['kind'] ) {
                     $events = suzy_vmc_parse_jazz_html( $body, $source );
                 } else {

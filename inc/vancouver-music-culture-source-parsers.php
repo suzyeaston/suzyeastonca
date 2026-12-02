@@ -215,3 +215,96 @@ function suzy_vmc_parse_jazz_html( string $html, array $source, ?int $now = null
     }
     return $events;
 }
+
+/** Accept only direct public event slugs; never follow arbitrary hosts or ticket links. */
+function suzy_vmc_humanitix_links( string $html, bool $allow_relative = false ): array {
+    preg_match_all( '~\bhref\s*=\s*(["\x27])([^"\x27]+)\1~i', $html, $matches );
+    $urls = [];
+    foreach ( $matches[2] ?? [] as $href ) {
+        $href = html_entity_decode( $href, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+        if ( ! $allow_relative && str_starts_with( $href, '/' ) ) { continue; }
+        if ( ! preg_match( '~^(?:https://events\.humanitix\.com)?/([a-z0-9][a-z0-9-]{2,180})/?(?:[?#].*)?$~iD', $href, $m ) ) { continue; }
+        if ( in_array( strtolower( $m[1] ), [ 'host', 'events', 'login', 'signup', 'about', 'contact', 'search', 'privacy', 'terms', 'tickets' ], true ) ) { continue; }
+        // Relative links only resolve to the ticketing domain when they are on the host page;
+        // the detail parser below still requires a Vancouver Event.
+        $urls[ 'https://events.humanitix.com/' . $m[1] ] = true;
+        if ( count( $urls ) >= 12 ) { break; }
+    }
+    return array_keys( $urls );
+}
+
+/** Read JSON-LD Event nodes, including arrays and @graph, not arbitrary page copy. */
+function suzy_vmc_humanitix_nodes( array $node ): array {
+    $types = (array) ( $node['@type'] ?? [] );
+    $events = [];
+    foreach ( $types as $type ) {
+        if ( is_string( $type ) && preg_match( '~(?:^|/)(?:Event|MusicEvent|TheaterEvent|ScreeningEvent|LiteraryEvent|Festival|DanceEvent|VisualArtsEvent)$~', $type ) ) {
+            $events[] = $node;
+            break;
+        }
+    }
+    foreach ( array_is_list( $node ) ? $node : ( $node['@graph'] ?? [] ) as $child ) {
+        if ( is_array( $child ) ) { $events = array_merge( $events, suzy_vmc_humanitix_nodes( $child ) ); }
+    }
+    return $events;
+}
+
+function suzy_vmc_humanitix_time( $value ): int {
+    if ( ! is_string( $value ) || ! preg_match( '~^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?$~D', $value ) ) { return 0; }
+    try {
+        $date = new DateTimeImmutable( $value, suzy_vmc_tz() );
+        $errors = DateTimeImmutable::getLastErrors();
+        return $errors && ( $errors['warning_count'] || $errors['error_count'] ) ? 0 : $date->getTimestamp();
+    } catch ( Exception $e ) { return 0; }
+}
+
+/** Require a published timed, physical Vancouver occurrence. */
+function suzy_vmc_parse_humanitix_detail( string $html, string $url, array $source ): array {
+    preg_match_all( '~<script\b[^>]*\btype\s*=\s*["\x27]application/ld\+json["\x27][^>]*>(.*?)</script\s*>~is', $html, $scripts );
+    $events = [];
+    foreach ( $scripts[1] ?? [] as $script ) {
+        $data = json_decode( trim( $script ), true, 64 );
+        if ( ! is_array( $data ) ) { continue; }
+        foreach ( suzy_vmc_humanitix_nodes( $data ) as $event ) {
+            if ( preg_match( '/EventCancelled|EventPostponed|OnlineEventAttendanceMode/i', (string) ( $event['eventStatus'] ?? '' ) . ' ' . (string) ( $event['eventAttendanceMode'] ?? '' ) ) ) { continue; }
+            $place = $event['location'] ?? null;
+            if ( ! is_array( $place ) || ! is_array( $place['address'] ?? null ) ) { continue; }
+            $addr = $place['address'];
+            if ( strtolower( trim( (string) ( $addr['addressLocality'] ?? '' ) ) ) !== 'vancouver' ) { continue; }
+            $region = strtolower( trim( (string) ( $addr['addressRegion'] ?? '' ) ) );
+            $country = $addr['addressCountry'] ?? '';
+            if ( is_array( $country ) ) { $country = $country['name'] ?? ''; }
+            $country = strtolower( trim( (string) $country ) );
+            if ( ( $region !== '' && ! in_array( $region, [ 'bc', 'b.c.', 'british columbia' ], true ) )
+                || ( $country !== '' && ! in_array( $country, [ 'ca', 'can', 'canada' ], true ) )
+                || ( $region === '' && $country === '' ) ) { continue; }
+            $title = trim( html_entity_decode( strip_tags( (string) ( $event['name'] ?? '' ) ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
+            $start = suzy_vmc_humanitix_time( $event['startDate'] ?? null );
+            if ( $title === '' || ! $start ) { continue; }
+            $location = implode( ', ', array_filter( [ trim( (string) ( $place['name'] ?? '' ) ), trim( (string) ( $addr['streetAddress'] ?? '' ) ), 'Vancouver' ] ) );
+            $events[] = [
+                'title' => $title, 'start' => $start, 'end' => suzy_vmc_humanitix_time( $event['endDate'] ?? null ),
+                'url' => $url, 'location' => $location, 'source' => $source['label'],
+                'category' => suzy_vmc_infer_category( $title, $source['category'] ),
+                'time_note' => 'Organizer-listed event time; check listing for doors and set times',
+            ];
+        }
+    }
+    return $events;
+}
+
+/** Bound network work per cached source; only request canonical HTTPS Humanitix URLs. */
+function suzy_vmc_fetch_humanitix_details( string $html, array $source ): array {
+    $events = [];
+    foreach ( suzy_vmc_humanitix_links( $html, $source['id'] === 'humanitix_artech' ) as $url ) {
+        $response = wp_remote_get( $url, [
+            'timeout' => 4, 'redirection' => 0, 'limit_response_size' => 2000000,
+            'headers' => [ 'Accept' => 'text/html', 'User-Agent' => 'SuzyMusicCultureCalendar/1.1' ],
+        ] );
+        if ( is_wp_error( $response ) || (int) wp_remote_retrieve_response_code( $response ) !== 200 ) { continue; }
+        $body = (string) wp_remote_retrieve_body( $response );
+        if ( strlen( $body ) >= 2000000 ) { continue; }
+        $events = array_merge( $events, suzy_vmc_parse_humanitix_detail( $body, $url, $source ) );
+    }
+    return $events;
+}
