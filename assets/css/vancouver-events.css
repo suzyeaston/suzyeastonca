@@ -814,3 +814,13 @@
 @media (max-width: 820px) { .yve .yve__district-grid { grid-template-columns:1fr; } .yve .yve__district .yve__channels { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 @media (max-width: 460px) { .yve .yve__district .yve__channels { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media (prefers-reduced-motion: reduce) { .yve .yve__hero .yve__ship { animation:none; } }
+.yve .yve__city-zones{margin:.8rem 0;padding:clamp(.65rem,2vw,1rem);border:1px solid #527da0;background:linear-gradient(145deg,#0b192a,#182037);box-shadow:3px 3px 0 #27445f}
+.yve .yve__zone-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.35rem}
+.yve .yve__zone-grid a{display:flex;align-items:center;justify-content:space-between;gap:.4rem;min-height:44px;padding:.4rem .6rem;border:1px solid #527da0;background:#0b192a;color:#bfe5ff;text-decoration:none;font:600 .75rem/1.35 ui-monospace,monospace}
+.yve .yve__zone-grid a:hover,.yve .yve__zone-grid a[aria-current="page"]{background:#bfe5ff;color:#101923}
+.yve .yve__zone-grid a:focus-visible{outline:2px solid #ffe8a6;outline-offset:3px}
+.yve .yve__field-intel{display:flex;flex-wrap:wrap;gap:.35rem;font:600 .72rem/1.4 ui-monospace,monospace;color:#bfe5ff}
+.yve .yve__field-intel span{border:1px solid #527da0;padding:.2rem .4rem;background:#0b192a}
+.yve .yve__field-intel .yve__weather{color:#b5ffdf;border-color:#497e75}
+.yve .yve__weather-credit{font-size:.73rem;color:#bdcbd2;margin:.3rem 0 .75rem}
+.yve .yve__weather-credit a{color:#bfe5ff}

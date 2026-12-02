@@ -71,6 +71,47 @@ function suzy_yvr_event_facets( array $event, string $track, string $topic ): ar
     return array_values( array_unique( $tags ) );
 }
 
+/** Named discovery zones, not official boundary polygons. */
+function suzy_yvr_neighborhoods(): array {
+    return [
+        'all'=>'All neighborhoods', 'chinatown'=>'Chinatown', 'gastown'=>'Gastown', 'dtes'=>'Downtown Eastside',
+        'strathcona'=>'Strathcona', 'mount-pleasant'=>'Mount Pleasant', 'commercial-drive'=>'Commercial Drive / Grandview-Woodland',
+        'hastings-sunrise'=>'Hastings-Sunrise', 'downtown'=>'Downtown', 'yaletown'=>'Yaletown', 'west-end'=>'West End',
+        'coal-harbour'=>'Coal Harbour', 'false-creek'=>'False Creek / Olympic Village', 'granville-island'=>'Granville Island',
+        'kitsilano'=>'Kitsilano', 'fairview'=>'Fairview', 'ubc'=>'UBC / Point Grey', 'other'=>'Other / outside Vancouver',
+        'unknown'=>'Neighborhood not identified',
+    ];
+}
+
+function suzy_yvr_neighborhood( string $location ): string {
+    if ( preg_match( '/\b(?:north vancouver|west vancouver|burnaby|richmond|surrey|coquitlam|new westminster|delta|langley|port moody|vancouver\s*,?\s*(?:wa|washington))\b/i', $location ) ) { return 'other'; }
+    $explicit = [
+        'chinatown'=>'chinatown', 'gastown'=>'gastown', 'strathcona'=>'strathcona', 'mount-pleasant'=>'mount pleasant',
+        'commercial-drive'=>'commercial drive|grandview.woodland', 'hastings-sunrise'=>'hastings.sunrise',
+        'yaletown'=>'yaletown', 'west-end'=>'west end|davie village', 'coal-harbour'=>'coal harbou?r',
+        'false-creek'=>'false creek|olympic village', 'granville-island'=>'granville island',
+        'kitsilano'=>'kitsilano', 'fairview'=>'fairview', 'ubc'=>'ubc|university of british columbia|point grey',
+        'dtes'=>'downtown eastside|dtes', 'downtown'=>'downtown',
+    ];
+    foreach ( $explicit as $zone => $pattern ) { if ( preg_match( '~\b(?:' . $pattern . ')\b~i', $location ) ) { return $zone; } }
+    $venues = [
+        'chinatown'=>'8east|8 e(?:ast)?\.? pender|fortune sound club|sun yat.sen',
+        'gastown'=>'guilt\s*(?:&|and)\s*company|portside pub',
+        'dtes'=>'rickshaw theatre|254 e(?:ast)?\.? hastings',
+        'strathcona'=>'firehall arts centre',
+        'mount-pleasant'=>'red gate|1965 main|fox cabaret|2321 main|western front|303 e(?:ast)?\.? 8th|gallery\s*@\s*artech|336 e(?:ast)?\.? 1st|anza club|heritage hall',
+        'commercial-drive'=>'the cultch|wise hall',
+        'hastings-sunrise'=>'pne forum|pacific coliseum',
+        'downtown'=>'orpheum theatre|commodore ballroom|the pearl|the permanent|tyrant studios|vancouver convention centre',
+        'yaletown'=>'roundhouse|181 roundhouse mews',
+        'granville-island'=>'upstart\s*(?:&|and)\s*crow|1387 railspur|improv centre',
+        'kitsilano'=>'hollywood theatre|3123 w(?:est)?\.? broadway',
+        'ubc'=>'chan centre',
+    ];
+    foreach ( $venues as $zone => $pattern ) { if ( preg_match( '~\b(?:' . $pattern . ')\b~i', $location ) ) { return $zone; } }
+    return 'unknown';
+}
+
 /** Normalize only source records that have an actual date, title and link. */
 function suzy_yvr_events_normalize( array $event, string $track ): ?array {
     if ( ! in_array( $track, [ 'tech', 'culture' ], true ) ) { return null; }
@@ -100,6 +141,7 @@ function suzy_yvr_events_normalize( array $event, string $track ): ?array {
         'end' => $end >= $start ? $end : 0,
         'url' => $url,
         'location' => trim( (string) ( $event['location'] ?? '' ) ),
+        'neighborhood' => suzy_yvr_neighborhood( (string) ( $event['location'] ?? '' ) ),
         'source' => trim( (string) ( $event['source'] ?? 'Organizer listing' ) ),
         'tracks' => [ $track ],
         'topics' => suzy_yvr_event_facets( $event, $track, $topic ),
@@ -135,6 +177,7 @@ function suzy_yvr_events_merge( array $tech, array $culture ): array {
             $sources = array_filter( array_unique( array_merge( explode( ' · ', $prev['source'] ), [ $item['source'] ] ) ) );
             $prev['source'] = implode( ' · ', $sources );
             if ( '' === $prev['location'] ) { $prev['location'] = $item['location']; }
+            $prev['neighborhood'] = suzy_yvr_neighborhood( $prev['location'] );
             if ( '' === $prev['time_note'] ) { $prev['time_note'] = $item['time_note']; }
             if ( $item['end'] > $prev['end'] ) { $prev['end'] = $item['end']; }
             $combined[ $id ] = $prev;
@@ -268,12 +311,13 @@ function suzy_yvr_events_filters( array $input ): array {
     $track = in_array( $read( 'yve_track' ), [ 'all', 'tech', 'culture' ], true ) ? $read( 'yve_track' ) : 'all';
     $topic_options = suzy_yvr_events_topics();
     $topic = isset( $topic_options[ $read( 'yve_topic' ) ] ) ? $read( 'yve_topic' ) : 'all';
+    $neighborhood = isset( suzy_yvr_neighborhoods()[ $read( 'yve_hood' ) ] ) ? $read( 'yve_hood' ) : 'all';
     $period = in_array( $read( 'yve_period' ), [ 'all', '7', '30', '90' ], true ) ? $read( 'yve_period' ) : 'all';
     $year = preg_match( '/^20\d{2}$/', $read( 'yve_year' ) ) ? $read( 'yve_year' ) : '';
     $month = preg_match( '/^(?:[1-9]|1[0-2])$/', $read( 'yve_month' ) ) ? $read( 'yve_month' ) : 'all';
     $q = substr( trim( strip_tags( $read( 'yve_q' ) ) ), 0, 80 );
     $page = max( 1, min( 500, (int) $read( 'yve_page' ) ) );
-    return compact( 'view', 'track', 'topic', 'period', 'year', 'month', 'q', 'page' );
+    return compact( 'view', 'track', 'topic', 'neighborhood', 'period', 'year', 'month', 'q', 'page' );
 }
 
 /** Common filters work identically on upcoming and historical listings. */
@@ -286,8 +330,10 @@ function suzy_yvr_events_filter( array $events, array $filters, ?int $now = null
         if ( 'all' !== $filters['topic'] && ! in_array( $filters['topic'], $event['topics'], true ) ) {
             return false;
         }
+        $hood = $event['neighborhood'] ?? suzy_yvr_neighborhood( (string) ( $event['location'] ?? '' ) );
+        if ( 'all' !== ( $filters['neighborhood'] ?? 'all' ) && $hood !== $filters['neighborhood'] ) { return false; }
         if ( '' !== $filters['q'] ) {
-            $haystack = implode( ' ', array_merge( [ $event['title'], $event['location'], $event['source'] ], array_map( static fn ( $t ) => suzy_yvr_events_topics()[ $t ] ?? $t, $event['topics'] ) ) );
+            $haystack = implode( ' ', array_merge( [ $event['title'], $event['location'], $event['source'], suzy_yvr_neighborhoods()[ $hood ] ?? '' ], array_map( static fn ( $t ) => suzy_yvr_events_topics()[ $t ] ?? $t, $event['topics'] ) ) );
             if ( false === stripos( $haystack, $filters['q'] ) ) { return false; }
         }
         if ( 'archive' === $filters['view'] ) {

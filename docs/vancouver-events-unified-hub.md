@@ -86,3 +86,18 @@ The homepage ranking boosts hands-on topics without removing the existing
 BC+AI preference. Keyboard focus, mobile layout and reduced-motion remain.
 Additional hacker and cultural portals are clearly browse-only links; VHS
 recurrence and additional cultural feed adapters require separate validation.
+
+## City Quest geography and weather
+Neighborhood tags use explicit venue/location strings and a conservative venue lookup,
+not geocoding or official boundary polygons. Unidentified locations remain unknown.
+The neighborhood filter composes with topic, scene, time and search, including archive
+and pagination. Zone counts are for the whole selected timeline.
+Open-Meteo supplies a shared Vancouver citywide hourly forecast for the next seven
+days via a fixed-coordinate, no-key request; one response is cached for 30 minutes
+(empty response for ten). Temperatures are Celsius, precipitation probability is
+not a rain guarantee, and forecast data is attributed. No predictions are shown
+for past, online, out-of-city or beyond-range listings. A missing forecast does not
+break the calendar. No user location is collected. Open-Meteo's free hosted endpoint
+is for non-commercial use; if the site's usage changes, configure
+SUZY_YVR_WEATHER_DISABLED=true in wp-config.php until a compliant service is chosen.
+Live production data and visual layout still need verification after deployment.

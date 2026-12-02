@@ -3,6 +3,7 @@
 Template Name: Vancouver Events
 */
 get_header();
+require_once __DIR__ . '/inc/vancouver-events-weather.php';
 
 $filters = suzy_yvr_events_filters( $_GET );
 $events_all = suzy_yvr_events_records( $filters['view'] );
@@ -17,6 +18,11 @@ $pages = max( 1, (int) ceil( $total / $per_page ) );
 $page = min( $filters['page'], $pages );
 $events_shown = array_slice( $events_filtered, ( $page - 1 ) * $per_page, $per_page );
 $topics = suzy_yvr_events_topics();
+$hoods = suzy_yvr_neighborhoods();
+$hood_counts = [];
+foreach ( $events_all as $record ) { $zone = $record['neighborhood']; $hood_counts[$zone] = ( $hood_counts[$zone] ?? 0 ) + 1; }
+$weather_now = time();
+$forecast = 'upcoming' === $filters['view'] && array_filter( $events_shown, static fn( $e ) => suzy_yvr_weather_local( $e ) && $e['start'] >= $weather_now && $e['start'] < $weather_now + 7 * 86400 ) ? suzy_yvr_weather_forecast() : [];
 $facet_counts = [];
 foreach ( $events_all as $record ) {
     foreach ( $record['topics'] as $tag ) { $facet_counts[ $tag ] = ( $facet_counts[ $tag ] ?? 0 ) + 1; }
@@ -30,7 +36,7 @@ $base = home_url( '/vancouver-events/' );
 $base_args = [
     'yve_view' => $filters['view'],
     'yve_track' => $filters['track'],
-    'yve_topic' => $filters['topic'],
+    'yve_topic' => $filters['topic'], 'yve_hood' => $filters['neighborhood'],
     'yve_q' => $filters['q'],
 ];
 if ( 'archive' === $filters['view'] ) {
@@ -61,8 +67,8 @@ if ( 'archive' === $filters['view'] ) {
     </header>
 
     <nav class="yve__modes" aria-label="Browse upcoming or historical events">
-        <a href="<?php echo esc_url( add_query_arg( [ 'yve_view' => 'upcoming', 'yve_track' => $filters['track'], 'yve_topic' => $filters['topic'], 'yve_q' => $filters['q'] ], $base ) . '#events' ); ?>"<?php echo 'upcoming' === $filters['view'] ? ' aria-current="page"' : ''; ?>>Upcoming events</a>
-        <a href="<?php echo esc_url( add_query_arg( [ 'yve_view' => 'archive', 'yve_track' => $filters['track'], 'yve_topic' => $filters['topic'], 'yve_q' => $filters['q'] ], $base ) . '#events' ); ?>"<?php echo 'archive' === $filters['view'] ? ' aria-current="page"' : ''; ?>>Historical archive</a>
+        <a href="<?php echo esc_url( add_query_arg( [ 'yve_view' => 'upcoming', 'yve_track' => $filters['track'], 'yve_topic' => $filters['topic'], 'yve_hood' => $filters['neighborhood'], 'yve_q' => $filters['q'] ], $base ) . '#events' ); ?>"<?php echo 'upcoming' === $filters['view'] ? ' aria-current="page"' : ''; ?>>Upcoming events</a>
+        <a href="<?php echo esc_url( add_query_arg( [ 'yve_view' => 'archive', 'yve_track' => $filters['track'], 'yve_topic' => $filters['topic'], 'yve_hood' => $filters['neighborhood'], 'yve_q' => $filters['q'] ], $base ) . '#events' ); ?>"<?php echo 'archive' === $filters['view'] ? ' aria-current="page"' : ''; ?>>Historical archive</a>
     </nav>
 
     <section class="yve__mission-board" aria-labelledby="yve-mission-title">
@@ -89,6 +95,16 @@ if ( 'archive' === $filters['view'] ) {
         <p class="yve__mission-note">Counts reflect known listings in the selected timeline, before other filters. Zero means none captured, not none happening.</p>
     </section>
 
+    <section class="yve__city-zones" aria-labelledby="yve-zones-title">
+        <div class="yve__mission-header"><div><p class="yve__kicker pixel-font">WORLD MAP / YVR</p><h2 id="yve-zones-title">Choose your neighborhood</h2></div></div>
+        <nav class="yve__zone-grid" aria-label="Neighborhood filters">
+            <?php foreach ( $hoods as $zone => $label ) : ?>
+                <a href="<?php echo esc_url( add_query_arg( array_merge( $base_args, [ 'yve_hood'=>$zone ] ), $base ) . '#events' ); ?>"<?php echo $filters['neighborhood'] === $zone ? ' aria-current="page"' : ''; ?>><span><?php echo esc_html( $label ); ?></span><span class="yve__channel-count"><?php echo 'all' === $zone ? (int) count( $events_all ) : (int) ( $hood_counts[$zone] ?? 0 ); ?></span></a>
+            <?php endforeach; ?>
+        </nav>
+        <p class="yve__mission-note">Zones use explicit locations or known venues. Counts are for the selected timeline before other filters. Unknown locations stay unknown.</p>
+    </section>
+
     <section id="yve-lineup" class="yve__lineup" aria-labelledby="yve-lineup-title">
         <details class="yve__lineup-drawer">
             <summary><span id="yve-lineup-title" class="pixel-font">♡ MEMORY CARD / MY LINEUP</span><span id="yve-lineup-count" class="yve__lineup-counter" aria-live="polite">0</span><span class="yve__drawer-hint">Open / export</span></summary>
@@ -111,7 +127,7 @@ if ( 'archive' === $filters['view'] ) {
     <section class="yve__filter-panel" aria-labelledby="yve-filter-heading">
         <div class="yve__filter-heading">
             <h2 id="yve-filter-heading" class="pixel-font">TUNE THE DIAL</h2>
-            <p>Scene / topic / time / search</p>
+            <p>Scene / topic / neighborhood / time / search</p>
         </div>
         <form action="<?php echo esc_url( $base ); ?>" class="yve__filters" method="get">
             <input type="hidden" name="yve_view" value="<?php echo esc_attr( $filters['view'] ); ?>">
@@ -131,6 +147,9 @@ if ( 'archive' === $filters['view'] ) {
                     <?php endforeach; ?>
                 </select>
             </div>
+            <div class="yve__field"><label for="yve-hood">Neighborhood</label><select id="yve-hood" name="yve_hood">
+                <?php foreach ( $hoods as $zone => $label ) : ?><option value="<?php echo esc_attr( $zone ); ?>"<?php echo $filters['neighborhood'] === $zone ? ' selected' : ''; ?>><?php echo esc_html( $label ); ?></option><?php endforeach; ?>
+            </select></div>
             <?php if ( 'archive' === $filters['view'] ) : ?>
                 <div class="yve__field yve__field--small">
                     <label for="yve-year">Year</label>
@@ -192,6 +211,7 @@ if ( 'archive' === $filters['view'] ) {
             <?php endif; ?>
         <?php endif; ?>
 
+        <?php if ( 'upcoming' === $filters['view'] ) : ?><p class="yve__weather-credit">Weather intel: citywide Vancouver forecast near event start, within seven days when available. Forecasts can change. Data: <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a> (CC BY 4.0).</p><?php endif; ?>
         <?php if ( empty( $events_shown ) ) : ?>
             <p class="yve__empty">No captured listings match these filters. Try a different topic or time window. That doesn't necessarily mean there are no events in town.</p>
         <?php else : ?>
@@ -226,6 +246,8 @@ if ( 'archive' === $filters['view'] ) {
                         <?php if ( $crosses_days ) : ?>
                             <p class="yve__multi-day">Through <?php echo esc_html( wp_date( 'M j, Y', $end - 1, suzy_vte_vancouver_timezone( $end - 1 ) ) ); ?></p>
                         <?php endif; ?>
+                        <?php $weather = suzy_yvr_weather_local( $event ) ? suzy_yvr_weather_at( $forecast, $start, $weather_now ) : null; ?>
+                        <div class="yve__field-intel"><span>⌖ <?php echo esc_html( $hoods[$event['neighborhood']] ?? $hoods['unknown'] ); ?></span><?php if ( $weather ) : ?><span class="yve__weather">☁ <?php echo esc_html( $weather['phrase'] ); ?> · <?php echo (int) $weather['temp']; ?>°C<?php if ( null !== $weather['rain'] ) : ?> · <?php echo (int) $weather['rain']; ?>% precip.<?php endif; ?></span><?php endif; ?></div>
                         <p class="yve__event-meta"><?php echo esc_html( $event['location'] ?: 'Location details with organizer' ); ?> <span aria-hidden="true">·</span> <?php echo esc_html( $event['source'] ); ?></p>
                         <div class="yve__topic-tags">
                             <?php foreach ( $event['topics'] as $topic ) : ?>
