@@ -235,7 +235,7 @@ function dedupeVancouverTechEvents(events) {
   return deduped;
 }
 
-test("Futureproof helpers and cache v8 land in the aggregator", () => {
+test("Futureproof helpers and cache v9 land in the aggregator", () => {
   const php = fs.readFileSync(
     path.join(ROOT, "inc", "vancouver-tech-events.php"),
     "utf8"
@@ -244,7 +244,7 @@ test("Futureproof helpers and cache v8 land in the aggregator", () => {
   assert.match(php, /function suzy_vte_event_identity_key\s*\(/);
   assert.match(php, /function suzy_vte_merge_event_records\s*\(/);
   assert.match(php, /futureproof-festival-2026/);
-  assert.match(php, /suzy_vancouver_tech_events_cache_v8/);
+  assert.match(php, /suzy_vancouver_tech_events_cache_v9/);
   assert.doesNotMatch(php, /suzy_vancouver_tech_events_cache_v4/);
   assert.match(php, /'curated'\s*=>\s*true/);
   assert.match(
