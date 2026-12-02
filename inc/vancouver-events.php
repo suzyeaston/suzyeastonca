@@ -15,6 +15,16 @@ function suzy_yvr_events_topics(): array {
         'tech:creative' => 'Tech · Creative technology',
         'tech:startup' => 'Tech · Startups & business',
         'tech:other' => 'Tech · Other',
+        'hacker:all' => 'Hacker culture · All',
+        'hacker:security' => 'Hacker · Security & CTFs',
+        'hacker:radio' => 'Hacker · Radio & mesh networks',
+        'hacker:hardware' => 'Hacker · Hardware & electronics',
+        'hacker:privacy' => 'Hacker · Cypherpunk & privacy',
+        'hacker:foss' => 'Hacker · Linux & open source',
+        'hacker:games' => 'Hacker · Game jams & demoscene',
+        'hacker:robotics' => 'Hacker · Robotics & physical AI',
+        'hacker:creative' => 'Hacker · Creative coding & live coding',
+        'hacker:build' => 'Hacker · Hackathons & build nights',
         'culture:experimental' => 'Culture · Experimental & improv',
         'culture:music-tech' => 'Culture · Music technology & sound art',
         'culture:music' => 'Culture · Live local music',
@@ -24,7 +34,41 @@ function suzy_yvr_events_topics(): array {
         'culture:poetry' => 'Culture · Poetry & literature',
         'culture:ideas' => 'Culture · Philosophy & conversations',
         'culture:arts' => 'Culture · Art, film & performance',
+        'culture:electronic' => 'Culture · Electronic & underground dance',
+        'culture:jams' => 'Culture · Open mics & jams',
+        'culture:immersive' => 'Culture · Immersive & audiovisual art',
     ];
+}
+
+/** Cross-scene facets use explicit titles, with tightly scoped organizer hints. */
+function suzy_yvr_event_facets( array $event, string $track, string $topic ): array {
+    $title = (string) ( $event['title'] ?? '' );
+    $source = (string) ( $event['source'] ?? '' );
+    $tags = [ $topic ];
+    if ( in_array( $topic, [ 'culture:punk', 'culture:metal', 'culture:indie' ], true ) ) { $tags[] = 'culture:music'; }
+    $rules = [
+        'hacker:security' => '\b(?:cyber[\s-]?security|infosec|appsec|ctf|capture the flag|hack the box|htb|owasp|def[\s-]?con|bsides|hack the halls|security workshop|security meetup)\b',
+        'hacker:radio' => '\b(?:radio club|amateur radio|ham radio|meshtastic|meshcore|mesh network|software.defined radio|sdr|off.grid communications)\b',
+        'hacker:hardware' => '\b(?:hardware hack|hardware workshop|electronics|soldering|arduino|raspberry pi|esp32|3d print(?:ing)?|microcontroller|retro computing|circuit bending|makerspace|maker night)\b',
+        'hacker:privacy' => '\b(?:cypherpunk|privacy|cryptography|tails os|using tails|paperwallet|decentralized identity|self.sovereign identity|digital rights)\b',
+        'hacker:foss' => '\b(?:linux|foss|open.source|free software|hacktoberfest|installfest|install fest|vanlug|fediverse)\b',
+        'hacker:games' => '\b(?:game jam|game development|demoscene|demoparty|chiptune|pico.8|game maker)\b',
+        'hacker:robotics' => '\b(?:robotics|robot workshop|physical ai|embodied ai|wearables|robot building)\b',
+        'hacker:creative' => '\b(?:creative coding|live coding|algorave|generative art|shader|video synthesis|touchdesigner|processing workshop|p5\.js|circuit bending)\b',
+        'hacker:build' => '\b(?:hackathon|build night|builders night|hacker house|hacker night|hack night|open hack|super happy hacker house|ops @ dctrl)\b',
+    ];
+    foreach ( $rules as $tag => $pattern ) {
+        if ( preg_match( '~' . $pattern . '~i', $title ) ) { $tags[] = $tag; }
+    }
+    if ( 'tech:security' === $topic || preg_match( '/\b(?:DC604|VanCitySec|Vancouver Cyber Meetups|White.Hat Security Community)\b/i', $source ) ) { $tags[] = 'hacker:security'; }
+    if ( preg_match( '/\b(?:VanLUG|Vancouver Linux Users Group)\b/i', $source ) ) { $tags[] = 'hacker:foss'; }
+    if ( preg_match( '/\b(?:open mic|jam session|improv karaoke|improvisation jam|open jam)\b/i', $title ) ) { $tags[] = 'culture:jams'; }
+    if ( preg_match( '/\b(?:techno|house music|hyperpop|algorave|dj set|drum and bass|electronic music|ambient music|rave|modular synth)\b/i', $title ) ) { $tags[] = 'culture:electronic'; }
+    if ( preg_match( '/\b(?:immersive|audiovisual|4d sound|spatial sound|projection mapping|video art|generative art)\b/i', $title ) ) { $tags[] = 'culture:immersive'; }
+    foreach ( $tags as $tag ) {
+        if ( str_starts_with( $tag, 'hacker:' ) ) { $tags[] = 'hacker:all'; break; }
+    }
+    return array_values( array_unique( $tags ) );
 }
 
 /** Normalize only source records that have an actual date, title and link. */
@@ -58,7 +102,7 @@ function suzy_yvr_events_normalize( array $event, string $track ): ?array {
         'location' => trim( (string) ( $event['location'] ?? '' ) ),
         'source' => trim( (string) ( $event['source'] ?? 'Organizer listing' ) ),
         'tracks' => [ $track ],
-        'topics' => in_array( $topic, [ 'culture:punk', 'culture:metal', 'culture:indie' ], true ) ? [ $topic, 'culture:music' ] : [ $topic ],
+        'topics' => suzy_yvr_event_facets( $event, $track, $topic ),
         'origin' => ( ! empty( $event['curated'] ) || ( $event['origin'] ?? '' ) === 'verified' ) ? 'verified' : 'feed',
         'time_note' => trim( (string) ( $event['time_note'] ?? '' ) ),
     ];
@@ -139,6 +183,9 @@ function suzy_yvr_events_home_score( array $event, int $now, bool $community_bon
         'culture:metal' => 34, 'culture:indie' => 34, 'culture:music' => 20,
         'culture:poetry' => 19, 'culture:ideas' => 20, 'culture:arts' => 12,
         'tech:ai' => 28, 'tech:creative' => 32, 'tech:developer' => 22,
+        'hacker:radio' => 36, 'hacker:hardware' => 35, 'hacker:creative' => 35, 'hacker:build' => 34,
+        'hacker:games' => 34, 'hacker:robotics' => 34, 'hacker:foss' => 29, 'hacker:privacy' => 30, 'hacker:security' => 25,
+        'culture:electronic' => 34, 'culture:jams' => 32, 'culture:immersive' => 33,
         'tech:security' => 20, 'tech:infrastructure' => 18, 'tech:startup' => 12, 'tech:other' => 2,
     ];
     $score = 0;
@@ -240,7 +287,7 @@ function suzy_yvr_events_filter( array $events, array $filters, ?int $now = null
             return false;
         }
         if ( '' !== $filters['q'] ) {
-            $haystack = implode( ' ', [ $event['title'], $event['location'], $event['source'] ] );
+            $haystack = implode( ' ', array_merge( [ $event['title'], $event['location'], $event['source'] ], array_map( static fn ( $t ) => suzy_yvr_events_topics()[ $t ] ?? $t, $event['topics'] ) ) );
             if ( false === stripos( $haystack, $filters['q'] ) ) { return false; }
         }
         if ( 'archive' === $filters['view'] ) {

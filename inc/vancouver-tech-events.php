@@ -58,10 +58,10 @@ function suzy_get_vancouver_tech_event_sources(): array {
         // Organizer calendars verified 2026-09-26; city discovery is not exhaustive.
         [
             'id'     => 'luma_yvr_crypto',
-            'label'  => 'Vancouver Crypto Events / DCTRL & EthVan',
+            'label'  => 'Events @ DCTRL / Vancouver decentralized tech',
             'url'    => 'https://luma.com/yvr',
             'slug'   => 'yvr',
-            'source' => 'Vancouver Crypto Events / DCTRL & EthVan',
+            'source' => 'Events @ DCTRL / Vancouver decentralized tech',
             'format' => 'luma_calendar',
         ],
         [
@@ -172,6 +172,22 @@ function suzy_get_vancouver_tech_event_sources(): array {
             'slug'   => 'cloudnativevan',
             'source' => 'Cloud Native Vancouver',
             'format' => 'luma_calendar',
+        ],
+        // Public hacker and FOSS organizer calendars, checked December 1, 2026.
+        [
+            'id' => 'luma_cyber_meetups', 'label' => 'Vancouver Cyber Meetups',
+            'url' => 'https://luma.com/vancouver-cyber-meetups', 'slug' => 'vancouver-cyber-meetups',
+            'source' => 'Vancouver Cyber Meetups', 'format' => 'luma_calendar',
+        ],
+        [
+            'id' => 'luma_vanlug', 'label' => 'VanLUG / Vancouver Linux Users Group',
+            'url' => 'https://luma.com/vanlug', 'slug' => 'vanlug',
+            'source' => 'VanLUG', 'format' => 'luma_calendar',
+        ],
+        [
+            'id' => 'luma_vantechweek', 'label' => 'Vancouver Tech Week',
+            'url' => 'https://luma.com/vantechweek', 'slug' => 'vantechweek',
+            'source' => 'Vancouver Tech Week', 'format' => 'luma_calendar',
         ],
         // Eventbrite listings are separate from Luma and Meetup. Parse actual
         // event pages for dates rather than trusting search snippets.
@@ -2032,7 +2048,7 @@ function suzy_vte_upcoming_events( array $events, ?int $now = null ): array {
 function suzy_get_vancouver_tech_events(): array {
     // Only show debug output when explicitly requested AND user is an admin.
     $debug          = ( isset( $_GET['vte_debug'] ) && '1' === $_GET['vte_debug'] && current_user_can( 'manage_options' ) );
-    $transient_key  = 'suzy_vancouver_tech_events_cache_v8';
+    $transient_key  = 'suzy_vancouver_tech_events_cache_v9';
     $cached         = $debug ? false : get_transient( $transient_key );
     $debug_report   = [];
     $cache_bypassed = $debug;

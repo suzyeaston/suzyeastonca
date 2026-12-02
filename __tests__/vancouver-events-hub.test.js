@@ -116,3 +116,20 @@ test("responsive styling is isolated to the hub, not the two original calendars"
   assert.match(css, /:focus-visible/);
   assert.doesNotMatch(read("assets/css/vancouver-music-culture.css"), /\.yve__event/);
 });
+
+test("mission board uses real timeline counts, cross-scene filters and accessible navigation", () => {
+  const page = read("page-vancouver-events.php");
+  const css = read("assets/css/vancouver-events.css");
+  const src = read("inc/vancouver-events.php");
+  for (const facet of ["hacker:all","hacker:radio","hacker:hardware","hacker:security","hacker:foss","hacker:games","hacker:robotics","hacker:creative","hacker:privacy","hacker:build","culture:electronic","culture:jams","culture:immersive"]) {
+    assert.ok(src.includes(facet));
+    assert.ok(page.includes(facet));
+  }
+  assert.match(page, /\$facet_counts/);
+  assert.match(page, /aria-labelledby="yve-mission-title"/);
+  assert.match(page, /'yve_track'=>'all'/);
+  assert.match(page, /aria-current="page"/);
+  assert.match(css, /prefers-reduced-motion: reduce/);
+  assert.match(css, /yve__district-grid/);
+  assert.match(page, /browse-only/);
+});

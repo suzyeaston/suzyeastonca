@@ -130,6 +130,19 @@ check_hub( count( $short ) === 4, 'seven-day window includes all near-term fixtu
 $punk = suzy_yvr_events_normalize( [ 'title' => 'Punk Night', 'start' => $now + 3600, 'url' => 'https://example.com/punk', 'category' => 'punk' ], 'culture' );
 check_hub( in_array( 'culture:punk', $punk['topics'], true ) && in_array( 'culture:music', $punk['topics'], true ), 'genre listings remain discoverable in broad live music filter' );
 check_hub( count( suzy_yvr_events_filter( [ $punk ], suzy_yvr_events_filters( [ 'yve_topic' => 'culture:punk' ] ), $now ) ) === 1, 'punk quick filter returns genre listing' );
+$radio = suzy_yvr_events_normalize( [ 'title'=>'DCTRL Radio Club', 'start'=>$now+3600, 'url'=>'https://luma.com/radio', 'source'=>'DCTRL' ], 'tech' );
+check_hub( in_array('hacker:radio',$radio['topics'],true) && in_array('hacker:all',$radio['topics'],true), 'radio club has specific and aggregate facets' );
+$creative = suzy_yvr_events_normalize( [ 'title'=>'Algorave and Live Coding', 'start'=>$now+3600, 'url'=>'https://example.com/algorave', 'category'=>'music' ], 'culture' );
+check_hub( in_array('hacker:creative',$creative['topics'],true) && in_array('culture:electronic',$creative['topics'],true), 'cross-scene music and hacker tags coexist' );
+check_hub( count(suzy_yvr_events_filter([$radio,$creative],suzy_yvr_events_filters(['yve_topic'=>'hacker:all']),$now))===2, 'all hacker filter crosses source tracks' );
+check_hub( count(suzy_yvr_events_filter([$radio,$creative],suzy_yvr_events_filters(['yve_topic'=>'hacker:radio']),$now))===1, 'specific hacker filter is selective' );
+check_hub( count(suzy_yvr_events_filter([$radio],suzy_yvr_events_filters(['yve_q'=>'mesh']),$now))===1, 'search includes facet labels' );
+$generic=suzy_yvr_events_normalize(['title'=>'Enterprise Sales Networking','start'=>$now+3600,'url'=>'https://example.com/sales'],'tech');
+check_hub(!in_array('hacker:all',$generic['topics'],true),'generic business event not tagged hacker');
+foreach ( ['Intro to 3D Printing'=>'hardware','Linux Link'=>'foss','Northstar Hackathon'=>'build','Hands-on Bitcoin Paperwallet Workshop using Tails'=>'privacy','Game Jam'=>'games','Physical AI Robotics'=>'robotics','Hack The Box Meetup'=>'security'] as $title=>$tag ) {
+    $event=suzy_yvr_events_normalize(['title'=>$title,'start'=>$now+3600,'url'=>'https://example.com/fixture'],'tech');
+    check_hub(in_array('hacker:'.$tag,$event['topics'],true),'facet: '.$title);
+}
 $archives = suzy_yvr_events_records( 'archive', $now );
 check_hub( count( $archives ) === 3, 'historical archives combined and cross-source occurrences deduplicated' );
 check_hub( $archives[0]['title'] === 'Poetry Salon', 'past events sorted newest first' );
