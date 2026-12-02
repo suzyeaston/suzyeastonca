@@ -42,7 +42,7 @@ $gastown_page_url = $gastown_page ? get_permalink( $gastown_page ) : home_url( '
       <h2 id="asmr-lab-primer-title">What this prototype is trying to become</h2>
       <ul>
         <li><strong>Compose mode</strong> for a single hardcoded route preset: <code>gastown_water_street_walk</code>.</li>
-        <li><strong>Explore mode</strong> with connected scene nodes and left/center/right look bias per node.</li>
+        <li><strong>Explore mode</strong> with connected scene nodes and left/centre/right look bias per node.</li>
         <li><strong>Record mode</strong> aligned to your active route traversal sequence.</li>
         <li><strong>CRT-styled playback + export</strong> via synchronized browser audio/visual engines.</li>
       </ul>
@@ -72,7 +72,7 @@ $gastown_page_url = $gastown_page ? get_permalink( $gastown_page ) : home_url( '
         <div class="asmr-look-controls" role="group" aria-label="Look bias">
           <span class="asmr-look-label">Look bias:</span>
           <button type="button" class="pixel-button tiny secondary asmr-look-chip" data-look-bias="left">Look left</button>
-          <button type="button" class="pixel-button tiny secondary asmr-look-chip is-active" data-look-bias="center">Look center</button>
+          <button type="button" class="pixel-button tiny secondary asmr-look-chip is-active" data-look-bias="center">Look centre</button>
           <button type="button" class="pixel-button tiny secondary asmr-look-chip" data-look-bias="right">Look right</button>
         </div>
 

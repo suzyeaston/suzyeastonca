@@ -101,3 +101,13 @@ break the calendar. No user location is collected. Open-Meteo's free hosted endp
 is for non-commercial use; if the site's usage changes, configure
 SUZY_YVR_WEATHER_DISABLED=true in wp-config.php until a compliant service is chosen.
 Live production data and visual layout still need verification after deployment.
+
+## Active neighbourhood navigation and Canadian English
+The world map and the filter dropdown now share only neighbourhoods with matching
+listings after scene, topic, time and text filters; the all-neighbourhoods option
+remains available even with zero results. The unknown-location bucket is retained
+when populated. A stale deep link to an empty neighbourhood resets to all areas
+with an explicit notice. Internal keys and existing URLs remain compatible.
+Public labels use Canadian English; proper names, source titles and identifiers
+are not rewritten. WordPress database posts and external embedded content are
+outside the repository copy audit.

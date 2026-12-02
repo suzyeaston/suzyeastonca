@@ -20,7 +20,7 @@ test('public identity is music, systems and experiments, not a consulting storef
   assert.match(seo, /Suzy Easton \| Music, Software & Experiments/);
   assert.match(seo, /Musician, Systems Engineer and Creative Technologist/);
   assert.doesNotMatch(seo, /Hire Suzy Easton \|/);
-  assert.match(home, /music \/\/ software \/\/ human signal/);
+  assert.match(home, /music \/\/ software \/\/ human imagination/);
   assert.doesNotMatch(home, /home-hire-strip/);
   assert.match(read('parts/home-hero-pitch.php'), /people and machines improvise together/);
 });

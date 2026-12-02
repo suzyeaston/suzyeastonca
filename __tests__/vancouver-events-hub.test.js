@@ -145,3 +145,14 @@ test("neighborhood and forecast are integrated without changing archive semantic
  assert.match(weather, /set_transient/);
  assert.match(read("scripts/theme_deploy_manifest.py"), /inc\/vancouver-events-weather\.php/);
 });
+
+test("world map and dropdown list only populated neighbourhoods with Canadian copy", () => {
+ const page=read("page-vancouver-events.php"), src=read("inc/vancouver-events.php");
+ assert.match(page, /Choose your neighbourhood/);
+ assert.match(page, /Neighbourhood filters/);
+ assert.match(src, /All neighbourhoods/);
+ assert.equal((page.match(/foreach \( \$active_hoods as \$zone => \$label \)/g)||[]).length,2);
+ assert.match(page, /\$hood_reset/);
+ assert.match(src, /function suzy_yvr_neighbourhood_counts/);
+ assert.doesNotMatch(page, /Choose your neighborhood|>Neighborhood<\/label>/);
+});
