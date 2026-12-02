@@ -61,7 +61,7 @@ test("music and local intelligence projects distinguish prototypes from shipping
   assert.match(page, /gallery system for selected AI-assisted films/);
   assert.match(page, /stops before interpretation/);
   assert.match(page, /Private AI context is not dumped into the public database/);
-  assert.match(page, /not a claim that every work in the catalog is exhibited/);
+  assert.match(page, /not a claim that every work in the catalogue is exhibited/);
 });
 
 test("earlier experiments remain accessible but are not mistaken for current headline builds", () => {
