@@ -11,6 +11,11 @@ $years = 'archive' === $filters['view'] ? suzy_yvr_events_archive_years( $events
 if ( 'archive' === $filters['view'] && ! in_array( $filters['year'], $years, true ) ) {
     $filters['year'] = $years[0] ?? '';
 }
+$hoods = suzy_yvr_neighborhoods();
+$hood_counts = suzy_yvr_neighbourhood_counts( $events_all, $filters );
+$active_hoods = array_intersect_key( $hoods, $hood_counts );
+$hood_reset = ! isset( $active_hoods[$filters['neighborhood']] );
+if ( $hood_reset ) { $filters['neighborhood'] = 'all'; $filters['page'] = 1; }
 $events_filtered = suzy_yvr_events_filter( $events_all, $filters );
 $per_page = 24;
 $total = count( $events_filtered );
@@ -18,9 +23,6 @@ $pages = max( 1, (int) ceil( $total / $per_page ) );
 $page = min( $filters['page'], $pages );
 $events_shown = array_slice( $events_filtered, ( $page - 1 ) * $per_page, $per_page );
 $topics = suzy_yvr_events_topics();
-$hoods = suzy_yvr_neighborhoods();
-$hood_counts = [];
-foreach ( $events_all as $record ) { $zone = $record['neighborhood']; $hood_counts[$zone] = ( $hood_counts[$zone] ?? 0 ) + 1; }
 $weather_now = time();
 $forecast = 'upcoming' === $filters['view'] && array_filter( $events_shown, static fn( $e ) => suzy_yvr_weather_local( $e ) && $e['start'] >= $weather_now && $e['start'] < $weather_now + 7 * 86400 ) ? suzy_yvr_weather_forecast() : [];
 $facet_counts = [];
@@ -96,13 +98,14 @@ if ( 'archive' === $filters['view'] ) {
     </section>
 
     <section class="yve__city-zones" aria-labelledby="yve-zones-title">
-        <div class="yve__mission-header"><div><p class="yve__kicker pixel-font">WORLD MAP / YVR</p><h2 id="yve-zones-title">Choose your neighborhood</h2></div></div>
-        <nav class="yve__zone-grid" aria-label="Neighborhood filters">
-            <?php foreach ( $hoods as $zone => $label ) : ?>
-                <a href="<?php echo esc_url( add_query_arg( array_merge( $base_args, [ 'yve_hood'=>$zone ] ), $base ) . '#events' ); ?>"<?php echo $filters['neighborhood'] === $zone ? ' aria-current="page"' : ''; ?>><span><?php echo esc_html( $label ); ?></span><span class="yve__channel-count"><?php echo 'all' === $zone ? (int) count( $events_all ) : (int) ( $hood_counts[$zone] ?? 0 ); ?></span></a>
+        <div class="yve__mission-header"><div><p class="yve__kicker pixel-font">WORLD MAP / YVR</p><h2 id="yve-zones-title">Choose your neighbourhood</h2></div></div>
+        <?php if ( $hood_reset ) : ?><p class="yve__mission-note" role="status">That neighbourhood has no matching listings. Showing all matching areas instead.</p><?php endif; ?>
+        <nav class="yve__zone-grid" aria-label="Neighbourhood filters">
+            <?php foreach ( $active_hoods as $zone => $label ) : ?>
+                <a href="<?php echo esc_url( add_query_arg( array_merge( $base_args, [ 'yve_hood'=>$zone ] ), $base ) . '#events' ); ?>"<?php echo $filters['neighborhood'] === $zone ? ' aria-current="page"' : ''; ?>><span><?php echo esc_html( $label ); ?></span><span class="yve__channel-count"><?php echo (int) ( $hood_counts[$zone] ?? 0 ); ?></span></a>
             <?php endforeach; ?>
         </nav>
-        <p class="yve__mission-note">Zones use explicit locations or known venues. Counts are for the selected timeline before other filters. Unknown locations stay unknown.</p>
+        <p class="yve__mission-note">Only areas with matching listings are shown. Counts reflect the current scene, topic, date and search filters. Unidentified locations remain accessible.</p>
     </section>
 
     <section id="yve-lineup" class="yve__lineup" aria-labelledby="yve-lineup-title">
@@ -127,7 +130,7 @@ if ( 'archive' === $filters['view'] ) {
     <section class="yve__filter-panel" aria-labelledby="yve-filter-heading">
         <div class="yve__filter-heading">
             <h2 id="yve-filter-heading" class="pixel-font">TUNE THE DIAL</h2>
-            <p>Scene / topic / neighborhood / time / search</p>
+            <p>Scene / topic / neighbourhood / time / search</p>
         </div>
         <form action="<?php echo esc_url( $base ); ?>" class="yve__filters" method="get">
             <input type="hidden" name="yve_view" value="<?php echo esc_attr( $filters['view'] ); ?>">
@@ -147,8 +150,8 @@ if ( 'archive' === $filters['view'] ) {
                     <?php endforeach; ?>
                 </select>
             </div>
-            <div class="yve__field"><label for="yve-hood">Neighborhood</label><select id="yve-hood" name="yve_hood">
-                <?php foreach ( $hoods as $zone => $label ) : ?><option value="<?php echo esc_attr( $zone ); ?>"<?php echo $filters['neighborhood'] === $zone ? ' selected' : ''; ?>><?php echo esc_html( $label ); ?></option><?php endforeach; ?>
+            <div class="yve__field"><label for="yve-hood">Neighbourhood</label><select id="yve-hood" name="yve_hood">
+                <?php foreach ( $active_hoods as $zone => $label ) : ?><option value="<?php echo esc_attr( $zone ); ?>"<?php echo $filters['neighborhood'] === $zone ? ' selected' : ''; ?>><?php echo esc_html( $label ); ?></option><?php endforeach; ?>
             </select></div>
             <?php if ( 'archive' === $filters['view'] ) : ?>
                 <div class="yve__field yve__field--small">

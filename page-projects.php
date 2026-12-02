@@ -163,7 +163,7 @@ $project_sections = [
             [
                 'title' => 'Skywhale Airways',
                 'status' => 'Published collaborative film + WebGL microsite',
-                'description' => 'A collaboratively created AI Film Club project and psychedelic airport for time travelers. A scroll-driven Three.js experience uses shader transitions, music-reactive effects, parallax and a downloadable visual artifact lab.',
+                'description' => 'A collaboratively created AI Film Club project and psychedelic airport for time travellers. A scroll-driven Three.js experience uses shader transitions, music-reactive effects, parallax and a downloadable visual artifact lab.',
                 'tags' => [ 'Creative collaboration', 'Three.js', 'GLSL', 'Web Audio', 'Vite' ],
                 'links' => [
                     [ 'label' => 'Board Skywhale', 'url' => 'https://skywhaleairways.com/', 'external' => true ],
@@ -173,7 +173,7 @@ $project_sections = [
             [
                 'title' => 'MACHINE VISIONS',
                 'status' => 'Exhibition + publishing framework',
-                'description' => 'A gallery system for selected AI-assisted films, stills and process notes, with structured metadata and deliberate publication. A framework in progress, not a claim that every work in the catalog is exhibited.',
+                'description' => 'A gallery system for selected AI-assisted films, stills and process notes, with structured metadata and deliberate publication. A framework in progress, not a claim that every work in the catalogue is exhibited.',
                 'tags' => [ 'Moving image', 'Publishing', 'Metadata', 'Creative tooling' ],
                 'links' => [
                     [ 'label' => 'See framework', 'url' => 'https://github.com/suzyeaston/suzyeastonca/blob/main/docs/ai-art.md', 'external' => true ],

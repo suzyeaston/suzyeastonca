@@ -193,4 +193,11 @@ check_hub( suzy_yvr_weather_at($forecast,$hour,$hour+1)===null, 'past weather ne
 check_hub( suzy_yvr_weather_at($forecast,$hour+8*86400,$now)===null,'long range omitted' );
 check_hub( !suzy_yvr_weather_local(['location'=>'Burnaby, BC']) && !suzy_yvr_weather_local(['location'=>'Online Vancouver']), 'nonlocal and virtual forecast suppressed' );
 check_hub( suzy_yvr_weather_local($hood_event), 'known local venue eligible' );
+$unknown_event = suzy_yvr_events_normalize(['title'=>'Unknown gig','start'=>$now+3600,'url'=>'https://example.com/unknown','location'=>'Vancouver'],'culture');
+$hood_filters = suzy_yvr_events_filters(['yve_hood'=>'gastown']);
+$active = suzy_yvr_active_neighbourhoods([$hood_event,$unknown_event],$hood_filters,$now);
+check_hub( array_keys($active) === ['all','chinatown','unknown'], 'only populated zones plus all; stale selected zone excluded' );
+check_hub( suzy_yvr_neighbourhood_counts([$hood_event,$unknown_event],$hood_filters,$now) === ['all'=>2,'chinatown'=>1,'unknown'=>1], 'counts independent of current neighbourhood selection' );
+check_hub( array_keys(suzy_yvr_active_neighbourhoods([$hood_event],suzy_yvr_events_filters(['yve_q'=>'no match']),$now)) === ['all'], 'zero results keep only reset choice' );
+check_hub( suzy_yvr_neighborhoods()['all'] === 'All neighbourhoods', 'Canadian spelling in public label' );
 echo "Passed $tests unified Vancouver Events tests.\n";

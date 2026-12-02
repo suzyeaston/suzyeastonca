@@ -74,12 +74,12 @@ function suzy_yvr_event_facets( array $event, string $track, string $topic ): ar
 /** Named discovery zones, not official boundary polygons. */
 function suzy_yvr_neighborhoods(): array {
     return [
-        'all'=>'All neighborhoods', 'chinatown'=>'Chinatown', 'gastown'=>'Gastown', 'dtes'=>'Downtown Eastside',
+        'all'=>'All neighbourhoods', 'chinatown'=>'Chinatown', 'gastown'=>'Gastown', 'dtes'=>'Downtown Eastside',
         'strathcona'=>'Strathcona', 'mount-pleasant'=>'Mount Pleasant', 'commercial-drive'=>'Commercial Drive / Grandview-Woodland',
         'hastings-sunrise'=>'Hastings-Sunrise', 'downtown'=>'Downtown', 'yaletown'=>'Yaletown', 'west-end'=>'West End',
         'coal-harbour'=>'Coal Harbour', 'false-creek'=>'False Creek / Olympic Village', 'granville-island'=>'Granville Island',
         'kitsilano'=>'Kitsilano', 'fairview'=>'Fairview', 'ubc'=>'UBC / Point Grey', 'other'=>'Other / outside Vancouver',
-        'unknown'=>'Neighborhood not identified',
+        'unknown'=>'Location not identified',
     ];
 }
 
@@ -345,6 +345,23 @@ function suzy_yvr_events_filter( array $events, array $filters, ?int $now = null
         return 'all' === $filters['period']
             || $event['start'] <= $now + (int) $filters['period'] * DAY_IN_SECONDS;
     } ) );
+}
+
+/** Populate only neighbourhoods with matching listings, independent of the selected zone. */
+function suzy_yvr_active_neighbourhoods( array $events, array $filters, ?int $now = null ): array {
+    return array_intersect_key( suzy_yvr_neighborhoods(), suzy_yvr_neighbourhood_counts( $events, $filters, $now ) );
+}
+
+function suzy_yvr_neighbourhood_counts( array $events, array $filters, ?int $now = null ): array {
+    $filters['neighborhood'] = 'all';
+    $matches = suzy_yvr_events_filter( $events, $filters, $now );
+    $counts = [ 'all' => count( $matches ) ];
+    foreach ( $matches as $event ) {
+        $zone = $event['neighborhood'] ?? suzy_yvr_neighborhood( (string) ( $event['location'] ?? '' ) );
+        if ( ! isset( suzy_yvr_neighborhoods()[ $zone ] ) || $zone === 'all' ) { $zone = 'unknown'; }
+        $counts[$zone] = ( $counts[$zone] ?? 0 ) + 1;
+    }
+    return $counts;
 }
 
 function suzy_yvr_events_archive_years( array $events ): array {
