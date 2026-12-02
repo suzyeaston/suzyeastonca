@@ -99,7 +99,7 @@ foreach (['vancouver.dev', 'Vantug', 'WhiteHatSecurityCommunityVancouver'] as $s
 $now = time();
 $events = [['title'=>'finished','start'=>$now-5000,'end'=>$now-1], ['title'=>'ongoing','start'=>$now-86400,'end'=>$now+86400], ['title'=>'future','start'=>$now+5000]];
 check(count(suzy_vte_upcoming_events($events, $now)) === 2, 'finished removed, ongoing multiday preserved');
-$GLOBALS['cache']['suzy_vancouver_tech_events_cache_v8'] = $events;
+$GLOBALS['cache']['suzy_vancouver_tech_events_cache_v9'] = $events;
 check(count(suzy_get_vancouver_tech_events()['events']) === 2, 'cached records are filtered again at read time');
 $display = suzy_render_vancouver_tech_events_html([['title'=>'Safe <script>', 'start'=>strtotime('2026-10-01T01:00:00Z'), 'url'=>'https://luma.com/test', 'source'=>'DCTRL']]);
 check(str_contains($display, 'Wednesday, September 30, 2026'), 'date bucket is Vancouver even if WordPress timezone is UTC');
@@ -110,8 +110,9 @@ check(str_contains($winter, '6:00 pm'), 'historical winter date follows Vancouve
 check(str_contains($display, 'https://vanhack.ca/events-calendar'), 'maker calendar remains discoverable');
 check(str_contains($display, 'usr-XQ1OMFlMqL7Ajax'), 'DCTRL hosted events linked directly');
 check(str_contains(suzy_render_vancouver_tech_events_html([]), 'Vancouver Hack Space'), 'community links remain when feed empty');
-check(count(suzy_get_vancouver_tech_event_sources()) === 21, 'Vancouver AI and Tech discovery added to existing organizer sources');
+check(count(suzy_get_vancouver_tech_event_sources()) === 24, 'Three hacker and open-source calendars extend existing organizer sources');
 $source_ids = array_column(suzy_get_vancouver_tech_event_sources(), 'id');
+check(count(array_intersect(['luma_cyber_meetups','luma_vanlug','luma_vantechweek'], $source_ids)) === 3, 'hacker sources registered');
 check(in_array('luma_discover_ai', $source_ids, true) && in_array('luma_discover_tech', $source_ids, true), 'both public Luma discovery categories are registered');
 check(suzy_vte_luma_public_event_slug('https://luma.com/3fkowyad?utm_source=x') === '3fkowyad', 'discovery event slug preserves canonical case');
 check(suzy_vte_luma_public_event_slug('https://luma.com/discover/vancouver/ai') === null, 'discovery pages are never considered individual events');

@@ -17,6 +17,15 @@ $pages = max( 1, (int) ceil( $total / $per_page ) );
 $page = min( $filters['page'], $pages );
 $events_shown = array_slice( $events_filtered, ( $page - 1 ) * $per_page, $per_page );
 $topics = suzy_yvr_events_topics();
+$facet_counts = [];
+foreach ( $events_all as $record ) {
+    foreach ( $record['topics'] as $tag ) { $facet_counts[ $tag ] = ( $facet_counts[ $tag ] ?? 0 ) + 1; }
+}
+$mission_groups = [
+    '01 / HACKER DISTRICT' => [ 'hacker:all'=>'All hacker culture', 'hacker:security'=>'Security / CTF', 'hacker:radio'=>'Radio / mesh', 'hacker:hardware'=>'Hardware lab', 'hacker:privacy'=>'Privacy / cypherpunk', 'hacker:foss'=>'Linux / FOSS', 'hacker:games'=>'Game jams', 'hacker:robotics'=>'Robotics', 'hacker:creative'=>'Creative coding', 'hacker:build'=>'Hackathons' ],
+    '02 / AFTER DARK' => [ 'culture:music'=>'Live music', 'culture:punk'=>'Punk', 'culture:metal'=>'Metal', 'culture:indie'=>'Indie', 'culture:experimental'=>'Experimental', 'culture:electronic'=>'Electronic', 'culture:jams'=>'Jams / open mics', 'culture:music-tech'=>'Sound art', 'culture:immersive'=>'Immersive' ],
+    '03 / FUTURE CITY' => [ 'tech:ai'=>'AI', 'tech:developer'=>'Dev', 'tech:infrastructure'=>'Infrastructure', 'tech:creative'=>'Creative tech', 'culture:poetry'=>'Words', 'culture:ideas'=>'Ideas', 'culture:arts'=>'Art / film', 'tech:startup'=>'Startups' ],
+];
 $base = home_url( '/vancouver-events/' );
 $base_args = [
     'yve_view' => $filters['view'],
@@ -44,9 +53,9 @@ if ( 'archive' === $filters['view'] ) {
 <main id="main-content" class="yve" role="main">
     <header class="yve__hero">
         <div class="yve__hero-copy">
-            <p class="yve__kicker pixel-font">YVR // CITY ATLAS</p>
+            <p class="yve__kicker pixel-font">YVR // CITY QUEST</p>
             <h1>Vancouver Events</h1>
-            <p class="yve__lead">Live sound / underground culture / future tech</p>
+            <p class="yve__lead">Choose a district. Find a real-world quest. Build your lineup.</p>
         </div>
         <div class="yve__hero-art" aria-hidden="true"><svg class="yve__ship" aria-hidden="true" focusable="false" viewBox="0 0 32 24" shape-rendering="crispEdges"><path fill="#f7a6df" d="M14 0h4v4h4v4h4v4h4v8h-8v-4h-4v8h-4v-8h-4v4H2v-8h4V8h4V4h4z"/><path fill="#88ffe1" d="M14 4h4v8h-4zM6 12h4v4H6zm16 0h4v4h-4z"/><path fill="#f8ef86" d="M14 20h4v4h-4z"/></svg><span>47 // YVR</span><span>◆ ◆ ◆</span></div>
     </header>
@@ -56,13 +65,29 @@ if ( 'archive' === $filters['view'] ) {
         <a href="<?php echo esc_url( add_query_arg( [ 'yve_view' => 'archive', 'yve_track' => $filters['track'], 'yve_topic' => $filters['topic'], 'yve_q' => $filters['q'] ], $base ) . '#events' ); ?>"<?php echo 'archive' === $filters['view'] ? ' aria-current="page"' : ''; ?>>Historical archive</a>
     </nav>
 
-    <nav class="yve__channels" aria-label="Quick music genre filters">
-        <?php foreach ( [ 'all' => '00 / ALL', 'culture:punk' => '01 / PUNK + HARDCORE', 'culture:metal' => '02 / METAL', 'culture:indie' => '03 / INDIE + ALT', 'culture:experimental' => '04 / EXPERIMENTAL', 'culture:music' => '05 / LIVE MUSIC', 'tech:ai' => '06 / AI', 'culture:poetry' => '07 / WORDS', 'culture:arts' => '08 / ART' ] as $channel => $label ) :
-            $channel_args = array_merge( $base_args, [ 'yve_track' => 'all' === $channel ? 'all' : ( str_starts_with( $channel, 'tech:' ) ? 'tech' : 'culture' ), 'yve_topic' => $channel, 'yve_q' => '' ] );
-            ?>
-            <a href="<?php echo esc_url( add_query_arg( $channel_args, $base ) . '#events' ); ?>"<?php echo $filters['topic'] === $channel ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $label ); ?></a>
+    <section class="yve__mission-board" aria-labelledby="yve-mission-title">
+        <div class="yve__mission-header">
+            <div><p class="yve__kicker pixel-font">SELECT YOUR DISTRICT</p><h2 id="yve-mission-title">Mission board</h2></div>
+            <div class="yve__mission-counter"><strong><?php echo (int) count( $events_all ); ?></strong> known listings</div>
+        </div>
+        <a class="yve__all-missions" href="<?php echo esc_url( add_query_arg( array_merge( $base_args, [ 'yve_track'=>'all', 'yve_topic'=>'all', 'yve_q'=>'' ] ), $base ) . '#events' ); ?>"<?php echo 'all' === $filters['topic'] && 'all' === $filters['track'] ? ' aria-current="page"' : ''; ?>>00 / ALL MISSIONS</a>
+        <div class="yve__district-grid">
+        <?php foreach ( $mission_groups as $district => $channels ) : ?>
+            <section class="yve__district">
+                <h3><?php echo esc_html( $district ); ?></h3>
+                <nav class="yve__channels" aria-label="<?php echo esc_attr( $district ); ?>">
+                <?php foreach ( $channels as $channel => $label ) :
+                    // Facets intentionally cross the two underlying collection tracks.
+                    $channel_args = array_merge( $base_args, [ 'yve_track'=>'all', 'yve_topic'=>$channel, 'yve_q'=>'' ] );
+                    ?>
+                    <a href="<?php echo esc_url( add_query_arg( $channel_args, $base ) . '#events' ); ?>"<?php echo $filters['topic'] === $channel ? ' aria-current="page"' : ''; ?>><span><?php echo esc_html( $label ); ?></span><span class="yve__channel-count" aria-label="<?php echo (int) ( $facet_counts[ $channel ] ?? 0 ); ?> known listings"><?php echo (int) ( $facet_counts[ $channel ] ?? 0 ); ?></span></a>
+                <?php endforeach; ?>
+                </nav>
+            </section>
         <?php endforeach; ?>
-    </nav>
+        </div>
+        <p class="yve__mission-note">Counts reflect known listings in the selected timeline, before other filters. Zero means none captured, not none happening.</p>
+    </section>
 
     <section id="yve-lineup" class="yve__lineup" aria-labelledby="yve-lineup-title">
         <details class="yve__lineup-drawer">
@@ -136,7 +161,7 @@ if ( 'archive' === $filters['view'] ) {
             <?php endif; ?>
             <div class="yve__field yve__field--search">
                 <label for="yve-search">Search events, venues &amp; organizers</label>
-                <input id="yve-search" name="yve_q" type="search" maxlength="80" value="<?php echo esc_attr( $filters['q'] ); ?>" placeholder="Try: punk, metal, Green Auto, AI">
+                <input id="yve-search" name="yve_q" type="search" maxlength="80" value="<?php echo esc_attr( $filters['q'] ); ?>" placeholder="Try: mesh, CTF, synth, DCTRL, open mic">
             </div>
             <div class="yve__filter-actions">
                 <button type="submit">Apply filters</button>
@@ -147,7 +172,7 @@ if ( 'archive' === $filters['view'] ) {
 
     <section id="events" class="yve__results" aria-labelledby="yve-events-title">
         <header class="yve__results-header">
-            <p class="yve__kicker pixel-font"><?php echo 'archive' === $filters['view'] ? 'PAST ENCOUNTERS' : 'WHAT IS HAPPENING'; ?></p>
+            <p class="yve__kicker pixel-font"><?php echo 'archive' === $filters['view'] ? 'PAST ENCOUNTERS' : 'AVAILABLE MISSIONS'; ?></p>
             <h2 id="yve-events-title"><?php echo 'archive' === $filters['view'] ? 'Previously listed events' : 'Upcoming across Vancouver'; ?></h2>
             <p class="yve__results-count" role="status"><?php echo (int) $total; ?> matching <?php echo 1 === $total ? 'listing' : 'listings'; ?> from <?php echo (int) count( $events_all ); ?> known <?php echo 'archive' === $filters['view'] ? 'past' : 'upcoming'; ?> events.<?php if ( $total > $per_page ) : ?> Showing <?php echo (int) ( ( $page - 1 ) * $per_page + 1 ); ?>–<?php echo (int) min( $total, $page * $per_page ); ?>.<?php endif; ?></p>
         </header>
@@ -177,8 +202,8 @@ if ( 'archive' === $filters['view'] ) {
                     $end = (int) $event['end'];
                     $crosses_days = $end > $start && wp_date( 'Y-m-d', $end - 1, suzy_vte_vancouver_timezone( $end - 1 ) ) !== wp_date( 'Y-m-d', $start, $timezone );
                     ?>
-                    <li class="yve__event<?php echo in_array( 'tech', $event['tracks'], true ) ? ' yve__event--tech' : ' yve__event--culture'; ?><?php foreach ( [ 'punk', 'metal', 'indie' ] as $genre ) { if ( in_array( 'culture:' . $genre, $event['topics'], true ) ) { echo ' yve__event--' . esc_attr( $genre ); } } ?>">
-                        <div class="yve__event-cabinet" aria-hidden="true"><span>◆ <?php echo esc_html( strtoupper( implode( ' + ', $event['tracks'] ) ) ); ?></span><span><?php echo esc_html( wp_date( 'M / d', $start, $timezone ) ); ?></span></div>
+                    <li class="yve__event<?php echo in_array( 'hacker:all', $event['topics'], true ) ? ' yve__event--hacker' : ''; ?><?php echo in_array( 'tech', $event['tracks'], true ) ? ' yve__event--tech' : ' yve__event--culture'; ?><?php foreach ( [ 'punk', 'metal', 'indie' ] as $genre ) { if ( in_array( 'culture:' . $genre, $event['topics'], true ) ) { echo ' yve__event--' . esc_attr( $genre ); } } ?>">
+                        <div class="yve__event-cabinet" aria-hidden="true"><span><?php echo in_array( 'hacker:all', $event['topics'], true ) ? '⌘ HACKER' : '◆ ' . esc_html( strtoupper( implode( ' + ', $event['tracks'] ) ) ); ?></span><span><?php echo esc_html( wp_date( 'M / d', $start, $timezone ) ); ?></span></div>
                         <div class="yve__event-top">
                             <time datetime="<?php echo esc_attr( wp_date( 'c', $start, $timezone ) ); ?>"><?php echo esc_html( wp_date( 'D, M j · g:i a', $start, $timezone ) ); ?> <?php echo $start >= 1772964000 ? 'PCT' : esc_html( wp_date( 'T', $start, $timezone ) ); ?></time>
                             <div class="yve__tags">
@@ -230,6 +255,19 @@ if ( 'archive' === $filters['view'] ) {
             <a href="https://www.mikidrummer.ca/shows/vancouver-punk-shows.html" target="_blank" rel="noopener noreferrer">Punk BC ↗</a>
             <a href="https://rickshawtheatre.com/" target="_blank" rel="noopener noreferrer">Rickshaw ↗</a>
             <a href="https://quockerwodger.ca/shows/" target="_blank" rel="noopener noreferrer">Quockerwodger ↗</a>
+        </nav>
+        <h3>Hacker field guide / direct links</h3>
+        <p>Organizer calendars and community sites. Some are browse-only; verify dates directly.</p>
+        <nav class="yve__channels yve__channels--sources" aria-label="Hacker community sources">
+            <?php foreach ( [ 'DCTRL'=>'https://luma.com/yvr', 'Vancouver Hack Space'=>'https://vanhack.ca/events-calendar', 'DC604'=>'https://luma.com/dc604', 'Vancouver Cyber Meetups'=>'https://luma.com/vancouver-cyber-meetups', 'VanLUG'=>'https://vanlug.ca/events/', 'Vancouver Mesh'=>'https://vancouvermesh.ca/', 'VECTOR'=>'https://vectorradio.ca/', 'Vancouver Tech Week'=>'https://luma.com/vantechweek', 'BSides Vancouver'=>'https://www.bsidesvancouver.com/' ] as $label => $url ) : ?>
+                <a href="<?php echo esc_url( $url ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( $label ); ?> ↗</a>
+            <?php endforeach; ?>
+        </nav>
+        <h3>More cultural portals / browse directly</h3>
+        <nav class="yve__channels yve__channels--sources" aria-label="Additional independent culture sources">
+            <?php foreach ( [ 'Headliner'=>'https://headliner.guide/vancouver/feeds', 'Resident Advisor'=>'https://ra.co/events/ca/vancouver', 'Therapy Sound'=>'https://therapysound.ca/schedule', 'China Cloud'=>'https://admitone.com/organizer/china_cloud_studios/6643bae1d1ab45fd68ef84e5', 'Zameen Art House'=>'https://zameenarthouse.com/events/', 'KW Studios'=>'https://kwstudios.ca/events', 'This Week In Van'=>'https://www.twiv.ca/calendar' ] as $label => $url ) : ?>
+                <a href="<?php echo esc_url( $url ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( $label ); ?> ↗</a>
+            <?php endforeach; ?>
         </nav>
         <div class="yve__sources">
             <a href="<?php echo esc_url( home_url( '/vancouver-tech-events/' ) ); ?>">Tech sources &amp; detailed archive</a>

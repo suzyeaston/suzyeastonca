@@ -65,3 +65,24 @@ Parameters are namespaced (`yve_view`, `yve_track`, `yve_topic`, `yve_period`, `
 - Existing `Vancouver Music & Culture QA` workflow includes the new tests plus the prior regressions and theme manifest validation.
 
 The combined layout is the proposed first iteration: an upcoming/archive switch, scene/topic filters and searchable event list. No map, RSVP workflow, tickets, account system or speculative recommendation algorithm is added in this PR.
+
+## Dec 1: City Quest / hacker district
+
+The public Luma calendars for Vancouver Cyber Meetups, VanLUG and Vancouver Tech Week
+are configured as three additional tech sources (24 total). The DCTRL source
+keeps its existing slug and ID but reflects its current organizer name.
+The aggregate cache version is bumped. Public calendars were verified; actual
+WordPress ingestion remains to be checked. VanLUG is regional, so the existing
+tech collector may show Metro Vancouver locations as well as city events.
+
+The unified hub has non-exclusive topic facets across both source tracks:
+security/CTF, radio/mesh, hardware, privacy, FOSS, game jams, robotics,
+creative coding, hackathons, electronic music, jams and immersive art.
+Classification uses title keywords and specific organizer hints; it is not
+exhaustive or a claim about any participant. Topic IDs and existing event IDs
+stay unchanged; filters and saved lineup are compatible. The mission board
+shows real unfiltered counts for the selected timeline, not fabricated scores.
+The homepage ranking boosts hands-on topics without removing the existing
+BC+AI preference. Keyboard focus, mobile layout and reduced-motion remain.
+Additional hacker and cultural portals are clearly browse-only links; VHS
+recurrence and additional cultural feed adapters require separate validation.
