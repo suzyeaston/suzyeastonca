@@ -5,6 +5,7 @@ on:
     paths:
       - 'inc/vancouver-music-culture.php'
       - 'inc/vancouver-events.php'
+      - 'inc/vancouver-events-weather.php'
       - 'inc/vancouver-music-culture-source-parsers.php'
       - 'page-vancouver-music-culture.php'
       - 'page-vancouver-events.php'
@@ -36,6 +37,7 @@ on:
     paths:
       - 'inc/vancouver-music-culture.php'
       - 'inc/vancouver-events.php'
+      - 'inc/vancouver-events-weather.php'
       - 'inc/vancouver-music-culture-source-parsers.php'
       - 'page-vancouver-music-culture.php'
       - 'page-vancouver-events.php'
@@ -85,6 +87,7 @@ jobs:
           php -l page-vancouver-music-culture.php
           php -l page-vancouver-events.php
           php -l inc/vancouver-events.php
+          php -l inc/vancouver-events-weather.php
           php -l tests/VancouverEventsHubTest.php
           php -l scripts/wp_ensure_public_pages.php
           php -l tests/WordPressPageProvisionTest.php

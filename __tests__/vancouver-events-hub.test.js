@@ -133,3 +133,15 @@ test("mission board uses real timeline counts, cross-scene filters and accessibl
   assert.match(css, /yve__district-grid/);
   assert.match(page, /browse-only/);
 });
+
+test("neighborhood and forecast are integrated without changing archive semantics", () => {
+ const page = read("page-vancouver-events.php"), src = read("inc/vancouver-events.php"), weather=read("inc/vancouver-events-weather.php");
+ assert.match(page, /name="yve_hood"/);
+ assert.match(page, /yve__zone-grid/);
+ assert.match(page, /Open-Meteo/);
+ assert.match(src, /suzy_yvr_neighborhood/);
+ assert.match(weather, /timeformat=unixtime/);
+ assert.match(weather, /forecast_days=7/);
+ assert.match(weather, /set_transient/);
+ assert.match(read("scripts/theme_deploy_manifest.py"), /inc\/vancouver-events-weather\.php/);
+});
