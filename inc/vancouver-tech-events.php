@@ -205,6 +205,23 @@ function suzy_get_vancouver_tech_event_sources(): array {
             'source' => 'Eventbrite Vancouver AI',
             'format' => 'html_eventbrite',
         ],
+        // AI sessions can be marketed as business or leadership conferences.
+        [
+            'id'     => 'eventbrite_vancouver_ai_keyword',
+            'label'  => 'Eventbrite Vancouver AI (all categories)',
+            'url'    => 'https://www.eventbrite.ca/d/canada--vancouver/ai/',
+            'source' => 'Eventbrite Vancouver AI',
+            'format' => 'html_eventbrite',
+            'ai_only' => true,
+        ],
+        [
+            'id'     => 'eventbrite_vancouver_leadership_ai',
+            'label'  => 'Eventbrite Vancouver leadership conferences (AI)',
+            'url'    => 'https://www.eventbrite.ca/d/canada--vancouver/leadership-conference/',
+            'source' => 'Eventbrite Vancouver leadership conferences',
+            'format' => 'html_eventbrite',
+            'ai_only' => true,
+        ],
         [
             'id'     => 'bctech_tnet',
             'label'  => 'BC Tech / T-Net Events',
@@ -560,12 +577,18 @@ function suzy_vte_eventbrite_event_urls( string $html, string $base_url, int $li
  *
  * @return array<string, mixed>|WP_Error
  */
+function suzy_vte_event_has_ai_content( array $details ): bool {
+    $text = (string) ( $details['title'] ?? '' ) . ' ' . (string) ( $details['description'] ?? '' );
+    $text = html_entity_decode( strip_tags( $text ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+    return (bool) preg_match( '/\b(?:ai|artificial intelligence|machine learning|large language models?|llms?|agentic ai|generative ai|genai|deep learning)\b/i', $text );
+}
+
 function suzy_fetch_vancouver_tech_events_from_html_eventbrite( array $source, bool $debug = false ) {
     if ( empty( $source['url'] ) ) {
         return $debug ? new WP_Error( 'vte_eventbrite_url', 'Missing Eventbrite discovery URL.' ) : [];
     }
 
-    $transient_key = 'suzy_vte_eventbrite_v1_' . md5( $source['url'] );
+    $transient_key = 'suzy_vte_eventbrite_v2_' . md5( $source['url'] );
     if ( ! $debug ) {
         $cached = get_transient( $transient_key );
         if ( false !== $cached && is_array( $cached ) ) {
@@ -596,7 +619,12 @@ function suzy_fetch_vancouver_tech_events_from_html_eventbrite( array $source, b
             if ( ! is_array( $details ) || empty( $details['title'] ) || empty( $details['start'] ) ) {
                 continue;
             }
+            $ai_relevant = suzy_vte_event_has_ai_content( $details );
+            if ( ! empty( $source['ai_only'] ) && ! $ai_relevant ) {
+                continue;
+            }
             $events[] = [
+                'ai_relevant' => $ai_relevant,
                 'title'    => (string) $details['title'],
                 'start'    => (int) $details['start'],
                 'end'      => ! empty( $details['end'] ) ? (int) $details['end'] : null,
@@ -1040,6 +1068,17 @@ function suzy_vte_event_identity_key( array $event ): string {
         return 'futureproof-festival-2026';
     }
 
+    // These two ticket pages describe the same dated ExpoPlaza conference.
+    // Do not conflate future editions or the separate Christmas gala.
+    $expo_path = (string) wp_parse_url( (string) ( $event['url'] ?? '' ), PHP_URL_PATH );
+    $expo_host = strtolower( (string) wp_parse_url( (string) ( $event['url'] ?? '' ), PHP_URL_HOST ) );
+    if ( in_array( $expo_host, [ 'eventbrite.ca', 'www.eventbrite.ca', 'eventbrite.com', 'www.eventbrite.com' ], true )
+        && preg_match( '~^/e/[^/?]*-tickets-(?:1993250920159|1995466717669)/?$~', $expo_path )
+        && ! empty( $event['start'] )
+        && ( new DateTimeImmutable( '@' . (int) $event['start'] ) )->setTimezone( suzy_vte_vancouver_timezone( (int) $event['start'] ) )->format( 'Y-m-d' ) === '2026-12-04' ) {
+        return 'expoplaza-latina-2026-12-04';
+    }
+
     $title    = strtolower( trim( (string) ( $event['title'] ?? '' ) ) );
     $start    = isset( $event['start'] ) ? (int) $event['start'] : 0;
     $location = isset( $event['location'] ) ? strtolower( trim( (string) $event['location'] ) ) : '';
@@ -1054,7 +1093,7 @@ function suzy_vte_event_identity_key( array $event ): string {
         $host = in_array( $host, [ 'lu.ma', 'www.lu.ma', 'www.luma.com' ], true ) ? 'luma.com' : $host;
         // Only strip tracking queries for known event hosts; other hosts may use ?id=.
         if ( in_array( $host, [ 'www.eventbrite.com', 'eventbrite.com', 'www.eventbrite.ca', 'eventbrite.ca' ], true )
-            && preg_match( '~^/e/[^/?]*-tickets-(d+)/?$~i', $url['path'], $eventbrite_match ) ) {
+            && preg_match( '~^/e/[^/?]*-tickets-(\d+)/?$~i', $url['path'], $eventbrite_match ) ) {
             return 'eventbrite:' . $eventbrite_match[1] . '|' . $start;
         }
         if ( in_array( $host, [ 'luma.com', 'www.meetup.com', 'meetup.com' ], true ) ) {
@@ -1095,6 +1134,10 @@ function suzy_vte_merge_event_records( array $preferred, array $fallback ): arra
         $merged['spotlight'] = true;
     } elseif ( ! empty( $preferred['spotlight'] ) || ! empty( $fallback['spotlight'] ) ) {
         $merged['spotlight'] = true;
+    }
+
+    if ( ! empty( $preferred['ai_relevant'] ) || ! empty( $fallback['ai_relevant'] ) ) {
+        $merged['ai_relevant'] = true;
     }
 
     // Curated is only a fallback marker — drop it once merged into a live record.
@@ -1344,7 +1387,7 @@ function suzy_vte_extract_location_from_luma_event( array $event ): ?string {
  * @return array<string, mixed>|null
  */
 function suzy_vte_fetch_event_json_ld( string $url, bool $debug = false ) {
-    $transient_key = 'suzy_vte_event_detail_' . md5( $url );
+    $transient_key = 'suzy_vte_event_detail_v2_' . md5( $url );
 
     if ( ! $debug ) {
         $cached = get_transient( $transient_key );
@@ -1398,6 +1441,7 @@ function suzy_vte_fetch_event_json_ld( string $url, bool $debug = false ) {
         if ( isset( $data['@type'] ) && 'Event' === $data['@type'] ) {
             $detail = [
                 'title'    => $data['name'] ?? '',
+                'description' => is_string( $data['description'] ?? null ) ? $data['description'] : '',
                 'start'    => suzy_vte_parse_iso_datetime( $data['startDate'] ?? null, $tz ),
                 'end'      => suzy_vte_parse_iso_datetime( $data['endDate'] ?? null, $tz ),
                 'location' => suzy_vte_extract_location_from_json_ld( $data['location'] ?? null ),
@@ -1410,6 +1454,7 @@ function suzy_vte_fetch_event_json_ld( string $url, bool $debug = false ) {
                 if ( isset( $item['@type'] ) && 'Event' === $item['@type'] ) {
                     $detail = [
                         'title'    => $item['name'] ?? '',
+                        'description' => is_string( $item['description'] ?? null ) ? $item['description'] : '',
                         'start'    => suzy_vte_parse_iso_datetime( $item['startDate'] ?? null, $tz ),
                         'end'      => suzy_vte_parse_iso_datetime( $item['endDate'] ?? null, $tz ),
                         'location' => suzy_vte_extract_location_from_json_ld( $item['location'] ?? null ),
@@ -2029,6 +2074,18 @@ function suzy_get_vancouver_tech_verified_fallback_events(): array {
             'source' => 'Ministry of Next',
             'curated' => true,
         ],
+        // Organizer's current main program: https://expoplazalatina.ca/
+        // The separately ticketed evening reception is not included.
+        [
+            'title' => 'ExpoPlaza Latina 2026: Beyond the Future of Workforce',
+            'start' => $at( '2026-12-04 09:00:00' ),
+            'end' => $at( '2026-12-04 17:00:00' ),
+            'location' => 'Vancouver Convention Centre',
+            'url' => 'https://www.eventbrite.ca/e/beyond-the-future-of-workforce-expoplaza-2026-tickets-1993250920159',
+            'source' => 'Latincouver / ExpoPlaza Latina',
+            'ai_relevant' => true,
+            'curated' => true,
+        ],
     ];
 }
 
@@ -2048,7 +2105,7 @@ function suzy_vte_upcoming_events( array $events, ?int $now = null ): array {
 function suzy_get_vancouver_tech_events(): array {
     // Only show debug output when explicitly requested AND user is an admin.
     $debug          = ( isset( $_GET['vte_debug'] ) && '1' === $_GET['vte_debug'] && current_user_can( 'manage_options' ) );
-    $transient_key  = 'suzy_vancouver_tech_events_cache_v9';
+    $transient_key  = 'suzy_vancouver_tech_events_cache_v10';
     $cached         = $debug ? false : get_transient( $transient_key );
     $debug_report   = [];
     $cache_bypassed = $debug;
@@ -2098,7 +2155,9 @@ function suzy_get_vancouver_tech_events(): array {
             $existing_index = $seen_keys[ $key ];
             $existing       = $deduped[ $existing_index ];
 
-            if ( suzy_vte_is_futureproof_event( $event ) || suzy_vte_is_futureproof_event( $existing ) ) {
+            if ( 'expoplaza-latina-2026-12-04' === $key && ! empty( $event['curated'] ) ) {
+                $deduped[ $existing_index ] = suzy_vte_merge_event_records( $event, $existing );
+            } elseif ( suzy_vte_is_futureproof_event( $event ) || suzy_vte_is_futureproof_event( $existing ) ) {
                 // Prefer live (non-curated) fields; curated only fills blanks.
                 $existing_curated = ! empty( $existing['curated'] );
                 $incoming_curated = ! empty( $event['curated'] );

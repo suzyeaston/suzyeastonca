@@ -41,6 +41,7 @@ function suzy_vte_archive_normalize( array $event, ?int $captured_at = null ): ?
         'location'    => substr( trim( (string) ( $event['location'] ?? '' ) ), 0, 220 ),
         'source'      => substr( trim( (string) ( $event['source'] ?? '' ) ), 0, 140 ),
         'origin'      => ! empty( $event['curated'] ) || ( $event['origin'] ?? '' ) === 'verified' ? 'verified' : 'feed',
+        'ai_relevant' => ! empty( $event['ai_relevant'] ),
         'captured_at' => (int) ( $event['captured_at'] ?? $now ),
     ];
 }
@@ -262,6 +263,7 @@ function suzy_vte_archive_listings( ?int $now = null ): array {
  */
 function suzy_vte_archive_topic( array $event ): string {
     $title = strtolower( (string) ( $event['title'] ?? '' ) );
+    if ( ! empty( $event['ai_relevant'] ) ) { return 'ai'; }
     if ( preg_match( '/film|music|creative|art\\b|design|ux\\b|game|media|immersive/', $title ) ) {
         return 'creative';
     }
