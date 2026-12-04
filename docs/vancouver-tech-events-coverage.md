@@ -271,3 +271,10 @@ exhaustive calendar reconstruction. Next QA: verify that Nov 10, 11, 12
 appear in descending chronological order on the published archive, that
 regional/online venues are labelled, and that November 13 upcoming events
 remain in the upcoming list.
+
+
+## December 4, 2026: AI outside the technology category
+
+ExpoPlaza Latina: Beyond the Future of Workforce was listed under leadership conferences. Its [official program](https://expoplazalatina.ca/) and [general ticket page](https://www.eventbrite.ca/e/beyond-the-future-of-workforce-expoplaza-2026-tickets-1993250920159) confirm Dec 4, 9 am–5 pm Vancouver time. The separately ticketed evening reception is excluded; the general and VIP conference ticket pages share one dated identity. A verified one-off fallback also preserves it in the archive after the program ends.
+
+Add Eventbrite Vancouver AI keyword and leadership-conference searches using the existing bounded detail fetcher. For these new sources require explicit AI terminology in the published event title or structured description. Store only the derived AI relevance flag in event/archive records; descriptions are not rendered. Existing sources keep their previous inclusion rules. Bump aggregate, Eventbrite and detail caches, and correct the ticket-ID regex if malformed. Coverage remains best-effort: search indexing, upstream blocking and detail caps can still omit events. Verify source status and live rendering after deployment.
