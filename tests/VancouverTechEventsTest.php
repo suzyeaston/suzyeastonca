@@ -49,6 +49,18 @@ function wp_remote_get($url, $args) {
     if (str_contains($url, 'luma.com/discover/vancouver/ai')) {
         return ['body'=>'<html><a href="/3fkowyad">DEFRAG</a><a href="/discover">Not an event</a><a href="https://evil.test/not-event">Untrusted</a></html>'];
     }
+    if (str_contains($url, 'eventbrite.ca/d/') && str_contains($url, 'leadership-conference')) {
+        return ['body' => '<a href="https://www.eventbrite.com/e/workforce-tickets-111111">Workforce</a><a href="https://www.eventbrite.com/e/leadership-tickets-222222">Leadership</a>'];
+    }
+    if (str_contains($url, '/e/workforce-tickets-111111') || str_contains($url, '/e/leadership-tickets-222222')) {
+        $workforce = str_contains($url, '/e/workforce-tickets-111111');
+        return ['body' => '<script type="application/ld+json">'.json_encode([
+            '@type'=>'Event', 'name'=>$workforce ? 'Future of Workforce' : 'Leadership Breakfast',
+            'description'=>$workforce ? 'Hands-on artificial intelligence and AI adoption labs' : 'Team communication and finance',
+            'startDate'=>'2026-12-04T09:00:00-07:00', 'endDate'=>'2026-12-04T17:00:00-07:00',
+            'location'=>['name'=>'Vancouver Convention Centre'],
+        ]).'</script>'];
+    }
     if (str_contains($url, 'eventbrite.ca/d/')) {
         return ['body' => '<a href="https://www.eventbrite.com/e/example-ai-guild-tickets-1234567890?aff=search">Example guild</a>'];
     }
@@ -99,7 +111,7 @@ foreach (['vancouver.dev', 'Vantug', 'WhiteHatSecurityCommunityVancouver'] as $s
 $now = time();
 $events = [['title'=>'finished','start'=>$now-5000,'end'=>$now-1], ['title'=>'ongoing','start'=>$now-86400,'end'=>$now+86400], ['title'=>'future','start'=>$now+5000]];
 check(count(suzy_vte_upcoming_events($events, $now)) === 2, 'finished removed, ongoing multiday preserved');
-$GLOBALS['cache']['suzy_vancouver_tech_events_cache_v9'] = $events;
+$GLOBALS['cache']['suzy_vancouver_tech_events_cache_v10'] = $events;
 check(count(suzy_get_vancouver_tech_events()['events']) === 2, 'cached records are filtered again at read time');
 $display = suzy_render_vancouver_tech_events_html([['title'=>'Safe <script>', 'start'=>strtotime('2026-10-01T01:00:00Z'), 'url'=>'https://luma.com/test', 'source'=>'DCTRL']]);
 check(str_contains($display, 'Wednesday, September 30, 2026'), 'date bucket is Vancouver even if WordPress timezone is UTC');
@@ -110,7 +122,7 @@ check(str_contains($winter, '6:00 pm'), 'historical winter date follows Vancouve
 check(str_contains($display, 'https://vanhack.ca/events-calendar'), 'maker calendar remains discoverable');
 check(str_contains($display, 'usr-XQ1OMFlMqL7Ajax'), 'DCTRL hosted events linked directly');
 check(str_contains(suzy_render_vancouver_tech_events_html([]), 'Vancouver Hack Space'), 'community links remain when feed empty');
-check(count(suzy_get_vancouver_tech_event_sources()) === 24, 'Three hacker and open-source calendars extend existing organizer sources');
+check(count(suzy_get_vancouver_tech_event_sources()) === 26, 'AI cross-category discovery extends existing organizer sources');
 $source_ids = array_column(suzy_get_vancouver_tech_event_sources(), 'id');
 check(count(array_intersect(['luma_cyber_meetups','luma_vanlug','luma_vantechweek'], $source_ids)) === 3, 'hacker sources registered');
 check(in_array('luma_discover_ai', $source_ids, true) && in_array('luma_discover_tech', $source_ids, true), 'both public Luma discovery categories are registered');
@@ -143,13 +155,32 @@ check(count($eb_result['events']) === 1, 'Eventbrite events parsed from real eve
 check($eb_result['events'][0]['title'] === 'Example AI Guild', 'Eventbrite detail title not guessed from a search card');
 $eventbrite_time = wp_date('g:i a', $eb_result['events'][0]['start'], suzy_vte_vancouver_timezone($eb_result['events'][0]['start']));
 check($eventbrite_time === '6:30 pm', 'Eventbrite offset converted to Vancouver time (actual: '.$eventbrite_time.', timestamp: '.$eb_result['events'][0]['start'].')');
+$leadership = suzy_fetch_vancouver_tech_events_from_html_eventbrite([
+    'url'=>'https://www.eventbrite.ca/d/canada--vancouver/leadership-conference/',
+    'source'=>'Eventbrite Vancouver leadership conferences', 'ai_only'=>true,
+], true);
+check(count($leadership['events']) === 1, 'cross-category discovery admits AI descriptions but rejects unrelated leadership events');
+check($leadership['events'][0]['title'] === 'Future of Workforce', 'AI need not appear in the event title');
+check(suzy_vte_archive_topic($leadership['events'][0]) === 'ai', 'description-based AI topic survives into the hub');
+check(suzy_vte_archive_topic(suzy_vte_archive_normalize($leadership['events'][0], strtotime('2026-12-04'))) === 'ai', 'AI classification survives archive normalization');
+check(!suzy_vte_event_has_ai_content(['title'=>'Railway fair']), 'AI substring inside unrelated words is not a match');
+check(in_array('eventbrite_vancouver_ai_keyword', $source_ids, true) && in_array('eventbrite_vancouver_leadership_ai', $source_ids, true), 'cross-category sources registered');
 $verified = suzy_get_vancouver_tech_verified_fallback_events();
-check(count($verified) === 4, 'four source-verified one-off events available');
+check(count($verified) === 5, 'five source-verified one-off events available');
 check($verified[2]['start'] === strtotime('2026-11-10T01:30:00Z'), 'AI Builders Guild starts November 9 6:30 Pacific UTC-7');
 check($verified[2]['end'] === strtotime('2026-11-10T04:30:00Z'), 'AI Builders Guild end time preserved');
 check($verified[3]['url'] === 'https://luma.com/3fkowyad', 'DEFRAG safety net links to the authoritative event page');
 check($verified[3]['start'] === strtotime('2026-11-18T21:00:00Z'), 'DEFRAG starts Nov 18 at 2 pm Vancouver time');
 check($verified[3]['end'] === strtotime('2026-11-20T06:00:00Z'), 'DEFRAG remains listed through Nov 19 at 11 pm Vancouver time');
+$expo = $verified[4];
+check($expo['start'] === strtotime('2026-12-04T16:00:00Z') && $expo['end'] === strtotime('2026-12-05T00:00:00Z'), 'ExpoPlaza main program uses Vancouver UTC-7');
+check(count(suzy_vte_upcoming_events([$expo], strtotime('2026-12-04T19:00:00Z'))) === 1, 'ExpoPlaza remains visible during the conference');
+check(count(suzy_vte_upcoming_events([$expo], strtotime('2026-12-05T00:01:00Z'))) === 0, 'ExpoPlaza expires after the main conference');
+$vip = $expo;
+$vip['url'] = 'https://www.eventbrite.ca/e/business-conference-vip-experience-beyond-the-future-of-workforce-tickets-1995466717669';
+$vip['start'] += 3600;
+check(suzy_vte_event_identity_key($vip) === suzy_vte_event_identity_key($expo), 'VIP and general ticket pages identify one conference');
+check(suzy_vte_archive_topic($expo) === 'ai', 'ExpoPlaza is discoverable in the AI topic');
 check(str_contains($display, 'Vancouver Java User Group'), 'JUG organizer fallback link visible');
 check(str_contains($display, 'Eventbrite Vancouver Tech'), 'Eventbrite discovery link visible');
 $november_vancouver_time = strtotime('2026-11-13T01:30:00Z');
