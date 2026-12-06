@@ -61,6 +61,21 @@ function wp_remote_get($url, $args) {
             'location'=>['name'=>'Vancouver Convention Centre'],
         ]).'</script>'];
     }
+    if (str_contains($url, 'eventbrite.ca/d/canada--burnaby/ai/')) {
+        return ['body' => '<a href="https://www.eventbrite.ca/e/geoai-tickets-2004503991398">GeoAI</a>'];
+    }
+    if (str_contains($url, 'eventbrite.ca/d/canada--vancouver/data/')) {
+        return ['body' => '<a href="https://www.eventbrite.ca/e/oracle-tickets-2004869480586">Oracle</a>'];
+    }
+    if (str_contains($url, '/e/geoai-tickets-2004503991398') || str_contains($url, '/e/oracle-tickets-2004869480586')) {
+        $geo = str_contains($url, 'geoai-tickets');
+        return ['body' => '<script type="application/ld+json">'.json_encode([
+            '@type'=>'Event', 'name'=>$geo ? 'Adventures in Geospatial AI' : 'The Golden Hour : An Oracle Data & AI Evening',
+            'startDate'=>$geo ? '2026-12-10T15:30:00-07:00' : '2026-12-10T17:30:00-07:00',
+            'endDate'=>$geo ? '2026-12-10T16:30:00-07:00' : '2026-12-10T20:30:00-07:00',
+            'location'=>['name'=>$geo ? 'SFU Big Data Hub, Burnaby' : 'Thrive Cowork, Vancouver'],
+        ]).'</script>'];
+    }
     if (str_contains($url, 'eventbrite.ca/d/')) {
         return ['body' => '<a href="https://www.eventbrite.com/e/example-ai-guild-tickets-1234567890?aff=search">Example guild</a>'];
     }
@@ -111,7 +126,7 @@ foreach (['vancouver.dev', 'Vantug', 'WhiteHatSecurityCommunityVancouver'] as $s
 $now = time();
 $events = [['title'=>'finished','start'=>$now-5000,'end'=>$now-1], ['title'=>'ongoing','start'=>$now-86400,'end'=>$now+86400], ['title'=>'future','start'=>$now+5000]];
 check(count(suzy_vte_upcoming_events($events, $now)) === 2, 'finished removed, ongoing multiday preserved');
-$GLOBALS['cache']['suzy_vancouver_tech_events_cache_v11'] = $events;
+$GLOBALS['cache']['suzy_vancouver_tech_events_cache_v12'] = $events;
 check(count(suzy_get_vancouver_tech_events()['events']) === 2, 'cached records are filtered again at read time');
 $display = suzy_render_vancouver_tech_events_html([['title'=>'Safe <script>', 'start'=>strtotime('2026-10-01T01:00:00Z'), 'url'=>'https://luma.com/test', 'source'=>'DCTRL']]);
 check(str_contains($display, 'Wednesday, September 30, 2026'), 'date bucket is Vancouver even if WordPress timezone is UTC');
@@ -122,7 +137,7 @@ check(str_contains($winter, '6:00 pm'), 'historical winter date follows Vancouve
 check(str_contains($display, 'https://vanhack.ca/events-calendar'), 'maker calendar remains discoverable');
 check(str_contains($display, 'usr-XQ1OMFlMqL7Ajax'), 'DCTRL hosted events linked directly');
 check(str_contains(suzy_render_vancouver_tech_events_html([]), 'Vancouver Hack Space'), 'community links remain when feed empty');
-check(count(suzy_get_vancouver_tech_event_sources()) === 27, 'Z-Space and AI cross-category discovery extend organizer sources');
+check(count(suzy_get_vancouver_tech_event_sources()) === 29, 'regional and data AI discovery extends organizer sources');
 $source_ids = array_column(suzy_get_vancouver_tech_event_sources(), 'id');
 $zspace = array_column(suzy_get_vancouver_tech_event_sources(), null, 'id')['luma_zspace'];
 check($zspace['calendar_api_id'] === 'cal-BaFYeEjYq1HG2Ro' && $zspace['slug'] === 'zspace', 'direct verified Z-Space calendar registered');
@@ -168,7 +183,7 @@ check(suzy_vte_archive_topic(suzy_vte_archive_normalize($leadership['events'][0]
 check(!suzy_vte_event_has_ai_content(['title'=>'Railway fair']), 'AI substring inside unrelated words is not a match');
 check(in_array('eventbrite_vancouver_ai_keyword', $source_ids, true) && in_array('eventbrite_vancouver_leadership_ai', $source_ids, true), 'cross-category sources registered');
 $verified = suzy_get_vancouver_tech_verified_fallback_events();
-check(count($verified) === 6, 'six source-verified one-off events available');
+check(count($verified) === 8, 'eight source-verified one-off events available');
 check($verified[2]['start'] === strtotime('2026-11-10T01:30:00Z'), 'AI Builders Guild starts November 9 6:30 Pacific UTC-7');
 check($verified[2]['end'] === strtotime('2026-11-10T04:30:00Z'), 'AI Builders Guild end time preserved');
 check($verified[3]['url'] === 'https://luma.com/3fkowyad', 'DEFRAG safety net links to the authoritative event page');
@@ -183,6 +198,24 @@ $vip['url'] = 'https://www.eventbrite.ca/e/business-conference-vip-experience-be
 $vip['start'] += 3600;
 check(suzy_vte_event_identity_key($vip) === suzy_vte_event_identity_key($expo), 'VIP and general ticket pages identify one conference');
 check(suzy_vte_archive_topic($expo) === 'ai', 'ExpoPlaza is discoverable in the AI topic');
+$geo = $verified[6];
+$oracle = $verified[7];
+check($geo['start'] === strtotime('2026-12-10T22:30:00Z') && $geo['end'] === strtotime('2026-12-10T23:30:00Z') && str_contains($geo['location'], 'Burnaby'), 'verified SFU lecture time and regional venue');
+check($oracle['start'] === strtotime('2026-12-11T00:30:00Z') && $oracle['end'] === strtotime('2026-12-11T03:30:00Z'), 'verified revised Oracle time in permanent UTC-7');
+check(suzy_vte_archive_topic($geo) === 'ai' && suzy_vte_archive_topic($oracle) === 'ai', 'both verified events enter AI topic');
+check(in_array('eventbrite_burnaby_ai_keyword', $source_ids, true) && in_array('eventbrite_vancouver_data_ai', $source_ids, true), 'regional and data sources registered');
+$by_source = array_column(suzy_get_vancouver_tech_event_sources(), null, 'id');
+foreach (['eventbrite_burnaby_ai_keyword'=>'2004503991398','eventbrite_vancouver_data_ai'=>'2004869480586'] as $source_id => $ticket) {
+    $result = suzy_fetch_vancouver_tech_events_from_html_eventbrite($by_source[$source_id], true);
+    check(count($result['events']) === 1 && str_contains($result['events'][0]['url'], $ticket) && $result['events'][0]['ai_relevant'], 'AI event discovered from '.$source_id);
+}
+check(suzy_vte_event_has_ai_content(['title'=>'GeoAI research lecture']), 'GeoAI acronym recognized');
+$old_oracle = $oracle;
+$old_oracle['start'] -= 1800;
+$old_oracle['end'] -= 1800;
+check(suzy_vte_event_identity_key($old_oracle) === suzy_vte_event_identity_key($oracle), 'stale Oracle time does not create another occurrence');
+$old_oracle['start'] += 86400;
+check(suzy_vte_event_identity_key($old_oracle) !== suzy_vte_event_identity_key($oracle), 'later occurrences remain distinct');
 $simulation = $verified[5];
 check($simulation['url'] === 'https://luma.com/lw2uk2s2' && $simulation['start'] === strtotime('2026-12-06T00:30:00Z') && $simulation['end'] === strtotime('2026-12-06T03:00:00Z'), 'Z-Space verified local date and time');
 check(suzy_vte_archive_topic($simulation) === 'creative', 'simulation event classifies as creative technology');
