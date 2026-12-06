@@ -126,7 +126,7 @@ foreach (['vancouver.dev', 'Vantug', 'WhiteHatSecurityCommunityVancouver'] as $s
 $now = time();
 $events = [['title'=>'finished','start'=>$now-5000,'end'=>$now-1], ['title'=>'ongoing','start'=>$now-86400,'end'=>$now+86400], ['title'=>'future','start'=>$now+5000]];
 check(count(suzy_vte_upcoming_events($events, $now)) === 2, 'finished removed, ongoing multiday preserved');
-$GLOBALS['cache']['suzy_vancouver_tech_events_cache_v12'] = $events;
+$GLOBALS['cache']['suzy_vancouver_tech_events_cache_v13'] = $events;
 check(count(suzy_get_vancouver_tech_events()['events']) === 2, 'cached records are filtered again at read time');
 $display = suzy_render_vancouver_tech_events_html([['title'=>'Safe <script>', 'start'=>strtotime('2026-10-01T01:00:00Z'), 'url'=>'https://luma.com/test', 'source'=>'DCTRL']]);
 check(str_contains($display, 'Wednesday, September 30, 2026'), 'date bucket is Vancouver even if WordPress timezone is UTC');
@@ -290,6 +290,20 @@ suzy_vte_archive_capture([$other_year]);
 check(count($GLOBALS['options']['suzy_vte_event_archive_v1']) === 2, 'multiple years persist together');
 $all_archive = suzy_vte_archive_listings($fixed_now);
 check(count($all_archive) === 14, 'saved prior-year record added to verified backfill');
+
+check(suzy_vte_archive_topics(['title'=>'AI Film Club with Kevin Friel']) === ['ai','creative'], 'AI film is not hidden from AI or creative tech');
+check(suzy_vte_archive_topics(['title'=>'Grok Bot Vancouver Meetup']) === ['ai'], 'Grok meetup is AI');
+check(suzy_vte_archive_topic(['title'=>'Developer Meetup - Coding and Networking day']) === 'developer', 'social networking does not imply cloud infrastructure');
+check(suzy_vte_archive_topic(['title'=>'Bedazzling Workshop | Vancouver']) === 'other', 'generic workshop does not imply software development');
+check(suzy_vte_archive_topic(['title'=>'.NET Conf 2026 Recap']) === 'developer', '.NET recognized');
+check(suzy_vte_archive_topic(['title'=>'VanCitySec','source'=>'VanCitySec']) === 'security', 'trusted security organizer informs topic');
+check(suzy_vte_extract_location_from_luma_event(['geo_address_info'=>['address'=>'Branch Office','full_address'=>'123 Main St, Burnaby, BC','city_state'=>'Burnaby, BC']]) === 'Branch Office, 123 Main St, Burnaby, BC', 'Luma retains location locality along with venue');
+check(suzy_vte_extract_location_from_luma_event(['location_type'=>'online','geo_address_info'=>['address'=>'Vancouver']]) === 'Online', 'online Luma event stays online even with city');
+check(suzy_vte_extract_location_from_luma_event(['virtual_info'=>['location'=>'https://meet.google.com/example']]) === 'Online', 'meeting URL does not leak into venue label');
+check(suzy_vte_extract_location_from_json_ld(['name'=>'Branch Office','address'=>['streetAddress'=>'123 Main St','addressLocality'=>'Burnaby','addressRegion'=>'BC']]) === 'Branch Office, 123 Main St, Burnaby, BC', 'JSON-LD name does not discard locality');
+check(suzy_vte_extract_location_from_json_ld(['@type'=>'VirtualLocation','url'=>'https://example.com/meeting']) === 'Online', 'JSON-LD virtual location is not unknown');
+check(suzy_vte_extract_location_from_json_ld([['@type'=>'VirtualLocation'],['name'=>'Physical venue','address'=>['addressLocality'=>'Vancouver']]]) === 'Physical venue, Vancouver', 'hybrid event preserves public physical venue');
+
 check(suzy_vte_archive_topic(['title'=>'Live AI model workshop']) === 'ai', 'AI inferred from title');
 check(suzy_vte_archive_topic(['title'=>'Creative film lab night']) === 'creative', 'film is classified as creative tech');
 $_GET['vte_year'] = '2025';

@@ -17,12 +17,16 @@ function wp_date( $format, $timestamp, $timezone = null ) {
 function suzy_vte_vancouver_timezone( ?int $time = null ) {
     return null === $time || $time >= 1772964000 ? new DateTimeZone( '-07:00' ) : new DateTimeZone( 'America/Vancouver' );
 }
-function suzy_vte_archive_topic( array $event ) {
+// Stub the tech data owner's classifier; its real rules have their own fixture suite.
+function suzy_vte_archive_topics( array $event ): array {
     $title = strtolower( $event['title'] ?? '' );
-    if ( str_contains( $title, 'ai ' ) ) { return 'ai'; }
-    if ( str_contains( $title, 'security' ) ) { return 'security'; }
-    return 'other';
+    $topics = [];
+    if ( preg_match( '/\bai\b/', $title ) ) { $topics[] = 'ai'; }
+    if ( preg_match( '/\b(?:film|music)\b/', $title ) ) { $topics[] = 'creative'; }
+    if ( str_contains( $title, 'security' ) ) { $topics[] = 'security'; }
+    return $topics ?: ['other'];
 }
+function suzy_vte_archive_topic( array $event ): string { return suzy_vte_archive_topics( $event )[0]; }
 function is_admin() { return $GLOBALS['admin'] ?? false; }
 function home_url( $path = '' ) { return 'https://www.suzyeaston.ca' . $path; }
 function get_template_directory() { return dirname( __DIR__ ); }
@@ -137,6 +141,17 @@ check_hub( in_array('hacker:creative',$creative['topics'],true) && in_array('cul
 check_hub( count(suzy_yvr_events_filter([$radio,$creative],suzy_yvr_events_filters(['yve_topic'=>'hacker:all']),$now))===2, 'all hacker filter crosses source tracks' );
 check_hub( count(suzy_yvr_events_filter([$radio,$creative],suzy_yvr_events_filters(['yve_topic'=>'hacker:radio']),$now))===1, 'specific hacker filter is selective' );
 check_hub( count(suzy_yvr_events_filter([$radio],suzy_yvr_events_filters(['yve_q'=>'mesh']),$now))===1, 'search includes facet labels' );
+
+$film = suzy_yvr_events_normalize(['title'=>'AI Film Club with Kevin Friel | Dec 10','start'=>$now+3600,'url'=>'https://luma.com/film','location'=>'375 Water St','source'=>'BC + AI Events'],'tech');
+check_hub( in_array('tech:ai',$film['topics'],true) && in_array('tech:creative',$film['topics'],true), 'AI filmmaking appears in both filters' );
+foreach ( ['tech:ai','tech:creative'] as $topic ) {
+    check_hub( count(suzy_yvr_events_filter([$film],suzy_yvr_events_filters(['yve_topic'=>$topic]),$now)) === 1, 'film discoverable under '.$topic );
+}
+$mahjong = suzy_yvr_events_normalize(['title'=>'Lucky Tile Mahjong 101 - Intro to Mahjong','start'=>$now+3600,'url'=>'https://luma.com/mahjong','source'=>'Personal'],'tech');
+check_hub( $mahjong['tracks'] === ['culture'] && $mahjong['topics'] === ['culture:arts'], 'personal leisure remains listed but not misclassified as technology' );
+$ai_games = suzy_yvr_events_normalize(['title'=>'AI Mahjong Strategy Workshop','start'=>$now+3600,'url'=>'https://luma.com/ai-mahjong','source'=>'Personal'],'tech');
+check_hub( in_array('tech',$ai_games['tracks'],true) && in_array('tech:ai',$ai_games['topics'],true), 'AI-related leisure crossover remains tech' );
+
 $generic=suzy_yvr_events_normalize(['title'=>'Enterprise Sales Networking','start'=>$now+3600,'url'=>'https://example.com/sales'],'tech');
 check_hub(!in_array('hacker:all',$generic['topics'],true),'generic business event not tagged hacker');
 foreach ( ['Intro to 3D Printing'=>'hardware','Linux Link'=>'foss','Northstar Hackathon'=>'build','Hands-on Bitcoin Paperwallet Workshop using Tails'=>'privacy','Game Jam'=>'games','Physical AI Robotics'=>'robotics','Hack The Box Meetup'=>'security'] as $title=>$tag ) {
@@ -185,6 +200,34 @@ check_hub( suzy_yvr_neighborhood('Venue TBD') === 'unknown', 'genuinely unknown 
 check_hub( suzy_yvr_neighborhood('Online Vancouver') === 'online', 'virtual location stays separate' );
 check_hub( suzy_yvr_neighborhood('Vancouver, WA') === 'other', 'Vancouver Washington stays outside city' );
 foreach ([
+    'Upstart &amp; Crow Studio' => 'granville-island',
+    'Guilt &amp; Co., Vancouver' => 'gastown',
+    "Frankie's, Vancouver" => 'downtown',
+    'Frankie’s, Vancouver' => 'downtown',
+    'Parker Street Studios' => 'strathcona',
+    '375 Water St' => 'gastown',
+    'Multimodal Media Lab' => 'gastown',
+    'DCTRL' => 'gastown',
+    'DCTRL, 436 W Pender St' => 'downtown',
+    'Vogue Theatre' => 'downtown',
+    'Northeastern University - Vancouver' => 'downtown',
+    'Vancouver Playhouse' => 'downtown',
+    'Robson Square' => 'downtown',
+    'UBC Robson Square' => 'downtown',
+    'Sylvia Hotel' => 'west-end',
+    'Provence Marinaside' => 'yaletown',
+    'Ethọ́s Lab' => 'mount-pleasant',
+    'Ethos Lab' => 'mount-pleasant',
+    'Brewing August' => 'kitsilano',
+    'The Naam' => 'kitsilano',
+    'Mel Lehan Hall @ St. James' => 'kitsilano',
+    'Deville Coffee - The Post' => 'downtown',
+    'Alibi Room' => 'gastown',
+    'La Fabrique St-George' => 'mount-pleasant',
+    'Flamingo Room' => 'commercial-drive',
+    'And-Co Offices' => 'coal-harbour',
+    'Coleman Technologies Inc.' => 'other',
+    'Comox Valley' => 'other',
     'H.R. MacMillan Space Centre' => 'kitsilano',
     'HR MacMillan Space Center' => 'kitsilano',
     'Space Centre' => 'kitsilano',

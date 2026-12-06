@@ -244,7 +244,7 @@ test("Futureproof helpers and cache v9 land in the aggregator", () => {
   assert.match(php, /function suzy_vte_event_identity_key\s*\(/);
   assert.match(php, /function suzy_vte_merge_event_records\s*\(/);
   assert.match(php, /futureproof-festival-2026/);
-  assert.match(php, /suzy_vancouver_tech_events_cache_v12/);
+  assert.match(php, /suzy_vancouver_tech_events_cache_v13/);
   assert.doesNotMatch(php, /suzy_vancouver_tech_events_cache_v4/);
   assert.match(php, /'curated'\s*=>\s*true/);
   assert.match(
@@ -431,4 +431,11 @@ test("space orca and blue ASCII ocean lead into the city atlas", () => {
   assert.match(scene, /Pause ocean/);
   assert.match(scene, /prefers-reduced-motion/);
   assert.ok(home.indexOf("parts/home-commercial-strip") < home.indexOf("parts/home-vancouver-event-radar"));
+});
+
+
+test('aggregate calendar retains up to 200 events to avoid truncating later AI dates', () => {
+  const php = fs.readFileSync(path.join(__dirname, '../inc/vancouver-tech-events.php'), 'utf8');
+  assert.match(php, /count\( \$events \) > 200/);
+  assert.match(php, /array_slice\( \$events, 0, 200 \)/);
 });
