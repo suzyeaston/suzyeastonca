@@ -281,10 +281,10 @@ if ( 'archive' === $filters['view'] ) {
             <a href="https://rickshawtheatre.com/" target="_blank" rel="noopener noreferrer">Rickshaw ↗</a>
             <a href="https://quockerwodger.ca/shows/" target="_blank" rel="noopener noreferrer">Quockerwodger ↗</a>
         </nav>
-        <h3>Hacker field guide / direct links</h3>
+        <h3>Tech &amp; hacker field guide / direct links</h3>
         <p>Organizer calendars and community sites. Some are browse-only; verify dates directly.</p>
-        <nav class="yve__channels yve__channels--sources" aria-label="Hacker community sources">
-            <?php foreach ( [ 'DCTRL'=>'https://luma.com/yvr', 'Vancouver Hack Space'=>'https://vanhack.ca/events-calendar', 'DC604'=>'https://luma.com/dc604', 'Vancouver Cyber Meetups'=>'https://luma.com/vancouver-cyber-meetups', 'VanLUG'=>'https://vanlug.ca/events/', 'Vancouver Mesh'=>'https://vancouvermesh.ca/', 'VECTOR'=>'https://vectorradio.ca/', 'Vancouver Tech Week'=>'https://luma.com/vantechweek', 'BSides Vancouver'=>'https://www.bsidesvancouver.com/' ] as $label => $url ) : ?>
+        <nav class="yve__channels yve__channels--sources" aria-label="Tech and hacker community sources">
+            <?php foreach ( [ 'BC + AI'=>'https://luma.com/vancouver-ai', 'DCTRL'=>'https://luma.com/yvr', 'Vancouver Hack Space'=>'https://vanhack.ca/events-calendar', 'DC604'=>'https://luma.com/dc604', 'Vancouver Cyber Meetups'=>'https://luma.com/vancouver-cyber-meetups', 'VanLUG'=>'https://vanlug.ca/events/', 'Vancouver Mesh'=>'https://vancouvermesh.ca/', 'VECTOR'=>'https://vectorradio.ca/', 'Vancouver Tech Week'=>'https://luma.com/vantechweek', 'BSides Vancouver'=>'https://www.bsidesvancouver.com/' ] as $label => $url ) : ?>
                 <a href="<?php echo esc_url( $url ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( $label ); ?> ↗</a>
             <?php endforeach; ?>
         </nav>
