@@ -93,26 +93,32 @@ function suzy_yvr_neighborhood( string $location ): string {
         'commercial-drive'=>'commercial drive|grandview.woodland', 'hastings-sunrise'=>'hastings.sunrise',
         'yaletown'=>'yaletown', 'west-end'=>'west end|davie village', 'coal-harbour'=>'coal harbou?r',
         'false-creek'=>'false creek|olympic village', 'granville-island'=>'granville island',
-        'kitsilano'=>'kitsilano', 'fairview'=>'fairview', 'ubc'=>'ubc|university of british columbia|point grey',
-        'dtes'=>'downtown eastside|dtes', 'downtown'=>'downtown',
+        'kitsilano'=>'kitsilano', 'fairview'=>'fairview', 'ubc'=>'point grey',
+        'dtes'=>'downtown eastside|dtes',
     ];
-    foreach ( $explicit as $zone => $pattern ) { if ( preg_match( '~\b(?:' . $pattern . ')\b~i', $location ) ) { return $zone; } }
+    foreach ( $explicit as $zone => $pattern ) { if ( preg_match( '~\b(?:' . $pattern . ')\b~iu', $location ) ) { return $zone; } }
+    // Venue aliases use verified location names/street addresses, not the event organizer's name.
+    // Space Centre: https://www.spacecentre.ca/contact/ ; FriendsQuarters: https://www.friendsquarters.com/contact
     $venues = [
-        'chinatown'=>'8east|8 e(?:ast)?\.? pender|fortune sound club|sun yat.sen',
-        'gastown'=>'guilt\s*(?:&|and)\s*company|portside pub',
+        'chinatown'=>'8east|8 e(?:ast)?\.? pender|fortune sound club|sun yat.sen|ubc learning exchange|612 main(?:\s+st(?:reet)?)?',
+        'gastown'=>'guilt\s*(?:&|and)\s*company|portside pub|friends[\s-]*quarters|116 w(?:est)?\.? hastings',
         'dtes'=>'rickshaw theatre|254 e(?:ast)?\.? hastings',
         'strathcona'=>'firehall arts centre|lobe(?: spatial sound(?: studio)?| studio)?(?=\s*(?:,|$))|713 e(?:ast)?\.? hastings',
-        'mount-pleasant'=>'red gate|1965 main|fox cabaret|2321 main|western front|303 e(?:ast)?\.? 8th|gallery\s*@\s*artech|336 e(?:ast)?\.? 1st|anza club|heritage hall',
-        'commercial-drive'=>'the cultch|wise hall',
+        'mount-pleasant'=>'red gate|1965 main|fox cabaret|2321 main|western front|303 e(?:ast)?\.? 8th|gallery\s*@\s*artech|336 e(?:ast)?\.? 1st|anza club|heritage hall|(?:the )?beaumont studios|(?:316|326) w(?:est)?\.? 5th',
+        'commercial-drive'=>'the cultch|wise hall|vancouver hack\s*space|1601 venables|britannia (?:library|branch|community (?:services )?cent(?:re|er))|1661 napier|green auto(?: body)?|1822 pandora',
         'hastings-sunrise'=>'pne forum|pacific coliseum',
-        'downtown'=>'orpheum theatre|commodore ballroom|the pearl|the permanent|tyrant studios|vancouver convention centre|z[\s-]?space(?: vancouver)?|505 hamilton|waves coffee(?: house)?\s*[-–—]\s*howe|900 howe|thrive cowork|717 w(?:est)?\.? pender',
+        'downtown'=>'orpheum theatre|commodore ballroom|the pearl|the permanent|tyrant studios|vancouver convention centre|z[\s-]?space(?: vancouver)?|505 hamilton|waves coffee(?: house)?\s*[-–—]\s*howe|900 howe|thrive cowork|717 w(?:est)?\.? pender|(?:morris j\.? )?wosk centre for dialogue|580 w(?:est)?\.? hastings|frankie[\'’]?s jazz club|755 beatty',
         'west-end'=>"st\\.? andrews?['’]?s?[\\s–—-]+wesley|(?:1012|1022) nelson",
         'yaletown'=>'roundhouse|181 roundhouse mews',
         'granville-island'=>'upstart\s*(?:&|and)\s*crow|1387 railspur|improv centre',
-        'kitsilano'=>'hollywood theatre|3123 w(?:est)?\.? broadway|killer ice cream|3659 w(?:est)?\.? 4th',
+        'kitsilano'=>'hollywood theatre|3123 w(?:est)?\.? broadway|killer ice cream|3659 w(?:est)?\.? 4th|(?:h\.?\s*r\.?\s*)?macmillan space cent(?:re|er)|space cent(?:re|er)(?=\s*(?:,|$))|vanier park|1100 chestnut',
         'ubc'=>'chan centre|henry angus building|2053 main mall',
     ];
-    foreach ( $venues as $zone => $pattern ) { if ( preg_match( '~\b(?:' . $pattern . ')\b~i', $location ) ) { return $zone; } }
+    foreach ( $venues as $zone => $pattern ) { if ( preg_match( '~\b(?:' . $pattern . ')\b~iu', $location ) ) { return $zone; } }
+    // A named venue beats broad downtown or institutional labels (e.g. FriendsQuarters, downtown Vancouver;
+    // UBC Learning Exchange is not the Point Grey campus).
+    if ( preg_match( '/\b(?:ubc|university of british columbia)\b/i', $location ) ) { return 'ubc'; }
+    if ( preg_match( '/\bdowntown\b/i', $location ) ) { return 'downtown'; }
     // City-only evidence is useful, but is not evidence of a specific neighbourhood.
     if ( preg_match( '/\bvancouver\b/i', $location ) ) { return 'vancouver'; }
     return 'unknown';
