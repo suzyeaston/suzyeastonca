@@ -127,6 +127,12 @@ function suzy_get_vancouver_tech_event_sources(): array {
             'source' => 'Luma Vancouver',
             'format' => 'html_luma',
         ],
+        [
+            'id' => 'luma_zspace', 'label' => 'Luma: Z-Space Vancouver',
+            'url' => 'https://luma.com/zspace', 'slug' => 'zspace',
+            'calendar_api_id' => 'cal-BaFYeEjYq1HG2Ro',
+            'source' => 'Z-Space Vancouver', 'format' => 'luma_calendar',
+        ],
         // Category discovery catches independent organizers outside our
         // curated calendar subscriptions (e.g. creative AI / generative art).
         [
@@ -1066,6 +1072,16 @@ function suzy_vte_is_futureproof_event( array $event ): bool {
 function suzy_vte_event_identity_key( array $event ): string {
     if ( suzy_vte_is_futureproof_event( $event ) ) {
         return 'futureproof-festival-2026';
+    }
+
+    // This specific Dec 5 listing appeared under multiple discovery URLs.
+    // Limit the alias to the verified title, local date and venue or canonical URL.
+    if ( strcasecmp( trim( (string) ( $event['title'] ?? '' ) ), 'Simulations for Moving the Hearts of the People' ) === 0
+        && ! empty( $event['start'] )
+        && ( new DateTimeImmutable( '@' . (int) $event['start'] ) )->setTimezone( suzy_vte_vancouver_timezone( (int) $event['start'] ) )->format( 'Y-m-d' ) === '2026-12-05'
+        && ( suzy_vte_luma_public_event_slug( (string) ( $event['url'] ?? '' ) ) === 'lw2uk2s2'
+            || preg_match( '/\b(?:z[\s-]?space|505 hamilton)\b/i', (string) ( $event['location'] ?? '' ) ) ) ) {
+        return 'zspace-simulations-2026-12-05';
     }
 
     // These two ticket pages describe the same dated ExpoPlaza conference.
@@ -2086,6 +2102,16 @@ function suzy_get_vancouver_tech_verified_fallback_events(): array {
             'ai_relevant' => true,
             'curated' => true,
         ],
+        // Source-checked fallback for a creative-computing event on Z-Space's calendar.
+        [
+            'title' => 'Simulations for Moving the Hearts of the People',
+            'start' => $at( '2026-12-05 17:30:00' ),
+            'end' => $at( '2026-12-05 20:00:00' ),
+            'location' => 'Z-Space, 505 Hamilton St, Vancouver',
+            'url' => 'https://luma.com/lw2uk2s2',
+            'source' => 'Z-Space Vancouver',
+            'curated' => true,
+        ],
     ];
 }
 
@@ -2105,7 +2131,7 @@ function suzy_vte_upcoming_events( array $events, ?int $now = null ): array {
 function suzy_get_vancouver_tech_events(): array {
     // Only show debug output when explicitly requested AND user is an admin.
     $debug          = ( isset( $_GET['vte_debug'] ) && '1' === $_GET['vte_debug'] && current_user_can( 'manage_options' ) );
-    $transient_key  = 'suzy_vancouver_tech_events_cache_v10';
+    $transient_key  = 'suzy_vancouver_tech_events_cache_v11';
     $cached         = $debug ? false : get_transient( $transient_key );
     $debug_report   = [];
     $cache_bypassed = $debug;
