@@ -185,6 +185,33 @@ check_hub( suzy_yvr_neighborhood('Venue TBD') === 'unknown', 'genuinely unknown 
 check_hub( suzy_yvr_neighborhood('Online Vancouver') === 'online', 'virtual location stays separate' );
 check_hub( suzy_yvr_neighborhood('Vancouver, WA') === 'other', 'Vancouver Washington stays outside city' );
 foreach ([
+    'H.R. MacMillan Space Centre' => 'kitsilano',
+    'HR MacMillan Space Center' => 'kitsilano',
+    'Space Centre' => 'kitsilano',
+    'Vanier Park, 1100 Chestnut Street, Vancouver' => 'kitsilano',
+    '1100 Chestnut St' => 'kitsilano',
+    'FriendsQuarters' => 'gastown',
+    'Friends Quarters, Downtown Vancouver' => 'gastown',
+    '#200 - 116 West Hastings Street' => 'gastown',
+    '116 W. Hastings St, Vancouver' => 'gastown',
+    'FriendsQuarters, Burnaby' => 'other',
+    'FriendsQuarters online' => 'online',
+    'Hastings Street, Vancouver' => 'vancouver',
+    'The Beaumont Studios' => 'mount-pleasant',
+    '326 W 5th Avenue' => 'mount-pleasant',
+    'Morris J. Wosk Centre for Dialogue' => 'downtown',
+    '580 West Hastings Street' => 'downtown',
+    'UBC Learning Exchange, 612 Main St, Vancouver' => 'chinatown',
+    'UBC Learning Exchange' => 'chinatown',
+    'UBC' => 'ubc',
+    'Downtown Vancouver' => 'downtown',
+    'Vancouver Hack Space' => 'commercial-drive',
+    '1601 Venables St' => 'commercial-drive',
+    'Britannia Library' => 'commercial-drive',
+    '1661 Napier Street' => 'commercial-drive',
+    'Green Auto' => 'commercial-drive',
+    '1822 Pandora St' => 'commercial-drive',
+    "Frankie's Jazz Club" => 'downtown',
     'Roundhouse Arts & Recreation Centre' => 'yaletown',
     'Lobe, 713 E Hastings St, Vancouver' => 'strathcona',
     '713 East Hastings Street' => 'strathcona',
@@ -201,6 +228,16 @@ foreach ([
     'Z-Space, Burnaby' => 'other',
 ] as $venue => $zone ) {
     check_hub( suzy_yvr_neighborhood($venue) === $zone, 'venue alias: '.$venue );
+}
+// The exact venue-only strings used by the BC + AI feed must work without a city or address.
+foreach ( [
+    ['Vancouver AI Community Meetup: December 2026', 'H.R. MacMillan Space Centre', 'kitsilano'],
+    ['AI Happy Hour at FriendsQuarters #8: What Actually Shipped', 'FriendsQuarters', 'gastown'],
+] as [$title, $location, $zone] ) {
+    $event = suzy_yvr_events_normalize(['title'=>$title,'start'=>$now+3600,'url'=>'https://luma.com/fixture','location'=>$location,'source'=>'BC + AI Events'], 'tech');
+    check_hub( $event['neighborhood'] === $zone, 'BC + AI listing resolves: '.$title );
+    check_hub( count(suzy_yvr_events_filter([$event],suzy_yvr_events_filters(['yve_hood'=>$zone]),$now)) === 1, 'BC + AI listing appears in neighbourhood filter: '.$title );
+    check_hub( suzy_yvr_weather_local($event), 'BC + AI venue eligible for citywide forecast: '.$title );
 }
 check_hub( suzy_yvr_weather_local(['location'=>'Vancouver']), 'explicit city is eligible for citywide weather' );
 check_hub( !suzy_yvr_weather_local(['location'=>'Venue TBD']), 'unknown venue does not receive citywide weather' );
