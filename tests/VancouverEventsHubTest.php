@@ -136,6 +136,14 @@ check_hub( in_array( 'culture:punk', $punk['topics'], true ) && in_array( 'cultu
 check_hub( count( suzy_yvr_events_filter( [ $punk ], suzy_yvr_events_filters( [ 'yve_topic' => 'culture:punk' ] ), $now ) ) === 1, 'punk quick filter returns genre listing' );
 $radio = suzy_yvr_events_normalize( [ 'title'=>'DCTRL Radio Club', 'start'=>$now+3600, 'url'=>'https://luma.com/radio', 'source'=>'DCTRL' ], 'tech' );
 check_hub( in_array('hacker:radio',$radio['topics'],true) && in_array('hacker:all',$radio['topics'],true), 'radio club has specific and aggregate facets' );
+foreach (['indie','punk','metal','electronic','jams','experimental'] as $genre) {
+    $gig = suzy_yvr_events_normalize(['title'=>'Evening Show', 'start'=>$now+3600, 'url'=>'https://example.com/gig', 'category'=>$genre], 'culture');
+    check_hub(in_array('culture:' . $genre,$gig['topics'],true) && in_array('culture:music',$gig['topics'],true), 'live music filter retains genre: ' . $genre);
+}
+$nonmusical = suzy_yvr_events_normalize(['title'=>'Film Screening', 'start'=>$now+3600, 'url'=>'https://example.com/film', 'category'=>'arts'], 'culture');
+check_hub(!in_array('culture:music',$nonmusical['topics'],true),'film is not a live concert');
+$workshop = suzy_yvr_events_normalize(['title'=>'Improvisation Workshop', 'start'=>$now+3600, 'url'=>'https://example.com/workshop', 'category'=>'experimental'], 'culture');
+check_hub(!in_array('culture:music',$workshop['topics'],true),'experimental workshop remains separate from live performances');
 $creative = suzy_yvr_events_normalize( [ 'title'=>'Algorave and Live Coding', 'start'=>$now+3600, 'url'=>'https://example.com/algorave', 'category'=>'music' ], 'culture' );
 check_hub( in_array('hacker:creative',$creative['topics'],true) && in_array('culture:electronic',$creative['topics'],true), 'cross-scene music and hacker tags coexist' );
 check_hub( count(suzy_yvr_events_filter([$radio,$creative],suzy_yvr_events_filters(['yve_topic'=>'hacker:all']),$now))===2, 'all hacker filter crosses source tracks' );
@@ -309,3 +317,4 @@ $base = ['title'=>'Two feeds','start'=>$now+3600,'url'=>'https://example.com/two
 $combined_location = suzy_yvr_events_merge([$base + ['location'=>'Vancouver']],[$base + ['location'=>'Z-Space','category'=>'arts']]);
 check_hub( count($combined_location) === 1 && $combined_location[0]['neighborhood'] === 'downtown', 'specific duplicate venue upgrades city-only location' );
 echo "Passed $tests unified Vancouver Events tests.\n";
+
