@@ -122,6 +122,14 @@ function suzy_vmc_verified_events(): array {
         [ 'Guilt Trip', '2026-12-04 18:00', '', 'Rickshaw Theatre, 254 E Hastings St, Vancouver', 'https://rickshawtheatre.com/show_listings/guilt-trip/', 'Rickshaw Theatre', 'punk', 'Doors 6 PM; show time unconfirmed' ],
         [ "Ozzy's Birthday Bash - Fundraiser for Parkinson Society BC", '2026-12-05 19:00', '', 'Rickshaw Theatre, 254 E Hastings St, Vancouver', 'https://rickshawtheatre.com/show_listings/ozzys-birthday-bash-2026/', 'Rickshaw Theatre', 'metal', 'Doors 7 PM; show time unconfirmed' ],
         [ 'Indie Sleaze Night', '2026-12-11 19:00', '', 'Rickshaw Theatre, 254 E Hastings St, Vancouver', 'https://rickshawtheatre.com/show_listings/indie-sleaze-night/', 'Rickshaw Theatre', 'indie', 'Doors 7 PM; show time unconfirmed' ],
+        // December 6 QA: venue-confirmed live music, including separate sold-out shows.
+        [ 'Keithmas XVII - A Foodbank Fundrager', '2026-12-12 19:00', '', 'Rickshaw Theatre, 254 E Hastings St, Vancouver', 'https://rickshawtheatre.com/show_listings/keithmas-xvii-2026/', 'Rickshaw Theatre', 'music', 'Doors 7 PM; venue lists sold out' ],
+        [ 'Warm & Toasty: Tripledecker', '2026-12-13 18:45', '', 'Rickshaw Theatre, 254 E Hastings St, Vancouver', 'https://rickshawtheatre.com/show_listings/warm-toasty-tripledecker/', 'Rickshaw Theatre', 'indie', 'Doors 6:45 PM; show 7:30 PM' ],
+        [ 'Rock The Halls: A Who and Allman Brothers Tribute Bash', '2026-12-18 19:00', '', 'Rickshaw Theatre, 254 E Hastings St, Vancouver', 'https://rickshawtheatre.com/show_listings/rock-the-halls-gen-who-allmost-brothers/', 'Rickshaw Theatre', 'music', 'Doors 7 PM' ],
+        [ 'Wolves in The Throne Room', '2027-01-12 19:00', '', 'Rickshaw Theatre, 254 E Hastings St, Vancouver', 'https://rickshawtheatre.com/show_listings/wolves-in-the-throne-room-3/', 'Rickshaw Theatre', 'metal', 'Doors 7 PM' ],
+        [ 'PISS', '2027-01-14 19:00', '', 'Rickshaw Theatre, 254 E Hastings St, Vancouver', 'https://rickshawtheatre.com/show_listings/piss-2/', 'Rickshaw Theatre', 'punk', 'Doors 7 PM; venue lists sold out' ],
+        [ 'PISS', '2027-01-15 19:00', '', 'Rickshaw Theatre, 254 E Hastings St, Vancouver', 'https://rickshawtheatre.com/show_listings/piss-3/', 'Rickshaw Theatre', 'punk', 'Doors 7 PM; venue lists sold out' ],
+        [ 'PISS', '2027-01-21 19:00', '', 'Rickshaw Theatre, 254 E Hastings St, Vancouver', 'https://rickshawtheatre.com/show_listings/piss-4/', 'Rickshaw Theatre', 'punk', 'Doors 7 PM; venue lists sold out' ],
         // Historical provenance seeds support archive QA but don't imply full coverage.
         [ 'BlackGate: contemporary acoustic & electronic music', '2026-11-03 19:30', '', 'Roundhouse, Vancouver', 'https://www.musiconmain.ca/event/blackgate/', 'Music on Main', 'music' ],
         [ 'at the root: listening party, poetry & open mic', '2026-11-10 18:30', '2026-11-10 21:30', 'Lobe, 713 E Hastings St, Vancouver', 'https://roadrunner-red-yde9.squarespace.com/new-events', 'Lobe', 'poetry' ],
@@ -141,37 +149,86 @@ function suzy_vmc_categories(): array {
         'all' => 'Everything', 'experimental' => 'Experimental & improv',
         'music-tech' => 'Music technology & sound art', 'music' => 'Live local music',
         'punk' => 'Punk, hardcore & psychobilly', 'metal' => 'Metal & heavy music',
-        'indie' => 'Indie, alternative & rock',
+        'indie' => 'Indie, alternative & rock', 'electronic' => 'Electronic & underground dance',
+        'jams' => 'Open mics & jams',
         'poetry' => 'Poetry & literature', 'ideas' => 'Philosophy & conversations',
         'arts' => 'Art, film & performance',
     ];
 }
 
-/** Classification only uses actual event titles, never broad assumptions about venue guests. */
+/** Classify the event, not a substring of a performer name or its venue. */
 function suzy_vmc_infer_category( string $title, string $fallback = 'arts' ): string {
-    $t = strtolower( $title );
-    if ( preg_match( '/spatial|4d ?sound|sound art|synth|modular|listening session|turntable|music technolog|audiovisual|electroacoustic|audio lab|soundscape/', $t ) ) {
-        return 'music-tech';
-    }
-    if ( preg_match( '/improv|free jazz|experimental|sound performance|karaoke|concurrence/', $t ) ) {
-        return 'experimental';
-    }
-    if ( preg_match( '/poet|literary|author|book launch|reading|spoken word|zine|story slam/', $t ) ) {
-        return 'poetry';
-    }
-    if ( preg_match( '/philosoph|discuss|conversation|lecture|talk|think|ethic|tolstoy|ideas|salon/', $t ) ) {
-        return 'ideas';
-    }
+    $t = html_entity_decode( $title, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+    // Explicit non-music activities must win over the source's music default.
+    if ( preg_match( '/\b(?:film screening|movie screening|stand[ -]up comedy|comedy|comedian|wrestling|wrestlecore|craft workshop|beetle pinning|photo(?:s|graphy)? workshop|art exhibition|dance workshop)\b/i', $t ) ) { return 'arts'; }
+    if ( preg_match( '/\b(?:spatial (?:sound|audio)|4d\s*sound|sound art|synth(?:s|esizer(?:s)?)?|modular|listening session|turntables?|music technolog\w*|audiovisual|electroacoustic|audio lab|soundscape)\b/i', $t ) ) { return 'music-tech'; }
+    if ( preg_match( '/\b(?:improv(?:isation|ised|ized)?|free jazz|experimental|sound performance|karaoke|concurrence)\b/i', $t ) ) { return 'experimental'; }
+    if ( preg_match( '/\b(?:poet(?:s|ry)?|literary|author|book launch|reading|spoken word|zine|story slam)\b/i', $t ) ) { return 'poetry'; }
+    if ( preg_match( '/\b(?:philosoph\w*|discussion|conversation|lecture|talk|ethics?|tolstoy|ideas|salon)\b/i', $t ) ) { return 'ideas'; }
     if ( preg_match( '/\b(?:punk|hardcore|psychobilly|post-punk|ska-punk|crust punk)\b/i', $t ) ) { return 'punk'; }
-    if ( preg_match( '/\b(?:metal|metalcore|deathcore|thrash|doom metal|grindcore)\b/i', $t ) ) { return 'metal'; }
-    if ( preg_match( '/\b(?:indie|alternative rock|alt-rock|shoegaze|grunge|noise rock|garage rock|rock concert|rock band|rock and roll|rock & roll)\b/i', $t ) ) { return 'indie'; }
-    if ( preg_match( '/concert|music|album|song|jazz|folk|gig|live band|dj|choral/', $t ) ) {
-        return 'music';
-    }
-    if ( preg_match( '/art|film|performance|screening|theatre|dance|gallery|festival|creative|exhibition/', $t ) ) {
-        return 'arts';
-    }
+    if ( preg_match( '/\b(?:metal|metalcore|deathcore|thrash|grindcore)\b/i', $t ) ) { return 'metal'; }
+    if ( preg_match( '/\b(?:indie|alternative rock|alt-rock|shoegaze|grunge|noise rock|garage rock|rock concert|rock band|rock and roll|rock & roll|emo)\b/i', $t ) ) { return 'indie'; }
+    if ( preg_match( '/\b(?:techno|house music|hyperpop|algorave|dj sets?|drum (?:and|&) bass|electronic music|ambient music|rave)\b/i', $t ) ) { return 'electronic'; }
+    if ( preg_match( '/\b(?:open mic|jam session|open jam)\b/i', $t ) ) { return 'jams'; }
+    if ( preg_match( '/\b(?:concerts?|music|albums?|songs?|jazz|folk|gigs?|live bands?|dj|choral|choir|recital|quartet|quintet|sextet|trio|orchestra)\b/i', $t ) ) { return 'music'; }
+    if ( preg_match( '/\b(?:art|film|screening|theatre|dance|gallery|exhibition|performance|festival|creative)\b/i', $t ) ) { return 'arts'; }
     return $fallback;
+}
+
+/** Reclassify older captured records as well as fresh feeds without another scrape. */
+function suzy_vmc_record_category( array $event ): string {
+    $title = (string) ( $event['title'] ?? '' );
+    $source = (string) ( $event['source'] ?? '' );
+    $venue = trim( (string) ( $event['location'] ?? '' ) );
+    $category = (string) ( $event['category'] ?? 'arts' );
+    $valid = suzy_vmc_categories();
+    if ( ! isset( $valid[ $category ] ) || 'all' === $category ) { $category = 'arts'; }
+    if ( ( $event['origin'] ?? '' ) === 'verified' ) { return $category; }
+    // A venue appended by a secondary feed is not an event genre.
+    if ( '' !== $venue ) {
+        $title = preg_replace( '/\s+at\s+' . preg_quote( $venue, '/' ) . '\s*$/i', '', $title ) ?? $title;
+    }
+    // Explicit structured source genre takes priority over title guesses.
+    $genre = (string) ( $event['genre'] ?? '' );
+    if ( '' !== $genre ) {
+        $hint = suzy_vmc_infer_category( $genre, '' );
+        if ( isset( $valid[ $hint ] ) && ! in_array( $hint, [ 'all', 'music' ], true ) ) { return $hint; }
+        if ( 'music' === $hint ) { $category = 'music'; }
+    }
+    if ( str_starts_with( $source, 'Quockerwodger Media' ) ) {
+        // Confirmed live shows and stand-up acts observed in the December audit.
+        // Keep these narrow: do not infer genres from a venue or an artist substring.
+        if ( preg_match( '/^(?:Steph Tolev|Gianmarco Soresi)(?:\s|$)/i', $title ) ) { return 'arts'; }
+        if ( preg_match( '/^(?:Kingfisher Bluez Christmas Party|Tiny Habits|The Emo Nightmare Before Christmas)(?:\s|$)/i', $title ) ) { return 'indie'; }
+        if ( preg_match( '/^(?:UNKLE|HOUSE PARTY RAVE)(?:\s|$)/i', $title ) ) { return 'electronic'; }
+        if ( preg_match( '/^(?:Yaelokre|Pokey LaFarge|The Pineapple Thief|Keithmas XVII|Warm & Toasty: Tripledecker)(?:\s|$)/i', $title ) ) { return 'music'; }
+        // This gig feed also carries comedy; retain explicit non-music evidence.
+        $inferred = suzy_vmc_infer_category( $title, $category );
+        return 'music' === $inferred && in_array( $category, [ 'punk', 'metal', 'indie', 'electronic', 'jams' ], true ) ? $category : $inferred;
+    }
+    if ( str_starts_with( $source, 'Rhythm Changes' ) ) {
+        // Jazz calendar records are concerts even when titles are only artist names.
+        return 'experimental' === suzy_vmc_infer_category( $title, 'music' ) ? 'experimental' : 'music';
+    }
+    if ( str_starts_with( $source, '8EAST / NOW Society' ) && 'arts' === $category ) {
+        return suzy_vmc_infer_category( $title, 'experimental' );
+    }
+    if ( str_starts_with( $source, 'Red Gate Arts Society' ) && 'arts' === $category ) {
+        return suzy_vmc_infer_category( $title, 'music' );
+    }
+    if ( 'arts' === $category || 'music' === $category || 'music-tech' === $category ) {
+        return suzy_vmc_infer_category( $title, $category );
+    }
+    return $category;
+}
+
+/** Live music is the umbrella filter, not a mutually exclusive genre. */
+function suzy_vmc_matches_category( array $event, string $category ): bool {
+    $actual = (string) ( $event['category'] ?? '' );
+    if ( 'all' === $category || $actual === $category ) { return true; }
+    if ( 'music' !== $category ) { return false; }
+    if ( in_array( $actual, [ 'punk', 'metal', 'indie', 'electronic', 'jams' ], true ) ) { return true; }
+    return 'experimental' === $actual && ! preg_match( '/\bworkshops?\b/i', (string) ( $event['title'] ?? '' ) );
 }
 
 /** Validate all records before they can reach the public HTML or persistent history. */
@@ -186,11 +243,21 @@ function suzy_vmc_normalize( array $event ): ?array {
         || $start > time() + 730 * DAY_IN_SECONDS ) {
         return null;
     }
-    $categories = suzy_vmc_categories();
-    $category = (string) ( $event['category'] ?? 'arts' );
-    if ( ! isset( $categories[ $category ] ) || 'all' === $category ) {
-        $category = suzy_vmc_infer_category( $title );
+    // The venue confirmed one Keithmas show (7 PM doors), not two.
+    // Match only the audited date, source, venue and event; never merge matinees into evenings.
+    if ( str_starts_with( (string) ( $event['source'] ?? '' ), 'Quockerwodger Media' )
+        && preg_match( '/^(?:Keithmas XVII - A Food\s?bank Fundrager|Warm & Toasty: Tripledecker) at Rickshaw Theatre$/i', $title )
+        && preg_match( '/^Rickshaw Theatre(?:,|$)/i', (string) ( $event['location'] ?? '' ) ) ) {
+        $day = wp_date( 'Y-m-d', $start, suzy_vmc_tz( $start ) );
+        if ( '2026-12-12' === $day && str_starts_with( $title, 'Keithmas' ) ) {
+            $title = 'Keithmas XVII - A Foodbank Fundrager';
+            $start = suzy_vmc_at( '2026-12-12 19:00' );
+        } elseif ( '2026-12-13' === $day && str_starts_with( $title, 'Warm & Toasty' ) ) {
+            $title = 'Warm & Toasty: Tripledecker';
+            $start = suzy_vmc_at( '2026-12-13 18:45' );
+        }
     }
+    $category = suzy_vmc_record_category( $event );
     $path = strtolower( rtrim( (string) ( $parts['path'] ?? '' ), '/' ) );
     $host = strtolower( (string) $parts['host'] );
     // Schedule pages can link different shows to the same tickets URL and hour.
@@ -208,6 +275,7 @@ function suzy_vmc_normalize( array $event ): ?array {
         'url' => $url, 'location' => substr( trim( (string) ( $event['location'] ?? '' ) ), 0, 200 ),
         'source' => substr( trim( (string) ( $event['source'] ?? '' ) ), 0, 100 ),
         'category' => $category,
+        'genre' => substr( trim( (string) ( $event['genre'] ?? '' ) ), 0, 100 ),
         'time_note' => substr( trim( (string) ( $event['time_note'] ?? '' ) ), 0, 120 ),
         'origin' => ( $event['origin'] ?? '' ) === 'verified' ? 'verified' : 'feed',
         'captured_at' => (int) ( $event['captured_at'] ?? time() ),
@@ -475,3 +543,4 @@ add_filter( 'template_include', static function ( $template ) {
     status_header( 200 );
     return $target;
 }, 99 );
+
