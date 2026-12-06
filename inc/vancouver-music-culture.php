@@ -130,6 +130,12 @@ function suzy_vmc_verified_events(): array {
         [ 'PISS', '2027-01-14 19:00', '', 'Rickshaw Theatre, 254 E Hastings St, Vancouver', 'https://rickshawtheatre.com/show_listings/piss-2/', 'Rickshaw Theatre', 'punk', 'Doors 7 PM; venue lists sold out' ],
         [ 'PISS', '2027-01-15 19:00', '', 'Rickshaw Theatre, 254 E Hastings St, Vancouver', 'https://rickshawtheatre.com/show_listings/piss-3/', 'Rickshaw Theatre', 'punk', 'Doors 7 PM; venue lists sold out' ],
         [ 'PISS', '2027-01-21 19:00', '', 'Rickshaw Theatre, 254 E Hastings St, Vancouver', 'https://rickshawtheatre.com/show_listings/piss-4/', 'Rickshaw Theatre', 'punk', 'Doors 7 PM; venue lists sold out' ],
+        // The Pearl organizer calendar cross-check: retain published doors and show times; do not add cancelled listings.
+        [ 'Willi Carlisle', '2026-12-09 19:00', '', 'The Pearl, 881 Granville St, Vancouver', 'https://thepearlvancouver.com/tm-event/willi-carlisle-the-universal-bubba-tour-w-amelia-day/', 'The Pearl', 'music', 'Doors 7 PM; show 8 PM; with Amelia Day' ],
+        [ 'Yalda Night Party', '2026-12-18 22:30', '', 'The Pearl, 881 Granville St, Vancouver', 'https://thepearlvancouver.com/tm-event/yalda-night-party/', 'The Pearl', 'electronic', 'Doors and show 10:30 PM' ],
+        [ 'PIKETE BELL', '2026-12-19 22:00', '', 'The Pearl, 881 Granville St, Vancouver', 'https://thepearlvancouver.com/tm-event/pikete-bell/', 'The Pearl', 'music', 'Doors and show 10 PM' ],
+        [ 'Bridge City Sinners', '2027-01-02 19:00', '', 'The Pearl, 881 Granville St, Vancouver', 'https://thepearlvancouver.com/tm-event/bridge-city-sinners/', 'The Pearl', 'music', 'Doors 7 PM; show 8 PM' ],
+        [ 'Concrete Vehicles feat. Semi, Gnawing & Infidelity', '2027-01-22 18:30', '', 'The Pearl, 881 Granville St, Vancouver', 'https://thepearlvancouver.com/tm-event/concrete-vehicles-feat-semi-gnawing-infidelity/', 'The Pearl', 'punk', 'Doors 6:30 PM; show 7 PM' ],
         // Historical provenance seeds support archive QA but don't imply full coverage.
         [ 'BlackGate: contemporary acoustic & electronic music', '2026-11-03 19:30', '', 'Roundhouse, Vancouver', 'https://www.musiconmain.ca/event/blackgate/', 'Music on Main', 'music' ],
         [ 'at the root: listening party, poetry & open mic', '2026-11-10 18:30', '2026-11-10 21:30', 'Lobe, 713 E Hastings St, Vancouver', 'https://roadrunner-red-yde9.squarespace.com/new-events', 'Lobe', 'poetry' ],
@@ -169,7 +175,7 @@ function suzy_vmc_infer_category( string $title, string $fallback = 'arts' ): st
     if ( preg_match( '/\b(?:metal|metalcore|deathcore|thrash|grindcore)\b/i', $t ) ) { return 'metal'; }
     if ( preg_match( '/\b(?:indie|alternative rock|alt-rock|shoegaze|grunge|noise rock|garage rock|rock concert|rock band|rock and roll|rock & roll|emo)\b/i', $t ) ) { return 'indie'; }
     if ( preg_match( '/\b(?:techno|house music|hyperpop|algorave|dj sets?|drum (?:and|&) bass|electronic music|ambient music|rave)\b/i', $t ) ) { return 'electronic'; }
-    if ( preg_match( '/\b(?:open mic|jam session|open jam)\b/i', $t ) ) { return 'jams'; }
+    if ( preg_match( '/\b(?:open mic|jam session|open jam|jazz jam|blues jam)\b/i', $t ) ) { return 'jams'; }
     if ( preg_match( '/\b(?:concerts?|music|albums?|songs?|jazz|folk|gigs?|live bands?|dj|choral|choir|recital|quartet|quintet|sextet|trio|orchestra)\b/i', $t ) ) { return 'music'; }
     if ( preg_match( '/\b(?:art|film|screening|theatre|dance|gallery|exhibition|performance|festival|creative)\b/i', $t ) ) { return 'arts'; }
     return $fallback;
@@ -208,7 +214,8 @@ function suzy_vmc_record_category( array $event ): string {
     }
     if ( str_starts_with( $source, 'Rhythm Changes' ) ) {
         // Jazz calendar records are concerts even when titles are only artist names.
-        return 'experimental' === suzy_vmc_infer_category( $title, 'music' ) ? 'experimental' : 'music';
+        $hint = suzy_vmc_infer_category( $title, 'music' );
+        return in_array( $hint, [ 'experimental', 'jams' ], true ) ? $hint : 'music';
     }
     if ( str_starts_with( $source, '8EAST / NOW Society' ) && 'arts' === $category ) {
         return suzy_vmc_infer_category( $title, 'experimental' );
@@ -257,6 +264,18 @@ function suzy_vmc_normalize( array $event ): ?array {
             $start = suzy_vmc_at( '2026-12-13 18:45' );
         }
     }
+    // The Pearl lists 7 PM doors and 8 PM show for one Willi Carlisle occurrence.
+    if ( str_starts_with( (string) ( $event['source'] ?? '' ), 'Quockerwodger Media' )
+        && 'Willi Carlisle at The Pearl' === $title && 'The Pearl' === ( $event['location'] ?? '' )
+        && '2026-12-09' === wp_date( 'Y-m-d', $start, suzy_vmc_tz( $start ) ) ) {
+        $title = 'Willi Carlisle';
+        $start = suzy_vmc_at( '2026-12-09 19:00' );
+    }
+    $location = trim( (string) ( $event['location'] ?? '' ) );
+    // The regional jazz feed labels all rooms Vancouver, including this Burnaby venue.
+    if ( preg_match( '/^Admiral Pub(?:, Vancouver)?$/i', $location ) ) {
+        $location = 'Admiral Pub, 4125 E Hastings St, Burnaby, BC';
+    }
     $category = suzy_vmc_record_category( $event );
     $path = strtolower( rtrim( (string) ( $parts['path'] ?? '' ), '/' ) );
     $host = strtolower( (string) $parts['host'] );
@@ -272,7 +291,7 @@ function suzy_vmc_normalize( array $event ): ?array {
         'title' => substr( $title, 0, 250 ),
         'start' => $start,
         'end' => $end >= $start ? $end : 0,
-        'url' => $url, 'location' => substr( trim( (string) ( $event['location'] ?? '' ) ), 0, 200 ),
+        'url' => $url, 'location' => substr( $location, 0, 200 ),
         'source' => substr( trim( (string) ( $event['source'] ?? '' ) ), 0, 100 ),
         'category' => $category,
         'genre' => substr( trim( (string) ( $event['genre'] ?? '' ) ), 0, 100 ),
@@ -420,24 +439,46 @@ function suzy_vmc_fetch_source( array $source ): array {
     return $payload;
 }
 
+/** Link a secondary "artist at Venue" title to the same named room and start. */
+function suzy_vmc_venue_occurrence_key( array $item ): string {
+    $venue = trim( explode( ',', (string) ( $item['location'] ?? '' ), 2 )[0] );
+    if ( '' === $venue || preg_match( '/^(?:vancouver|bc|online|tbd|venue tbd|unknown)$/i', $venue ) ) { return ''; }
+    $title = (string) $item['title'];
+    $title = preg_replace( '/\s+at\s+' . preg_quote( $venue, '/' ) . '\s*$/i', '', $title ) ?? $title;
+    // Verified matching December 11 listings share the same group, room and time.
+    if ( '8EAST' === strtoupper( $venue ) && (int) $item['start'] === suzy_vmc_at( '2026-12-11 20:00' )
+        && preg_match( '/^(?:JP Carter[’\x27]s Fringe Bananas|Fringe Bananas: JP Carter \/ Tyson Naylor \/ Russell Sholberg \/ Jesus Caballero)$/iu', $title ) ) {
+        $title = 'Fringe Bananas';
+    }
+    return strtolower( preg_replace( '/[^\p{L}\p{N}]+/u', '', $title ) ) . '|' . strtolower( $venue ) . '|' . $item['start'];
+}
+
 /** Identity + title/date cross-source dedupe for listings that share an organizer. */
 function suzy_vmc_dedupe( array $events ): array {
     $by_id = [];
     $by_title_date = [];
+    $by_venue_occurrence = [];
     foreach ( $events as $event ) {
         $item = is_array( $event ) ? suzy_vmc_normalize( $event ) : null;
         if ( null === $item ) { continue; }
         $key = strtolower( preg_replace( '/[^\p{L}\p{N}]+/u', '', $item['title'] ) ) . ':' . (string) $item['start'];
-        if ( isset( $by_title_date[ $key ] ) ) {
-            $id = $by_title_date[ $key ];
-            // Prefer verified organizer detail links when the event names and starts match.
-            if ( 'verified' === $item['origin'] && 'verified' !== $by_id[ $id ]['origin'] ) {
+        $venue_key = suzy_vmc_venue_occurrence_key( $item );
+        $id = $by_title_date[ $key ] ?? ( '' !== $venue_key ? ( $by_venue_occurrence[ $venue_key ] ?? null ) : null );
+        if ( null !== $id ) {
+            // Organizer detail beats secondary listings; verified records win first.
+            $previous = $by_id[ $id ];
+            $secondary = static fn ( $e ) => preg_match( '/^(?:Quockerwodger Media|Rhythm Changes)/', $e['source'] );
+            if ( ( 'verified' === $item['origin'] && 'verified' !== $previous['origin'] )
+                || ( 'verified' !== $previous['origin'] && $secondary( $previous ) && ! $secondary( $item ) ) ) {
                 $by_id[ $id ] = $item;
             }
+            $by_title_date[ $key ] = $id;
+            if ( '' !== $venue_key ) { $by_venue_occurrence[ $venue_key ] = $id; }
             continue;
         }
         if ( isset( $by_id[ $item['id'] ] ) ) { continue; }
         $by_title_date[ $key ] = $item['id'];
+        if ( '' !== $venue_key ) { $by_venue_occurrence[ $venue_key ] = $item['id']; }
         $by_id[ $item['id'] ] = $item;
     }
     return array_values( $by_id );
@@ -543,4 +584,5 @@ add_filter( 'template_include', static function ( $template ) {
     status_header( 200 );
     return $target;
 }, 99 );
+
 
