@@ -45,7 +45,8 @@ function suzy_yvr_event_facets( array $event, string $track, string $topic ): ar
     $title = (string) ( $event['title'] ?? '' );
     $source = (string) ( $event['source'] ?? '' );
     $tags = 'tech' === $track ? array_map( static fn ( $slug ) => 'tech:' . $slug, suzy_vte_archive_topics( $event ) ) : [ $topic ];
-    if ( in_array( $topic, [ 'culture:punk', 'culture:metal', 'culture:indie' ], true ) ) { $tags[] = 'culture:music'; }
+    if ( in_array( $topic, [ 'culture:punk', 'culture:metal', 'culture:indie', 'culture:electronic', 'culture:jams' ], true ) ) { $tags[] = 'culture:music'; }
+    if ( 'culture:experimental' === $topic && ! preg_match( '/\bworkshops?\b/i', $title ) ) { $tags[] = 'culture:music'; }
     $rules = [
         'hacker:security' => '\b(?:cyber[\s-]?security|infosec|appsec|ctf|capture the flag|hack the box|htb|owasp|def[\s-]?con|bsides|hack the halls|security workshop|security meetup)\b',
         'hacker:radio' => '\b(?:radio club|amateur radio|ham radio|meshtastic|meshcore|mesh network|software.defined radio|sdr|off.grid communications)\b',
@@ -65,6 +66,8 @@ function suzy_yvr_event_facets( array $event, string $track, string $topic ): ar
     if ( preg_match( '/\b(?:open mic|jam session|improv karaoke|improvisation jam|open jam)\b/i', $title ) ) { $tags[] = 'culture:jams'; }
     if ( preg_match( '/\b(?:techno|house music|hyperpop|algorave|dj set|drum and bass|electronic music|ambient music|rave|modular synth)\b/i', $title ) ) { $tags[] = 'culture:electronic'; }
     if ( preg_match( '/\b(?:immersive|audiovisual|4d sound|spatial sound|projection mapping|video art|generative art)\b/i', $title ) ) { $tags[] = 'culture:immersive'; }
+    if ( 'culture' === $track && array_intersect( $tags, [ 'culture:jams', 'culture:electronic' ] )
+        && ! in_array( 'culture:arts', $tags, true ) ) { $tags[] = 'culture:music'; }
     foreach ( $tags as $tag ) {
         if ( str_starts_with( $tag, 'hacker:' ) ) { $tags[] = 'hacker:all'; break; }
     }
@@ -442,3 +445,4 @@ add_action( 'wp_enqueue_scripts', static function (): void {
         }
     }
 }, 15 );
+
