@@ -240,13 +240,25 @@ function suzy_vte_archive_listings( ?int $now = null ): array {
 
     foreach ( $saved as $event ) {
         if ( is_array( $event ) && ! empty( $event['id'] ) ) {
-            $by_id[ $event['id'] ] = $event;
+            // Reconcile legacy duplicates on read; do not rewrite the stored archive.
+            $identity = suzy_vte_event_identity_key( $event );
+            $id = 'zspace-simulations-2026-12-05' === $identity ? sha1( $identity ) : $event['id'];
+            $event['id'] = $id;
+            $by_id[ $id ] = isset( $by_id[ $id ] ) ? suzy_vte_merge_event_records( $by_id[ $id ], $event ) : $event;
         }
     }
     foreach ( $seeded as $event ) {
         $normalized = suzy_vte_archive_normalize( $event, $now );
-        if ( null !== $normalized && ! isset( $by_id[ $normalized['id'] ] ) ) {
-            $by_id[ $normalized['id'] ] = $normalized;
+        if ( null === $normalized ) { continue; }
+        $id = $normalized['id'];
+        if ( ! isset( $by_id[ $id ] ) ) {
+            $by_id[ $id ] = $normalized;
+        } elseif ( $id === sha1( 'zspace-simulations-2026-12-05' ) ) {
+            // Canonical organizer link, venue and time supersede ambiguous discovery copies.
+            $saved_event = $by_id[ $id ];
+            $by_id[ $id ] = suzy_vte_merge_event_records( $normalized, $saved_event );
+            $by_id[ $id ]['origin'] = $saved_event['origin'] ?? 'verified';
+            $by_id[ $id ]['captured_at'] = $saved_event['captured_at'] ?? $normalized['captured_at'];
         }
     }
 
@@ -264,7 +276,7 @@ function suzy_vte_archive_listings( ?int $now = null ): array {
 function suzy_vte_archive_topic( array $event ): string {
     $title = strtolower( (string) ( $event['title'] ?? '' ) );
     if ( ! empty( $event['ai_relevant'] ) ) { return 'ai'; }
-    if ( preg_match( '/film|music|creative|art\\b|design|ux\\b|game|media|immersive/', $title ) ) {
+    if ( preg_match( '/film|music|creative|art\\b|design|ux\\b|game|media|immersive|\\b(?:computer simulations?|digital twins?|world[ -]?building|simulations for moving the hearts of the people|touchdesigner)\\b/', $title ) ) {
         return 'creative';
     }
     if ( preg_match( '/\\bai\\b|machine learning|\\bml\\b|llm|prompt|agentic|generative|neural/', $title ) ) {

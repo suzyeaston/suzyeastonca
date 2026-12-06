@@ -111,3 +111,30 @@ with an explicit notice. Internal keys and existing URLs remain compatible.
 Public labels use Canadian English; proper names, source titles and identifiers
 are not rewritten. WordPress database posts and external embedded content are
 outside the repository copy audit.
+
+## Dec 6: more reliable location labels and creative-technology discovery
+
+Venue aliases are evaluated against location text, not organizer names or guesses
+from event titles. Roundhouse remains Yaletown; Lobe / 713 E Hastings is Strathcona;
+Waves Howe and Z-Space / 505 Hamilton are Downtown; Henry Angus is UBC;
+Killer Ice Cream is Kitsilano; St. Andrew's-Wesley is West End.
+If only Vancouver is explicit, show a separate city-only bucket rather than
+pretending the neighbourhood is known. Online and regional events remain separate,
+and genuinely unidentified locations stay unknown. City-only listings can use
+the existing citywide forecast; virtual, regional and unknown ones cannot.
+
+Venue references: https://lobestudio.ca/about, https://creativebc.com/2020/08/lobe/,
+https://wavescoffee.ca/location/howe/, https://z-space.ca/space/,
+https://www.heritagesitefinder.ca/location/505-hamilton-st-vancouver-bc,
+https://ubcproperties.com/project/henry-angus-building/,
+https://killericecream.ca/contact/, https://standrewswesley.com/our-location/.
+
+The tech collector now also subscribes directly to the public Z-Space Luma calendar
+(https://luma.com/zspace; calendar ID confirmed through https://news.z-space.ca/calendar/).
+Creative tech title matching includes computer simulation, digital twins,
+worldbuilding and TouchDesigner; not all simulations are presumed to be AI.
+The verified Dec 5 event https://luma.com/lw2uk2s2 is retained as a dated
+fallback, classified as creative tech, and legacy aliases are reconciled on archive
+read without deleting history. The aggregate cache version is bumped.
+No external geocoder or additional per-card requests. Production ingestion and
+visual QA remain to be checked.

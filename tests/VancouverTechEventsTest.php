@@ -111,7 +111,7 @@ foreach (['vancouver.dev', 'Vantug', 'WhiteHatSecurityCommunityVancouver'] as $s
 $now = time();
 $events = [['title'=>'finished','start'=>$now-5000,'end'=>$now-1], ['title'=>'ongoing','start'=>$now-86400,'end'=>$now+86400], ['title'=>'future','start'=>$now+5000]];
 check(count(suzy_vte_upcoming_events($events, $now)) === 2, 'finished removed, ongoing multiday preserved');
-$GLOBALS['cache']['suzy_vancouver_tech_events_cache_v10'] = $events;
+$GLOBALS['cache']['suzy_vancouver_tech_events_cache_v11'] = $events;
 check(count(suzy_get_vancouver_tech_events()['events']) === 2, 'cached records are filtered again at read time');
 $display = suzy_render_vancouver_tech_events_html([['title'=>'Safe <script>', 'start'=>strtotime('2026-10-01T01:00:00Z'), 'url'=>'https://luma.com/test', 'source'=>'DCTRL']]);
 check(str_contains($display, 'Wednesday, September 30, 2026'), 'date bucket is Vancouver even if WordPress timezone is UTC');
@@ -122,8 +122,10 @@ check(str_contains($winter, '6:00 pm'), 'historical winter date follows Vancouve
 check(str_contains($display, 'https://vanhack.ca/events-calendar'), 'maker calendar remains discoverable');
 check(str_contains($display, 'usr-XQ1OMFlMqL7Ajax'), 'DCTRL hosted events linked directly');
 check(str_contains(suzy_render_vancouver_tech_events_html([]), 'Vancouver Hack Space'), 'community links remain when feed empty');
-check(count(suzy_get_vancouver_tech_event_sources()) === 26, 'AI cross-category discovery extends existing organizer sources');
+check(count(suzy_get_vancouver_tech_event_sources()) === 27, 'Z-Space and AI cross-category discovery extend organizer sources');
 $source_ids = array_column(suzy_get_vancouver_tech_event_sources(), 'id');
+$zspace = array_column(suzy_get_vancouver_tech_event_sources(), null, 'id')['luma_zspace'];
+check($zspace['calendar_api_id'] === 'cal-BaFYeEjYq1HG2Ro' && $zspace['slug'] === 'zspace', 'direct verified Z-Space calendar registered');
 check(count(array_intersect(['luma_cyber_meetups','luma_vanlug','luma_vantechweek'], $source_ids)) === 3, 'hacker sources registered');
 check(in_array('luma_discover_ai', $source_ids, true) && in_array('luma_discover_tech', $source_ids, true), 'both public Luma discovery categories are registered');
 check(suzy_vte_luma_public_event_slug('https://luma.com/3fkowyad?utm_source=x') === '3fkowyad', 'discovery event slug preserves canonical case');
@@ -166,7 +168,7 @@ check(suzy_vte_archive_topic(suzy_vte_archive_normalize($leadership['events'][0]
 check(!suzy_vte_event_has_ai_content(['title'=>'Railway fair']), 'AI substring inside unrelated words is not a match');
 check(in_array('eventbrite_vancouver_ai_keyword', $source_ids, true) && in_array('eventbrite_vancouver_leadership_ai', $source_ids, true), 'cross-category sources registered');
 $verified = suzy_get_vancouver_tech_verified_fallback_events();
-check(count($verified) === 5, 'five source-verified one-off events available');
+check(count($verified) === 6, 'six source-verified one-off events available');
 check($verified[2]['start'] === strtotime('2026-11-10T01:30:00Z'), 'AI Builders Guild starts November 9 6:30 Pacific UTC-7');
 check($verified[2]['end'] === strtotime('2026-11-10T04:30:00Z'), 'AI Builders Guild end time preserved');
 check($verified[3]['url'] === 'https://luma.com/3fkowyad', 'DEFRAG safety net links to the authoritative event page');
@@ -181,6 +183,17 @@ $vip['url'] = 'https://www.eventbrite.ca/e/business-conference-vip-experience-be
 $vip['start'] += 3600;
 check(suzy_vte_event_identity_key($vip) === suzy_vte_event_identity_key($expo), 'VIP and general ticket pages identify one conference');
 check(suzy_vte_archive_topic($expo) === 'ai', 'ExpoPlaza is discoverable in the AI topic');
+$simulation = $verified[5];
+check($simulation['url'] === 'https://luma.com/lw2uk2s2' && $simulation['start'] === strtotime('2026-12-06T00:30:00Z') && $simulation['end'] === strtotime('2026-12-06T03:00:00Z'), 'Z-Space verified local date and time');
+check(suzy_vte_archive_topic($simulation) === 'creative', 'simulation event classifies as creative technology');
+check(suzy_vte_archive_topic(['title'=>'Digital Twins Meetup']) === 'creative', 'future digital twin titles classify as creative technology');
+check(suzy_vte_archive_topic(['title'=>'Phishing Simulation Workshop']) !== 'creative', 'generic simulation titles are not blanket creative tech');
+$duplicate = $simulation;
+$duplicate['url'] = 'https://luma.com/alternate-event-url';
+$duplicate['location'] = 'Z-Space';
+check(suzy_vte_event_identity_key($duplicate) === suzy_vte_event_identity_key($simulation), 'verified Z-Space event aliases dedupe');
+$duplicate['start'] += 86400;
+check(suzy_vte_event_identity_key($duplicate) !== suzy_vte_event_identity_key($simulation), 'later occurrences do not collapse');
 check(str_contains($display, 'Vancouver Java User Group'), 'JUG organizer fallback link visible');
 check(str_contains($display, 'Eventbrite Vancouver Tech'), 'Eventbrite discovery link visible');
 $november_vancouver_time = strtotime('2026-11-13T01:30:00Z');
@@ -254,6 +267,18 @@ check(!str_contains($archive_html, 'AI Tools Night'), 'year/topic filters exclud
 check(str_contains($archive_html, 'Known archived listings (incomplete coverage)'), 'trend chart states incomplete source coverage');
 check(str_contains($archive_html, 'previously listed') && str_contains($archive_html, 'not confirmed attendance'), 'archive discloses provenance and limitations');
 unset($_GET['vte_year'], $_GET['vte_topic']);
+$previous_options = $GLOBALS['options'];
+$legacy_a = suzy_vte_archive_normalize($simulation);
+$legacy_b = $legacy_a;
+$legacy_a['id'] = 'legacy-a';
+$legacy_b['id'] = 'legacy-b';
+$legacy_b['url'] = 'https://luma.com/alternate-event-url';
+$legacy_b['location'] = 'Z-Space';
+$GLOBALS['options']['suzy_vte_event_archive_v1'] = [$legacy_a, $legacy_b];
+$shown = array_values(array_filter(suzy_vte_archive_listings(strtotime('2026-12-06T04:00:00Z')), static fn($e) => $e['title'] === $simulation['title']));
+check(count($shown) === 1 && $shown[0]['url'] === $simulation['url'] && $shown[0]['location'] === $simulation['location'], 'legacy duplicates plus fallback display as one canonical listing');
+check(count($GLOBALS['options']['suzy_vte_event_archive_v1']) === 2, 'archive read does not rewrite persisted history');
+$GLOBALS['options'] = $previous_options;
 $archive_safe = suzy_vte_render_archive_html([[
     'title'=>'Script <script>alert(1)</script>', 'start'=>strtotime('2025-01-02T01:00:00Z'),
     'url'=>'https://luma.com/Safe123', 'source'=>'Test', 'location'=>'Anywhere',

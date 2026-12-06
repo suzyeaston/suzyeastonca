@@ -180,7 +180,28 @@ require_once __DIR__ . '/../inc/vancouver-events-weather.php';
 check_hub( suzy_yvr_neighborhood('8EAST, 8 E Pender, Vancouver') === 'chinatown', 'known Chinatown venue' );
 check_hub( suzy_yvr_neighborhood('Gallery @ Artech, 336 E 1st Ave') === 'mount-pleasant', 'Artech neighborhood' );
 check_hub( suzy_yvr_neighborhood('North Vancouver') === 'other', 'outside city not misclassified' );
-check_hub( suzy_yvr_neighborhood('Vancouver') === 'unknown', 'no invented neighborhood' );
+check_hub( suzy_yvr_neighborhood('Vancouver') === 'vancouver', 'known city without invented neighbourhood' );
+check_hub( suzy_yvr_neighborhood('Venue TBD') === 'unknown', 'genuinely unknown location stays unknown' );
+check_hub( suzy_yvr_neighborhood('Online Vancouver') === 'online', 'virtual location stays separate' );
+check_hub( suzy_yvr_neighborhood('Vancouver, WA') === 'other', 'Vancouver Washington stays outside city' );
+foreach ([
+    'Roundhouse Arts & Recreation Centre' => 'yaletown',
+    'Lobe, 713 E Hastings St, Vancouver' => 'strathcona',
+    '713 East Hastings Street' => 'strathcona',
+    'Waves Coffee House - Howe' => 'downtown',
+    'Henry Angus Building' => 'ubc',
+    'Killer Ice Cream' => 'kitsilano',
+    "St. Andrew's-Wesley United Church, Vancouver" => 'west-end',
+    'St. Andrew’s–Wesley United Church' => 'west-end',
+    'Z-Space' => 'downtown',
+    '505 Hamilton St, Vancouver' => 'downtown',
+    'Waves Coffee House' => 'unknown',
+    'Z-Space, Burnaby' => 'other',
+] as $venue => $zone ) {
+    check_hub( suzy_yvr_neighborhood($venue) === $zone, 'venue alias: '.$venue );
+}
+check_hub( suzy_yvr_weather_local(['location'=>'Vancouver']), 'explicit city is eligible for citywide weather' );
+check_hub( !suzy_yvr_weather_local(['location'=>'Venue TBD']), 'unknown venue does not receive citywide weather' );
 $hood_event = suzy_yvr_events_normalize(['title'=>'Jam','start'=>$now+3600,'url'=>'https://example.com/jam','location'=>'8EAST, Vancouver'],'culture');
 check_hub( count(suzy_yvr_events_filter([$hood_event],suzy_yvr_events_filters(['yve_hood'=>'chinatown']),$now))===1,'hood filter combines with hub records' );
 check_hub( count(suzy_yvr_events_filter([$hood_event],suzy_yvr_events_filters(['yve_hood'=>'gastown']),$now))===0,'hood excludes other zones' );
@@ -193,11 +214,16 @@ check_hub( suzy_yvr_weather_at($forecast,$hour,$hour+1)===null, 'past weather ne
 check_hub( suzy_yvr_weather_at($forecast,$hour+8*86400,$now)===null,'long range omitted' );
 check_hub( !suzy_yvr_weather_local(['location'=>'Burnaby, BC']) && !suzy_yvr_weather_local(['location'=>'Online Vancouver']), 'nonlocal and virtual forecast suppressed' );
 check_hub( suzy_yvr_weather_local($hood_event), 'known local venue eligible' );
-$unknown_event = suzy_yvr_events_normalize(['title'=>'Unknown gig','start'=>$now+3600,'url'=>'https://example.com/unknown','location'=>'Vancouver'],'culture');
+$unknown_event = suzy_yvr_events_normalize(['title'=>'Unknown gig','start'=>$now+3600,'url'=>'https://example.com/unknown','location'=>'Venue TBD'],'culture');
 $hood_filters = suzy_yvr_events_filters(['yve_hood'=>'gastown']);
 $active = suzy_yvr_active_neighbourhoods([$hood_event,$unknown_event],$hood_filters,$now);
 check_hub( array_keys($active) === ['all','chinatown','unknown'], 'only populated zones plus all; stale selected zone excluded' );
 check_hub( suzy_yvr_neighbourhood_counts([$hood_event,$unknown_event],$hood_filters,$now) === ['all'=>2,'chinatown'=>1,'unknown'=>1], 'counts independent of current neighbourhood selection' );
 check_hub( array_keys(suzy_yvr_active_neighbourhoods([$hood_event],suzy_yvr_events_filters(['yve_q'=>'no match']),$now)) === ['all'], 'zero results keep only reset choice' );
 check_hub( suzy_yvr_neighborhoods()['all'] === 'All neighbourhoods', 'Canadian spelling in public label' );
+$city_only = suzy_yvr_events_normalize(['title'=>'City gig','start'=>$now+3600,'url'=>'https://example.com/city','location'=>'Vancouver'],'culture');
+check_hub( array_keys(suzy_yvr_active_neighbourhoods([$city_only],suzy_yvr_events_filters([]),$now)) === ['all','vancouver'], 'city-only bucket is independently filterable' );
+$base = ['title'=>'Two feeds','start'=>$now+3600,'url'=>'https://example.com/two'];
+$combined_location = suzy_yvr_events_merge([$base + ['location'=>'Vancouver']],[$base + ['location'=>'Z-Space','category'=>'arts']]);
+check_hub( count($combined_location) === 1 && $combined_location[0]['neighborhood'] === 'downtown', 'specific duplicate venue upgrades city-only location' );
 echo "Passed $tests unified Vancouver Events tests.\n";

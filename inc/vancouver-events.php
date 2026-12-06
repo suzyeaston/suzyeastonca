@@ -79,11 +79,14 @@ function suzy_yvr_neighborhoods(): array {
         'hastings-sunrise'=>'Hastings-Sunrise', 'downtown'=>'Downtown', 'yaletown'=>'Yaletown', 'west-end'=>'West End',
         'coal-harbour'=>'Coal Harbour', 'false-creek'=>'False Creek / Olympic Village', 'granville-island'=>'Granville Island',
         'kitsilano'=>'Kitsilano', 'fairview'=>'Fairview', 'ubc'=>'UBC / Point Grey', 'other'=>'Other / outside Vancouver',
+        'vancouver'=>'Vancouver · neighbourhood unspecified', 'online'=>'Online',
         'unknown'=>'Location not identified',
     ];
 }
 
 function suzy_yvr_neighborhood( string $location ): string {
+    // Virtual listings and explicitly regional venues must not inherit a city tag.
+    if ( preg_match( '/\b(?:online|virtual|zoom|remote)\b/i', $location ) ) { return 'online'; }
     if ( preg_match( '/\b(?:north vancouver|west vancouver|burnaby|richmond|surrey|coquitlam|new westminster|delta|langley|port moody|vancouver\s*,?\s*(?:wa|washington))\b/i', $location ) ) { return 'other'; }
     $explicit = [
         'chinatown'=>'chinatown', 'gastown'=>'gastown', 'strathcona'=>'strathcona', 'mount-pleasant'=>'mount pleasant',
@@ -98,17 +101,20 @@ function suzy_yvr_neighborhood( string $location ): string {
         'chinatown'=>'8east|8 e(?:ast)?\.? pender|fortune sound club|sun yat.sen',
         'gastown'=>'guilt\s*(?:&|and)\s*company|portside pub',
         'dtes'=>'rickshaw theatre|254 e(?:ast)?\.? hastings',
-        'strathcona'=>'firehall arts centre',
+        'strathcona'=>'firehall arts centre|lobe(?: spatial sound(?: studio)?| studio)?(?=\s*(?:,|$))|713 e(?:ast)?\.? hastings',
         'mount-pleasant'=>'red gate|1965 main|fox cabaret|2321 main|western front|303 e(?:ast)?\.? 8th|gallery\s*@\s*artech|336 e(?:ast)?\.? 1st|anza club|heritage hall',
         'commercial-drive'=>'the cultch|wise hall',
         'hastings-sunrise'=>'pne forum|pacific coliseum',
-        'downtown'=>'orpheum theatre|commodore ballroom|the pearl|the permanent|tyrant studios|vancouver convention centre',
+        'downtown'=>'orpheum theatre|commodore ballroom|the pearl|the permanent|tyrant studios|vancouver convention centre|z[\s-]?space(?: vancouver)?|505 hamilton|waves coffee(?: house)?\s*[-–—]\s*howe|900 howe',
+        'west-end'=>"st\\.? andrews?['’]?s?[\\s–—-]+wesley|(?:1012|1022) nelson",
         'yaletown'=>'roundhouse|181 roundhouse mews',
         'granville-island'=>'upstart\s*(?:&|and)\s*crow|1387 railspur|improv centre',
-        'kitsilano'=>'hollywood theatre|3123 w(?:est)?\.? broadway',
-        'ubc'=>'chan centre',
+        'kitsilano'=>'hollywood theatre|3123 w(?:est)?\.? broadway|killer ice cream|3659 w(?:est)?\.? 4th',
+        'ubc'=>'chan centre|henry angus building|2053 main mall',
     ];
     foreach ( $venues as $zone => $pattern ) { if ( preg_match( '~\b(?:' . $pattern . ')\b~i', $location ) ) { return $zone; } }
+    // City-only evidence is useful, but is not evidence of a specific neighbourhood.
+    if ( preg_match( '/\bvancouver\b/i', $location ) ) { return 'vancouver'; }
     return 'unknown';
 }
 
@@ -176,7 +182,11 @@ function suzy_yvr_events_merge( array $tech, array $culture ): array {
             $prev['topics'] = array_values( array_unique( array_merge( $prev['topics'], $item['topics'] ) ) );
             $sources = array_filter( array_unique( array_merge( explode( ' · ', $prev['source'] ), [ $item['source'] ] ) ) );
             $prev['source'] = implode( ' · ', $sources );
-            if ( '' === $prev['location'] ) { $prev['location'] = $item['location']; }
+            // Prefer a resolved local venue over an empty or city-only duplicate.
+            if ( '' === $prev['location'] || ( in_array( suzy_yvr_neighborhood( $prev['location'] ), [ 'unknown', 'vancouver' ], true )
+                && ! in_array( $item['neighborhood'], [ 'unknown', 'vancouver', 'other', 'online' ], true ) ) ) {
+                $prev['location'] = $item['location'];
+            }
             $prev['neighborhood'] = suzy_yvr_neighborhood( $prev['location'] );
             if ( '' === $prev['time_note'] ) { $prev['time_note'] = $item['time_note']; }
             if ( $item['end'] > $prev['end'] ) { $prev['end'] = $item['end']; }
