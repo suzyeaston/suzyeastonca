@@ -44,7 +44,7 @@ function suzy_yvr_events_topics(): array {
 function suzy_yvr_event_facets( array $event, string $track, string $topic ): array {
     $title = (string) ( $event['title'] ?? '' );
     $source = (string) ( $event['source'] ?? '' );
-    $tags = [ $topic ];
+    $tags = 'tech' === $track ? array_map( static fn ( $slug ) => 'tech:' . $slug, suzy_vte_archive_topics( $event ) ) : [ $topic ];
     if ( in_array( $topic, [ 'culture:punk', 'culture:metal', 'culture:indie' ], true ) ) { $tags[] = 'culture:music'; }
     $rules = [
         'hacker:security' => '\b(?:cyber[\s-]?security|infosec|appsec|ctf|capture the flag|hack the box|htb|owasp|def[\s-]?con|bsides|hack the halls|security workshop|security meetup)\b',
@@ -60,7 +60,7 @@ function suzy_yvr_event_facets( array $event, string $track, string $topic ): ar
     foreach ( $rules as $tag => $pattern ) {
         if ( preg_match( '~' . $pattern . '~i', $title ) ) { $tags[] = $tag; }
     }
-    if ( 'tech:security' === $topic || preg_match( '/\b(?:DC604|VanCitySec|Vancouver Cyber Meetups|White.Hat Security Community)\b/i', $source ) ) { $tags[] = 'hacker:security'; }
+    if ( in_array( 'tech:security', $tags, true ) || preg_match( '/\b(?:DC604|VanCitySec|Vancouver Cyber Meetups|White.Hat Security Community)\b/i', $source ) ) { $tags[] = 'hacker:security'; }
     if ( preg_match( '/\b(?:VanLUG|Vancouver Linux Users Group)\b/i', $source ) ) { $tags[] = 'hacker:foss'; }
     if ( preg_match( '/\b(?:open mic|jam session|improv karaoke|improvisation jam|open jam)\b/i', $title ) ) { $tags[] = 'culture:jams'; }
     if ( preg_match( '/\b(?:techno|house music|hyperpop|algorave|dj set|drum and bass|electronic music|ambient music|rave|modular synth)\b/i', $title ) ) { $tags[] = 'culture:electronic'; }
@@ -85,9 +85,11 @@ function suzy_yvr_neighborhoods(): array {
 }
 
 function suzy_yvr_neighborhood( string $location ): string {
+    $location = html_entity_decode( $location, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+    $location = preg_replace( '/[\s\x{00a0}]+/u', ' ', $location ) ?? $location;
     // Virtual listings and explicitly regional venues must not inherit a city tag.
     if ( preg_match( '/\b(?:online|virtual|zoom|remote)\b/i', $location ) ) { return 'online'; }
-    if ( preg_match( '/\b(?:north vancouver|west vancouver|burnaby|richmond|surrey|coquitlam|new westminster|delta|langley|port moody|vancouver\s*,?\s*(?:wa|washington))\b/i', $location ) ) { return 'other'; }
+    if ( preg_match( '/\b(?:north vancouver|west vancouver|burnaby|richmond|surrey|coquitlam|new westminster|delta|langley|port moody|comox valley|victoria\s*,\s*bc|gibsons|coleman technologies(?: inc\.?)?|vancouver\s*,?\s*(?:wa|washington))\b/i', $location ) ) { return 'other'; }
     $explicit = [
         'chinatown'=>'chinatown', 'gastown'=>'gastown', 'strathcona'=>'strathcona', 'mount-pleasant'=>'mount pleasant',
         'commercial-drive'=>'commercial drive|grandview.woodland', 'hastings-sunrise'=>'hastings.sunrise',
@@ -99,20 +101,22 @@ function suzy_yvr_neighborhood( string $location ): string {
     foreach ( $explicit as $zone => $pattern ) { if ( preg_match( '~\b(?:' . $pattern . ')\b~iu', $location ) ) { return $zone; } }
     // Venue aliases use verified location names/street addresses, not the event organizer's name.
     // Space Centre: https://www.spacecentre.ca/contact/ ; FriendsQuarters: https://www.friendsquarters.com/contact
+    if ( preg_match( '/\b436 w(?:est)?\.? pender\b/i', $location ) ) { return 'downtown'; }
     $venues = [
         'chinatown'=>'8east|8 e(?:ast)?\.? pender|fortune sound club|sun yat.sen|ubc learning exchange|612 main(?:\s+st(?:reet)?)?',
-        'gastown'=>'guilt\s*(?:&|and)\s*company|portside pub|friends[\s-]*quarters|116 w(?:est)?\.? hastings',
+        'gastown'=>'guilt\s*(?:&|and)\s*company|portside pub|guilt\s*(?:&|and)\s*co\.?|alibi room|375 water|multimodal media lab|dctrl(?=\s*(?:,|$))|328 w(?:est)?\.? hastings|friends[\s-]*quarters|116 w(?:est)?\.? hastings',
         'dtes'=>'rickshaw theatre|254 e(?:ast)?\.? hastings',
-        'strathcona'=>'firehall arts centre|lobe(?: spatial sound(?: studio)?| studio)?(?=\s*(?:,|$))|713 e(?:ast)?\.? hastings',
-        'mount-pleasant'=>'red gate|1965 main|fox cabaret|2321 main|western front|303 e(?:ast)?\.? 8th|gallery\s*@\s*artech|336 e(?:ast)?\.? 1st|anza club|heritage hall|(?:the )?beaumont studios|(?:316|326) w(?:est)?\.? 5th',
-        'commercial-drive'=>'the cultch|wise hall|vancouver hack\s*space|1601 venables|britannia (?:library|branch|community (?:services )?cent(?:re|er))|1661 napier|green auto(?: body)?|1822 pandora',
+        'strathcona'=>'firehall arts centre|lobe(?: spatial sound(?: studio)?| studio)?(?=\s*(?:,|$))|713 e(?:ast)?\.? hastings|parker street studios|1000 parker',
+        'mount-pleasant'=>'red gate|1965 main|fox cabaret|2321 main|western front|303 e(?:ast)?\.? 8th|gallery\s*@\s*artech|336 e(?:ast)?\.? 1st|anza club|heritage hall|(?:the )?beaumont studios|(?:316|326) w(?:est)?\.? 5th|eth[oọó\x{0301}]+s lab|177 e(?:ast)?\.? 3rd|la fabrique st[. -]*george|7 e(?:ast)?\.? 7th',
+        'commercial-drive'=>'the cultch|wise hall|vancouver hack\s*space|1601 venables|britannia (?:library|branch|community (?:services )?cent(?:re|er))|1661 napier|green auto(?: body)?|1822 pandora|flamingo room|1214 commercial',
         'hastings-sunrise'=>'pne forum|pacific coliseum',
-        'downtown'=>'orpheum theatre|commodore ballroom|the pearl|the permanent|tyrant studios|vancouver convention centre|z[\s-]?space(?: vancouver)?|505 hamilton|waves coffee(?: house)?\s*[-–—]\s*howe|900 howe|thrive cowork|717 w(?:est)?\.? pender|(?:morris j\.? )?wosk centre for dialogue|580 w(?:est)?\.? hastings|frankie[\'’]?s jazz club|755 beatty',
-        'west-end'=>"st\\.? andrews?['’]?s?[\\s–—-]+wesley|(?:1012|1022) nelson",
-        'yaletown'=>'roundhouse|181 roundhouse mews',
+        'downtown'=>'orpheum theatre|commodore ballroom|the pearl|the permanent|tyrant studios|vancouver convention centre|z[\s-]?space(?: vancouver)?|505 hamilton|waves coffee(?: house)?\s*[-–—]\s*howe|900 howe|thrive cowork|717 w(?:est)?\.? pender|(?:morris j\.? )?wosk centre for dialogue|580 w(?:est)?\.? hastings|frankie[\'’]?s(?: jazz club)?(?=\s*(?:,|$))|755 beatty|vogue theatre|918 granville|northeastern university\s*[-–—]?\s*vancouver|410 w(?:est)?\.? georgia|vancouver playhouse|600 hamilton|robson square|deville coffee\s*[-–—]\s*the post',
+        'west-end'=>"st\\.? andrews?['’]?s?[\\s–—-]+wesley|(?:1012|1022) nelson|sylvia hotel",
+        'yaletown'=>'roundhouse|181 roundhouse mews|provence marinaside',
         'granville-island'=>'upstart\s*(?:&|and)\s*crow|1387 railspur|improv centre',
-        'kitsilano'=>'hollywood theatre|3123 w(?:est)?\.? broadway|killer ice cream|3659 w(?:est)?\.? 4th|(?:h\.?\s*r\.?\s*)?macmillan space cent(?:re|er)|space cent(?:re|er)(?=\s*(?:,|$))|vanier park|1100 chestnut',
+        'kitsilano'=>'hollywood theatre|3123 w(?:est)?\.? broadway|killer ice cream|3659 w(?:est)?\.? 4th|(?:h\.?\s*r\.?\s*)?macmillan space cent(?:re|er)|space cent(?:re|er)(?=\s*(?:,|$))|vanier park|1100 chestnut|brewing august|1614 w(?:est)?\.? 3rd|the naam|2724 w(?:est)?\.? 4th|mel lehan hall|3214 w(?:est)?\.? 10th',
         'ubc'=>'chan centre|henry angus building|2053 main mall',
+        'coal-harbour'=>'and[ -]co offices|1575 w(?:est)?\.? georgia',
     ];
     foreach ( $venues as $zone => $pattern ) { if ( preg_match( '~\b(?:' . $pattern . ')\b~iu', $location ) ) { return $zone; } }
     // A named venue beats broad downtown or institutional labels (e.g. FriendsQuarters, downtown Vancouver;
@@ -135,6 +139,14 @@ function suzy_yvr_events_normalize( array $event, string $track ): ?array {
         || ! in_array( strtolower( (string) ( $parts['scheme'] ?? '' ) ), [ 'https', 'http' ], true )
         || empty( $parts['host'] ) ) { return null; }
 
+    // Broad discovery also yields personal social listings. Keep unmistakable
+    // leisure events searchable, but don't present them as software/AI meetups.
+    if ( 'tech' === $track && 'Personal' === trim( (string) ( $event['source'] ?? '' ) )
+        && [ 'other' ] === suzy_vte_archive_topics( $event )
+        && preg_match( '/\b(?:mahjong|bedazzling|trivia night|pickleball)\b/i', $title ) ) {
+        $track = 'culture';
+        $event['category'] = 'arts';
+    }
     $topic = 'tech' === $track
         ? 'tech:' . suzy_vte_archive_topic( $event )
         : 'culture:' . (string) ( $event['category'] ?? 'arts' );
