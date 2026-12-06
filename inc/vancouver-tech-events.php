@@ -1398,24 +1398,32 @@ function suzy_vte_normalize_luma_entry( $entry, string $source ): ?array {
  * @return string|null
  */
 function suzy_vte_extract_location_from_luma_event( array $event ): ?string {
+    if ( 'online' === strtolower( (string) ( $event['location_type'] ?? '' ) ) ) {
+        return 'Online';
+    }
     $geo = $event['geo_address_info'] ?? null;
     if ( is_array( $geo ) ) {
-        foreach ( [ 'address', 'short_address', 'city_state', 'full_address' ] as $key ) {
-            if ( ! empty( $geo[ $key ] ) ) {
-                return (string) $geo[ $key ];
-            }
+        // Keep the venue AND the city when the public payload provides both.
+        // A venue-only string can hide an out-of-town address.
+        $name = trim( (string) ( $geo['address'] ?? '' ) );
+        if ( '' === $name ) { $name = trim( (string) ( $geo['short_address'] ?? '' ) ); }
+        $full = trim( (string) ( $geo['full_address'] ?? '' ) );
+        $city = trim( (string) ( $geo['city_state'] ?? '' ) );
+        $parts = [];
+        foreach ( [ $name, $full, $city ] as $part ) {
+            if ( '' === $part ) { continue; }
+            $joined = implode( ', ', $parts );
+            if ( '' !== $joined && false !== stripos( $joined, $part ) ) { continue; }
+            if ( count( $parts ) === 1 && false !== stripos( $part, $parts[0] ) ) { $parts = [ $part ]; continue; }
+            $parts[] = $part;
         }
-    }
-
-    if ( isset( $event['location_type'] ) && 'online' === strtolower( (string) $event['location_type'] ) ) {
-        return 'Online';
+        if ( $parts ) { return implode( ', ', $parts ); }
     }
 
     $virtual = $event['virtual_info'] ?? null;
     if ( is_array( $virtual ) && ! empty( $virtual['location'] ) ) {
-        return (string) $virtual['location'];
+        return 'Online';
     }
-
     return null;
 }
 
@@ -1552,32 +1560,30 @@ function suzy_vte_fetch_event_json_ld( string $url, bool $debug = false ) {
  * @return string|null
  */
 function suzy_vte_extract_location_from_json_ld( $location ): ?string {
-    if ( empty( $location ) ) {
-        return null;
-    }
-
-    if ( is_string( $location ) ) {
-        return $location;
-    }
-
-    if ( is_array( $location ) ) {
-        if ( isset( $location['name'] ) ) {
-            return (string) $location['name'];
+    if ( is_string( $location ) ) { return trim( $location ) ?: null; }
+    if ( ! is_array( $location ) || ! $location ) { return null; }
+    if ( in_array( 'VirtualLocation', (array) ( $location['@type'] ?? [] ), true ) ) { return 'Online'; }
+    // Schema.org allows multiple locations; prefer a physical location for
+    // hybrid events rather than losing the venue to a virtual link.
+    if ( isset( $location[0] ) ) {
+        $online = false;
+        foreach ( $location as $entry ) {
+            $resolved = suzy_vte_extract_location_from_json_ld( $entry );
+            if ( 'Online' === $resolved ) { $online = true; continue; }
+            if ( $resolved ) { return $resolved; }
         }
-
-        if ( isset( $location['address'] ) && is_array( $location['address'] ) ) {
-            $parts = [];
-            foreach ( [ 'streetAddress', 'addressLocality', 'addressRegion' ] as $key ) {
-                if ( ! empty( $location['address'][ $key ] ) ) {
-                    $parts[] = $location['address'][ $key ];
-                }
-            }
-
-            return ! empty( $parts ) ? implode( ', ', $parts ) : null;
+        return $online ? 'Online' : null;
+    }
+    $parts = [];
+    foreach ( [ $location['name'] ?? '', $location['address'] ?? '' ] as $part ) {
+        $values = is_array( $part ) ? [ $part['streetAddress'] ?? '', $part['addressLocality'] ?? '', $part['addressRegion'] ?? '' ] : [ $part ];
+        foreach ( $values as $value ) {
+            if ( ! is_scalar( $value ) ) { continue; }
+            $value = trim( (string) $value );
+            if ( '' !== $value && false === stripos( implode( ', ', $parts ), $value ) ) { $parts[] = $value; }
         }
     }
-
-    return null;
+    return $parts ? implode( ', ', $parts ) : null;
 }
 
 /**
@@ -2177,7 +2183,7 @@ function suzy_vte_upcoming_events( array $events, ?int $now = null ): array {
 function suzy_get_vancouver_tech_events(): array {
     // Only show debug output when explicitly requested AND user is an admin.
     $debug          = ( isset( $_GET['vte_debug'] ) && '1' === $_GET['vte_debug'] && current_user_can( 'manage_options' ) );
-    $transient_key  = 'suzy_vancouver_tech_events_cache_v12';
+    $transient_key  = 'suzy_vancouver_tech_events_cache_v13';
     $cached         = $debug ? false : get_transient( $transient_key );
     $debug_report   = [];
     $cache_bypassed = $debug;
@@ -2273,9 +2279,10 @@ function suzy_get_vancouver_tech_events(): array {
         }
     );
 
-    // Limit to 80 upcoming events.
-    if ( count( $events ) > 80 ) {
-        $events = array_slice( $events, 0, 80 );
+    // Preserve more than one busy week of listings across the expanded sources.
+    // The page is paginated; retain a bounded aggregate rather than hiding later AI dates.
+    if ( count( $events ) > 200 ) {
+        $events = array_slice( $events, 0, 200 );
     }
 
     if ( ! $debug ) {
