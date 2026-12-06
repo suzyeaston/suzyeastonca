@@ -228,6 +228,23 @@ function suzy_get_vancouver_tech_event_sources(): array {
             'format' => 'html_eventbrite',
             'ai_only' => true,
         ],
+        // Search neighbouring municipalities and data-focused listings, not just tech categories.
+        [
+            'id'     => 'eventbrite_burnaby_ai_keyword',
+            'label'  => 'Eventbrite Burnaby AI (all categories)',
+            'url'    => 'https://www.eventbrite.ca/d/canada--burnaby/ai/',
+            'source' => 'Eventbrite Burnaby AI',
+            'format' => 'html_eventbrite',
+            'ai_only' => true,
+        ],
+        [
+            'id'     => 'eventbrite_vancouver_data_ai',
+            'label'  => 'Eventbrite Vancouver data events (AI)',
+            'url'    => 'https://www.eventbrite.ca/d/canada--vancouver/data/',
+            'source' => 'Eventbrite Vancouver data events',
+            'format' => 'html_eventbrite',
+            'ai_only' => true,
+        ],
         [
             'id'     => 'bctech_tnet',
             'label'  => 'BC Tech / T-Net Events',
@@ -586,7 +603,7 @@ function suzy_vte_eventbrite_event_urls( string $html, string $base_url, int $li
 function suzy_vte_event_has_ai_content( array $details ): bool {
     $text = (string) ( $details['title'] ?? '' ) . ' ' . (string) ( $details['description'] ?? '' );
     $text = html_entity_decode( strip_tags( $text ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
-    return (bool) preg_match( '/\b(?:ai|artificial intelligence|machine learning|large language models?|llms?|agentic ai|generative ai|genai|deep learning)\b/i', $text );
+    return (bool) preg_match( '/\b(?:ai|geoai|artificial intelligence|machine learning|large language models?|llms?|agentic ai|generative ai|genai|deep learning)\b/i', $text );
 }
 
 function suzy_fetch_vancouver_tech_events_from_html_eventbrite( array $source, bool $debug = false ) {
@@ -1110,6 +1127,13 @@ function suzy_vte_event_identity_key( array $event ): string {
         // Only strip tracking queries for known event hosts; other hosts may use ?id=.
         if ( in_array( $host, [ 'www.eventbrite.com', 'eventbrite.com', 'www.eventbrite.ca', 'eventbrite.ca' ], true )
             && preg_match( '~^/e/[^/?]*-tickets-(\d+)/?$~i', $url['path'], $eventbrite_match ) ) {
+            // Two verified single-day Dec 10 listings; stale card times must not
+            // create a second occurrence for the same ticket.
+            if ( in_array( $eventbrite_match[1], [ '2004503991398', '2004869480586' ], true )
+                && $start > 0
+                && ( new DateTimeImmutable( '@' . $start ) )->setTimezone( suzy_vte_vancouver_timezone( $start ) )->format( 'Y-m-d' ) === '2026-12-10' ) {
+                return 'eventbrite:' . $eventbrite_match[1] . '|2026-12-10';
+            }
             return 'eventbrite:' . $eventbrite_match[1] . '|' . $start;
         }
         if ( in_array( $host, [ 'luma.com', 'www.meetup.com', 'meetup.com' ], true ) ) {
@@ -2112,6 +2136,28 @@ function suzy_get_vancouver_tech_verified_fallback_events(): array {
             'source' => 'Z-Space Vancouver',
             'curated' => true,
         ],
+        // Organizer-confirmed Dec 10 listings. SFU's room and Oracle's revised
+        // time were verified against the current Eventbrite detail pages.
+        [
+            'title' => 'Adventures in Geospatial AI – Origins, Applications & Critical Implications',
+            'start' => $at( '2026-12-10 15:30:00' ),
+            'end' => $at( '2026-12-10 16:30:00' ),
+            'location' => 'ASB 10900, SFU Big Data Hub, Burnaby',
+            'url' => 'https://www.eventbrite.ca/e/adventures-in-geospatial-ai-origins-applications-critical-implications-tickets-2004503991398',
+            'source' => 'SFU Geography',
+            'ai_relevant' => true,
+            'curated' => true,
+        ],
+        [
+            'title' => 'The Golden Hour : An Oracle Data & AI Evening',
+            'start' => $at( '2026-12-10 17:30:00' ),
+            'end' => $at( '2026-12-10 20:30:00' ),
+            'location' => 'Thrive Cowork, 717 W Pender St, Vancouver',
+            'url' => 'https://www.eventbrite.ca/e/the-golden-hour-an-oracle-data-ai-evening-tickets-2004869480586',
+            'source' => 'BC Oracle Users Group',
+            'ai_relevant' => true,
+            'curated' => true,
+        ],
     ];
 }
 
@@ -2131,7 +2177,7 @@ function suzy_vte_upcoming_events( array $events, ?int $now = null ): array {
 function suzy_get_vancouver_tech_events(): array {
     // Only show debug output when explicitly requested AND user is an admin.
     $debug          = ( isset( $_GET['vte_debug'] ) && '1' === $_GET['vte_debug'] && current_user_can( 'manage_options' ) );
-    $transient_key  = 'suzy_vancouver_tech_events_cache_v11';
+    $transient_key  = 'suzy_vancouver_tech_events_cache_v12';
     $cached         = $debug ? false : get_transient( $transient_key );
     $debug_report   = [];
     $cache_bypassed = $debug;
@@ -2181,7 +2227,7 @@ function suzy_get_vancouver_tech_events(): array {
             $existing_index = $seen_keys[ $key ];
             $existing       = $deduped[ $existing_index ];
 
-            if ( 'expoplaza-latina-2026-12-04' === $key && ! empty( $event['curated'] ) ) {
+            if ( in_array( $key, [ 'expoplaza-latina-2026-12-04', 'eventbrite:2004503991398|2026-12-10', 'eventbrite:2004869480586|2026-12-10' ], true ) && ! empty( $event['curated'] ) ) {
                 $deduped[ $existing_index ] = suzy_vte_merge_event_records( $event, $existing );
             } elseif ( suzy_vte_is_futureproof_event( $event ) || suzy_vte_is_futureproof_event( $existing ) ) {
                 // Prefer live (non-curated) fields; curated only fills blanks.
