@@ -105,7 +105,7 @@ function suzy_yvr_neighborhood( string $location ): string {
         'mount-pleasant'=>'red gate|1965 main|fox cabaret|2321 main|western front|303 e(?:ast)?\.? 8th|gallery\s*@\s*artech|336 e(?:ast)?\.? 1st|anza club|heritage hall',
         'commercial-drive'=>'the cultch|wise hall',
         'hastings-sunrise'=>'pne forum|pacific coliseum',
-        'downtown'=>'orpheum theatre|commodore ballroom|the pearl|the permanent|tyrant studios|vancouver convention centre|z[\s-]?space(?: vancouver)?|505 hamilton|waves coffee(?: house)?\s*[-–—]\s*howe|900 howe',
+        'downtown'=>'orpheum theatre|commodore ballroom|the pearl|the permanent|tyrant studios|vancouver convention centre|z[\s-]?space(?: vancouver)?|505 hamilton|waves coffee(?: house)?\s*[-–—]\s*howe|900 howe|thrive cowork|717 w(?:est)?\.? pender',
         'west-end'=>"st\\.? andrews?['’]?s?[\\s–—-]+wesley|(?:1012|1022) nelson",
         'yaletown'=>'roundhouse|181 roundhouse mews',
         'granville-island'=>'upstart\s*(?:&|and)\s*crow|1387 railspur|improv centre',
