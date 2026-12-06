@@ -57,5 +57,5 @@ function suzy_yvr_weather_local( array $event ): bool {
     $loc = (string) ( $event['location'] ?? '' );
     if ( preg_match( '/\b(?:online|virtual|zoom|remote)\b/i', $loc ) ) { return false; }
     $hood = $event['neighborhood'] ?? suzy_yvr_neighborhood( $loc );
-    return $hood !== 'other' && ( $hood !== 'unknown' || preg_match( '/\bvancouver\b/i', $loc ) );
+    return ! in_array( $hood, [ 'other', 'online', 'unknown' ], true );
 }
