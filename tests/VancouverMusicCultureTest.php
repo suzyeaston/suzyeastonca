@@ -125,6 +125,49 @@ check_vmc(suzy_vmc_tz(strtotime('2025-12-01T02:00:00Z'))->getName() === 'America
 check_vmc(suzy_vmc_infer_category('4D Sound and Modular Synths') === 'music-tech','music tech classifier');
 check_vmc(suzy_vmc_infer_category('A Poet Reads New Works') === 'poetry','poetry classifier');
 check_vmc(suzy_vmc_infer_category('Philosophy Discussion') === 'ideas','philosophy classifier');
+// Live QA regressions: cached records are corrected at read time.
+$music_audit = [
+    [ 'Kingfisher Bluez Christmas Party - ALL AGES MATINEE at Commodore Ballroom', 'Commodore Ballroom', 'Quockerwodger Media (independent listings)', 'arts', 'indie' ],
+    [ 'Kingfisher Bluez Christmas Party - 19+ EVENING SHOW at Commodore Ballroom', 'Commodore Ballroom', 'Quockerwodger Media (independent listings)', 'arts', 'indie' ],
+    [ 'Ikuko May Quartet w/ Andrew Skepasts, Steve Lloyd Smith, & Buff Allen', '2nd Floor Gastown', 'Rhythm Changes (secondary jazz listing)', 'arts', 'music' ],
+    [ 'JP Carter’s Fringe Bananas', '8EAST', '8EAST / NOW Society', 'arts', 'experimental' ],
+    [ 'Meredith Louise w/ Madeleine Elkins, Elias Cerpa, Marcus Abramzik, & Arthur Delahooke', 'Guilt & Co.', 'Rhythm Changes (secondary jazz listing)', 'arts', 'music' ],
+    [ 'UNKLE at Hollywood Theatre', 'Hollywood Theatre', 'Quockerwodger Media (independent listings)', 'arts', 'electronic' ],
+    [ 'Tiny Habits at Vogue Theatre', 'Vogue Theatre', 'Quockerwodger Media (independent listings)', 'arts', 'indie' ],
+    [ 'HOUSE PARTY RAVE at The Pearl', 'The Pearl', 'Quockerwodger Media (independent listings)', 'arts', 'electronic' ],
+    [ 'Steph Tolev at Vogue Theatre', 'Vogue Theatre', 'Quockerwodger Media (independent listings)', 'arts', 'arts' ],
+    [ 'Gianmarco Soresi at Vogue Theatre', 'Vogue Theatre', 'Quockerwodger Media (independent listings)', 'arts', 'arts' ],
+    [ 'Film Screening at Hollywood Theatre', 'Hollywood Theatre', 'Quockerwodger Media (independent listings)', 'music', 'arts' ],
+    [ 'Beetle Pinning Workshop', 'Lobe', 'Lobe / spatial sound', 'music-tech', 'arts' ],
+    [ 'Pet Photos with Santa', 'Roundhouse', 'Roundhouse Arts', 'arts', 'arts' ],
+    [ 'Open Mic Night', 'Local room', 'Local organizer', 'arts', 'jams' ],
+];
+foreach ( $music_audit as [$title, $location, $source, $category, $expected] ) {
+    $record = suzy_vmc_normalize(compact('title','location','source','category') + ['url'=>'https://example.com/show', 'start'=>suzy_vmc_at('2026-12-13 18:00')]);
+    check_vmc($record['category'] === $expected, 'cached classification: ' . $title);
+    check_vmc(suzy_vmc_normalize($record)['category'] === $expected, 'classification idempotent: ' . $title);
+}
+check_vmc(suzy_vmc_infer_category('Christmas Party', 'music') === 'music', 'party is not art substring');
+check_vmc(suzy_vmc_infer_category('JP Carter', 'experimental') === 'experimental', 'artist surname does not match art substring');
+check_vmc(suzy_vmc_infer_category('A Reading from an Author') === 'poetry', 'literature preserved');
+check_vmc(suzy_vmc_matches_category(['category'=>'indie'], 'music'), 'legacy music filter includes indie');
+check_vmc(suzy_vmc_matches_category(['category'=>'electronic'], 'music'), 'legacy music filter includes electronic');
+check_vmc(suzy_vmc_matches_category(['category'=>'jams'], 'music'), 'legacy music filter includes jams');
+check_vmc(!suzy_vmc_matches_category(['category'=>'arts'], 'music'), 'legacy music filter excludes nonmusical art');
+check_vmc(!suzy_vmc_matches_category(['category'=>'experimental','title'=>'Improvisation Workshop'], 'music'), 'workshop is not automatically a live concert');
+$duplicate = ['source'=>'Quockerwodger Media (independent listings)', 'location'=>'Rickshaw Theatre', 'category'=>'arts', 'url'=>'https://example.com/keithmas'];
+$keithmas = suzy_vmc_dedupe(array_merge([
+    $duplicate + ['title'=>'Keithmas XVII - A Food Bank Fundrager at Rickshaw Theatre','start'=>suzy_vmc_at('2026-12-12 19:00')],
+    $duplicate + ['title'=>'Keithmas XVII - A Foodbank Fundrager at Rickshaw Theatre','start'=>suzy_vmc_at('2026-12-12 20:00')],
+], array_values(array_filter($seeds, static fn($e) => str_starts_with($e['title'], 'Keithmas XVII')))));
+check_vmc(count($keithmas) === 1 && $keithmas[0]['origin'] === 'verified' && $keithmas[0]['start'] === suzy_vmc_at('2026-12-12 19:00'), 'confirmed Keithmas doors and show time collapse to one official event');
+$kingfisher = suzy_vmc_dedupe([
+    ['title'=>'Kingfisher Bluez Christmas Party - ALL AGES MATINEE at Commodore Ballroom','start'=>suzy_vmc_at('2026-12-13 13:00'),'url'=>'https://example.com/matinee','source'=>'Quockerwodger Media','location'=>'Commodore Ballroom','category'=>'arts'],
+    ['title'=>'Kingfisher Bluez Christmas Party - 19+ EVENING SHOW at Commodore Ballroom','start'=>suzy_vmc_at('2026-12-13 18:00'),'url'=>'https://example.com/evening','source'=>'Quockerwodger Media','location'=>'Commodore Ballroom','category'=>'arts'],
+]);
+check_vmc(count($kingfisher) === 2 && array_column($kingfisher,'category') === ['indie','indie'], 'two distinct Kingfisher performances stay separate and correctly categorized');
+check_vmc(count(array_filter($seeds, static fn($e) => $e['title'] === 'PISS' && $e['category'] === 'punk')) === 3, 'three venue-confirmed punk shows remain separate');
+check_vmc(count(array_filter($seeds, static fn($e) => $e['title'] === 'Wolves in The Throne Room' && $e['category'] === 'metal')) === 1, 'venue-confirmed metal listing captured');
 check_vmc(suzy_vmc_normalize(['title'=>'Bad','url'=>'javascript:alert(1)','start'=>time()]) === null,'reject dangerous URLs');
 check_vmc(suzy_vmc_normalize(['title'=>'No start','url'=>'https://example.com/event']) === null,'reject missing times');
 $fixture = suzy_vmc_sources()[0];
@@ -174,6 +217,9 @@ $underground = suzy_vmc_fetch_source(suzy_vmc_sources()[7]);
 check_vmc($underground['status'] === 'ok' && count($underground['events']) === 1, 'regional ICS imports only known Vancouver rooms');
 check_vmc($underground['events'][0]['category'] === 'indie', 'explicit ICS genre is classified');
 check_vmc(str_contains($underground['events'][0]['time_note'], 'Secondary calendar'), 'secondary calendar timing labelled');
+$genre_ical = "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nSUMMARY:Unnamed band at Vogue Theatre\r\nCATEGORIES:Metal\r\nDTSTART:20261212T030000Z\r\nLOCATION:Vogue Theatre\r\nURL:https://example.com/metal\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nSUMMARY:Unnamed comedian at Vogue Theatre\r\nCATEGORIES:Comedy\r\nDTSTART:20261212T030000Z\r\nLOCATION:Vogue Theatre\r\nURL:https://example.com/comedy\r\nEND:VEVENT\r\nEND:VCALENDAR";
+$genre_events = suzy_vmc_dedupe(suzy_vmc_parse_ical($genre_ical, suzy_vmc_sources()[7]));
+check_vmc(array_column($genre_events,'category') === ['metal','arts'], 'structured genres override misleading venue suffix and survive normalization');
 check_vmc(suzy_vmc_infer_category('Hardcore Punk Night') === 'punk', 'punk classification');
 check_vmc(suzy_vmc_infer_category('Death Metal Night') === 'metal', 'metal classification');
 check_vmc(suzy_vmc_infer_category('Indie Sleaze Night') === 'indie', 'indie classification');
@@ -227,3 +273,4 @@ check_vmc(!suzy_vmc_is_route(),'other routes not hijacked');
 $_SERVER['REQUEST_URI']='/vancouver-tech-events/';
 check_vmc(!suzy_vmc_is_route(),'tech calendar remains separate');
 echo "Passed $checks Vancouver Music & Culture checks.\n";
+

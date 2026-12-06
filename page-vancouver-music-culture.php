@@ -8,7 +8,7 @@ $requested_category = isset( $_GET['vmc_category'] ) && is_string( $_GET['vmc_ca
 $category = isset( $categories[ $requested_category ] ) ? $requested_category : 'all';
 $upcoming_all = suzy_vmc_events();
 $history_all = suzy_vmc_history();
-$matches = static fn ( $event ) => $category === 'all' || ( $event['category'] ?? '' ) === $category;
+$matches = static fn ( $event ) => suzy_vmc_matches_category( $event, $category );
 $upcoming = array_values( array_filter( $upcoming_all, $matches ) );
 $years = [];
 foreach ( $history_all as $event ) {
@@ -180,3 +180,4 @@ $format_date = static function ( array $event ): string {
     <p class="vmc__footnote">Independent, incomplete, and evolving. Automated collection uses several public organizer feeds, but websites may block access or change formats. Curated listings are dated against original event pages; always double-check schedule, accessibility and ticket information with the host.</p>
 </main>
 <?php get_footer(); ?>
+
