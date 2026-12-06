@@ -63,7 +63,7 @@ function suzy_yvr_event_facets( array $event, string $track, string $topic ): ar
     }
     if ( in_array( 'tech:security', $tags, true ) || preg_match( '/\b(?:DC604|VanCitySec|Vancouver Cyber Meetups|White.Hat Security Community)\b/i', $source ) ) { $tags[] = 'hacker:security'; }
     if ( preg_match( '/\b(?:VanLUG|Vancouver Linux Users Group)\b/i', $source ) ) { $tags[] = 'hacker:foss'; }
-    if ( preg_match( '/\b(?:open mic|jam session|improv karaoke|improvisation jam|open jam)\b/i', $title ) ) { $tags[] = 'culture:jams'; }
+    if ( preg_match( '/\b(?:open mic|jam session|improv karaoke|improvisation jam|open jam|jazz jam|blues jam)\b/i', $title ) ) { $tags[] = 'culture:jams'; }
     if ( preg_match( '/\b(?:techno|house music|hyperpop|algorave|dj set|drum and bass|electronic music|ambient music|rave|modular synth)\b/i', $title ) ) { $tags[] = 'culture:electronic'; }
     if ( preg_match( '/\b(?:immersive|audiovisual|4d sound|spatial sound|projection mapping|video art|generative art)\b/i', $title ) ) { $tags[] = 'culture:immersive'; }
     if ( 'culture' === $track && array_intersect( $tags, [ 'culture:jams', 'culture:electronic' ] )
@@ -445,4 +445,5 @@ add_action( 'wp_enqueue_scripts', static function (): void {
         }
     }
 }, 15 );
+
 
