@@ -189,6 +189,8 @@ foreach ([
     'Lobe, 713 E Hastings St, Vancouver' => 'strathcona',
     '713 East Hastings Street' => 'strathcona',
     'Waves Coffee House - Howe' => 'downtown',
+    'Thrive Cowork, 717 W Pender St' => 'downtown',
+    'ASB 10900, SFU Big Data Hub, Burnaby' => 'other',
     'Henry Angus Building' => 'ubc',
     'Killer Ice Cream' => 'kitsilano',
     "St. Andrew's-Wesley United Church, Vancouver" => 'west-end',

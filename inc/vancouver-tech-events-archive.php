@@ -237,12 +237,14 @@ function suzy_vte_archive_listings( ?int $now = null ): array {
     $saved = is_array( $saved ) ? $saved : [];
     $seeded = array_merge( suzy_get_vancouver_tech_spotlight_events(), suzy_get_vancouver_tech_verified_fallback_events(), suzy_vte_archive_verified_backfill() );
     $by_id = [];
+    $verified_aliases = [ 'zspace-simulations-2026-12-05', 'eventbrite:2004503991398|2026-12-10', 'eventbrite:2004869480586|2026-12-10' ];
+    $verified_ids = array_map( 'sha1', $verified_aliases );
 
     foreach ( $saved as $event ) {
         if ( is_array( $event ) && ! empty( $event['id'] ) ) {
             // Reconcile legacy duplicates on read; do not rewrite the stored archive.
             $identity = suzy_vte_event_identity_key( $event );
-            $id = 'zspace-simulations-2026-12-05' === $identity ? sha1( $identity ) : $event['id'];
+            $id = in_array( $identity, $verified_aliases, true ) ? sha1( $identity ) : $event['id'];
             $event['id'] = $id;
             $by_id[ $id ] = isset( $by_id[ $id ] ) ? suzy_vte_merge_event_records( $by_id[ $id ], $event ) : $event;
         }
@@ -253,7 +255,7 @@ function suzy_vte_archive_listings( ?int $now = null ): array {
         $id = $normalized['id'];
         if ( ! isset( $by_id[ $id ] ) ) {
             $by_id[ $id ] = $normalized;
-        } elseif ( $id === sha1( 'zspace-simulations-2026-12-05' ) ) {
+        } elseif ( in_array( $id, $verified_ids, true ) ) {
             // Canonical organizer link, venue and time supersede ambiguous discovery copies.
             $saved_event = $by_id[ $id ];
             $by_id[ $id ] = suzy_vte_merge_event_records( $normalized, $saved_event );
