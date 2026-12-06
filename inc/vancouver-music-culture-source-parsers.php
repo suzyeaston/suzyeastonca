@@ -82,17 +82,16 @@ function suzy_vmc_parse_ical( string $body, array $source ): array {
         }
         $url = (string) ( $item['URL'][1] ?? $source['url'] );
         $genre = $decode( (string) ( $item['CATEGORIES'][1] ?? '' ) );
-        $category = suzy_vmc_infer_category( $title, $source['category'] );
-        if ( 'music' === $category && '' !== $genre ) {
-            $hint = suzy_vmc_infer_category( $genre, 'music' );
-            if ( in_array( $hint, [ 'punk', 'metal', 'indie' ], true ) ) { $category = $hint; }
-        }
+        $category = suzy_vmc_record_category( [
+            'title' => $title, 'location' => $location, 'source' => $source['label'],
+            'category' => $source['category'], 'genre' => $genre,
+        ] );
         $events[] = [
             'title' => $title,
             'start' => $start, 'end' => $end,
             'url' => $url, 'location' => $location ?: $source['venue'],
             'source' => $source['label'],
-            'category' => $category,
+            'category' => $category, 'genre' => $genre,
             'time_note' => ! empty( $source['secondary'] ) ? 'Secondary calendar time; verify doors/show time with venue' : 'Organizer calendar time; check details before attending',
         ];
     }
@@ -282,10 +281,14 @@ function suzy_vmc_parse_humanitix_detail( string $html, string $url, array $sour
             $start = suzy_vmc_humanitix_time( $event['startDate'] ?? null );
             if ( $title === '' || ! $start ) { continue; }
             $location = implode( ', ', array_filter( [ trim( (string) ( $place['name'] ?? '' ) ), trim( (string) ( $addr['streetAddress'] ?? '' ) ), 'Vancouver' ] ) );
+            $types = (array) ( $event['@type'] ?? [] );
+            $fallback_category = in_array( 'MusicEvent', $types, true ) ? 'music' : $source['category'];
             $events[] = [
                 'title' => $title, 'start' => $start, 'end' => suzy_vmc_humanitix_time( $event['endDate'] ?? null ),
                 'url' => $url, 'location' => $location, 'source' => $source['label'],
-                'category' => suzy_vmc_infer_category( $title, $source['category'] ),
+                'category' => suzy_vmc_record_category( [
+                    'title' => $title, 'location' => $location, 'source' => $source['label'], 'category' => $fallback_category,
+                ] ),
                 'time_note' => 'Organizer-listed event time; check listing for doors and set times',
             ];
         }
@@ -308,3 +311,4 @@ function suzy_vmc_fetch_humanitix_details( string $html, array $source ): array 
     }
     return $events;
 }
+
