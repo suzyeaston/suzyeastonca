@@ -161,6 +161,25 @@ $keithmas = suzy_vmc_dedupe(array_merge([
     $duplicate + ['title'=>'Keithmas XVII - A Foodbank Fundrager at Rickshaw Theatre','start'=>suzy_vmc_at('2026-12-12 20:00')],
 ], array_values(array_filter($seeds, static fn($e) => str_starts_with($e['title'], 'Keithmas XVII')))));
 check_vmc(count($keithmas) === 1 && $keithmas[0]['origin'] === 'verified' && $keithmas[0]['start'] === suzy_vmc_at('2026-12-12 19:00'), 'confirmed Keithmas doors and show time collapse to one official event');
+$indie_seed = array_values(array_filter($seeds, static fn($e) => $e['title'] === 'Indie Sleaze Night'))[0];
+$secondary_indie = ['title'=>'Indie Sleaze Night at Rickshaw Theatre','start'=>$indie_seed['start'],'url'=>'https://example.com/indie','source'=>'Quockerwodger Media','location'=>'Rickshaw Theatre','category'=>'indie'];
+$indie_once = suzy_vmc_dedupe([$secondary_indie, $indie_seed]);
+check_vmc(count($indie_once) === 1 && $indie_once[0]['origin'] === 'verified', 'venue suffix alias merges with verified listing at same room and time');
+$separate_set = array_merge($secondary_indie, ['start'=>$indie_seed['start']+3600]);
+check_vmc(count(suzy_vmc_dedupe([$indie_seed, $separate_set])) === 2,'different times never dedupe by generic venue suffix');
+$willi = array_values(array_filter($seeds, static fn($e) => $e['title'] === 'Willi Carlisle'))[0];
+$willi_secondary = ['title'=>'Willi Carlisle at The Pearl','url'=>'https://example.com/willi','location'=>'The Pearl','source'=>'Quockerwodger Media','category'=>'music'];
+$once = suzy_vmc_dedupe([$willi_secondary + ['start'=>$willi['start']], $willi_secondary + ['start'=>$willi['start']+3600], $willi]);
+check_vmc(count($once) === 1 && $once[0]['time_note'] === 'Doors 7 PM; show 8 PM; with Amelia Day', 'venue-confirmed doors and set time become one listing');
+$fringe = ['start'=>suzy_vmc_at('2026-12-11 20:00'), 'category'=>'music'];
+$fringe_once = suzy_vmc_dedupe([
+    $fringe + ['title'=>'Fringe Bananas: JP Carter / Tyson Naylor / Russell Sholberg / Jesus Caballero','url'=>'https://rhythmchanges.ca/gig-list-vancouver/','location'=>'8EAST, Vancouver','source'=>'Rhythm Changes'],
+    $fringe + ['title'=>'JP Carter’s Fringe Bananas','url'=>'https://www.8east.ca/event/fringe-bananas/','location'=>'8EAST','source'=>'8EAST / NOW Society'],
+]);
+check_vmc(count($fringe_once) === 1 && $fringe_once[0]['source'] === '8EAST / NOW Society', 'verified lineup alias uses organizer rather than secondary gig listing');
+check_vmc(suzy_vmc_record_category(['title'=>'Jazz jam with host Gordy Li','source'=>'Rhythm Changes','category'=>'music']) === 'jams', 'jazz jam enters legacy open mics and jams');
+$admiral = suzy_vmc_normalize(['title'=>'Gabriel Mark Hasselbach','start'=>suzy_vmc_at('2026-12-13 17:00'),'url'=>'https://rhythmchanges.ca/gig-list-vancouver/','location'=>'Admiral Pub, Vancouver','source'=>'Rhythm Changes','category'=>'music']);
+check_vmc(str_contains($admiral['location'], 'Burnaby'), 'Admiral Pub correctly identifies actual city');
 $kingfisher = suzy_vmc_dedupe([
     ['title'=>'Kingfisher Bluez Christmas Party - ALL AGES MATINEE at Commodore Ballroom','start'=>suzy_vmc_at('2026-12-13 13:00'),'url'=>'https://example.com/matinee','source'=>'Quockerwodger Media','location'=>'Commodore Ballroom','category'=>'arts'],
     ['title'=>'Kingfisher Bluez Christmas Party - 19+ EVENING SHOW at Commodore Ballroom','start'=>suzy_vmc_at('2026-12-13 18:00'),'url'=>'https://example.com/evening','source'=>'Quockerwodger Media','location'=>'Commodore Ballroom','category'=>'arts'],
@@ -273,4 +292,5 @@ check_vmc(!suzy_vmc_is_route(),'other routes not hijacked');
 $_SERVER['REQUEST_URI']='/vancouver-tech-events/';
 check_vmc(!suzy_vmc_is_route(),'tech calendar remains separate');
 echo "Passed $checks Vancouver Music & Culture checks.\n";
+
 
