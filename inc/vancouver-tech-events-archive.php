@@ -275,28 +275,35 @@ function suzy_vte_archive_listings( ?int $now = null ): array {
  * Broad, deterministic title-based categories for exploratory trends.
  * These are inferred topics, not organizer-declared classifications.
  */
-function suzy_vte_archive_topic( array $event ): string {
+/** A listing can belong to more than one tech subject (e.g. AI filmmaking). */
+function suzy_vte_archive_topics( array $event ): array {
     $title = strtolower( (string) ( $event['title'] ?? '' ) );
-    if ( ! empty( $event['ai_relevant'] ) ) { return 'ai'; }
-    if ( preg_match( '/film|music|creative|art\\b|design|ux\\b|game|media|immersive|\\b(?:computer simulations?|digital twins?|world[ -]?building|simulations for moving the hearts of the people|touchdesigner)\\b/', $title ) ) {
-        return 'creative';
+    $topics = [];
+    if ( ! empty( $event['ai_relevant'] ) || preg_match( '/\b(?:ai|geoai|genai|artificial intelligence|machine learning|ml|llms?|agentic|generative|neural|deep learning|grok|chatgpt|large language models?)\b/', $title ) ) {
+        $topics[] = 'ai';
     }
-    if ( preg_match( '/\\bai\\b|machine learning|\\bml\\b|llm|prompt|agentic|generative|neural/', $title ) ) {
-        return 'ai';
+    if ( preg_match( '/\b(?:film|music|creative|art|design|ux|game|media|immersive|computer simulations?|digital twins?|world[ -]?building|simulations for moving the hearts of the people|touchdesigner)\b/', $title ) ) {
+        $topics[] = 'creative';
     }
-    if ( preg_match( '/security|infosec|cyber|privacy|defcon|hackathon|ctf|threat/', $title ) ) {
-        return 'security';
+    if ( preg_match( '/\b(?:security|infosec|cyber[\s-]?security|privacy|def[\s-]?con|ctf|threat|phishing)\b/', $title )
+        || preg_match( '/\b(?:DC604|VanCitySec|White.Hat Security Community|Vancouver Cyber Meetups)\b/i', (string) ( $event['source'] ?? '' ) ) ) {
+        $topics[] = 'security';
     }
-    if ( preg_match( '/cloud|aws|azure|devops|platform|kubernetes|network|infrastructure|dns|data center/', $title ) ) {
-        return 'infrastructure';
+    if ( preg_match( '/\b(?:developer[s]?|coding|programming|javascript|python|software|web3|blockchain|hackathon|dotnet)\b|(?<!\w)\.net\b/', $title ) ) {
+        $topics[] = 'developer';
     }
-    if ( preg_match( '/startup|founder|venture|invest|pitch|entrepreneur|business|fintech/', $title ) ) {
-        return 'startup';
+    if ( preg_match( '/\b(?:cloud|aws|azure|devops|platform engineering|kubernetes|computer networks?|infrastructure|dns|data cent(?:er|re))\b/', $title ) ) {
+        $topics[] = 'infrastructure';
     }
-    if ( preg_match( '/developer|coding|programming|javascript|python|software|web3|blockchain|workshop|build/', $title ) ) {
-        return 'developer';
+    if ( preg_match( '/\b(?:startups?|founders?|venture|investment|pitch|entrepreneurs?|business|fintech|demo day)\b/', $title ) ) {
+        $topics[] = 'startup';
     }
-    return 'other';
+    return $topics ?: [ 'other' ];
+}
+
+/** Backwards-compatible primary topic, prioritizing explicit AI evidence. */
+function suzy_vte_archive_topic( array $event ): string {
+    return suzy_vte_archive_topics( $event )[0];
 }
 
 /** Page-local archive, filters and small monthly distribution without JS or API calls. */
@@ -333,7 +340,7 @@ function suzy_vte_render_archive_html( ?array $listings = null, ?int $now = null
         $stamp = (int) ( $event['start'] ?? 0 );
         return $stamp > 0
             && wp_date( 'Y', $stamp, suzy_vte_vancouver_timezone( $stamp ) ) === $year
-            && ( 'all' === $topic || suzy_vte_archive_topic( $event ) === $topic );
+            && ( 'all' === $topic || in_array( $topic, suzy_vte_archive_topics( $event ), true ) );
     } ) );
     $months = array_fill( 1, 12, 0 );
     foreach ( $filtered as $event ) {
@@ -402,7 +409,7 @@ function suzy_vte_render_archive_html( ?array $listings = null, ?int $now = null
                             <div class="vte-meta">
                                 <?php if ( ! empty( $event['location'] ) ) : ?><span class="vte-location"><?php echo esc_html( $event['location'] ); ?></span><?php endif; ?>
                                 <span class="vte-source"><?php echo esc_html( $event['source'] ?? '' ); ?></span>
-                                <span class="vte-archive__topic"><?php echo esc_html( $topics[ suzy_vte_archive_topic( $event ) ] ); ?></span>
+                                <?php foreach ( suzy_vte_archive_topics( $event ) as $event_topic ) : ?><span class="vte-archive__topic"><?php echo esc_html( $topics[ $event_topic ] ); ?></span><?php endforeach; ?>
                                 <span class="vte-archive__provenance"><?php echo ( $event['origin'] ?? '' ) === 'verified' ? 'Verified listing' : 'Captured from feed'; ?></span>
                             </div>
                         </li>
