@@ -156,3 +156,10 @@ test("world map and dropdown list only populated neighbourhoods with Canadian co
  assert.match(src, /function suzy_yvr_neighbourhood_counts/);
  assert.doesNotMatch(page, /Choose your neighborhood|>Neighborhood<\/label>/);
 });
+
+
+test("BC + AI is the first direct tech community calendar", () => {
+  const page = read("page-vancouver-events.php");
+  assert.match(page, /aria-label="Tech and hacker community sources"/);
+  assert.ok(page.includes("[ 'BC + AI'=>'https://luma.com/vancouver-ai', 'DCTRL'"));
+});
