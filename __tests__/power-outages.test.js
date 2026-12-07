@@ -35,32 +35,42 @@ test('dashboard includes all BC reports and distinguishes an outage feed failure
   assert.equal(h.records.children.length,0);
 });
 
-test('homepage HUD stays in flow, tracks local and provincial counts, clears outages and fails visibly',async()=>{
-  const h=harness('home',snapshot([row(1,'Vancouver'),row(2,'Burnaby')]));
+const hudCode = fs.readFileSync(require('node:path').join(__dirname, '../assets/js/yvr-power-hud.js'), 'utf8');
+function hudHarness(initial) {
+  let data=initial, refresh;
+  const nodes={};
+  const panel={dataset:{endpoint:'/power?scope=vancouver'},hidden:false,querySelector(selector){return nodes[selector] ||= {textContent:'', hidden:false}}};
+  vm.runInNewContext(hudCode,{Intl,Date,fetch:async()=>({ok:true,json:async()=>data}),document:{querySelectorAll:selector=>{assert.equal(selector,'[data-yvr-power-hud]');return [panel]},addEventListener(){}},setInterval:(cb,ms)=>{assert.equal(ms,300000);refresh=cb}});
+  return {panel,nodes,update(next){data=next;refresh()}};
+}
+test('home HUD excludes every non-Vancouver record, including larger Port Hardy outages',async()=>{
+  const h=hudHarness(snapshot([row(1,'Vancouver'),{...row(2,'Port Hardy'),customers:9999,area:'Port Hardy'},row(3,'North Vancouver'),row(4,'Vancouver')]));
   await flush();
-  assert.equal(h.panel.hidden,false);
   assert.equal(h.panel.dataset.state,'alert');
-  assert.equal(h.stats.local.textContent,'1');
-  assert.equal(h.stats.customers.textContent,'145');
-  assert.equal(h.stats.province.textContent,'2');
-  assert.match(h.records.children[0].textContent,/Test area/);
-  h.update(snapshot([row(2,'Burnaby')])); await flush();
-  assert.equal(h.panel.hidden,false);
-  assert.equal(h.panel.dataset.state,'clear');
-  assert.equal(h.stats.local.textContent,'0');
-  assert.equal(h.stats.province.textContent,'1');
-  assert.equal(h.records.children.length,0);
+  assert.equal(h.nodes['[data-hud-stat="outages"]'].textContent,'2');
+  assert.equal(h.nodes['[data-hud-stat="customers"]'].textContent,'290');
+  assert.match(h.nodes['[data-hud-incident]'].textContent,/Test area/);
+  assert.doesNotMatch(Object.values(h.nodes).map(n=>n.textContent).join(' '),/Port Hardy|North Vancouver|9999/);
+  h.update(snapshot([row(2,'Port Hardy')])); await flush();
+  assert.equal(h.panel.dataset.state,'clear'); assert.equal(h.nodes['[data-hud-stat="outages"]'].textContent,'0');
+  assert.equal(h.nodes['[data-hud-incident]'].hidden,true); assert.equal(h.nodes['[data-hud-incident]'].textContent,'');
   h.update({available:false,outages:[]}); await flush();
-  assert.equal(h.panel.hidden,false);
-  assert.equal(h.panel.dataset.state,'unknown');
-  assert.equal(h.stats.local.textContent,'—');
-  assert.match(h.status.textContent,/feed unavailable/);
+  assert.equal(h.panel.dataset.state,'unknown'); assert.equal(h.nodes['[data-hud-stat="outages"]'].textContent,'—');
+  assert.match(h.nodes['[data-hud-status]'].textContent,/feed unavailable/);
 });
-test('homepage template mounts an in-flow window and loads its shared assets',()=>{
+test('homepage uses isolated asset handles, scoped REST feed and full-width in-flow layout',()=>{
   const path=require('node:path');
   const source=fs.readFileSync(path.join(__dirname,'../page-home.php'),'utf8');
   assert.match(source,/suzy_power_home_window\(\)/);
   const php=fs.readFileSync(path.join(__dirname,'../inc/power-outages.php'),'utf8');
-  assert.match(php,/is_front_page\(\)/);
-  assert.match(php,/data-suzy-power="home"/);
+  const home=php.slice(php.indexOf('function suzy_power_home_window'));
+  assert.match(home,/data-yvr-power-hud/); assert.doesNotMatch(home,/data-suzy-power=/);
+  assert.match(home,/add_query_arg\( 'scope', 'vancouver'/);
+  assert.doesNotMatch(home,/province|BC HYDRO OUTAGES/);
+  assert.match(php,/assets\/js\/yvr-power-hud.js/);
+  assert.match(php,/assets\/css\/yvr-power-hud.css/);
+  const css=fs.readFileSync(path.join(__dirname,'../assets/css/yvr-power-hud.css'),'utf8');
+  assert.match(css,/grid-column: 1 \/ -1/);
+  assert.match(css,/max-width: none/);
+  assert.doesNotMatch(css,/position:\s*fixed|overflow:\s*auto/);
 });

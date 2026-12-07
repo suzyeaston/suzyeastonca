@@ -29,4 +29,7 @@ verify( [], suzy_power_normalize( '[]' ), 'valid empty feed' );
 verify( null, suzy_power_normalize( '{}' ), 'invalid empty object' );
 verify( null, suzy_power_normalize( '[{}]' ), 'malformed record' );
 verify( null, suzy_power_normalize( '<html>unavailable</html>' ), 'HTTP error body' );
+$snapshot = [ 'available' => true, 'outages' => [ [ 'municipality' => 'Vancouver' ], [ 'municipality' => 'Port Hardy' ], [ 'municipality' => 'North Vancouver' ] ] ];
+verify( [ [ 'municipality' => 'Vancouver' ] ], suzy_power_scope_snapshot( $snapshot, 'vancouver' )['outages'], 'Vancouver only' );
+verify( $snapshot, suzy_power_scope_snapshot( $snapshot, null ), 'province-wide dashboard unchanged' );
 echo "Power outage normalization tests passed.\n";

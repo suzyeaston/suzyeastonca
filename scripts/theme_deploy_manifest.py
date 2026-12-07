@@ -171,6 +171,8 @@ THEME_FILES = [
     "assets/css/lousy-outages-page.css",
     "assets/css/power-outages.css",
     "assets/js/power-outages.js",
+    "assets/css/yvr-power-hud.css",
+    "assets/js/yvr-power-hud.js",
     "assets/css/lousy-outages-theme-isolation.css",
     "assets/css/lousy-outages-teaser.css",
     "assets/js/lousy-outages-teaser.js",

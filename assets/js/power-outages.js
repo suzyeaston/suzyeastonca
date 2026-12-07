@@ -13,8 +13,8 @@
     return node;
   };
   document.querySelectorAll('[data-suzy-power]').forEach(panel => {
+    if (!['bc', 'vancouver'].includes(panel.dataset.suzyPower)) return;
     const popup = panel.dataset.suzyPower === 'vancouver';
-    const home = panel.dataset.suzyPower === 'home';
     const status = panel.querySelector('.suzy-power__status');
     const records = panel.querySelector('.suzy-power__records');
     const dismiss = panel.querySelector('.suzy-power__dismiss');
@@ -28,28 +28,8 @@
       try { sessionStorage.setItem(storageKey, dismissed); } catch (_) {}
       panel.hidden = true;
     });
-    const renderHome = data => {
-      const available = data && data.available === true && Array.isArray(data.outages);
-      const local = available ? data.outages.filter(row => row.municipality.trim().toLowerCase() === 'vancouver') : [];
-      const customers = local.reduce((total, row) => total + row.customers, 0);
-      const state = !available ? 'unknown' : local.length ? 'alert' : 'clear';
-      panel.dataset.state = state;
-      panel.querySelector('[data-power-verdict]').textContent = !available ? 'FEED OFFLINE' : local.length ? 'OUTAGE DETECTED' : 'NO LOCAL OUTAGES REPORTED';
-      const values = {local: local.length, customers, province: available ? data.outages.length : 0};
-      Object.entries(values).forEach(([key, value]) => {
-        panel.querySelector('[data-power-stat="' + key + '"]').textContent = available ? value.toLocaleString('en-CA') : '—';
-      });
-      status.textContent = available ? 'BC Hydro · checked ' + formatTime(data.checked_at) + ' · updates every 5 min' : 'BC Hydro feed unavailable. Check the official map.';
-      if (local.length) {
-        const lead = local.reduce((largest, row) => row.customers > largest.customers ? row : largest);
-        records.append(element('p', (lead.area || lead.municipality) + ' · ' + lead.customers.toLocaleString('en-CA') + ' affected · ' + (lead.planned ? 'Planned work' : lead.cause || 'Reported outage')));
-        records.append(element('p', (lead.estimate ? 'Est. restoration ' + formatTime(lead.estimate) : 'Restoration estimate unavailable') + (lead.crew ? ' · ' + lead.crew : ''), 'suzy-power__note'));
-        if (local.length > 1) records.append(element('p', 'Largest local incident shown. See full board for all reports.', 'suzy-power__note'));
-      }
-    };
     const render = data => {
       records.replaceChildren();
-      if (home) { renderHome(data); return; }
       if (!data || data.available !== true || !Array.isArray(data.outages)) {
         panel.hidden = popup;
         status.textContent = 'BC Hydro feed unavailable. Check the official map for current information.';

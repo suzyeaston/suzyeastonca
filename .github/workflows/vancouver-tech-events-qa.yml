@@ -7,6 +7,8 @@ on:
       - 'inc/power-outages.php'
       - 'assets/js/power-outages.js'
       - 'assets/css/power-outages.css'
+      - 'assets/css/yvr-power-hud.css'
+      - 'assets/js/yvr-power-hud.js'
       - 'tests/power-outages-test.php'
       - '__tests__/power-outages.test.js'
       - 'page-lousy-outages.php'
@@ -24,6 +26,8 @@ on:
       - 'inc/power-outages.php'
       - 'assets/js/power-outages.js'
       - 'assets/css/power-outages.css'
+      - 'assets/css/yvr-power-hud.css'
+      - 'assets/js/yvr-power-hud.js'
       - 'tests/power-outages-test.php'
       - '__tests__/power-outages.test.js'
       - 'page-lousy-outages.php'
@@ -63,6 +67,7 @@ jobs:
           php -l page-home.php
           php tests/power-outages-test.php
           node --check assets/js/power-outages.js
+          node --check assets/js/yvr-power-hud.js
           node --test __tests__/power-outages.test.js
       - name: Build generated social assets for production manifest check
         run: |
