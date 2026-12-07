@@ -10,6 +10,7 @@ on:
       - 'tests/power-outages-test.php'
       - '__tests__/power-outages.test.js'
       - 'page-lousy-outages.php'
+      - 'page-home.php'
       - 'inc/vancouver-tech-events-archive.php'
       - 'style.css'
       - 'scripts/theme_deploy_manifest.py'
@@ -26,6 +27,7 @@ on:
       - 'tests/power-outages-test.php'
       - '__tests__/power-outages.test.js'
       - 'page-lousy-outages.php'
+      - 'page-home.php'
       - 'inc/vancouver-tech-events-archive.php'
       - 'style.css'
       - 'scripts/theme_deploy_manifest.py'
@@ -58,6 +60,7 @@ jobs:
         run: |
           php -l inc/power-outages.php
           php -l page-lousy-outages.php
+          php -l page-home.php
           php tests/power-outages-test.php
           node --check assets/js/power-outages.js
           node --test __tests__/power-outages.test.js

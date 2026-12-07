@@ -19,6 +19,8 @@ get_header();
 
         <?php get_template_part( 'parts/home-commercial-strip' ); ?>
 
+        <?php if ( function_exists( 'suzy_power_home_window' ) ) { suzy_power_home_window(); } ?>
+
         <?php get_template_part( 'parts/home-vancouver-event-radar' ); ?>
 
         <?php get_template_part( 'parts/home-radio-feature' ); ?>
