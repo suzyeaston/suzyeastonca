@@ -98,7 +98,7 @@ function suzy_power_is_events(): bool {
 }
 
 add_action( 'wp_enqueue_scripts', static function () {
-    if ( ! suzy_power_is_dashboard() && ! suzy_power_is_events() ) {
+    if ( ! suzy_power_is_dashboard() && ! suzy_power_is_events() && ! is_front_page() && ! is_page_template( 'page-home.php' ) ) {
         return;
     }
     $dir = get_template_directory();
@@ -119,6 +119,28 @@ function suzy_power_panel( bool $popup = false ): void {
         <p class="suzy-power__links"><a href="<?php echo esc_url( SUZY_POWER_MAP ); ?>" target="_blank" rel="noopener noreferrer">Official BC Hydro outage map ↗</a>
         <?php if ( $popup ) : ?> · <a href="<?php echo esc_url( home_url( '/lousy-outages/' ) ); ?>">Lousy Outages</a><?php endif; ?></p>
         <noscript><p>Live power updates require JavaScript. Check the official map above.</p></noscript>
+    </section>
+    <?php
+}
+
+
+/** Compact, in-flow homepage HUD. Never a dismissible popup. */
+function suzy_power_home_window(): void {
+    ?>
+    <section class="suzy-power suzy-power--home" data-suzy-power="home" data-state="loading" data-endpoint="<?php echo esc_url( rest_url( 'lousy-outages/v1/power' ) ); ?>" aria-labelledby="suzy-power-home-title">
+        <header class="suzy-power__home-head">
+            <h2 id="suzy-power-home-title" class="pixel-font">⚡ YVR / POWER GRID</h2>
+            <span class="suzy-power__home-chip"><i aria-hidden="true"></i><span data-power-verdict>SCANNING</span></span>
+        </header>
+        <div class="suzy-power__home-readout" aria-label="Active power outage counts">
+            <div><strong data-power-stat="local">—</strong><span>VANCOUVER OUTAGES</span></div>
+            <div><strong data-power-stat="customers">—</strong><span>LOCAL CUSTOMERS OUT</span></div>
+            <div><strong data-power-stat="province">—</strong><span>BC HYDRO OUTAGES</span></div>
+        </div>
+        <p class="suzy-power__status" role="status">Connecting to BC Hydro…</p>
+        <div class="suzy-power__records"></div>
+        <p class="suzy-power__links"><a href="<?php echo esc_url( home_url( '/lousy-outages/' ) ); ?>">Full outage board »</a> · <a href="<?php echo esc_url( SUZY_POWER_MAP ); ?>" target="_blank" rel="noopener noreferrer">BC Hydro map ↗</a></p>
+        <noscript><p>Live updates require JavaScript. Use the BC Hydro map for current reports.</p></noscript>
     </section>
     <?php
 }

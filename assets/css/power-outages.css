@@ -13,3 +13,36 @@
 .suzy-power--popup{position:fixed;bottom:1rem;right:1rem;z-index:9999;width:min(26rem,calc(100vw - 2rem));max-height:calc(100vh - 2rem);overflow:auto;margin:0;box-shadow:0 8px 32px #0008}
 .suzy-power--popup .suzy-power__records{max-height:13rem}
 @media(max-width:600px){.suzy-power--popup{bottom:.5rem;right:.5rem;width:calc(100vw - 1rem);max-height:65vh}.suzy-power--popup .suzy-power__records{max-height:9rem}}
+
+/* Homepage arcade HUD: a permanent in-flow window, not a modal or overlay. */
+#homepage-content .suzy-power--home {
+  --power-accent: #89b9ff;
+  grid-column: 1 / -1;
+  align-self: stretch;
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+  padding: .65rem .85rem;
+  border: 1px solid var(--power-accent);
+  border-radius: 5px;
+  color: #def7ef;
+  background: repeating-linear-gradient(0deg, #ffffff05 0 1px, transparent 1px 4px), #07131b;
+  box-shadow: 3px 3px 0 #25344d, inset 0 0 15px #8ce8ff12;
+  font: .75rem/1.5 "IBM Plex Mono", ui-monospace, monospace;
+}
+#homepage-content .suzy-power--home[data-state="clear"] { --power-accent: #82f2a6; }
+#homepage-content .suzy-power--home[data-state="alert"] { --power-accent: #ffe175; }
+#homepage-content .suzy-power--home[data-state="unknown"] { --power-accent: #91bbff; }
+.suzy-power__home-head { display: flex; gap: .5rem; flex-wrap: wrap; justify-content: space-between; align-items: center; border-bottom: 1px solid #91bbff40; padding-bottom: .4rem; }
+#homepage-content .suzy-power--home h2 { margin: 0; color: var(--power-accent); font: 700 .8rem/1.5 "Press Start 2P", monospace; }
+.suzy-power__home-chip { display: inline-flex; align-items: center; gap: .35rem; color: var(--power-accent); font-size: .67rem; font-weight: 700; }
+.suzy-power__home-chip i { width: 8px; height: 8px; background: var(--power-accent); box-shadow: 0 0 8px var(--power-accent); }
+.suzy-power__home-readout { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .4rem; margin: .5rem 0; }
+.suzy-power__home-readout > div { padding: .35rem; border: 1px solid #91bbff38; background: #091c25; min-width: 0; }
+.suzy-power__home-readout strong { display: block; color: var(--power-accent); font: 700 1.3rem/1.1 ui-monospace, monospace; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.suzy-power__home-readout span { display: block; font-size: .61rem; line-height: 1.4; margin-top: .2rem; color: #b7dbd4; }
+#homepage-content .suzy-power--home .suzy-power__records { display: grid; gap: 0; max-height: none; overflow: visible; }
+#homepage-content .suzy-power--home p { margin: .2rem 0; font: inherit; }
+#homepage-content .suzy-power--home .suzy-power__status { color: #b7dbd4; }
+#homepage-content .suzy-power--home .suzy-power__links { margin-top: .35rem; }
+@media (max-width: 420px) { #homepage-content .suzy-power--home h2 { font-size: .64rem; } .suzy-power__home-readout strong { font-size: 1rem; } .suzy-power__home-readout span { font-size: .57rem; } }
