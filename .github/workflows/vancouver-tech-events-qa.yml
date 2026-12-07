@@ -4,6 +4,12 @@ on:
   pull_request:
     paths:
       - 'inc/vancouver-tech-events.php'
+      - 'inc/power-outages.php'
+      - 'assets/js/power-outages.js'
+      - 'assets/css/power-outages.css'
+      - 'tests/power-outages-test.php'
+      - '__tests__/power-outages.test.js'
+      - 'page-lousy-outages.php'
       - 'inc/vancouver-tech-events-archive.php'
       - 'style.css'
       - 'scripts/theme_deploy_manifest.py'
@@ -14,6 +20,12 @@ on:
     branches: [main]
     paths:
       - 'inc/vancouver-tech-events.php'
+      - 'inc/power-outages.php'
+      - 'assets/js/power-outages.js'
+      - 'assets/css/power-outages.css'
+      - 'tests/power-outages-test.php'
+      - '__tests__/power-outages.test.js'
+      - 'page-lousy-outages.php'
       - 'inc/vancouver-tech-events-archive.php'
       - 'style.css'
       - 'scripts/theme_deploy_manifest.py'
@@ -42,6 +54,13 @@ jobs:
         run: php -l inc/vancouver-tech-events.php && php -l inc/vancouver-tech-events-archive.php && php -l tests/VancouverTechEventsTest.php
       - name: WordPress-free calendar behavior tests
         run: php tests/VancouverTechEventsTest.php
+      - name: Power outage regression tests
+        run: |
+          php -l inc/power-outages.php
+          php -l page-lousy-outages.php
+          php tests/power-outages-test.php
+          node --check assets/js/power-outages.js
+          node --test __tests__/power-outages.test.js
       - name: Build generated social assets for production manifest check
         run: |
           python3 -m pip install pillow
