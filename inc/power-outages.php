@@ -76,12 +76,21 @@ function suzy_power_snapshot(): array {
     return $snapshot;
 }
 
+function suzy_power_scope_snapshot( array $snapshot, $scope ): array {
+    if ( 'vancouver' === $scope ) {
+        $snapshot['outages'] = array_values( array_filter( $snapshot['outages'], static function ( $row ) {
+            return 0 === strcasecmp( trim( $row['municipality'] ), 'Vancouver' );
+        } ) );
+    }
+    return $snapshot;
+}
+
 add_action( 'rest_api_init', static function () {
     register_rest_route( 'lousy-outages/v1', '/power', [
         'methods' => 'GET',
         'permission_callback' => '__return_true',
-        'callback' => static function () {
-            $response = rest_ensure_response( suzy_power_snapshot() );
+        'callback' => static function ( $request ) {
+            $response = rest_ensure_response( suzy_power_scope_snapshot( suzy_power_snapshot(), $request->get_param( 'scope' ) ) );
             $response->header( 'Cache-Control', 'no-store' );
             return $response;
         },
@@ -98,13 +107,17 @@ function suzy_power_is_events(): bool {
 }
 
 add_action( 'wp_enqueue_scripts', static function () {
-    if ( ! suzy_power_is_dashboard() && ! suzy_power_is_events() && ! is_front_page() && ! is_page_template( 'page-home.php' ) ) {
-        return;
-    }
     $dir = get_template_directory();
     $uri = get_template_directory_uri();
-    wp_enqueue_style( 'suzy-power-outages', $uri . '/assets/css/power-outages.css', [], filemtime( $dir . '/assets/css/power-outages.css' ) );
-    wp_enqueue_script( 'suzy-power-outages', $uri . '/assets/js/power-outages.js', [], filemtime( $dir . '/assets/js/power-outages.js' ), true );
+    if ( suzy_power_is_dashboard() || suzy_power_is_events() ) {
+        wp_enqueue_style( 'suzy-power-outages', $uri . '/assets/css/power-outages.css', [], filemtime( $dir . '/assets/css/power-outages.css' ) );
+        wp_enqueue_script( 'suzy-power-outages', $uri . '/assets/js/power-outages.js', [], filemtime( $dir . '/assets/js/power-outages.js' ), true );
+    }
+    if ( is_front_page() || is_page_template( 'page-home.php' ) ) {
+        // Distinct asset URLs and DOM contract: cached dashboard scripts cannot claim this HUD.
+        wp_enqueue_style( 'yvr-power-hud', $uri . '/assets/css/yvr-power-hud.css', [], filemtime( $dir . '/assets/css/yvr-power-hud.css' ) );
+        wp_enqueue_script( 'yvr-power-hud', $uri . '/assets/js/yvr-power-hud.js', [], filemtime( $dir . '/assets/js/yvr-power-hud.js' ), true );
+    }
 } );
 
 function suzy_power_panel( bool $popup = false ): void {
@@ -127,20 +140,24 @@ function suzy_power_panel( bool $popup = false ): void {
 /** Compact, in-flow homepage HUD. Never a dismissible popup. */
 function suzy_power_home_window(): void {
     ?>
-    <section class="suzy-power suzy-power--home" data-suzy-power="home" data-state="loading" data-endpoint="<?php echo esc_url( rest_url( 'lousy-outages/v1/power' ) ); ?>" aria-labelledby="suzy-power-home-title">
-        <header class="suzy-power__home-head">
-            <h2 id="suzy-power-home-title" class="pixel-font">⚡ YVR / POWER GRID</h2>
-            <span class="suzy-power__home-chip"><i aria-hidden="true"></i><span data-power-verdict>SCANNING</span></span>
-        </header>
-        <div class="suzy-power__home-readout" aria-label="Active power outage counts">
-            <div><strong data-power-stat="local">—</strong><span>VANCOUVER OUTAGES</span></div>
-            <div><strong data-power-stat="customers">—</strong><span>LOCAL CUSTOMERS OUT</span></div>
-            <div><strong data-power-stat="province">—</strong><span>BC HYDRO OUTAGES</span></div>
+    <section class="yvr-power-hud" data-yvr-power-hud data-state="loading" data-endpoint="<?php echo esc_url( add_query_arg( 'scope', 'vancouver', rest_url( 'lousy-outages/v1/power' ) ) ); ?>" aria-labelledby="yvr-power-hud-title">
+        <div class="yvr-power-hud__main">
+            <header class="yvr-power-hud__heading">
+                <h2 id="yvr-power-hud-title">⚡ YVR / POWER GRID</h2>
+                <span class="yvr-power-hud__verdict"><i aria-hidden="true"></i><span data-hud-verdict>SCANNING</span></span>
+            </header>
+            <div class="yvr-power-hud__stats" aria-label="Vancouver power outages">
+                <div><strong data-hud-stat="outages">—</strong><span>ACTIVE OUTAGES</span></div>
+                <div><strong data-hud-stat="customers">—</strong><span>CUSTOMERS OUT</span></div>
+            </div>
         </div>
-        <p class="suzy-power__status" role="status">Connecting to BC Hydro…</p>
-        <div class="suzy-power__records"></div>
-        <p class="suzy-power__links"><a href="<?php echo esc_url( home_url( '/lousy-outages/' ) ); ?>">Full outage board »</a> · <a href="<?php echo esc_url( SUZY_POWER_MAP ); ?>" target="_blank" rel="noopener noreferrer">BC Hydro map ↗</a></p>
-        <noscript><p>Live updates require JavaScript. Use the BC Hydro map for current reports.</p></noscript>
+        <div class="yvr-power-hud__details">
+            <p data-hud-incident hidden></p>
+            <p data-hud-restoration hidden></p>
+            <p data-hud-status role="status">Connecting to BC Hydro…</p>
+            <nav aria-label="Power outage links"><a href="<?php echo esc_url( home_url( '/lousy-outages/' ) ); ?>">Full outage board »</a><a href="<?php echo esc_url( SUZY_POWER_MAP ); ?>" target="_blank" rel="noopener noreferrer">BC Hydro map ↗</a></nav>
+            <noscript><p>Live updates require JavaScript. Check the official map.</p></noscript>
+        </div>
     </section>
     <?php
 }

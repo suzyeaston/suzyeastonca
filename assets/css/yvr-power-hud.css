@@ -1,0 +1,46 @@
+/* Persistent arcade instrument — separate from the full outage board and popup. */
+#homepage-content .home-yvr-radar-deck > .yvr-power-hud {
+  --hud-accent: #91bbff;
+  box-sizing: border-box;
+  position: relative;
+  grid-column: 1 / -1;
+  align-self: stretch;
+  justify-self: stretch;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  align-items: center;
+  gap: .75rem 1rem;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  margin: 0;
+  padding: .85rem 1rem;
+  border: 1px solid var(--hud-accent);
+  border-radius: 4px;
+  color: #ddf6ff;
+  background: repeating-linear-gradient(0deg,#ffffff05 0 1px,transparent 1px 4px),#0a1826;
+  box-shadow: 3px 3px 0 #263650, inset 0 0 16px #8ce8ff12;
+  font: .8rem/1.5 "IBM Plex Mono", ui-monospace, monospace;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+#homepage-content .yvr-power-hud[data-state="clear"] { --hud-accent: #82f2a6; }
+#homepage-content .yvr-power-hud[data-state="alert"] { --hud-accent: #ffe175; }
+#homepage-content .yvr-power-hud :is(h2,p,nav,a,strong,span) { background: transparent; text-shadow: none; }
+#homepage-content .yvr-power-hud .yvr-power-hud__heading { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem .75rem; margin:0 0 .5rem; }
+#homepage-content .yvr-power-hud h2 { margin:0; color:var(--hud-accent); font:700 .72rem/1.6 "Press Start 2P", monospace; }
+#homepage-content .yvr-power-hud .yvr-power-hud__verdict { display:inline-flex; gap:.35rem; align-items:center; font:700 .65rem/1.4 ui-monospace, monospace; color:var(--hud-accent); }
+.yvr-power-hud__verdict i { flex:none; width:7px; height:7px; background:var(--hud-accent); box-shadow:0 0 7px var(--hud-accent); }
+#homepage-content .yvr-power-hud .yvr-power-hud__stats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem; }
+#homepage-content .yvr-power-hud .yvr-power-hud__stats > div { min-width:0; border:1px solid #91bbff38; background:#08131c; padding:.4rem .65rem; }
+#homepage-content .yvr-power-hud .yvr-power-hud__stats strong { display:block; color:var(--hud-accent); font:700 1.55rem/1.15 ui-monospace,monospace; font-variant-numeric:tabular-nums; }
+#homepage-content .yvr-power-hud .yvr-power-hud__stats span { display:block; color:#b9d7eb; font:.66rem/1.4 ui-monospace,monospace; }
+#homepage-content .yvr-power-hud .yvr-power-hud__details { min-width:0; }
+#homepage-content .yvr-power-hud p { margin:0 0 .3rem; color:#ddf6ff; font:inherit; }
+#homepage-content .yvr-power-hud [hidden] { display:none!important; }
+#homepage-content .yvr-power-hud [data-hud-incident] { color:var(--hud-accent); font-weight:700; }
+#homepage-content .yvr-power-hud [data-hud-status] { color:#a4c1cf; font-size:.7rem; }
+#homepage-content .yvr-power-hud nav { display:flex; gap:.25rem 1rem; flex-wrap:wrap; margin:0; padding:0; }
+#homepage-content .yvr-power-hud a { color:#a8e7ff; font:700 .73rem/1.5 ui-monospace,monospace; text-decoration:underline; }
+#homepage-content .yvr-power-hud a:focus-visible { outline:2px solid var(--hud-accent); outline-offset:3px; }
+@media(max-width:650px) { #homepage-content .home-yvr-radar-deck > .yvr-power-hud { grid-template-columns:minmax(0,1fr); padding:.65rem; gap:.55rem; } }
