@@ -92,7 +92,23 @@ function suzy_yvr_weather_local( array $event ): bool {
 }
 
 
-/** Official ECCC regional warning data is independent of the city-centre model. */
+/** Keep the alert location explicit: coastal BC is not Metro Vancouver. */
+function suzy_yvr_weather_alert_scope( string $region ): ?string {
+    if ( preg_match( '/^Metro Vancouver\b/i', $region ) ) { return 'metro'; }
+    if ( preg_match( '/^(?:Howe Sound|Sea to Sky|Whistler|Fraser Valley)\b/i', $region ) ) { return 'nearby'; }
+    if ( preg_match( '/^(?:(?:West|East|North|South|Inland) Vancouver Island|Greater Victoria|Southern Gulf Islands)\b/i', $region ) ) { return 'coastal'; }
+    return null;
+}
+
+/** Extract numeric official rainfall totals, never a local-model estimate. */
+function suzy_yvr_weather_alert_rainfall( string $body ): ?string {
+    if ( preg_match( '/\brainfall\s+(?:amounts?\s+(?:totall?ing|of)|totals?\s+of)\s+(\d{1,3})(?:\s*(?:to|[-–—])\s*(\d{1,3}))?\s*mm\b/iu', $body, $m ) ) {
+        return $m[1] . ( ! empty( $m[2] ) ? '–' . $m[2] : '' ) . ' mm';
+    }
+    return null;
+}
+
+/** Official ECCC South Coast warning data is independent of the city-centre model. */
 function suzy_yvr_weather_alerts_parse( array $data, int $now ): ?array {
     if ( ( $data['type'] ?? '' ) !== 'FeatureCollection' || ! is_array( $data['features'] ?? null ) ) { return null; }
     // Never interpret a partial page as an all-clear.
@@ -102,7 +118,8 @@ function suzy_yvr_weather_alerts_parse( array $data, int $now ): ?array {
         $p = $feature['properties'] ?? null;
         if ( ! is_array( $p ) || ! is_string( $p['feature_name_en'] ?? null ) ) { return null; }
         $region = trim( $p['feature_name_en'] );
-        if ( ! preg_match( '/^Metro Vancouver\b/i', $region ) ) { continue; }
+        $scope = suzy_yvr_weather_alert_scope( $region );
+        if ( $scope === null ) { continue; }
         $status = (string) ( $p['status_en'] ?? '' ) . ' ' . (string) ( $p['display_status'] ?? '' );
         if ( preg_match( '/cancel|ended|expired|rescinded|inactive/i', $status ) ) { continue; }
         $expiry = strtotime( (string) ( $p['expiration_datetime'] ?? '' ) );
@@ -112,31 +129,39 @@ function suzy_yvr_weather_alerts_parse( array $data, int $now ): ?array {
         $name = trim( (string) ( $p['alert_short_name_en'] ?? $p['alert_name_en'] ?? '' ) );
         $colour = trim( (string) ( $p['risk_colour_en'] ?? '' ) );
         if ( $name === '' ) { return null; }
-        $body = strip_tags( (string) ( $p['alert_text_en'] ?? '' ) );
+        $body = html_entity_decode( strip_tags( preg_replace( '/<[^>]+>/', ' ', (string) ( $p['alert_text_en'] ?? '' ) ) ?? '' ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+        $body = trim( preg_replace( '/\s+/u', ' ', $body ) ?? '' );
         $river = (bool) preg_match( '/\batmospheric river\b/i', $body );
         if ( ! preg_match( '/warning|watch|advisory/i', $type . ' ' . $name ) && ! $river ) { continue; }
+        // Distant coastal alerts are useful context for province-wide storm damage, not local travel alerts.
+        if ( $scope === 'coastal' && ! $river && ! preg_match( '/rainfall|wind/i', $name ) ) { continue; }
+        $rainfall = suzy_yvr_weather_alert_rainfall( $body );
         // Short names can already contain the type and risk colour.
         $title = $name;
         if ( $type !== '' && stripos( $title, $type ) === false ) { $title .= ' ' . $type; }
         if ( preg_match( '/^(yellow|orange|red)$/i', $colour ) && stripos( $title, $colour ) === false ) { $title = ucfirst( $colour ) . ' ' . $title; }
-        $key = strtolower( $title );
-        if ( ! isset( $groups[$key] ) ) { $groups[$key] = [ 'title'=>$title, 'regions'=>[], 'atmospheric_river'=>false ]; }
+        // Different warnings can have different totals and storm descriptions. Do not merge them indiscriminately.
+        $key = strtolower( $title ) . '|' . $scope . '|' . ( $river ? 'river' : '' ) . '|' . $rainfall;
+        if ( ! isset( $groups[$key] ) ) { $groups[$key] = [ 'title'=>$title, 'scope'=>$scope, 'regions'=>[], 'atmospheric_river'=>$river, 'rainfall'=>$rainfall ]; }
         $groups[$key]['regions'][$region] = $region;
         $groups[$key]['atmospheric_river'] = $groups[$key]['atmospheric_river'] || $river;
     }
     foreach ( $groups as &$group ) { $group['regions'] = array_values( $group['regions'] ); }
     unset( $group );
-    return array_values( $groups );
+    $groups = array_values( $groups );
+    $rank = [ 'metro'=>0, 'nearby'=>1, 'coastal'=>2 ];
+    usort( $groups, static function ( $a, $b ) use ( $rank ) { return $rank[$a['scope']] <=> $rank[$b['scope']] ?: (int) $b['atmospheric_river'] <=> (int) $a['atmospheric_river']; } );
+    return $groups;
 }
 
 function suzy_yvr_weather_alerts( int $now ): ?array {
     if ( defined( 'SUZY_YVR_WEATHER_DISABLED' ) && SUZY_YVR_WEATHER_DISABLED ) { return null; }
-    $key = 'suzy_yvr_eccc_alerts_v1';
+    $key = 'suzy_yvr_eccc_alerts_v2';
     $cached = get_transient( $key );
     if ( is_array( $cached ) ) { return isset( $cached['data'] ) ? suzy_yvr_weather_alerts_parse( $cached['data'], $now ) : null; }
     // Fixed regional bounding box, not visitor geolocation. Filter official region names server-side.
-    $url = 'https://api.weather.gc.ca/collections/weather-alerts/items?f=json&bbox=-123.35,49.0,-122.35,49.55&limit=100';
-    $response = wp_remote_get( $url, [ 'timeout'=>4, 'redirection'=>1, 'limit_response_size'=>2000000 ] );
+    $url = 'https://api.weather.gc.ca/collections/weather-alerts/items?f=json&bbox=-128.1,48.0,-121.2,51.0&limit=200';
+    $response = wp_remote_get( $url, [ 'timeout'=>4, 'redirection'=>1, 'limit_response_size'=>5000000 ] );
     $data = ! is_wp_error( $response ) && (int) wp_remote_retrieve_response_code( $response ) === 200 ? json_decode( wp_remote_retrieve_body( $response ), true ) : null;
     $alerts = is_array( $data ) ? suzy_yvr_weather_alerts_parse( $data, $now ) : null;
     // Keep only the properties needed for expiry checks; never cache large polygon geometries.
@@ -153,6 +178,7 @@ function suzy_yvr_weather_context( int $now ): array {
     $alerts = suzy_yvr_weather_alerts( $now );
     $outlook['alerts_available'] = $alerts !== null;
     $outlook['alerts'] = $alerts ?? [];
+    $outlook['local_elevated'] = ! empty( $outlook['elevated'] ) || (bool) array_filter( $alerts ?? [], static function ( $alert ) { return $alert['scope'] !== 'coastal'; } );
     $outlook['elevated'] = ! empty( $alerts ) || ! empty( $outlook['elevated'] );
     return $outlook;
 }

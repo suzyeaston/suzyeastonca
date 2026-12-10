@@ -100,3 +100,19 @@ test('official regional warning beats benign model and can show without power or
  h.update(snap('metro',[],[],{...w,alerts:[],alerts_available:false,elevated:false}));await flush();
  assert.match(h.nodes['[data-hud-weather]'].textContent,/Official weather alerts unavailable/);
 });
+
+test('coastal atmospheric river context survives ended Metro rainfall, with explicit scopes',async()=>{
+ const local={title:'Yellow Wind warning',scope:'metro',regions:['Metro Vancouver - southeast including Surrey and Langley'],atmospheric_river:false};
+ const nearby={title:'Yellow Rainfall warning',scope:'nearby',regions:['Howe Sound','Whistler'],rainfall:'50–90 mm',atmospheric_river:false};
+ const coastal={title:'Yellow Rainfall warning',scope:'coastal',regions:['Inland Vancouver Island'],rainfall:'100–160 mm',atmospheric_river:true};
+ const w={temp:10,phrase:'Overcast',rain:37,precip_total:5,elevated:true,local_elevated:true,alerts_available:true,alerts:[local,nearby,coastal]};
+ const h=harness('metro',snap('metro',[],[],w),true),e=harness('metro',snap('metro',[],[],w)),d=harness('bc',snap('bc',[],[],w));await flush();
+ for(const text of [h.nodes['[data-hud-weather]'].textContent,e.nodes['[data-power-weather]'].textContent,d.nodes['[data-power-weather]'].textContent]){
+  assert.match(text,/Yellow Wind warning · Metro Vancouver: southeast including Surrey and Langley/);
+  assert.match(text,/50–90 mm official forecast total · Nearby South Coast: Howe Sound; Whistler/);
+  assert.match(text,/atmospheric river · 100–160 mm official forecast total · Coastal BC: Inland Vancouver Island/);
+  assert.match(text,/Vancouver hourly model: Overcast/);
+ }
+ e.update(snap('metro',[],[],{...w,alerts:[coastal],local_elevated:false}));await flush();
+ assert.equal(e.panel.hidden,true,'island-only warning does not independently trigger a Vancouver venue advisory');
+});

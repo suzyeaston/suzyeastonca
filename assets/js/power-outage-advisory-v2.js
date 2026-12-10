@@ -12,7 +12,8 @@
   const outlook = w=>{
     if(!w)return '';
     const notices=Array.isArray(w.alerts)?w.alerts.filter(a=>a&&typeof a.title==='string'&&Array.isArray(a.regions)):[];
-    const alertText=notices.length?'Environment Canada: '+notices.map(a=>a.title+(a.atmospheric_river?' · atmospheric river':'')+' · '+a.regions.map(r=>r.replace(/^Metro Vancouver\s*[-–—]?\s*/i,'')||r).join('; ')).join(' | ')+'. ':w.alerts_available===false?'Official weather alerts unavailable. ':'';
+    const labels={metro:'Metro Vancouver',nearby:'Nearby South Coast',coastal:'Coastal BC'};
+    const alertText=notices.length?'Environment Canada: '+notices.map(a=>a.title+(a.atmospheric_river?' · atmospheric river':'')+(a.rainfall?' · '+a.rainfall+' official forecast total':'')+' · '+(labels[a.scope]?labels[a.scope]+': ':'')+a.regions.map(r=>r.replace(/^Metro Vancouver\s*[-–—]?\s*/i,'')||r).join('; ')).join(' | ')+'. ':w.alerts_available===false?'Official weather alerts unavailable. ':'';
     if(!Number.isFinite(w.temp)||typeof w.phrase!=='string')return alertText+'Vancouver model forecast unavailable.';
     let text='Vancouver hourly model: '+w.phrase+' · '+w.temp+'°C';
     if(Number.isFinite(w.rain))text+=' · '+w.rain+'% precipitation chance this hour';
@@ -64,9 +65,10 @@
       const major=!!(bc&&bc.major===true);
       const meaningful=!!(metro&&metro.significant===true);
       const w=outlook(data?.weather);
+      const travelWeather=(data?.weather?.local_elevated??data?.weather?.elevated)===true;
       if(weather){weather.hidden=events&&!w;weather.textContent=w||'Vancouver forecast unavailable.';}
-      panel.hidden=events&&!meaningful&&!major&&data?.weather?.elevated!==true;
-      panel.dataset.state=!available?'unknown':events?(meaningful||major||data?.weather?.elevated===true?'alert':'clear'):(rows.length?'alert':'clear');
+      panel.hidden=events&&!meaningful&&!major&&!travelWeather;
+      panel.dataset.state=!available?'unknown':events?(meaningful||major||travelWeather?'alert':'clear'):(rows.length?'alert':'clear');
       if(!available){status.textContent='BC Hydro feed unavailable. Check the official map.';return;}
       if(events){
         status.textContent=metro?'Metro Vancouver · '+summary(metro)+' · checked '+formatTime(data.checked_at):'Metro Vancouver outage totals unavailable.';
