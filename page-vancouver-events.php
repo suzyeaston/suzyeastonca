@@ -68,6 +68,7 @@ if ( 'archive' === $filters['view'] ) {
         <div class="yve__hero-art" aria-hidden="true"><svg class="yve__ship" aria-hidden="true" focusable="false" viewBox="0 0 32 24" shape-rendering="crispEdges"><path fill="#f7a6df" d="M14 0h4v4h4v4h4v4h4v8h-8v-4h-4v8h-4v-8h-4v4H2v-8h4V8h4V4h4z"/><path fill="#88ffe1" d="M14 4h4v8h-4zM6 12h4v4H6zm16 0h4v4h-4z"/><path fill="#f8ef86" d="M14 20h4v4h-4z"/></svg><span>47 // YVR</span><span>◆ ◆ ◆</span></div>
     </header>
 
+    <?php if ( 'upcoming' === $filters['view'] && function_exists( 'suzy_power_panel' ) ) { suzy_power_panel( true ); } ?>
     <?php if ( 'upcoming' === $filters['view'] && function_exists( 'suzy_transit_panel' ) ) { suzy_transit_panel( 'events' ); } ?>
     <?php if ( 'upcoming' === $filters['view'] && function_exists( 'suzy_telecom_panel' ) ) { suzy_telecom_panel( 'events' ); } ?>
 

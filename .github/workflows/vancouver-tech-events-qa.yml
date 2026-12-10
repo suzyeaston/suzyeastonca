@@ -5,6 +5,7 @@ on:
     paths:
       - 'inc/vancouver-tech-events.php'
       - 'inc/power-outages.php'
+      - 'inc/vancouver-events-weather.php'
       - 'inc/transit-disruptions.php'
       - 'inc/telecom-disruptions.php'
       - 'assets/js/telecom-disruptions.js'
@@ -36,6 +37,7 @@ on:
     paths:
       - 'inc/vancouver-tech-events.php'
       - 'inc/power-outages.php'
+      - 'inc/vancouver-events-weather.php'
       - 'inc/transit-disruptions.php'
       - 'inc/telecom-disruptions.php'
       - 'assets/js/telecom-disruptions.js'
@@ -87,6 +89,7 @@ jobs:
       - name: Power outage regression tests
         run: |
           php -l inc/power-outages.php
+          php -l inc/vancouver-events-weather.php
           php -l page-lousy-outages.php
           php -l page-home.php
           php tests/power-outages-test.php
