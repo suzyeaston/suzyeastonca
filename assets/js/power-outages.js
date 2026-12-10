@@ -1,73 +1,88 @@
 (() => {
   'use strict';
   const INTERVAL = 5 * 60 * 1000;
-  const FORMAT = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Vancouver', month: 'short', day: 'numeric',
-    hour: 'numeric', minute: '2-digit', timeZoneName: 'short'
-  });
-  const formatTime = value => Number.isFinite(value) && value > 0 ? FORMAT.format(new Date(value * 1000)) : 'Not available';
-  const element = (tag, text, cls) => {
-    const node = document.createElement(tag);
-    if (text) node.textContent = text;
-    if (cls) node.className = cls;
-    return node;
+  const FORMAT = new Intl.DateTimeFormat('en-CA', {timeZone:'America/Vancouver',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+  const formatTime = value => Number.isFinite(value) && value > 0 ? FORMAT.format(new Date(value * 1000)) + ' PT' : 'Not available';
+  const count = n => Number(n).toLocaleString('en-CA');
+  const element = (tag,text,cls) => {const node=document.createElement(tag);if(text)node.textContent=text;if(cls)node.className=cls;return node;};
+  const validRows = rows => Array.isArray(rows) ? rows.filter(r=>r && typeof r.municipality==='string' && Number.isFinite(r.customers) && r.customers>=0) : [];
+  const totals = rows => ({outages:rows.length,customers:rows.reduce((n,r)=>n+r.customers,0),unplanned_outages:rows.filter(r=>!r.planned).length,unplanned_customers:rows.filter(r=>!r.planned).reduce((n,r)=>n+r.customers,0),planned_outages:rows.filter(r=>r.planned).length,planned_customers:rows.filter(r=>r.planned).reduce((n,r)=>n+r.customers,0)});
+  const order = (a,b) => Number(!!a.planned)-Number(!!b.planned) || b.customers-a.customers;
+  const summary = t => count(t.outages)+' active outage'+(t.outages===1?'':'s')+' · '+count(t.customers)+' customers affected'+(t.planned_outages?' · '+count(t.unplanned_customers)+' unplanned / '+count(t.planned_customers)+' planned customers':'');
+  const outlook = w => {
+    if(!w || !Number.isFinite(w.temp) || typeof w.phrase!=='string')return '';
+    let text='Vancouver forecast: '+w.phrase+' · '+w.temp+'°C';
+    if(Number.isFinite(w.rain)) text+=' · '+w.rain+'% precipitation chance';
+    if(Number.isFinite(w.gust_max)) text+=' · gusts up to '+w.gust_max+' km/h in next 6h';
+    if(Number.isFinite(w.precip_max) && w.precip_max>0) text+=' · up to '+w.precip_max+' mm in an hour';
+    return (w.elevated?'Elevated weather outlook · ':'')+text+'. Forecast, not outage cause.';
   };
-  document.querySelectorAll('[data-suzy-power]').forEach(panel => {
-    if (!['bc', 'vancouver'].includes(panel.dataset.suzyPower)) return;
-    const popup = panel.dataset.suzyPower === 'vancouver';
-    const status = panel.querySelector('.suzy-power__status');
-    const records = panel.querySelector('.suzy-power__records');
-    const dismiss = panel.querySelector('.suzy-power__dismiss');
-    const storageKey = 'suzy-power-dismissed-v1';
-    let dismissed = '';
-    let signature = '';
-    let busy = false;
-    try { dismissed = sessionStorage.getItem(storageKey) || ''; } catch (_) {}
-    if (dismiss) dismiss.addEventListener('click', () => {
-      dismissed = signature;
-      try { sessionStorage.setItem(storageKey, dismissed); } catch (_) {}
-      panel.hidden = true;
+  function record(row) {
+    const item=element('article','','suzy-power__record');
+    item.append(element('h3',row.municipality+(row.area?' · '+row.area:'')));
+    item.append(element('p',(row.planned?'Planned work':'Reported outage')+' · '+count(row.customers)+' affected'+(row.cause?' · '+row.cause:'')));
+    item.append(element('p','Off since '+formatTime(row.off)+' · Est. restoration: '+(row.estimate?formatTime(row.estimate):'Not yet available')));
+    if(row.crew)item.append(element('p',row.crew+(row.updated?' · Updated '+formatTime(row.updated):'')));
+    return item;
+  }
+  const regionLabel = name => ({'North VI':'North Vancouver Island','South VI':'South Vancouver Island','Thompson/Shuswap':'Thompson / Shuswap'}[name]||name||'Other / unspecified region');
+  function regionalRecords(rows,records) {
+    if(rows.length<=4){rows.slice().sort(order).forEach(r=>records.append(record(r)));return;}
+    const groups=new Map();
+    rows.forEach(r=>{const key=typeof r.region==='string'&&r.region?r.region:'Other';if(!groups.has(key))groups.set(key,[]);groups.get(key).push(r);});
+    [...groups].sort((a,b)=>totals(b[1]).unplanned_customers-totals(a[1]).unplanned_customers||totals(b[1]).customers-totals(a[1]).customers).forEach(([region,items])=>{
+      const section=element('details','','suzy-power__region');
+      section.dataset.region=region;
+      const info=totals(items);
+      section.append(element('summary',regionLabel(region)+' · '+summary(info)));
+      items.sort(order).forEach(r=>section.append(record(r)));
+      records.append(section);
     });
-    const render = data => {
+  }
+  document.querySelectorAll('[data-suzy-power]').forEach(panel=>{
+    const mode=panel.dataset.suzyPower;
+    if(!['bc','metro','vancouver'].includes(mode))return;
+    const events=mode!=='bc';
+    const status=panel.querySelector('.suzy-power__status');
+    const records=panel.querySelector('.suzy-power__records');
+    const weather=panel.querySelector('[data-power-weather]');
+    let busy=false;
+    const render=data=>{
+      const expanded=new Set([...records.querySelectorAll('details[open]')].map(n=>n.dataset.region));
       records.replaceChildren();
-      if (!data || data.available !== true || !Array.isArray(data.outages)) {
-        panel.hidden = popup;
-        status.textContent = 'BC Hydro feed unavailable. Check the official map for current information.';
+      const available=data?.available===true&&Array.isArray(data.outages);
+      const rows=available?validRows(data.outages):[];
+      const metro=available&&data.summary?.metro;
+      const meaningful=!!(metro&&metro.significant===true);
+      const w=outlook(data?.weather);
+      if(weather){weather.hidden=events&&!w;weather.textContent=w||'Vancouver forecast unavailable.';}
+      panel.hidden=events&&!meaningful&&data?.weather?.elevated!==true;
+      panel.dataset.state=!available?'unknown':events?(meaningful?'alert':'clear'):(rows.length?'alert':'clear');
+      if(!available){status.textContent='BC Hydro feed unavailable. Check the official map.';return;}
+      if(events){
+        status.textContent=metro?'Metro Vancouver · '+summary(metro)+' · checked '+formatTime(data.checked_at):'Metro Vancouver outage totals unavailable.';
+        if(meaningful){
+          records.append(element('p','Significant local-region interruption. Check your venue and travel plans; an outage does not mean an event is cancelled.'));
+          if(mode==='metro'&&data.scope==='metro'){
+            const lead=rows.filter(r=>!r.planned).sort(order)[0];
+            if(lead)records.append(element('p','Largest Metro outage: '+lead.municipality+' · '+count(lead.customers)+' affected.'));
+          }
+        }
         return;
       }
-      const rows = popup ? data.outages.filter(row => row.municipality.trim().toLowerCase() === 'vancouver') : data.outages;
-      signature = rows.map(row => row.id).sort().join(',');
-      panel.hidden = popup && (!rows.length || dismissed === signature);
-      const customers = rows.reduce((total, row) => total + row.customers, 0);
-      const checked = formatTime(data.checked_at);
-      status.textContent = rows.length
-        ? rows.length + ' active outage' + (rows.length === 1 ? '' : 's') + ' · ' + customers.toLocaleString('en-CA') + ' customers affected · checked ' + checked
-        : 'No active outages reported in BC Hydro’s feed · checked ' + checked;
-      if (popup && rows.length) {
-        status.textContent += '. Check with your venue before heading out; an outage does not mean an event is cancelled.';
-      }
-      rows.forEach(row => {
-        const item = element('article', '', 'suzy-power__record');
-        item.append(element('h3', row.municipality + (row.area ? ' · ' + row.area : '')));
-        item.append(element('p', (row.planned ? 'Planned work' : 'Reported outage') + ' · ' + row.customers.toLocaleString('en-CA') + ' affected' + (row.cause ? ' · ' + row.cause : '')));
-        item.append(element('p', 'Off since ' + formatTime(row.off) + ' · Estimated restoration: ' + (row.estimate ? formatTime(row.estimate) : 'Not yet available')));
-        if (row.crew) item.append(element('p', row.crew + (row.updated ? ' · Updated ' + formatTime(row.updated) : '')));
-        records.append(item);
-      });
-      if (rows.length) records.append(element('p', 'Restoration times are estimates, not guarantees.', 'suzy-power__note'));
+      const t=data.summary?.bc||totals(rows);
+      status.textContent=t.outages?summary(t)+' · checked '+formatTime(data.checked_at):'No active outages reported in BC Hydro’s feed · checked '+formatTime(data.checked_at);
+      if(rows.length>4)records.append(element('p','Expand a region for outage details.','suzy-power__note'));
+      regionalRecords(rows,records);
+      [...records.querySelectorAll('details')].forEach(n=>{n.open=expanded.has(n.dataset.region);});
+      if(rows.length)records.append(element('p','Restoration times are estimates, not guarantees.','suzy-power__note'));
     };
-    const refresh = async () => {
-      if (busy) return;
-      busy = true;
-      try {
-        const response = await fetch(panel.dataset.endpoint, {cache: 'no-store', credentials: 'same-origin'});
-        if (!response.ok) throw new Error('Power feed unavailable');
-        render(await response.json());
-      } catch (_) { render(null); }
-      finally { busy = false; }
+    const refresh=async()=>{
+      if(busy)return;busy=true;
+      try{const res=await fetch(panel.dataset.endpoint,{cache:'no-store',credentials:'same-origin'});if(!res.ok)throw Error('power unavailable');render(await res.json());}
+      catch(_){render(null);}finally{busy=false;}
     };
-    refresh();
-    setInterval(() => { if (!document.hidden) refresh(); }, INTERVAL);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+    refresh();setInterval(()=>{if(!document.hidden)refresh();},INTERVAL);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
   });
 })();

@@ -1,4 +1,4 @@
-/* Persistent arcade instrument — separate from the full outage board and popup. */
+/* Persistent arcade instrument — scoped Metro + province summary, no distant detail. */
 #homepage-content .home-yvr-radar-deck > .yvr-power-hud {
   --hud-accent: #91bbff;
   box-sizing: border-box;
@@ -44,3 +44,5 @@
 #homepage-content .yvr-power-hud a { color:#a8e7ff; font:700 .73rem/1.5 ui-monospace,monospace; text-decoration:underline; }
 #homepage-content .yvr-power-hud a:focus-visible { outline:2px solid var(--hud-accent); outline-offset:3px; }
 @media(max-width:650px) { #homepage-content .home-yvr-radar-deck > .yvr-power-hud { grid-template-columns:minmax(0,1fr); padding:.65rem; gap:.55rem; } }
+
+#homepage-content .yvr-power-hud [data-hud-region], #homepage-content .yvr-power-hud [data-hud-weather] { color:#b9d7eb; font-size:.73rem; }

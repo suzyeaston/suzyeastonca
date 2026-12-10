@@ -4,6 +4,7 @@
  * BC Hydro's public map feed is not a versioned API; fail closed on bad data.
  */
 defined( 'ABSPATH' ) || exit;
+require_once __DIR__ . '/vancouver-events-weather.php';
 
 const SUZY_POWER_FEED = 'https://www.bchydro.com/power-outages/app/outages-map-data.json';
 const SUZY_POWER_MAP = 'https://www.bchydro.com/safety-outages/power-outages/outage_map.html';
@@ -76,13 +77,65 @@ function suzy_power_snapshot(): array {
     return $snapshot;
 }
 
+/** BC Hydro sometimes reports a single outage against multiple municipalities. */
+function suzy_power_municipalities( array $row ): array {
+    return preg_split( '/\s*[,;\/]\s*|\s+&\s+/u', strtolower( trim( (string) ( $row['municipality'] ?? '' ) ) ), -1, PREG_SPLIT_NO_EMPTY ) ?: [];
+}
+
+function suzy_power_is_metro( array $row ): bool {
+    $metro = [
+        'vancouver', 'burnaby', 'richmond', 'surrey', 'delta', 'white rock',
+        'city of langley', 'township of langley', 'langley', 'maple ridge', 'pitt meadows',
+        'coquitlam', 'port coquitlam', 'port moody', 'new westminster', 'north vancouver',
+        'city of north vancouver', 'district of north vancouver', 'west vancouver',
+        'anmore', 'belcarra', 'bowen island', 'lions bay', 'tsawwassen first nation',
+        'university endowment lands', 'ubc', 'electoral area a',
+    ];
+    return (bool) array_intersect( suzy_power_municipalities( $row ), $metro );
+}
+
+function suzy_power_totals( array $rows ): array {
+    $totals = [ 'outages'=>0, 'customers'=>0, 'unplanned_outages'=>0, 'unplanned_customers'=>0, 'planned_outages'=>0, 'planned_customers'=>0 ];
+    foreach ( $rows as $row ) {
+        ++$totals['outages'];
+        $customers = (int) ( $row['customers'] ?? 0 );
+        $totals['customers'] += $customers;
+        $kind = ! empty( $row['planned'] ) ? 'planned' : 'unplanned';
+        ++$totals[$kind . '_outages'];
+        $totals[$kind . '_customers'] += $customers;
+    }
+    return $totals;
+}
+
+function suzy_power_summaries( array $rows ): array {
+    $metro = array_values( array_filter( $rows, 'suzy_power_is_metro' ) );
+    $city = array_values( array_filter( $rows, static fn( $row ) => in_array( 'vancouver', suzy_power_municipalities( $row ), true ) ) );
+    $out = [ 'bc'=>suzy_power_totals( $rows ), 'metro'=>suzy_power_totals( $metro ), 'city'=>suzy_power_totals( $city ) ];
+    // Local operational thresholds, not official utility severity ratings.
+    $out['metro']['significant'] = $out['metro']['unplanned_customers'] >= 100
+        || ( $out['metro']['unplanned_outages'] >= 3 && $out['metro']['unplanned_customers'] >= 50 );
+    $out['bc']['significant'] = $out['bc']['unplanned_customers'] >= 1000
+        || ( $out['bc']['unplanned_outages'] >= 10 && $out['bc']['unplanned_customers'] >= 250 );
+    return $out;
+}
+
 function suzy_power_scope_snapshot( array $snapshot, $scope ): array {
     if ( 'vancouver' === $scope ) {
         $snapshot['outages'] = array_values( array_filter( $snapshot['outages'], static function ( $row ) {
-            return 0 === strcasecmp( trim( $row['municipality'] ), 'Vancouver' );
+            return in_array( 'vancouver', suzy_power_municipalities( $row ), true );
         } ) );
+    } elseif ( 'metro' === $scope ) {
+        $snapshot['outages'] = array_values( array_filter( $snapshot['outages'], 'suzy_power_is_metro' ) );
     }
     return $snapshot;
+}
+
+function suzy_power_context_snapshot( array $snapshot, $scope, int $now ): array {
+    // Compute geographic totals before limiting the detail records.
+    $snapshot['scope'] = in_array( $scope, [ 'metro', 'vancouver' ], true ) ? $scope : 'bc';
+    $snapshot['summary'] = $snapshot['available'] ? suzy_power_summaries( $snapshot['outages'] ) : null;
+    $snapshot['weather'] = suzy_yvr_weather_outlook( suzy_yvr_weather_forecast(), $now );
+    return suzy_power_scope_snapshot( $snapshot, $scope );
 }
 
 add_action( 'rest_api_init', static function () {
@@ -90,7 +143,7 @@ add_action( 'rest_api_init', static function () {
         'methods' => 'GET',
         'permission_callback' => '__return_true',
         'callback' => static function ( $request ) {
-            $response = rest_ensure_response( suzy_power_scope_snapshot( suzy_power_snapshot(), $request->get_param( 'scope' ) ) );
+            $response = rest_ensure_response( suzy_power_context_snapshot( suzy_power_snapshot(), $request->get_param( 'scope' ), time() ) );
             $response->header( 'Cache-Control', 'no-store' );
             return $response;
         },
@@ -120,50 +173,44 @@ add_action( 'wp_enqueue_scripts', static function () {
     }
 } );
 
-function suzy_power_panel( bool $popup = false ): void {
+function suzy_power_panel( bool $events = false ): void {
     ?>
-    <section class="suzy-power<?php echo $popup ? ' suzy-power--popup' : ''; ?>" data-suzy-power="<?php echo $popup ? 'vancouver' : 'bc'; ?>" data-endpoint="<?php echo esc_url( rest_url( 'lousy-outages/v1/power' ) ); ?>" aria-label="<?php echo $popup ? 'Vancouver power outage alert' : 'BC Hydro power outages'; ?>" <?php if ( $popup ) { echo 'hidden'; } ?>>
-        <div class="suzy-power__header">
-            <h2><?php echo $popup ? '⚡ Vancouver power alert' : '⚡ BC Hydro / Power outages'; ?></h2>
-            <?php if ( $popup ) : ?><button class="suzy-power__dismiss" type="button" aria-label="Dismiss power outage alert">×</button><?php endif; ?>
-        </div>
-        <p class="suzy-power__status" role="status"><?php echo $popup ? '' : 'Checking BC Hydro…'; ?></p>
+    <section class="suzy-power<?php echo $events ? ' suzy-power--events' : ''; ?>" data-suzy-power="<?php echo $events ? 'metro' : 'bc'; ?>" data-endpoint="<?php echo esc_url( $events ? add_query_arg( 'scope', 'metro', rest_url( 'lousy-outages/v1/power' ) ) : rest_url( 'lousy-outages/v1/power' ) ); ?>" aria-label="<?php echo $events ? 'Metro Vancouver power and weather advisory' : 'BC Hydro power and Vancouver weather'; ?>" <?php if ( $events ) { echo 'hidden'; } ?>>
+        <div class="suzy-power__header"><h2><?php echo $events ? '⚡ Getting there / power &amp; weather' : '⚡ BC Hydro / Power outages'; ?></h2></div>
+        <p class="suzy-power__status" role="status"><?php echo $events ? '' : 'Checking BC Hydro…'; ?></p>
+        <p class="suzy-power__weather" data-power-weather hidden></p>
         <div class="suzy-power__records"></div>
-        <p class="suzy-power__links"><a href="<?php echo esc_url( SUZY_POWER_MAP ); ?>" target="_blank" rel="noopener noreferrer">Official BC Hydro outage map ↗</a>
-        <?php if ( $popup ) : ?> · <a href="<?php echo esc_url( home_url( '/lousy-outages/' ) ); ?>">Lousy Outages</a><?php endif; ?></p>
-        <noscript><p>Live power updates require JavaScript. Check the official map above.</p></noscript>
+        <p class="suzy-power__links"><a href="<?php echo esc_url( SUZY_POWER_MAP ); ?>" target="_blank" rel="noopener noreferrer">BC Hydro map ↗</a> · <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo forecast ↗</a>
+        <?php if ( $events ) : ?> · <a href="<?php echo esc_url( home_url( '/lousy-outages/' ) ); ?>">Full outage board</a><?php endif; ?></p>
+        <noscript><p>Live updates require JavaScript. Check the official map and weather links above.</p></noscript>
     </section>
     <?php
 }
 
-
 /** Compact, in-flow homepage HUD. Never a dismissible popup. */
 function suzy_power_home_window(): void {
     ?>
-    <section class="yvr-power-hud" data-yvr-power-hud data-state="loading" data-endpoint="<?php echo esc_url( add_query_arg( 'scope', 'vancouver', rest_url( 'lousy-outages/v1/power' ) ) ); ?>" aria-labelledby="yvr-power-hud-title">
+    <section class="yvr-power-hud" data-yvr-power-hud data-state="loading" data-endpoint="<?php echo esc_url( add_query_arg( 'scope', 'metro', rest_url( 'lousy-outages/v1/power' ) ) ); ?>" aria-labelledby="yvr-power-hud-title">
         <div class="yvr-power-hud__main">
             <header class="yvr-power-hud__heading">
                 <h2 id="yvr-power-hud-title">⚡ YVR / POWER GRID</h2>
                 <span class="yvr-power-hud__verdict"><i aria-hidden="true"></i><span data-hud-verdict>SCANNING</span></span>
             </header>
-            <div class="yvr-power-hud__stats" aria-label="Vancouver power outages">
-                <div><strong data-hud-stat="outages">—</strong><span>ACTIVE OUTAGES</span></div>
-                <div><strong data-hud-stat="customers">—</strong><span>CUSTOMERS OUT</span></div>
+            <div class="yvr-power-hud__stats" aria-label="Metro Vancouver power outages">
+                <div><strong data-hud-stat="outages">—</strong><span>METRO OUTAGES</span></div>
+                <div><strong data-hud-stat="customers">—</strong><span>METRO CUSTOMERS OUT</span></div>
             </div>
         </div>
         <div class="yvr-power-hud__details">
+            <p data-hud-region hidden></p>
+            <p data-hud-weather hidden></p>
             <p data-hud-incident hidden></p>
             <p data-hud-restoration hidden></p>
             <p data-hud-status role="status">Connecting to BC Hydro…</p>
-            <nav aria-label="Power outage links"><a href="<?php echo esc_url( home_url( '/lousy-outages/' ) ); ?>">Full outage board »</a><a href="<?php echo esc_url( SUZY_POWER_MAP ); ?>" target="_blank" rel="noopener noreferrer">BC Hydro map ↗</a></nav>
+            <nav aria-label="Power outage links"><a href="<?php echo esc_url( home_url( '/lousy-outages/' ) ); ?>">Full outage board »</a><a href="<?php echo esc_url( SUZY_POWER_MAP ); ?>" target="_blank" rel="noopener noreferrer">BC Hydro map ↗</a><a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo ↗</a></nav>
             <noscript><p>Live updates require JavaScript. Check the official map.</p></noscript>
         </div>
     </section>
     <?php
 }
 
-add_action( 'wp_footer', static function () {
-    if ( suzy_power_is_events() ) {
-        suzy_power_panel( true );
-    }
-}, 5 );

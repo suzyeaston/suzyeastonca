@@ -32,4 +32,34 @@ verify( null, suzy_power_normalize( '<html>unavailable</html>' ), 'HTTP error bo
 $snapshot = [ 'available' => true, 'outages' => [ [ 'municipality' => 'Vancouver' ], [ 'municipality' => 'Port Hardy' ], [ 'municipality' => 'North Vancouver' ] ] ];
 verify( [ [ 'municipality' => 'Vancouver' ] ], suzy_power_scope_snapshot( $snapshot, 'vancouver' )['outages'], 'Vancouver only' );
 verify( $snapshot, suzy_power_scope_snapshot( $snapshot, null ), 'province-wide dashboard unchanged' );
-echo "Power outage normalization tests passed.\n";
+$rows = [
+    ['municipality'=>'Belcarra, Port Moody','customers'=>27,'planned'=>false],
+    ['municipality'=>'Surrey','customers'=>280,'planned'=>false],
+    ['municipality'=>'Surrey','customers'=>1,'planned'=>false],
+    ['municipality'=>'University Endowment Lands','customers'=>1,'planned'=>false],
+    ['municipality'=>'Langley, Maple Ridge','customers'=>5103,'planned'=>false],
+    ['municipality'=>'Qualicum Beach','customers'=>941,'planned'=>false],
+    ['municipality'=>'Kamloops','customers'=>432,'planned'=>true],
+    ['municipality'=>'Abbotsford','customers'=>1,'planned'=>false],
+];
+$s = suzy_power_summaries($rows);
+verify( 5, $s['metro']['outages'], 'metro includes combined municipalities once' );
+verify( 5412, $s['metro']['customers'], 'metro customer totals' );
+verify( 0, $s['city']['outages'], 'no Vancouver city outage during regional disruption' );
+verify( 8, $s['bc']['outages'], 'province total includes all records' );
+verify( 432, $s['bc']['planned_customers'], 'planned customers kept distinct' );
+verify( true, $s['metro']['significant'], 'meaningful metro interruption' );
+verify( true, $s['bc']['significant'], 'significant BC interruption' );
+verify( false, suzy_power_is_metro(['municipality'=>'Vancouver Island, Port Hardy']), 'no distant Vancouver Island false match' );
+verify( false, suzy_power_is_metro(['municipality'=>'Abbotsford']), 'Fraser Valley is not Metro Vancouver' );
+verify( false, suzy_power_summaries([['municipality'=>'Surrey','customers'=>1,'planned'=>false]])['metro']['significant'], 'routine single-customer outage not a venue advisory' );
+verify( false, suzy_power_summaries([['municipality'=>'Vancouver','customers'=>500,'planned'=>true]])['metro']['significant'], 'planned work does not trigger major local advisory' );
+verify( 5, count(suzy_power_scope_snapshot(['available'=>true,'outages'=>$rows],'metro')['outages']), 'scoped Metro detail only' );
+$hour = intdiv(time(),3600)*3600;
+$forecast = suzy_yvr_weather_parse(['hourly'=>['time'=>[$hour,$hour+3600,$hour+7200],'temperature_2m'=>[9,9,8],'weather_code'=>[61,63,65],'precipitation_probability'=>[70,90,90],'wind_gusts_10m'=>[45,68,51],'precipitation'=>[1,4,8]]]);
+$outlook = suzy_yvr_weather_outlook($forecast,$hour+1800);
+verify( 68, $outlook['gust_max'], 'forecast gust across next six hours' );
+verify( 8.0, $outlook['precip_max'], 'hourly precipitation amount' );
+verify( true, $outlook['elevated'], 'weather-only advisory threshold' );
+verify( null, suzy_yvr_weather_outlook([],time()), 'missing weather stays unknown' );
+echo "Power outage and weather normalization tests passed.\n";
