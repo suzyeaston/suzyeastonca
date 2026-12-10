@@ -46,9 +46,10 @@ add_action( 'init', function () {
 add_action( 'wp_enqueue_scripts', function () {
     $on_radio_page = is_page_template( 'template-yvr-radio.php' );
     if ( ! $on_radio_page && ! is_front_page() && ! is_page_template( 'page-home.php' ) ) { return; }
-    wp_enqueue_style( 'yvr-radio', get_template_directory_uri() . '/assets/css/yvr-radio.css', array( 'main-styles' ), filemtime( get_template_directory() . '/assets/css/yvr-radio.css' ) );
-    wp_enqueue_script( 'yvr-radio', get_template_directory_uri() . '/assets/js/yvr-radio.js', array(), filemtime( get_template_directory() . '/assets/js/yvr-radio.js' ), true );
-    if ( ! $on_radio_page ) {
+    if ( $on_radio_page ) {
+        wp_enqueue_style( 'yvr-radio', get_template_directory_uri() . '/assets/css/yvr-radio.css', array( 'main-styles' ), filemtime( get_template_directory() . '/assets/css/yvr-radio.css' ) );
+        wp_enqueue_script( 'yvr-radio', get_template_directory_uri() . '/assets/js/yvr-radio.js', array(), filemtime( get_template_directory() . '/assets/js/yvr-radio.js' ), true );
+    } else {
         wp_dequeue_script( 'home-yvr-broadcaster' );
         wp_dequeue_script( 'home-hero-map' );
         wp_dequeue_script( 'hls-js' );

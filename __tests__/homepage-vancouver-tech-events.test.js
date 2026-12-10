@@ -385,7 +385,8 @@ test("unified event scanner replaces both standalone homepage promos", () => {
   const radar = fs.readFileSync(path.join(ROOT, "parts/home-vancouver-event-radar.php"), "utf8");
   const css = fs.readFileSync(path.join(ROOT, "assets/css/home-yvr-radar-deck.css"), "utf8");
   const manifest = fs.readFileSync(path.join(ROOT, "scripts/theme_deploy_manifest.py"), "utf8");
-  assert.ok(home.indexOf("parts/home-vancouver-event-radar") < home.indexOf("parts/home-radio-feature"));
+  assert.doesNotMatch(home, /parts\/home-radio-feature/);
+  assert.ok(home.indexOf("suzy_power_home_window") < home.indexOf("parts/home-vancouver-event-radar"));
   assert.doesNotMatch(home, /parts\/home-vancouver-(tech-events|music-culture)/);
   assert.match(radar, /suzy_yvr_events_home_preview\( suzy_yvr_events_records\( 'upcoming', \$radar_now \), 5, \$radar_now \)/);
   assert.match(radar, /home-event-radar__sprite/);
@@ -419,7 +420,7 @@ test("encounter animation is viewport-triggered, replayable, finite and optional
   assert.match(manifest, /"assets\/js\/home-event-encounter\.js"/);
 });
 
-test("space orca and blue ASCII ocean lead into the city atlas", () => {
+test("space orca and blue ASCII ocean follow live alerts and the city atlas", () => {
   const ocean = fs.readFileSync(path.join(ROOT, "parts/home-commercial-strip.php"), "utf8");
   const css = fs.readFileSync(path.join(ROOT, "assets/css/home-commercial-strip.css"), "utf8");
   const scene = fs.readFileSync(path.join(ROOT, "assets/js/home-event-encounter.js"), "utf8");
@@ -430,7 +431,13 @@ test("space orca and blue ASCII ocean lead into the city atlas", () => {
   assert.match(css, /@keyframes homeLoAsciiTide/);
   assert.match(scene, /Pause ocean/);
   assert.match(scene, /prefers-reduced-motion/);
-  assert.ok(home.indexOf("parts/home-commercial-strip") < home.indexOf("parts/home-vancouver-event-radar"));
+  const flyover = home.indexOf("parts/home-commercial-strip");
+  const events = home.indexOf("parts/home-vancouver-event-radar");
+  for (const panel of ["suzy_power_home_window", "suzy_transit_panel", "suzy_telecom_panel"]) {
+    assert.ok(home.indexOf(panel) > 0 && home.indexOf(panel) < events);
+  }
+  assert.ok(events > 0 && flyover > events);
+  assert.match(css, /height:clamp\(3\.5rem,7vw,4\.5rem\)/);
 });
 
 
