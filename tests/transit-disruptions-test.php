@@ -42,7 +42,13 @@ $expired = entity( '6', 'SkyTrain service suspended', 'NO_SERVICE', 'OTHER_CAUSE
 $restored = entity( '7', 'Systemwide shutdown: all-clear, service restored', 'NO_SERVICE', 'POLICE_ACTIVITY', null, $now-120 );
 $notice = entity( '8', 'System-wide holiday schedule change', 'MODIFIED_SERVICE', 'OTHER_CAUSE', null, $now-120 );
 $delay = entity( '9', 'Canada Line experiencing significant delays', 'SIGNIFICANT_DELAYS', 'TECHNICAL_PROBLEM', 1, $now-120 );
-$body = feed( [ $major, $rail, $cancel, $planned, $future, $expired, $restored, $notice, $delay, $major ], $now );
+// Actual Waterfront alert that previously matched "station is closed".
+$entrance = entity( '511077', 'Prior to 5:30 AM weekdays, 6:00 AM Saturdays, and 7:30 AM Sundays & Holidays, the Cordova Street entrance to Waterfront Station is closed.', 'UNKNOWN_EFFECT', 'UNKNOWN_CAUSE', 1, $now-86400, 0, 'INFO' );
+$entrance['alert']['description_text'] = [ 'translation' => [ [ 'text'=>'During those times, Canada Line customers should enter Waterfront via the entrance on Granville at Hastings.', 'language'=>'en' ] ] ];
+$real_emergency = entity( '10', 'SkyTrain service suspended systemwide. Do not use station entrances.', 'NO_SERVICE', 'POLICE_ACTIVITY', 1, $now-120, 0, 'SEVERE' );
+verify( [], suzy_transit_normalize( feed( [ $entrance ], $now ), $now ), 'station entrance hours are not a major disruption' );
+verify( ['tl-10'], array_column( suzy_transit_normalize( feed( [ $real_emergency ], $now ), $now ), 'id' ), 'genuine systemwide shutdown still qualifies if entrances mentioned' );
+$body = feed( [ $entrance, $major, $rail, $cancel, $planned, $future, $expired, $restored, $notice, $delay, $major ], $now );
 verify( ['tl-1','tl-2','tl-9'], array_column( suzy_transit_normalize( $body, $now ), 'id' ), 'meaningful current alerts only; deduplicated' );
 verify( [], suzy_transit_normalize( feed( [], $now ), $now ), 'verified empty feed' );
 verify( null, suzy_transit_normalize( feed( [], $now-1000 ), $now ), 'stale feed must not show clear' );
@@ -53,6 +59,9 @@ $classic = [ 'alertId'=>'1', 'closed'=>false, 'header'=>'System-wide shutdown du
 verify( ['tl-1'], array_column( suzy_transit_normalize_classic( json_encode( [$classic,$classic] ), $now ), 'id' ), 'classic fallback deduplication' );
 verify( [], suzy_transit_normalize_classic( json_encode( [array_merge($classic,['closed'=>true])] ), $now ), 'classic closed' );
 verify( null, suzy_transit_normalize_classic( '{}', $now ), 'invalid classic root' );
+$classic_access = array_merge( $classic, [ 'alertId'=>'511077','header'=>'Cordova Street entrance to Waterfront Station is closed.','description'=>'Use the Granville entrance.','effect'=>'INFORMATIONAL','critical'=>false ] );
+verify( [], suzy_transit_normalize_classic( json_encode( [ $classic_access ] ), $now ), 'classic access notice excluded' );
+verify( false, suzy_transit_major( 'Canada Line: Waterfront Station north entrance closed', '', '', false, null, false ), 'X access notice excluded' );
 
 $GLOBALS['responses'] = [ SUZY_TRANSIT_FEED => $body ];
 $GLOBALS['transients'] = $GLOBALS['options'] = [];
@@ -73,4 +82,12 @@ verify( 'live', suzy_transit_snapshot()['state'], 'fresh source can clear' );
 $GLOBALS['transients'] = [];
 $GLOBALS['responses'] = [];
 verify( 'unknown', suzy_transit_snapshot()['state'], 'failure cannot show clear' );
+$access_record = suzy_transit_record( 'tl-511077', 'Cordova Street entrance to Waterfront Station is closed.', 'Use Granville entrance.', $now, 'TransLink' );
+$GLOBALS['options']['suzy_transit_history_v1']['tl-511077'] = array_merge( $access_record, [ 'first_seen'=>$now, 'last_seen'=>$now ] );
+$GLOBALS['options']['suzy_transit_last_live_v1'] = [ 'checked_at'=>$now, 'alerts'=>[$access_record] ];
+$GLOBALS['transients'] = [];
+$clean = suzy_transit_snapshot();
+verify( 'unknown', $clean['state'], 'previous access notice cannot reappear on failure' );
+verify( [], $clean['alerts'], 'previous access notice removed from stale records' );
+verify( false, in_array( 'tl-511077', array_column( $clean['history'], 'id' ), true ), 'previous false positive removed from history' );
 echo "Transit disruption tests passed.\n";
