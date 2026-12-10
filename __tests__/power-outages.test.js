@@ -84,3 +84,19 @@ test('reported storm snapshot is prominent on all surfaces even with zero Vancou
  const planned=[row(20,'Kamloops',5000,'Thompson/Shuswap',true)];
  e.update(snap('metro',[],planned));await flush();assert.equal(e.panel.hidden,true);
 });
+
+test('official regional warning beats benign model and can show without power or model data',async()=>{
+ const warning={title:'Yellow Rainfall warning',regions:['Metro Vancouver - North Shore including West Vancouver and North Vancouver','Metro Vancouver - northeast including Coquitlam and Maple Ridge'],atmospheric_river:true};
+ const w={temp:11,phrase:'Overcast',rain:41,rain_max:95,precip_total:23,precip_max:6,gust_max:40,elevated:true,alerts_available:true,alerts:[warning]};
+ const h=harness('metro',snap('metro',[],[],w),true),e=harness('metro',snap('metro',[],[],w)),d=harness('bc',snap('bc',[],[],w));await flush();
+ assert.equal(e.panel.hidden,false);
+ for(const line of [h.nodes['[data-hud-weather]'].textContent,e.nodes['[data-power-weather]'].textContent,d.nodes['[data-power-weather]'].textContent]){
+  assert.match(line,/Environment Canada: Yellow Rainfall warning · atmospheric river/);
+  assert.match(line,/North Shore.*Coquitlam/);
+  assert.match(line,/Vancouver hourly model: Overcast.*41% precipitation chance this hour.*Next 6h: up to 95% hourly precipitation chance.*23 mm forecast total/);
+ }
+ e.update({available:false,outages:[],weather:{elevated:true,alerts:[warning],alerts_available:true}});await flush();
+ assert.equal(e.panel.hidden,false);assert.match(e.nodes['[data-power-weather]'].textContent,/atmospheric river.*model forecast unavailable/);
+ h.update(snap('metro',[],[],{...w,alerts:[],alerts_available:false,elevated:false}));await flush();
+ assert.match(h.nodes['[data-hud-weather]'].textContent,/Official weather alerts unavailable/);
+});

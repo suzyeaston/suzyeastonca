@@ -4,8 +4,19 @@
   const stamp=value=>Number.isFinite(value)&&value>0?formatter.format(new Date(value*1000))+' PT':'Unknown';
   const count=value=>Number(value).toLocaleString('en-CA');
   const weatherText=w=>{
-    if(!w||!Number.isFinite(w.temp)||typeof w.phrase!=='string')return '';
-    return (w.elevated?'Elevated forecast · ':'')+'Vancouver outlook: '+w.phrase+' · '+w.temp+'°C'+(Number.isFinite(w.rain)?' · '+w.rain+'% precipitation chance':'')+(Number.isFinite(w.gust_max)?' · gusts up to '+w.gust_max+' km/h next 6h':'')+'. Forecast, not outage cause.';
+    if(!w)return '';
+    const notices=Array.isArray(w.alerts)?w.alerts.filter(a=>a&&typeof a.title==='string'&&Array.isArray(a.regions)):[];
+    const alertText=notices.length?'Environment Canada: '+notices.map(a=>a.title+(a.atmospheric_river?' · atmospheric river':'')+' · '+a.regions.map(r=>r.replace(/^Metro Vancouver\s*[-–—]?\s*/i,'')||r).join('; ')).join(' | ')+'. ':w.alerts_available===false?'Official weather alerts unavailable. ':'';
+    if(!Number.isFinite(w.temp)||typeof w.phrase!=='string')return alertText+'Vancouver model forecast unavailable.';
+    let text='Vancouver hourly model: '+w.phrase+' · '+w.temp+'°C';
+    if(Number.isFinite(w.rain))text+=' · '+w.rain+'% precipitation chance this hour';
+    const next=[];
+    if(Number.isFinite(w.rain_max))next.push('up to '+w.rain_max+'% hourly precipitation chance');
+    if(Number.isFinite(w.precip_total))next.push(w.precip_total+' mm forecast total');
+    if(Number.isFinite(w.precip_max)&&w.precip_max>0)next.push('up to '+w.precip_max+' mm in an hour');
+    if(Number.isFinite(w.gust_max))next.push('gusts up to '+w.gust_max+' km/h');
+    if(next.length)text+=' · Next 6h: '+next.join(' · ');
+    return alertText+(w.elevated&&!notices.length?'Elevated weather outlook · ':'')+text+'. Forecast, not outage cause.';
   };
   document.querySelectorAll('[data-yvr-power-hud]').forEach(panel=>{
     const verdict=panel.querySelector('[data-hud-verdict]');
@@ -35,13 +46,13 @@
       if(customerLabel)customerLabel.textContent=provincePrimary?'BC UNPLANNED CUSTOMERS OUT':'METRO CUSTOMERS OUT';
       if(region){
         region.hidden=!available;
-        region.textContent=available?'Metro Vancouver: '+count(metro.outages)+' outages · '+count(metro.customers)+' customers | Vancouver city: '+count(city.outages)+' outages · '+count(city.customers)+' customers | BC Hydro province-wide: '+count(bc.outages)+' outages · '+count(bc.customers)+' customers'+(bc.planned_customers?' ('+count(bc.planned_customers)+' planned)':''):'';
+        region.textContent=available?'Metro Vancouver: '+count(metro.outages)+' outages · '+count(metro.customers)+' customers'+(metro.planned_customers?' ('+count(metro.planned_customers)+' planned)':'')+' | Vancouver city: '+count(city.outages)+' outages · '+count(city.customers)+' customers | BC Hydro province-wide: '+count(bc.outages)+' outages · '+count(bc.customers)+' customers'+(bc.planned_customers?' ('+count(bc.planned_customers)+' planned)':''):'';
       }
       if(weather){const text=weatherText(data?.weather);weather.hidden=false;weather.textContent=text||'Vancouver forecast unavailable.';}
       // API only supplies Metro records on the scoped route. No distant incident details on home.
       const lead=available&&data.scope==='metro'?data.outages.filter(r=>!r.planned&&Number.isFinite(r.customers)).sort((a,b)=>b.customers-a.customers)[0]:null;
       incident.hidden=restoration.hidden=!lead;
-      incident.textContent=lead?'Largest Metro outage: '+lead.municipality+' · '+count(lead.customers)+' affected':'';
+      incident.textContent=lead?'Largest Metro unplanned outage: '+lead.municipality+' · '+count(lead.customers)+' affected':'';
       restoration.textContent=lead?(lead.cause||'Reported outage')+' · '+(lead.estimate?'Est. restoration '+stamp(lead.estimate):'No restoration estimate'):'';
       status.textContent=available?'BC Hydro · checked '+stamp(data.checked_at)+' · 5-min updates':'BC Hydro feed unavailable. Check the official map.';
     };
