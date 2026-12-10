@@ -128,6 +128,7 @@ THEME_FILES = [
     "parts/home-gastown-spotlight.php",
     "assets/illustrations/gastown-station-east-lookout.svg",
     "parts/home-feature-previews.php",
+    "parts/home-lousy-outages.php",
     "parts/home-appliance-feature.php",
     "parts/home-hire-strip.php",
     "parts/home-signal-log.php",

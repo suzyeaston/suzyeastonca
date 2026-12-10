@@ -13,6 +13,8 @@ get_header();
 
         <?php get_template_part( 'parts/home-hero-pitch' ); ?>
 
+        <?php get_template_part( 'parts/home-lousy-outages' ); ?>
+
         <?php if ( function_exists( 'suzy_power_home_window' ) ) { suzy_power_home_window(); } ?>
         <?php if ( function_exists( 'suzy_transit_panel' ) ) { suzy_transit_panel( 'home' ); } ?>
         <?php if ( function_exists( 'suzy_telecom_panel' ) ) { suzy_telecom_panel( 'home' ); } ?>
@@ -32,7 +34,7 @@ get_header();
         <p class="home-section-kicker pixel-font"><?php echo esc_html( 'LEVEL SELECT' ); ?></p>
         <h2 id="selected-projects-title" class="pixel-font"><?php echo esc_html( 'CHOOSE YOUR SYSTEM' ); ?></h2>
         <div class="selected-work__grid home-mission-grid">
-            <article class="home-project-card selected-work__card home-mission-card home-mission-card--featured"><p class="home-mission-card__label pixel-font"><?php echo esc_html( 'status weather' ); ?></p><h3 class="pixel-font"><?php echo esc_html( 'Lousy Outages' ); ?></h3><p><?php echo esc_html( 'Independent outage intelligence for AI, cloud and creative tools, translated from status-page language into something humans can use.' ); ?></p><a class="pixel-button" href="<?php echo esc_url( home_url( '/lousy-outages/' ) ); ?>"><?php echo esc_html( 'Check status' ); ?></a></article>
+            <article class="home-project-card selected-work__card home-mission-card home-mission-card--featured"><p class="home-mission-card__label pixel-font"><?php echo esc_html( 'status weather' ); ?></p><h3 class="pixel-font"><?php echo esc_html( 'Lousy Outages' ); ?></h3><p><?php echo esc_html( 'Independent status monitoring for digital services, BC power, Metro Vancouver transit and Canadian telecom.' ); ?></p><a class="pixel-button" href="<?php echo esc_url( home_url( '/lousy-outages/' ) ); ?>"><?php echo esc_html( 'Check status' ); ?></a></article>
             <article class="home-project-card selected-work__card home-mission-card home-mission-card--featured">
                 <p class="home-mission-card__label pixel-font"><?php echo esc_html( 'all frequencies' ); ?></p>
                 <h3 class="pixel-font"><?php echo esc_html( 'Vancouver Events' ); ?></h3>

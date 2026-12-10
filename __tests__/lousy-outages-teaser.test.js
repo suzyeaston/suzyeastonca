@@ -219,7 +219,7 @@ test('flyoverCopy uses conservative outage language from teaser data', () => {
     counts: { down: 0, degraded: 0, advisory: 0 },
     lead: { kind: 'clear' }
   });
-  assert.equal(clear.banner, 'LOUSY OUTAGES → monitoring provider signals');
+  assert.equal(clear.banner, 'LOUSY OUTAGES → monitoring providers');
   assert.match(clear.report, /no major active incident summary available right now/);
 
   const hot = teaser.flyoverCopy(sampleTeaser());
@@ -245,4 +245,55 @@ test('renderFlyover updates homepage flyover module', () => {
   assert.match(report.textContent, /degraded service/);
   assert.ok(flyover.classList.contains('home-lo-flyover--warn'));
   assert.ok(flyover.classList.contains('home-lo-flyover--hot'));
+});
+
+test('promoted homepage console presents provider counts independently, including uncertainty', () => {
+  const { teaser } = load();
+  const c = new El('section');
+  c.className = 'home-feature-preview home-feature-preview--live home-lo-console';
+  const metrics = {};
+  ['down', 'degraded', 'advisory', 'unknown', 'up'].forEach(key => {
+    const metric = new El('div');
+    metric.setAttribute('data-lo-preview-stat', key);
+    const value = new El('span');
+    value.className = 'home-feature-preview__value';
+    metric.append(value); c.append(metric); metrics[key] = value;
+  });
+  const sync = new El('p'); sync.setAttribute('data-lo-preview-sync', ''); c.append(sync);
+  const data = sampleTeaser();
+  data.verdict_line = '2 PROVIDERS ARE DOWN';
+  data.counts = { down: 0, degraded: 3, advisory: 2, unknown: 1, up: 13, tracked: 19 };
+  teaser.render(c, { teaser: data }, { dashboardUrl: '/lousy-outages/' });
+  assert.equal(metrics.down.textContent, '00');
+  assert.equal(metrics.degraded.textContent, '03');
+  assert.equal(metrics.unknown.textContent, '01');
+  assert.doesNotMatch(textOf(c), /2 PROVIDERS ARE DOWN/);
+  assert.match(sync.textContent, /Last sync/);
+  teaser.render(c, { teaser: { counts: { down: 0, tracked: 0 }, delayed: true } }, { dashboardUrl: '/lousy-outages/' });
+  assert.equal(metrics.down.textContent, '—');
+  assert.equal(metrics.unknown.textContent, '—');
+  assert.match(sync.textContent, /unavailable/);
+  assert.ok(c.classList.contains('home-feature-preview--delayed'));
+});
+
+test('homepage puts one visible Lousy Outages console ahead of city alerts and events', () => {
+  const home = fs.readFileSync('page-home.php', 'utf8');
+  const part = fs.readFileSync('parts/home-lousy-outages.php', 'utf8');
+  const lower = fs.readFileSync('parts/home-feature-previews.php', 'utf8');
+  const css = fs.readFileSync('assets/css/home-feature-previews.css', 'utf8');
+  const manifest = fs.readFileSync('scripts/theme_deploy_manifest.py', 'utf8');
+  const consoleAt = home.indexOf("get_template_part( 'parts/home-lousy-outages' )");
+  assert.ok(consoleAt > home.indexOf('parts/home-hero-pitch'));
+  for (const marker of ['suzy_power_home_window', 'suzy_transit_panel', 'suzy_telecom_panel', 'parts/home-vancouver-event-radar']) {
+    assert.ok(home.indexOf(marker) > consoleAt);
+  }
+  assert.match(part, /LOUSY OUTAGES/);
+  assert.match(part, /Open outage board/);
+  assert.match(part, /DIGITAL SERVICES \/ PROVIDER STATUS/);
+  assert.match(part, /'unknown'\s*=>\s*\[ 'Unverified'/);
+  assert.match(part, /data-lo-endpoint/);
+  assert.doesNotMatch(part, /data-lo-preview-verdict|<details/);
+  assert.doesNotMatch(lower, /data-lo-endpoint|home-feature-preview--live/);
+  assert.match(css, /\.home-yvr-radar-deck > \.home-lo-console\s*\{[\s\S]*?grid-column: 1 \/ -1/);
+  assert.match(manifest, /"parts\/home-lousy-outages\.php"/);
 });
