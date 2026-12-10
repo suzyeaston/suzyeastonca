@@ -141,7 +141,7 @@ function suzy_power_context_snapshot( array $snapshot, $scope, int $now ): array
     // Compute geographic totals before limiting the detail records.
     $snapshot['scope'] = in_array( $scope, [ 'metro', 'vancouver' ], true ) ? $scope : 'bc';
     $snapshot['summary'] = $snapshot['available'] ? suzy_power_summaries( $snapshot['outages'] ) : null;
-    $snapshot['weather'] = suzy_yvr_weather_outlook( suzy_yvr_weather_forecast(), $now );
+    $snapshot['weather'] = suzy_yvr_weather_context( $now );
     return suzy_power_scope_snapshot( $snapshot, $scope );
 }
 
@@ -198,7 +198,7 @@ function suzy_power_panel( bool $events = false ): void {
         <p class="suzy-power__status" role="status"><?php echo $events ? '' : 'Checking BC Hydro…'; ?></p>
         <p class="suzy-power__weather" data-power-weather hidden></p>
         <div class="suzy-power__records"></div>
-        <p class="suzy-power__links"><a href="<?php echo esc_url( SUZY_POWER_MAP ); ?>" target="_blank" rel="noopener noreferrer">BC Hydro map ↗</a> · <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo forecast ↗</a>
+        <p class="suzy-power__links"><a href="<?php echo esc_url( SUZY_POWER_MAP ); ?>" target="_blank" rel="noopener noreferrer">BC Hydro map ↗</a> · <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo forecast ↗</a> · <a href="https://weather.gc.ca/?layers=alert" target="_blank" rel="noopener noreferrer">Environment Canada alerts ↗</a>
         <?php if ( $events ) : ?> · <a href="<?php echo esc_url( home_url( '/lousy-outages/' ) ); ?>">Full outage board</a><?php endif; ?></p>
         <noscript><p>Live updates require JavaScript. Check the official map and weather links above.</p></noscript>
     </section>
@@ -225,7 +225,7 @@ function suzy_power_home_window(): void {
             <p data-hud-incident hidden></p>
             <p data-hud-restoration hidden></p>
             <p data-hud-status role="status">Connecting to BC Hydro…</p>
-            <nav aria-label="Power outage links"><a href="<?php echo esc_url( home_url( '/lousy-outages/' ) ); ?>">Full outage board »</a><a href="<?php echo esc_url( SUZY_POWER_MAP ); ?>" target="_blank" rel="noopener noreferrer">BC Hydro map ↗</a><a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo ↗</a></nav>
+            <nav aria-label="Power outage links"><a href="<?php echo esc_url( home_url( '/lousy-outages/' ) ); ?>">Full outage board »</a><a href="<?php echo esc_url( SUZY_POWER_MAP ); ?>" target="_blank" rel="noopener noreferrer">BC Hydro map ↗</a><a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo ↗</a><a href="https://weather.gc.ca/?layers=alert" target="_blank" rel="noopener noreferrer">Environment Canada alerts ↗</a></nav>
             <noscript><p>Live updates require JavaScript. Check the official map.</p></noscript>
         </div>
     </section>

@@ -58,8 +58,10 @@ function suzy_yvr_weather_outlook( array $forecast, int $now ): ?array {
     $gusts = [];
     $precip = [];
     $thunder = false;
+    $chances = [];
     for ( $i = 1; $i <= 6; ++$i ) {
         $row = $forecast[$hour + $i * 3600] ?? [];
+        if ( isset( $row['rain'] ) ) { $chances[] = $row['rain']; }
         if ( isset( $row['gust'] ) ) { $gusts[] = $row['gust']; }
         if ( isset( $row['precip_mm'] ) ) { $precip[] = $row['precip_mm']; }
         $thunder = $thunder || ( $row['phrase'] ?? '' ) === 'Thunderstorm';
@@ -68,9 +70,10 @@ function suzy_yvr_weather_outlook( array $forecast, int $now ): ?array {
     $max_precip = $precip ? max( $precip ) : null;
     return [
         'temp'=>$current['temp'], 'phrase'=>$current['phrase'], 'rain'=>$current['rain'],
-        'hour'=>$hour, 'gust_max'=>$max_gust, 'precip_max'=>$max_precip, 'forecast_hours'=>max( count( $gusts ), count( $precip ) ),
+        'hour'=>$hour, 'rain_max'=>$chances ? max( $chances ) : null,
+        'precip_total'=>count( $precip ) === 6 ? round( array_sum( $precip ), 1 ) : null, 'gust_max'=>$max_gust, 'precip_max'=>$max_precip, 'forecast_hours'=>max( count( $gusts ), count( $precip ) ),
         // Local editorial threshold for displaying an outlook, not an official weather warning.
-        'elevated'=>$thunder || $current['phrase'] === 'Thunderstorm' || ( $max_gust !== null && $max_gust >= 60 ) || ( $max_precip !== null && $max_precip >= 7.5 ),
+        'elevated'=>$thunder || $current['phrase'] === 'Thunderstorm' || ( $max_gust !== null && $max_gust >= 60 ) || ( $max_precip !== null && $max_precip >= 7.5 ) || ( count( $precip ) === 6 && array_sum( $precip ) >= 15 ),
     ];
 }
 
@@ -86,4 +89,70 @@ function suzy_yvr_weather_local( array $event ): bool {
     if ( preg_match( '/\b(?:online|virtual|zoom|remote)\b/i', $loc ) ) { return false; }
     $hood = $event['neighborhood'] ?? suzy_yvr_neighborhood( $loc );
     return ! in_array( $hood, [ 'other', 'online', 'unknown' ], true );
+}
+
+
+/** Official ECCC regional warning data is independent of the city-centre model. */
+function suzy_yvr_weather_alerts_parse( array $data, int $now ): ?array {
+    if ( ( $data['type'] ?? '' ) !== 'FeatureCollection' || ! is_array( $data['features'] ?? null ) ) { return null; }
+    // Never interpret a partial page as an all-clear.
+    if ( isset( $data['numberMatched'] ) && is_numeric( $data['numberMatched'] ) && (int) $data['numberMatched'] > count( $data['features'] ) ) { return null; }
+    $groups = [];
+    foreach ( $data['features'] as $feature ) {
+        $p = $feature['properties'] ?? null;
+        if ( ! is_array( $p ) || ! is_string( $p['feature_name_en'] ?? null ) ) { return null; }
+        $region = trim( $p['feature_name_en'] );
+        if ( ! preg_match( '/^Metro Vancouver\b/i', $region ) ) { continue; }
+        $status = (string) ( $p['status_en'] ?? '' ) . ' ' . (string) ( $p['display_status'] ?? '' );
+        if ( preg_match( '/cancel|ended|expired|rescinded|inactive/i', $status ) ) { continue; }
+        $expiry = strtotime( (string) ( $p['expiration_datetime'] ?? '' ) );
+        if ( $expiry === false ) { return null; }
+        if ( $expiry <= $now ) { continue; }
+        $type = trim( (string) ( $p['alert_type'] ?? '' ) );
+        $name = trim( (string) ( $p['alert_short_name_en'] ?? $p['alert_name_en'] ?? '' ) );
+        $colour = trim( (string) ( $p['risk_colour_en'] ?? '' ) );
+        if ( $name === '' ) { return null; }
+        $body = strip_tags( (string) ( $p['alert_text_en'] ?? '' ) );
+        $river = (bool) preg_match( '/\batmospheric river\b/i', $body );
+        if ( ! preg_match( '/warning|watch|advisory/i', $type . ' ' . $name ) && ! $river ) { continue; }
+        // Short names can already contain the type and risk colour.
+        $title = $name;
+        if ( $type !== '' && stripos( $title, $type ) === false ) { $title .= ' ' . $type; }
+        if ( preg_match( '/^(yellow|orange|red)$/i', $colour ) && stripos( $title, $colour ) === false ) { $title = ucfirst( $colour ) . ' ' . $title; }
+        $key = strtolower( $title );
+        if ( ! isset( $groups[$key] ) ) { $groups[$key] = [ 'title'=>$title, 'regions'=>[], 'atmospheric_river'=>false ]; }
+        $groups[$key]['regions'][$region] = $region;
+        $groups[$key]['atmospheric_river'] = $groups[$key]['atmospheric_river'] || $river;
+    }
+    foreach ( $groups as &$group ) { $group['regions'] = array_values( $group['regions'] ); }
+    unset( $group );
+    return array_values( $groups );
+}
+
+function suzy_yvr_weather_alerts( int $now ): ?array {
+    if ( defined( 'SUZY_YVR_WEATHER_DISABLED' ) && SUZY_YVR_WEATHER_DISABLED ) { return null; }
+    $key = 'suzy_yvr_eccc_alerts_v1';
+    $cached = get_transient( $key );
+    if ( is_array( $cached ) ) { return isset( $cached['data'] ) ? suzy_yvr_weather_alerts_parse( $cached['data'], $now ) : null; }
+    // Fixed regional bounding box, not visitor geolocation. Filter official region names server-side.
+    $url = 'https://api.weather.gc.ca/collections/weather-alerts/items?f=json&bbox=-123.35,49.0,-122.35,49.55&limit=100';
+    $response = wp_remote_get( $url, [ 'timeout'=>4, 'redirection'=>1, 'limit_response_size'=>2000000 ] );
+    $data = ! is_wp_error( $response ) && (int) wp_remote_retrieve_response_code( $response ) === 200 ? json_decode( wp_remote_retrieve_body( $response ), true ) : null;
+    $alerts = is_array( $data ) ? suzy_yvr_weather_alerts_parse( $data, $now ) : null;
+    // Keep only the properties needed for expiry checks; never cache large polygon geometries.
+    if ( $alerts !== null ) {
+        $data['features'] = array_map( static function ( $feature ) { return [ 'properties'=>$feature['properties'] ]; }, $data['features'] );
+    }
+    set_transient( $key, $alerts === null ? [] : [ 'data'=>$data ], $alerts === null ? 120 : 300 );
+    return $alerts;
+}
+
+/** Preserve a live official alert even if the model is unavailable. */
+function suzy_yvr_weather_context( int $now ): array {
+    $outlook = suzy_yvr_weather_outlook( suzy_yvr_weather_forecast(), $now ) ?? [];
+    $alerts = suzy_yvr_weather_alerts( $now );
+    $outlook['alerts_available'] = $alerts !== null;
+    $outlook['alerts'] = $alerts ?? [];
+    $outlook['elevated'] = ! empty( $alerts ) || ! empty( $outlook['elevated'] );
+    return $outlook;
 }

@@ -9,13 +9,20 @@
   const totals = rows => ({outages:rows.length,customers:rows.reduce((n,r)=>n+r.customers,0),unplanned_outages:rows.filter(r=>!r.planned).length,unplanned_customers:rows.filter(r=>!r.planned).reduce((n,r)=>n+r.customers,0),planned_outages:rows.filter(r=>r.planned).length,planned_customers:rows.filter(r=>r.planned).reduce((n,r)=>n+r.customers,0)});
   const order = (a,b) => Number(!!a.planned)-Number(!!b.planned) || b.customers-a.customers;
   const summary = t => count(t.outages)+' active outage'+(t.outages===1?'':'s')+' · '+count(t.customers)+' customers affected'+(t.planned_outages?' · '+count(t.unplanned_customers)+' unplanned / '+count(t.planned_customers)+' planned customers':'');
-  const outlook = w => {
-    if(!w || !Number.isFinite(w.temp) || typeof w.phrase!=='string')return '';
-    let text='Vancouver forecast: '+w.phrase+' · '+w.temp+'°C';
-    if(Number.isFinite(w.rain)) text+=' · '+w.rain+'% precipitation chance';
-    if(Number.isFinite(w.gust_max)) text+=' · gusts up to '+w.gust_max+' km/h in next 6h';
-    if(Number.isFinite(w.precip_max) && w.precip_max>0) text+=' · up to '+w.precip_max+' mm in an hour';
-    return (w.elevated?'Elevated weather outlook · ':'')+text+'. Forecast, not outage cause.';
+  const outlook = w=>{
+    if(!w)return '';
+    const notices=Array.isArray(w.alerts)?w.alerts.filter(a=>a&&typeof a.title==='string'&&Array.isArray(a.regions)):[];
+    const alertText=notices.length?'Environment Canada: '+notices.map(a=>a.title+(a.atmospheric_river?' · atmospheric river':'')+' · '+a.regions.map(r=>r.replace(/^Metro Vancouver\s*[-–—]?\s*/i,'')||r).join('; ')).join(' | ')+'. ':w.alerts_available===false?'Official weather alerts unavailable. ':'';
+    if(!Number.isFinite(w.temp)||typeof w.phrase!=='string')return alertText+'Vancouver model forecast unavailable.';
+    let text='Vancouver hourly model: '+w.phrase+' · '+w.temp+'°C';
+    if(Number.isFinite(w.rain))text+=' · '+w.rain+'% precipitation chance this hour';
+    const next=[];
+    if(Number.isFinite(w.rain_max))next.push('up to '+w.rain_max+'% hourly precipitation chance');
+    if(Number.isFinite(w.precip_total))next.push(w.precip_total+' mm forecast total');
+    if(Number.isFinite(w.precip_max)&&w.precip_max>0)next.push('up to '+w.precip_max+' mm in an hour');
+    if(Number.isFinite(w.gust_max))next.push('gusts up to '+w.gust_max+' km/h');
+    if(next.length)text+=' · Next 6h: '+next.join(' · ');
+    return alertText+(w.elevated&&!notices.length?'Elevated weather outlook · ':'')+text+'. Forecast, not outage cause.';
   };
   function record(row) {
     const item=element('article','','suzy-power__record');
@@ -70,7 +77,7 @@
           records.append(element('p','Significant local-region interruption. Check your venue and travel plans; an outage does not mean an event is cancelled.'));
           if(mode==='metro'&&data.scope==='metro'){
             const lead=rows.filter(r=>!r.planned).sort(order)[0];
-            if(lead)records.append(element('p','Largest Metro outage: '+lead.municipality+' · '+count(lead.customers)+' affected.'));
+            if(lead)records.append(element('p','Largest Metro unplanned outage: '+lead.municipality+' · '+count(lead.customers)+' affected.'));
           }
         }
         return;
