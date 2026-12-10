@@ -40,9 +40,23 @@ function suzy_transit_active( array $periods, int $now, bool $classic = false ):
     return false;
 }
 
+/**
+ * Station access notices do not mean trains have stopped. Require independent
+ * operational evidence when a notice mentions an entrance/exit/access point.
+ */
+function suzy_transit_access_only( string $text ): bool {
+    if ( ! preg_match( '/\b(?:entrances?|entryways?|exits?|access points?|station access)\b/i', $text ) ) {
+        return false;
+    }
+    return ! preg_match( '/\b(?:no (?:train |rail |skytrain |bus |seabus )?service|(?:train|rail|skytrain|seabus|bus) service (?:is |has been |temporarily )?(?:suspended|cancelled|halted|stopped|disrupted|impacted)|service (?:is |has been |temporarily )?(?:suspended|halted|stopped|disrupted)|trains? (?:are )?(?:stopped|not running)|major delays?|significant delays?|severe delays?|(?:system[ -]?wide|network[ -]?wide) (?:shutdown|closure|suspension|disruption)|(?:all|multiple) (?:skytrain )?stations? (?:are |have been )?(?:closed|evacuated))\b/i', $text );
+}
+
 /** Only meaningful mobility disruptions; never match a keyword in isolation. */
 function suzy_transit_major( string $text, string $effect, string $cause, bool $critical, ?bool $rail, bool $network ): bool {
     $text = strtolower( $text );
+    if ( suzy_transit_access_only( $text ) ) {
+        return false;
+    }
     if ( preg_match( '/\b(?:all.clear|normal service (?:has )?resumed|service (?:has been |is )?restored|service (?:has )?returned to normal|no longer suspended|no longer in effect|fully reopened)\b/i', $text ) ) {
         return false;
     }
@@ -197,7 +211,9 @@ function suzy_transit_log( array $records, int $now ): array {
         $row['last_seen'] = $now;
         $history[$id] = $row;
     }
-    $history = array_filter( $history, static fn( $row ) => ( $row['last_seen'] ?? 0 ) >= $now - 30 * DAY_IN_SECONDS );
+    // Reclassify previously captured access-only notices from the old filter.
+    $history = array_filter( $history, static fn( $row ) => ( $row['last_seen'] ?? 0 ) >= $now - 30 * DAY_IN_SECONDS
+        && ! suzy_transit_access_only( ( $row['headline'] ?? '' ) . ' ' . ( $row['detail'] ?? '' ) ) );
     uasort( $history, static fn( $a, $b ) => $b['last_seen'] <=> $a['last_seen'] );
     $history = array_slice( $history, 0, 100, true );
     update_option( 'suzy_transit_history_v1', $history, false );
@@ -205,7 +221,7 @@ function suzy_transit_log( array $records, int $now ): array {
 }
 
 function suzy_transit_snapshot(): array {
-    $key = 'suzy_transit_snapshot_v1';
+    $key = 'suzy_transit_snapshot_v2';
     $cached = get_transient( $key );
     if ( is_array( $cached ) ) {
         return $cached;
@@ -228,9 +244,11 @@ function suzy_transit_snapshot(): array {
             $state = 'unknown';
             $last = get_option( 'suzy_transit_last_live_v1', [] );
             if ( is_array( $last ) && ( $last['checked_at'] ?? 0 ) >= $now - 1800 && ! empty( $last['alerts'] ) ) {
-                $records = $last['alerts'];
-                $state = 'stale';
-                $last_confirmed = $last['checked_at'];
+                $records = array_values( array_filter( $last['alerts'], static fn( $row ) => ! suzy_transit_access_only( ( $row['headline'] ?? '' ) . ' ' . ( $row['detail'] ?? '' ) ) ) );
+                if ( $records ) {
+                    $state = 'stale';
+                    $last_confirmed = $last['checked_at'];
+                }
             }
         }
     }
