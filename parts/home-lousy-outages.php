@@ -42,6 +42,7 @@ $metrics = [
         </div>
         <div class="home-lo-console__report">
             <p class="home-lo-console__label">LATEST PROVIDER REPORT</p>
+            <strong class="home-lo-console__provider" data-lo-lead-provider<?php echo empty( $lead['provider'] ) ? ' hidden' : ''; ?>><?php echo esc_html( (string) ( $lead['provider'] ?? '' ) ); ?></strong>
             <span class="lo-home-chip lo-home-chip--<?php echo esc_attr( sanitize_html_class( (string) ( $lead['kind'] ?? 'unknown' ) ) ); ?>" data-lo-lead-label><?php echo esc_html( (string) ( $lead['label'] ?? '' ) ); ?></span>
             <a class="home-lo-console__lead" data-lo-lead-link href="<?php echo esc_url( (string) ( $lead['url'] ?? $dashboard_url ) ); ?>"><strong data-lo-lead-title><?php echo esc_html( (string) ( $lead['title'] ?? 'Provider report unavailable' ) ); ?></strong></a>
             <p class="home-feature-preview__meta" data-lo-preview-sync><?php echo esc_html( $sync_bits ? implode( ' · ', $sync_bits ) : 'Awaiting provider status' ); ?></p>

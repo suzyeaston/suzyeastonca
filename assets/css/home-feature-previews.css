@@ -790,6 +790,8 @@
 #homepage-content .home-lo-console .home-feature-preview__readout { grid-template-columns: repeat(5,minmax(0,1fr)); }
 #homepage-content .home-lo-console .home-feature-preview__cell { min-width: 0; padding: .45rem .15rem; border-radius: 2px; }
 #homepage-content .home-lo-console .home-feature-preview__stat-label { font: .61rem/1.35 var(--fp-mono); letter-spacing: 0; }
+#homepage-content .home-lo-console__provider { display: block; color: #e0f5ff; font: 700 .88rem/1.5 var(--fp-mono); overflow-wrap: anywhere; }
+#homepage-content .home-lo-console__provider[hidden] { display: none; }
 #homepage-content .home-lo-console__lead { color: #bcf1ff; font: .76rem/1.55 var(--fp-mono); text-decoration: underline; display: block; }
 #homepage-content .home-lo-console .home-feature-preview__meta, #homepage-content .home-lo-console__foot { color: var(--fp-dim); margin: .25rem 0 0; font: .69rem/1.5 var(--fp-mono); }
 .home-feature-previews__grid--single { grid-template-columns: minmax(0,1fr); }
