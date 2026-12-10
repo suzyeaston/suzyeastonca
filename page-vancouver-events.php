@@ -69,6 +69,7 @@ if ( 'archive' === $filters['view'] ) {
     </header>
 
     <?php if ( 'upcoming' === $filters['view'] && function_exists( 'suzy_transit_panel' ) ) { suzy_transit_panel( 'events' ); } ?>
+    <?php if ( 'upcoming' === $filters['view'] && function_exists( 'suzy_telecom_panel' ) ) { suzy_telecom_panel( 'events' ); } ?>
 
     <nav class="yve__modes" aria-label="Browse upcoming or historical events">
         <a href="<?php echo esc_url( add_query_arg( [ 'yve_view' => 'upcoming', 'yve_track' => $filters['track'], 'yve_topic' => $filters['topic'], 'yve_hood' => $filters['neighborhood'], 'yve_q' => $filters['q'] ], $base ) . '#events' ); ?>"<?php echo 'upcoming' === $filters['view'] ? ' aria-current="page"' : ''; ?>>Upcoming events</a>

@@ -6,6 +6,10 @@ on:
       - 'inc/vancouver-tech-events.php'
       - 'inc/power-outages.php'
       - 'inc/transit-disruptions.php'
+      - 'inc/telecom-disruptions.php'
+      - 'assets/js/telecom-disruptions.js'
+      - 'tests/telecom-disruptions-test.php'
+      - '__tests__/telecom-disruptions.test.js'
       - 'assets/js/transit-disruptions.js'
       - 'assets/css/transit-disruptions.css'
       - 'tests/transit-disruptions-test.php'
@@ -33,6 +37,10 @@ on:
       - 'inc/vancouver-tech-events.php'
       - 'inc/power-outages.php'
       - 'inc/transit-disruptions.php'
+      - 'inc/telecom-disruptions.php'
+      - 'assets/js/telecom-disruptions.js'
+      - 'tests/telecom-disruptions-test.php'
+      - '__tests__/telecom-disruptions.test.js'
       - 'assets/js/transit-disruptions.js'
       - 'assets/css/transit-disruptions.css'
       - 'tests/transit-disruptions-test.php'
@@ -67,7 +75,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
-          extensions: dom, libxml, json
+          extensions: dom, libxml, simplexml, json
           coverage: none
       - uses: actions/setup-node@v4
         with:
@@ -94,6 +102,12 @@ jobs:
           php tests/transit-disruptions-test.php
           node --check assets/js/transit-disruptions.js
           node --test __tests__/transit-disruptions.test.js
+      - name: Telecom disruption tests
+        run: |
+          php -l inc/telecom-disruptions.php
+          php tests/telecom-disruptions-test.php
+          node --check assets/js/telecom-disruptions.js
+          node --test __tests__/telecom-disruptions.test.js
       - name: Build generated social assets for production manifest check
         run: |
           python3 -m pip install pillow
