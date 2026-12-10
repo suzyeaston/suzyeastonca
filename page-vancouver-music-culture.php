@@ -54,6 +54,8 @@ $format_date = static function ( array $event ): string {
         </nav>
     </header>
 
+    <?php if ( function_exists( 'suzy_transit_panel' ) ) { suzy_transit_panel( 'events' ); } ?>
+
     <form class="vmc__filters" action="<?php echo esc_url( $base ); ?>#upcoming" method="get">
         <label for="vmc-category">What are you curious about?</label>
         <select name="vmc_category" id="vmc-category">

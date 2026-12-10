@@ -53,6 +53,7 @@ if (isset($_GET['lo_unsub_success']) && absint(wp_unslash($_GET['lo_unsub_succes
     <?php endif; ?>
 
     <?php if ( function_exists( 'suzy_power_panel' ) ) { suzy_power_panel(); } ?>
+    <?php if ( function_exists( 'suzy_transit_panel' ) ) { suzy_transit_panel( 'board' ); } ?>
     <?php echo do_shortcode('[lousy_outages]'); ?>
     <?php echo do_shortcode('[lousy_outages_report]'); ?>
     <?php echo do_shortcode('[lousy_outages_subscribe]'); ?>

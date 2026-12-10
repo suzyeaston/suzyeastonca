@@ -20,6 +20,7 @@ get_header();
         <?php get_template_part( 'parts/home-commercial-strip' ); ?>
 
         <?php if ( function_exists( 'suzy_power_home_window' ) ) { suzy_power_home_window(); } ?>
+        <?php if ( function_exists( 'suzy_transit_panel' ) ) { suzy_transit_panel( 'home' ); } ?>
 
         <?php get_template_part( 'parts/home-vancouver-event-radar' ); ?>
 

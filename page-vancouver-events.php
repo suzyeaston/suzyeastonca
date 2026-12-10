@@ -68,6 +68,8 @@ if ( 'archive' === $filters['view'] ) {
         <div class="yve__hero-art" aria-hidden="true"><svg class="yve__ship" aria-hidden="true" focusable="false" viewBox="0 0 32 24" shape-rendering="crispEdges"><path fill="#f7a6df" d="M14 0h4v4h4v4h4v4h4v8h-8v-4h-4v8h-4v-8h-4v4H2v-8h4V8h4V4h4z"/><path fill="#88ffe1" d="M14 4h4v8h-4zM6 12h4v4H6zm16 0h4v4h-4z"/><path fill="#f8ef86" d="M14 20h4v4h-4z"/></svg><span>47 // YVR</span><span>◆ ◆ ◆</span></div>
     </header>
 
+    <?php if ( 'upcoming' === $filters['view'] && function_exists( 'suzy_transit_panel' ) ) { suzy_transit_panel( 'events' ); } ?>
+
     <nav class="yve__modes" aria-label="Browse upcoming or historical events">
         <a href="<?php echo esc_url( add_query_arg( [ 'yve_view' => 'upcoming', 'yve_track' => $filters['track'], 'yve_topic' => $filters['topic'], 'yve_hood' => $filters['neighborhood'], 'yve_q' => $filters['q'] ], $base ) . '#events' ); ?>"<?php echo 'upcoming' === $filters['view'] ? ' aria-current="page"' : ''; ?>>Upcoming events</a>
         <a href="<?php echo esc_url( add_query_arg( [ 'yve_view' => 'archive', 'yve_track' => $filters['track'], 'yve_topic' => $filters['topic'], 'yve_hood' => $filters['neighborhood'], 'yve_q' => $filters['q'] ], $base ) . '#events' ); ?>"<?php echo 'archive' === $filters['view'] ? ' aria-current="page"' : ''; ?>>Historical archive</a>
