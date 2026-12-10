@@ -1056,7 +1056,7 @@
 @media(max-width:650px){ .home-event-radar__list{grid-template-columns:minmax(0,1fr);gap:.4rem;} .home-event-radar__sprite{flex-basis:40px;width:40px;} .home-event-radar__portal-art{flex-basis:62px;width:62px;height:58px;} .home-yvr-radar-deck .home-event-radar__portal{padding:.5rem;gap:.4rem;} .home-event-radar__portal-arrow{display:none;} }
 
 /* Gastown is the dock; the city atlas is beneath the tide. */
-.home-yvr-radar-deck > .home-event-radar { margin-top:-.65rem; border-color:#416690; border-top:0; border-radius:0 0 3px 3px; background:radial-gradient(ellipse at 50% 0%,#10446c88,transparent 42%),linear-gradient(180deg,#0a192e,#17122d 65%,#100c1d); box-shadow:none; }
+.home-yvr-radar-deck > .home-event-radar { margin-top:0; border-color:#416690; border-radius:3px; background:radial-gradient(ellipse at 50% 0%,#10446c88,transparent 42%),linear-gradient(180deg,#0a192e,#17122d 65%,#100c1d); box-shadow:none; }
 .home-event-radar__field { background-image:radial-gradient(circle at 50% 0%,#40c2ef20,transparent 55%),radial-gradient(circle,#7bffe340 1px,transparent 1.5px); background-size:auto,79px 71px; }
 .home-event-radar__item { background:linear-gradient(90deg,#102b4380,transparent); border-bottom-color:#476b9580; }
 .home-event-radar__item--lead { grid-column:1/-1; background:linear-gradient(110deg,#113652b0,#35254880,transparent); padding:.9rem .65rem; border-block:1px solid #76b3d687; }
@@ -1078,4 +1078,4 @@
 .home-yvr-radar-deck .home-gastown-spotlight__play:focus-visible { outline:2px solid #f9e793; outline-offset:2px; }
 .home-yvr-radar-deck .home-gastown-spotlight h2 { font-family:"Press Start 2P",monospace; font-size:clamp(1rem,2.3vw,1.9rem); line-height:1.55; letter-spacing:0; }
 .home-yvr-radar-deck :is(.home-gastown-spotlight,.home-mission-card--meanwhile-spotlight,.home-yvr-radar-deck__pitch) :is(h2,h3,p,span,time) { background-color:transparent; }
-@media(max-width:650px){ .home-yvr-radar-deck > .home-event-radar { margin-top:-.45rem; } .home-event-radar__item--lead { grid-column:auto; } }
+@media(max-width:650px){ .home-event-radar__item--lead { grid-column:auto; } }

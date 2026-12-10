@@ -13,19 +13,17 @@ get_header();
 
         <?php get_template_part( 'parts/home-hero-pitch' ); ?>
 
-        <?php get_template_part( 'parts/home', 'mission-meanwhile' ); ?>
-
-        <?php get_template_part( 'parts/home-gastown-spotlight' ); ?>
-
-        <?php get_template_part( 'parts/home-commercial-strip' ); ?>
-
         <?php if ( function_exists( 'suzy_power_home_window' ) ) { suzy_power_home_window(); } ?>
         <?php if ( function_exists( 'suzy_transit_panel' ) ) { suzy_transit_panel( 'home' ); } ?>
         <?php if ( function_exists( 'suzy_telecom_panel' ) ) { suzy_telecom_panel( 'home' ); } ?>
 
         <?php get_template_part( 'parts/home-vancouver-event-radar' ); ?>
 
-        <?php get_template_part( 'parts/home-radio-feature' ); ?>
+        <?php get_template_part( 'parts/home', 'mission-meanwhile' ); ?>
+
+        <?php get_template_part( 'parts/home-gastown-spotlight' ); ?>
+
+        <?php get_template_part( 'parts/home-commercial-strip' ); ?>
     </section>
 
     <?php get_template_part( 'parts/home-feature-previews' ); ?>

@@ -58,12 +58,13 @@ test("radar listening posts use real Salish Sea coordinates", () => {
   assert.doesNotMatch(audio, /49\.0337/);
 });
 
-test("homepage introduces the dedicated radio app", () => {
+test("homepage keeps radio as a project, not a large interactive player", () => {
   const page = fs.readFileSync(path.join(ROOT, "page-home.php"), "utf8");
-  const feature = fs.readFileSync(path.join(ROOT, "parts/home-radio-feature.php"), "utf8");
-  assert.match(page, /parts\/home-radio-feature/);
+  const projects = fs.readFileSync(path.join(ROOT, "page-projects.php"), "utf8");
+  assert.doesNotMatch(page, /parts\/home-radio-feature/);
   assert.doesNotMatch(page, /data-yvr-broadcaster/);
-  assert.match(feature, /home_url\(\s*'\/radio\/'\s*\)/);
+  assert.match(projects, /SUZY\/\/PIRATE RADIO/);
+  assert.match(projects, /\$project_url\(\s*'radio'\s*\)/);
 });
 
 test("theme deploy manifest includes compact radar deck CSS", () => {
