@@ -53,14 +53,19 @@
       const available=data?.available===true&&Array.isArray(data.outages);
       const rows=available?validRows(data.outages):[];
       const metro=available&&data.summary?.metro;
+      const bc=available&&data.summary?.bc;
+      const major=!!(bc&&bc.major===true);
       const meaningful=!!(metro&&metro.significant===true);
       const w=outlook(data?.weather);
       if(weather){weather.hidden=events&&!w;weather.textContent=w||'Vancouver forecast unavailable.';}
-      panel.hidden=events&&!meaningful&&data?.weather?.elevated!==true;
-      panel.dataset.state=!available?'unknown':events?(meaningful?'alert':'clear'):(rows.length?'alert':'clear');
+      panel.hidden=events&&!meaningful&&!major&&data?.weather?.elevated!==true;
+      panel.dataset.state=!available?'unknown':events?(meaningful||major||data?.weather?.elevated===true?'alert':'clear'):(rows.length?'alert':'clear');
       if(!available){status.textContent='BC Hydro feed unavailable. Check the official map.';return;}
       if(events){
         status.textContent=metro?'Metro Vancouver · '+summary(metro)+' · checked '+formatTime(data.checked_at):'Metro Vancouver outage totals unavailable.';
+        if(major){
+          records.append(element('p','Major BC-wide outage activity · '+count(bc.unplanned_customers)+' customers out across '+count(bc.unplanned_outages)+' unplanned outages. Regional context; not necessarily a single incident or a Vancouver venue disruption.','suzy-power__major'));
+        }
         if(meaningful){
           records.append(element('p','Significant local-region interruption. Check your venue and travel plans; an outage does not mean an event is cancelled.'));
           if(mode==='metro'&&data.scope==='metro'){
@@ -72,6 +77,7 @@
       }
       const t=data.summary?.bc||totals(rows);
       status.textContent=t.outages?summary(t)+' · checked '+formatTime(data.checked_at):'No active outages reported in BC Hydro’s feed · checked '+formatTime(data.checked_at);
+      if(major)records.append(element('p','Major BC-wide outage activity · '+count(bc.unplanned_customers)+' unplanned customers affected.','suzy-power__major'));
       if(rows.length>4)records.append(element('p','Expand a region for outage details.','suzy-power__note'));
       regionalRecords(rows,records);
       [...records.querySelectorAll('details')].forEach(n=>{n.open=expanded.has(n.dataset.region);});

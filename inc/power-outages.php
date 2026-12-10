@@ -116,6 +116,9 @@ function suzy_power_summaries( array $rows ): array {
         || ( $out['metro']['unplanned_outages'] >= 3 && $out['metro']['unplanned_customers'] >= 50 );
     $out['bc']['significant'] = $out['bc']['unplanned_customers'] >= 1000
         || ( $out['bc']['unplanned_outages'] >= 10 && $out['bc']['unplanned_customers'] >= 250 );
+    // Escalate concurrent unplanned impact without implying a shared cause.
+    $out['bc']['major'] = $out['bc']['unplanned_customers'] >= 5000;
+    $out['metro']['major'] = $out['metro']['unplanned_customers'] >= 5000;
     return $out;
 }
 
@@ -164,18 +167,18 @@ add_action( 'wp_enqueue_scripts', static function () {
     $uri = get_template_directory_uri();
     if ( suzy_power_is_dashboard() || suzy_power_is_events() ) {
         wp_enqueue_style( 'suzy-power-outages', $uri . '/assets/css/power-outages.css', [], filemtime( $dir . '/assets/css/power-outages.css' ) );
-        wp_enqueue_script( 'suzy-power-outages', $uri . '/assets/js/power-outages.js', [], filemtime( $dir . '/assets/js/power-outages.js' ), true );
+        wp_enqueue_script( 'suzy-power-outages', $uri . '/assets/js/power-outage-advisory-v2.js', [], filemtime( $dir . '/assets/js/power-outage-advisory-v2.js' ), true );
     }
     if ( is_front_page() || is_page_template( 'page-home.php' ) ) {
         // Distinct asset URLs and DOM contract: cached dashboard scripts cannot claim this HUD.
         wp_enqueue_style( 'yvr-power-hud', $uri . '/assets/css/yvr-power-hud.css', [], filemtime( $dir . '/assets/css/yvr-power-hud.css' ) );
-        wp_enqueue_script( 'yvr-power-hud', $uri . '/assets/js/yvr-power-hud.js', [], filemtime( $dir . '/assets/js/yvr-power-hud.js' ), true );
+        wp_enqueue_script( 'yvr-power-hud', $uri . '/assets/js/yvr-power-grid-v2.js', [], filemtime( $dir . '/assets/js/yvr-power-grid-v2.js' ), true );
     }
 } );
 
 function suzy_power_panel( bool $events = false ): void {
     ?>
-    <section class="suzy-power<?php echo $events ? ' suzy-power--events' : ''; ?>" data-suzy-power="<?php echo $events ? 'metro' : 'bc'; ?>" data-endpoint="<?php echo esc_url( $events ? add_query_arg( 'scope', 'metro', rest_url( 'lousy-outages/v1/power' ) ) : rest_url( 'lousy-outages/v1/power' ) ); ?>" aria-label="<?php echo $events ? 'Metro Vancouver power and weather advisory' : 'BC Hydro power and Vancouver weather'; ?>" <?php if ( $events ) { echo 'hidden'; } ?>>
+    <section class="suzy-power<?php echo $events ? ' suzy-power--events' : ''; ?>" data-suzy-power="<?php echo $events ? 'metro' : 'bc'; ?>" data-endpoint="<?php echo esc_url( $events ? add_query_arg( 'scope', 'metro', wp_make_link_relative( rest_url( 'lousy-outages/v1/power' ) ) ) : wp_make_link_relative( rest_url( 'lousy-outages/v1/power' ) ) ); ?>" aria-label="<?php echo $events ? 'Metro Vancouver power and weather advisory' : 'BC Hydro power and Vancouver weather'; ?>" <?php if ( $events ) { echo 'hidden'; } ?>>
         <div class="suzy-power__header"><h2><?php echo $events ? '⚡ Getting there / power &amp; weather' : '⚡ BC Hydro / Power outages'; ?></h2></div>
         <p class="suzy-power__status" role="status"><?php echo $events ? '' : 'Checking BC Hydro…'; ?></p>
         <p class="suzy-power__weather" data-power-weather hidden></p>
@@ -190,15 +193,15 @@ function suzy_power_panel( bool $events = false ): void {
 /** Compact, in-flow homepage HUD. Never a dismissible popup. */
 function suzy_power_home_window(): void {
     ?>
-    <section class="yvr-power-hud" data-yvr-power-hud data-state="loading" data-endpoint="<?php echo esc_url( add_query_arg( 'scope', 'metro', rest_url( 'lousy-outages/v1/power' ) ) ); ?>" aria-labelledby="yvr-power-hud-title">
+    <section class="yvr-power-hud" data-yvr-power-hud data-state="loading" data-endpoint="<?php echo esc_url( add_query_arg( 'scope', 'metro', wp_make_link_relative( rest_url( 'lousy-outages/v1/power' ) ) ) ); ?>" aria-labelledby="yvr-power-hud-title">
         <div class="yvr-power-hud__main">
             <header class="yvr-power-hud__heading">
                 <h2 id="yvr-power-hud-title">⚡ YVR / POWER GRID</h2>
                 <span class="yvr-power-hud__verdict"><i aria-hidden="true"></i><span data-hud-verdict>SCANNING</span></span>
             </header>
-            <div class="yvr-power-hud__stats" aria-label="Metro Vancouver power outages">
-                <div><strong data-hud-stat="outages">—</strong><span>METRO OUTAGES</span></div>
-                <div><strong data-hud-stat="customers">—</strong><span>METRO CUSTOMERS OUT</span></div>
+            <div class="yvr-power-hud__stats" aria-label="Power outage totals">
+                <div><strong data-hud-stat="outages">—</strong><span data-hud-label="outages">METRO OUTAGES</span></div>
+                <div><strong data-hud-stat="customers">—</strong><span data-hud-label="customers">METRO CUSTOMERS OUT</span></div>
             </div>
         </div>
         <div class="yvr-power-hud__details">

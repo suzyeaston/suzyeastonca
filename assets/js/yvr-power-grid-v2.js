@@ -11,6 +11,8 @@
     const verdict=panel.querySelector('[data-hud-verdict]');
     const outages=panel.querySelector('[data-hud-stat="outages"]');
     const customers=panel.querySelector('[data-hud-stat="customers"]');
+    const outageLabel=panel.querySelector('[data-hud-label="outages"]');
+    const customerLabel=panel.querySelector('[data-hud-label="customers"]');
     const region=panel.querySelector('[data-hud-region]');
     const weather=panel.querySelector('[data-hud-weather]');
     const incident=panel.querySelector('[data-hud-incident]');
@@ -21,13 +23,19 @@
       const available=data?.available===true&&Array.isArray(data.outages)&&data.summary?.metro&&data.summary?.city&&data.summary?.bc;
       const metro=available?data.summary.metro:null,bc=available?data.summary.bc:null,city=available?data.summary.city:null;
       const elevated=data?.weather?.elevated===true;
-      panel.dataset.state=!available?'unknown':metro.unplanned_outages||bc.significant||elevated?'alert':'clear';
-      verdict.textContent=!available?'FEED UNAVAILABLE':metro.significant?'METRO OUTAGES':bc.significant?'SIGNIFICANT BC OUTAGES':metro.unplanned_outages?'LOCAL OUTAGES REPORTED':elevated?'ELEVATED WEATHER':metro.planned_outages?'PLANNED WORK':'NO METRO OUTAGES REPORTED';
-      outages.textContent=available?count(metro.outages):'—';
-      customers.textContent=available?count(metro.customers):'—';
+      const major=available&&bc.major===true;
+      const localMajor=available&&metro.major===true;
+      const provincePrimary=major&&!localMajor;
+      panel.dataset.state=!available?'unknown':major||metro.unplanned_outages||bc.significant||elevated?'alert':'clear';
+      verdict.textContent=!available?'FEED UNAVAILABLE':localMajor?'MAJOR METRO OUTAGES':major?'MAJOR BC OUTAGES':metro.significant?'METRO OUTAGES':bc.significant?'SIGNIFICANT BC OUTAGES':metro.unplanned_outages?'LOCAL OUTAGES REPORTED':elevated?'ELEVATED WEATHER':metro.planned_outages?'PLANNED WORK':'NO METRO OUTAGES REPORTED';
+      const primary=provincePrimary?bc:metro;
+      outages.textContent=available?count(provincePrimary?primary.unplanned_outages:primary.outages):'—';
+      customers.textContent=available?count(provincePrimary?primary.unplanned_customers:primary.customers):'—';
+      if(outageLabel)outageLabel.textContent=provincePrimary?'BC UNPLANNED OUTAGES':'METRO OUTAGES';
+      if(customerLabel)customerLabel.textContent=provincePrimary?'BC UNPLANNED CUSTOMERS OUT':'METRO CUSTOMERS OUT';
       if(region){
         region.hidden=!available;
-        region.textContent=available?'Vancouver city: '+count(city.outages)+' outages · '+count(city.customers)+' customers | BC Hydro province-wide: '+count(bc.outages)+' outages · '+count(bc.customers)+' customers'+(bc.planned_customers?' ('+count(bc.planned_customers)+' planned)':''):'';
+        region.textContent=available?'Metro Vancouver: '+count(metro.outages)+' outages · '+count(metro.customers)+' customers | Vancouver city: '+count(city.outages)+' outages · '+count(city.customers)+' customers | BC Hydro province-wide: '+count(bc.outages)+' outages · '+count(bc.customers)+' customers'+(bc.planned_customers?' ('+count(bc.planned_customers)+' planned)':''):'';
       }
       if(weather){const text=weatherText(data?.weather);weather.hidden=false;weather.textContent=text||'Vancouver forecast unavailable.';}
       // API only supplies Metro records on the scoped route. No distant incident details on home.
