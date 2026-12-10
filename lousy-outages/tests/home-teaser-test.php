@@ -25,6 +25,8 @@ namespace {
         return preg_replace('/[^a-z0-9_\-]/', '', strtolower($key)) ?? '';
     }
 
+    function get_option(string $key, $default = false) { return $default; }
+
     function lousy_outages_get_current_state(): array
     {
         return $GLOBALS['lo_home_teaser_state'] ?? [];
@@ -119,7 +121,7 @@ namespace SuzyEaston\LousyOutages\Board {
             'provider' => (string) ($incident['provider'] ?? $incident['provider_name'] ?? ''),
             'title' => $title ?: 'Incident reported',
             'summary' => $summary,
-            'severity' => severity_key((string) ($incident['status'] ?? '')),
+            'severity' => severity_key((string) ($incident['impact'] ?? $incident['status'] ?? '')),
             'lifecycle' => (string) ($incident['status'] ?? ''),
             'scope' => (string) ($incident['region_name'] ?? ''),
             'updated_ts' => timestamp_from($incident['updated_at'] ?? ''),
@@ -226,6 +228,22 @@ $GLOBALS['lo_home_teaser_state']['meta']['signal_count'] = 0;
 $teaser2 = \SuzyEaston\LousyOutages\HomeTeaser::build();
 ok(($teaser2['lead']['kind'] ?? '') === 'advisory', 'lead falls back to advisory when no degraded');
 ok(str_contains((string) $teaser2['lead']['title'], 'Bahrain'), 'advisory lead uses incident title');
+
+$state = [
+    'providers' => [['id' => 'teamviewer', 'name' => 'TeamViewer', 'stateCode' => 'maintenance']],
+    'outages' => [['provider_id' => 'teamviewer', 'title' => 'Blocked connections - Security Bulletin', 'status' => 'maintenance', 'impact' => 'maintenance']],
+];
+$maintenance = \SuzyEaston\LousyOutages\HomeTeaser::build($state);
+ok($maintenance['lead']['provider'] === 'TeamViewer', 'provider name resolved from canonical provider rows');
+ok($maintenance['lead']['label'] === 'MAINTENANCE' && $maintenance['lead']['kind'] === 'warn', 'maintenance is not down');
+ok($maintenance['counts']['down'] === 0, 'maintenance does not inflate down count');
+$state['outages'][0]['status'] = 'investigating';
+$state['outages'][0]['impact'] = 'degraded';
+$degraded = \SuzyEaston\LousyOutages\HomeTeaser::build($state);
+ok($degraded['lead']['label'] === 'DEGRADED' && $degraded['lead']['kind'] === 'warn', 'degraded incident is not down');
+$state['outages'][0]['impact'] = 'major';
+$down = \SuzyEaston\LousyOutages\HomeTeaser::build($state);
+ok($down['lead']['label'] === 'DOWN' && $down['lead']['kind'] === 'down', 'real outage still labelled down');
 
 echo "home teaser tests passed\n";
 }

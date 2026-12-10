@@ -40,6 +40,16 @@ final class HomeTeaser
         ];
 
         $lead = self::pick_lead($state, $dashboard);
+        // Incidents sometimes carry only a provider ID; use the canonical provider display name.
+        if (empty($lead['provider']) && !empty($lead['provider_id'])) {
+            foreach ($providers as $row) {
+                if ($row['id'] === $lead['provider_id']) {
+                    $lead['provider'] = $row['name'];
+                    break;
+                }
+            }
+            $lead['provider'] = $lead['provider'] ?: $lead['provider_id'];
+        }
         $also = self::also_watching($state, $lead, $dashboard);
 
         $fetched_raw = (string) ($state['fetched_at'] ?? '');
@@ -116,7 +126,9 @@ final class HomeTeaser
     {
         $outages = array_values(array_filter((array) ($state['outages'] ?? []), 'is_array'));
         if ($outages) {
-            return self::lead_from_incident(Board\incident_view($outages[0]), 'down', $dashboard, '#active');
+            $view = Board\incident_view($outages[0]);
+            $tone = 'outage' === $view['severity'] ? 'down' : 'warn';
+            return self::lead_from_incident($view, $tone, $dashboard, '#active');
         }
 
         $signals = array_values(array_filter((array) ($state['signals'] ?? []), 'is_array'));
@@ -200,7 +212,7 @@ final class HomeTeaser
             'summary'      => (string) ($view['summary'] ?: $view['lifecycle']),
             'provider'     => $provider,
             'provider_id'  => $pid,
-            'label'        => strtoupper($tone === 'down' ? 'DOWN' : 'ADVISORY'),
+            'label'        => $tone === 'advisory' ? 'ADVISORY' : ($tone === 'down' ? 'DOWN' : ($view['severity'] === 'maintenance' ? 'MAINTENANCE' : 'DEGRADED')),
             'scope'        => (string) ($view['scope'] ?? ''),
             'url'          => $url,
             'section_url'  => $dashboard . $section_hash,
