@@ -126,7 +126,7 @@
 
   function render(container, payload, config) {
     var teaser = payload && payload.teaser ? payload.teaser : null;
-    if (!teaser) return;
+    if (!teaser) { markDelayed(container); return; }
 
     var counts = teaser.counts || {};
     var lead = teaser.lead || {};
@@ -177,7 +177,9 @@
       previewStats.forEach(function (cell) {
         var key = cell.getAttribute('data-lo-preview-stat');
         var valueEl = cell.querySelector('.home-feature-preview__value');
-        if (valueEl && counts[key] !== undefined) {
+        if (valueEl && container.classList.contains('home-lo-console')) {
+          valueEl.textContent = Number(counts.tracked) > 0 && Number.isFinite(counts[key]) ? padCount(counts[key]) : '—';
+        } else if (valueEl && counts[key] !== undefined) {
           valueEl.textContent = padCount(counts[key]);
         }
       });
@@ -190,7 +192,7 @@
     if (counts.tracked) {
       syncBits.push(padCount(counts.tracked) + ' tracked');
     }
-    setText(container, '[data-lo-preview-sync]', syncBits.join(' · '));
+    setText(container, '[data-lo-preview-sync]', syncBits.join(' · ') || (container.classList.contains('home-lo-console') ? 'Provider status unavailable' : ''));
 
     if (typeof document !== 'undefined' && typeof document.querySelector === 'function') {
       document.querySelectorAll('[data-lo-flyover]').forEach(function (flyover) {

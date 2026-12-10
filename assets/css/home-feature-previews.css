@@ -746,3 +746,52 @@
     font-size: clamp(1.9rem, 8.7vw, 2.8rem);
   }
 }
+
+/* Permanent live infrastructure entry point, immediately before local panels. */
+#homepage-content .home-yvr-radar-deck > .home-lo-console {
+  --fp-panel: #0a1723;
+  --fp-line-soft: #6eb4d640;
+  --fp-text: #d7f0ff;
+  --fp-dim: #b2ccdb;
+  --fp-ok: #95f6bd;
+  --fp-warn: #ffe175;
+  --fp-down: #ff8192;
+  --fp-advisory: #d6b4ff;
+  --fp-mono: "IBM Plex Mono", ui-monospace, monospace;
+  grid-column: 1 / -1;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  align-self: stretch;
+  border: 1px solid #72d7e5;
+  border-radius: 4px;
+  background: repeating-linear-gradient(0deg,#ffffff05 0 1px,transparent 1px 4px),linear-gradient(120deg,#10283a,#091522 60%);
+  box-shadow: 3px 3px 0 #253c50;
+  padding: clamp(.75rem,2vw,1.1rem);
+  gap: .75rem;
+  color: var(--fp-text);
+  text-align: left;
+}
+#homepage-content .home-lo-console.home-feature-preview--down { border-color: var(--fp-down); }
+#homepage-content .home-lo-console:is(.home-feature-preview--warn,.home-feature-preview--degraded,.home-feature-preview--delayed) { border-color: var(--fp-warn); }
+#homepage-content .home-lo-console :is(h2,p,a,span,strong) { background: transparent; text-shadow: none; overflow-wrap: anywhere; }
+#homepage-content .home-lo-console__header { display: flex; gap: .6rem 1rem; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+#homepage-content .home-lo-console__header > div { min-width: 0; }
+#homepage-content .home-lo-console__kicker { font: .56rem/1.7 "Press Start 2P",monospace; color: #b0eafa; margin: 0 0 .35rem; }
+#homepage-content #home-lo-title { font: clamp(1rem,2.8vw,1.7rem)/1.6 "Press Start 2P",monospace; color: #ffe175; margin: 0; }
+#homepage-content .home-lo-console__scope { font: .75rem/1.5 var(--fp-mono); margin: .3rem 0 0; color: var(--fp-dim); }
+#homepage-content .home-lo-console__cta { display: inline-flex; align-items: center; gap: .6rem; min-height: 44px; padding: .45rem .8rem; border: 1px solid #91e7f5; color: #c5f4ff; background: #122b3c; font: .65rem/1.6 "Press Start 2P",monospace; text-decoration: none; }
+#homepage-content .home-lo-console__cta:hover { color: #091522; background: #91e7f5; }
+#homepage-content .home-lo-console a:focus-visible { outline: 2px solid #ffe175; outline-offset: 3px; }
+#homepage-content .home-lo-console__body { display: grid; grid-template-columns: minmax(0,1.2fr) minmax(0,1fr); gap: .7rem 1rem; align-items: start; }
+#homepage-content .home-lo-console__body > div { min-width: 0; }
+#homepage-content .home-lo-console__label { margin: 0 0 .35rem; font: 700 .65rem/1.5 var(--fp-mono); color: #b0eafa; }
+#homepage-content .home-lo-console .home-feature-preview__readout { grid-template-columns: repeat(5,minmax(0,1fr)); }
+#homepage-content .home-lo-console .home-feature-preview__cell { min-width: 0; padding: .45rem .15rem; border-radius: 2px; }
+#homepage-content .home-lo-console .home-feature-preview__stat-label { font: .61rem/1.35 var(--fp-mono); letter-spacing: 0; }
+#homepage-content .home-lo-console__lead { color: #bcf1ff; font: .76rem/1.55 var(--fp-mono); text-decoration: underline; display: block; }
+#homepage-content .home-lo-console .home-feature-preview__meta, #homepage-content .home-lo-console__foot { color: var(--fp-dim); margin: .25rem 0 0; font: .69rem/1.5 var(--fp-mono); }
+.home-feature-previews__grid--single { grid-template-columns: minmax(0,1fr); }
+@media(max-width: 700px) { #homepage-content .home-lo-console__body { grid-template-columns: minmax(0,1fr); } }
+@media(max-width: 420px) { #homepage-content .home-lo-console .home-feature-preview__readout { grid-template-columns: repeat(3,minmax(0,1fr)); } }
