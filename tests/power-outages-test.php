@@ -2,6 +2,7 @@
 // Run directly: php tests/power-outages-test.php
 define( 'ABSPATH', __DIR__ );
 function add_action( ...$args ) {}
+function add_filter( ...$args ) {}
 function sanitize_text_field( $value ) { return trim( strip_tags( $value ) ); }
 require __DIR__ . '/../inc/power-outages.php';
 
