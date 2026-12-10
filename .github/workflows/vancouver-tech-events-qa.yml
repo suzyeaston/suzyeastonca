@@ -18,10 +18,10 @@ on:
       - 'page-vancouver-events.php'
       - 'page-vancouver-tech-events.php'
       - 'page-vancouver-music-culture.php'
-      - 'assets/js/power-outages.js'
+      - 'assets/js/power-outage-advisory-v2.js'
       - 'assets/css/power-outages.css'
       - 'assets/css/yvr-power-hud.css'
-      - 'assets/js/yvr-power-hud.js'
+      - 'assets/js/yvr-power-grid-v2.js'
       - 'tests/power-outages-test.php'
       - '__tests__/power-outages.test.js'
       - 'page-lousy-outages.php'
@@ -50,10 +50,10 @@ on:
       - 'page-vancouver-events.php'
       - 'page-vancouver-tech-events.php'
       - 'page-vancouver-music-culture.php'
-      - 'assets/js/power-outages.js'
+      - 'assets/js/power-outage-advisory-v2.js'
       - 'assets/css/power-outages.css'
       - 'assets/css/yvr-power-hud.css'
-      - 'assets/js/yvr-power-hud.js'
+      - 'assets/js/yvr-power-grid-v2.js'
       - 'tests/power-outages-test.php'
       - '__tests__/power-outages.test.js'
       - 'page-lousy-outages.php'
@@ -93,8 +93,8 @@ jobs:
           php -l page-lousy-outages.php
           php -l page-home.php
           php tests/power-outages-test.php
-          node --check assets/js/power-outages.js
-          node --check assets/js/yvr-power-hud.js
+          node --check assets/js/power-outage-advisory-v2.js
+          node --check assets/js/yvr-power-grid-v2.js
           node --test __tests__/power-outages.test.js
       - name: Transit disruption tests
         run: |

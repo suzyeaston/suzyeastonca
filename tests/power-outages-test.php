@@ -55,6 +55,13 @@ verify( false, suzy_power_is_metro(['municipality'=>'Abbotsford']), 'Fraser Vall
 verify( false, suzy_power_summaries([['municipality'=>'Surrey','customers'=>1,'planned'=>false]])['metro']['significant'], 'routine single-customer outage not a venue advisory' );
 verify( false, suzy_power_summaries([['municipality'=>'Vancouver','customers'=>500,'planned'=>true]])['metro']['significant'], 'planned work does not trigger major local advisory' );
 verify( 5, count(suzy_power_scope_snapshot(['available'=>true,'outages'=>$rows],'metro')['outages']), 'scoped Metro detail only' );
+verify( true, $s['metro']['major'], 'Metro escalation at 5000 unplanned customers' );
+verify( true, $s['bc']['major'], 'BC escalation at 5000 unplanned customers' );
+$storm = suzy_power_summaries([['municipality'=>'Surrey','customers'=>309,'planned'=>false],['municipality'=>'Qualicum Beach','customers'=>4910,'planned'=>false],['municipality'=>'Kamloops','customers'=>432,'planned'=>true]]);
+verify( true, $storm['bc']['major'], '5219 unplanned province-wide, major despite smaller Metro impact' );
+verify( false, $storm['metro']['major'], 'Metro separate from province-wide escalation' );
+verify( false, suzy_power_summaries([['municipality'=>'Kamloops','customers'=>4999,'planned'=>false],['municipality'=>'Kamloops','customers'=>1,'planned'=>true]])['bc']['major'], 'planned work excluded from threshold' );
+verify( true, suzy_power_summaries([['municipality'=>'Kamloops','customers'=>5000,'planned'=>false]])['bc']['major'], 'threshold inclusive' );
 $hour = intdiv(time(),3600)*3600;
 $forecast = suzy_yvr_weather_parse(['hourly'=>['time'=>[$hour,$hour+3600,$hour+7200],'temperature_2m'=>[9,9,8],'weather_code'=>[61,63,65],'precipitation_probability'=>[70,90,90],'wind_gusts_10m'=>[45,68,51],'precipitation'=>[1,4,8]]]);
 $outlook = suzy_yvr_weather_outlook($forecast,$hour+1800);

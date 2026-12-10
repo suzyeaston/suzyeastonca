@@ -3,10 +3,10 @@ const assert=require('node:assert/strict');
 const vm=require('node:vm');
 const fs=require('node:fs');
 const path=require('node:path');
-const code=fs.readFileSync(path.join(__dirname,'../assets/js/power-outages.js'),'utf8');
-const hudCode=fs.readFileSync(path.join(__dirname,'../assets/js/yvr-power-hud.js'),'utf8');
+const code=fs.readFileSync(path.join(__dirname,'../assets/js/power-outage-advisory-v2.js'),'utf8');
+const hudCode=fs.readFileSync(path.join(__dirname,'../assets/js/yvr-power-grid-v2.js'),'utf8');
 const row=(id,municipality,customers=145,region='Lower Mainland',planned=false)=>({id,municipality,area:'Test area',customers,region,planned,cause:'Under investigation',off:1796600460,estimate:1796616000});
-const sum=(rows,significant=false)=>({outages:rows.length,customers:rows.reduce((n,r)=>n+r.customers,0),unplanned_outages:rows.filter(r=>!r.planned).length,unplanned_customers:rows.filter(r=>!r.planned).reduce((n,r)=>n+r.customers,0),planned_outages:rows.filter(r=>r.planned).length,planned_customers:rows.filter(r=>r.planned).reduce((n,r)=>n+r.customers,0),significant});
+const sum=(rows,significant=false)=>({outages:rows.length,customers:rows.reduce((n,r)=>n+r.customers,0),unplanned_outages:rows.filter(r=>!r.planned).length,unplanned_customers:rows.filter(r=>!r.planned).reduce((n,r)=>n+r.customers,0),planned_outages:rows.filter(r=>r.planned).length,planned_customers:rows.filter(r=>r.planned).reduce((n,r)=>n+r.customers,0),significant,major:rows.filter(r=>!r.planned).reduce((n,r)=>n+r.customers,0)>=5000});
 const metro=[row(1,'Belcarra, Port Moody',27),row(2,'Surrey',280),row(3,'Surrey',1),row(4,'University Endowment Lands',1),row(5,'Langley, Maple Ridge',5103)];
 const bc=[...metro,row(6,'Port Hardy',9999,'North VI'),row(7,'Kamloops',432,'Thompson/Shuswap',true)];
 const weather={temp:9,phrase:'Rain',rain:80,gust_max:68,precip_max:8,elevated:true};
@@ -33,19 +33,21 @@ test('home shows Metro and BC totals without distant detail, and keeps city coun
  assert.doesNotMatch(Object.values(h.nodes).map(n=>n.textContent).join(' '),/Port Hardy/);
  assert.match(h.nodes['[data-hud-weather]'].textContent,/gusts up to 68 km\/h.*Forecast, not outage cause/);
  h.update(snap('metro',[],[row(9,'Port Hardy',9999,'North VI')]));await flush();
- assert.match(h.nodes['[data-hud-verdict]'].textContent,/SIGNIFICANT BC OUTAGES/);
- assert.equal(h.nodes['[data-hud-stat="outages"]'].textContent,'0');assert.equal(h.nodes['[data-hud-incident]'].hidden,true);
+ assert.match(h.nodes['[data-hud-verdict]'].textContent,/MAJOR BC OUTAGES/);
+ assert.equal(h.nodes['[data-hud-stat="outages"]'].textContent,'1');assert.equal(h.nodes['[data-hud-stat="customers"]'].textContent,'9,999');assert.equal(h.nodes['[data-hud-incident]'].hidden,true);
  h.update({available:false,outages:[],weather});await flush();
  assert.equal(h.panel.dataset.state,'unknown');assert.equal(h.nodes['[data-hud-stat="outages"]'].textContent,'—');assert.match(h.nodes['[data-hud-weather]'].textContent,/Rain/);
 });
-test('events only show significant Metro outages or elevated city forecast, not provincial or planned work alone',async()=>{
+test('events show significant Metro outages, major BC activity or elevated city forecast, not smaller distant or planned work',async()=>{
  const e=harness('metro',snap('metro',metro,bc));await flush();
  assert.equal(e.panel.hidden,false);assert.match(e.nodes['.suzy-power__status'].textContent,/Metro Vancouver.*5 active outages.*5,412/);
- assert.match(e.nodes['.suzy-power__records'].children[1].textContent,/Langley, Maple Ridge/);
- e.update(snap('metro',[],bc));await flush();assert.equal(e.panel.hidden,true);
- e.update(snap('metro',[row(9,'Surrey',1)],bc));await flush();assert.equal(e.panel.hidden,true);
- e.update(snap('metro',[row(10,'Vancouver',500,'Lower Mainland',true)],bc));await flush();assert.equal(e.panel.hidden,true);
- e.update(snap('metro',[],bc,weather));await flush();assert.equal(e.panel.hidden,false);assert.match(e.nodes['[data-power-weather]'].textContent,/Elevated weather outlook/);
+ assert.match(e.nodes['.suzy-power__records'].children[2].textContent,/Langley, Maple Ridge/);
+ e.update(snap('metro',[],bc));await flush();assert.equal(e.panel.hidden,false);assert.match(e.nodes['.suzy-power__records'].children[0].textContent,/Major BC-wide outage activity/);
+ const minor=[row(30,'Port Hardy',4999,'North VI'),row(31,'Kamloops',500,'Thompson/Shuswap',true)];
+ e.update(snap('metro',[],minor));await flush();assert.equal(e.panel.hidden,true);
+ e.update(snap('metro',[row(9,'Surrey',1)],minor));await flush();assert.equal(e.panel.hidden,true);
+ e.update(snap('metro',[row(10,'Vancouver',500,'Lower Mainland',true)],minor));await flush();assert.equal(e.panel.hidden,true);
+ e.update(snap('metro',[],minor,weather));await flush();assert.equal(e.panel.hidden,false);assert.match(e.nodes['[data-power-weather]'].textContent,/Elevated weather outlook/);
  e.update({available:false,outages:[],weather});await flush();assert.equal(e.panel.hidden,false);assert.match(e.nodes['.suzy-power__status'].textContent,/feed unavailable/);
 });
 test('large dashboard snapshot groups collapsed details by region; expansion survives polling',async()=>{
@@ -67,4 +69,18 @@ test('power panels use scoped REST, inline event templates and no nested scroll 
  assert.doesNotMatch(css,/position:\s*fixed|overflow:\s*auto|max-height:/);
  const hudCss=fs.readFileSync(path.join(__dirname,'../assets/css/yvr-power-hud.css'),'utf8');
  assert.match(hudCss,/grid-column: 1 \/ -1/);
+});
+
+test('reported storm snapshot is prominent on all surfaces even with zero Vancouver city outages',async()=>{
+ const local=metro.slice(0,4);
+ const all=[...local,row(11,'Qualicum Beach',2474,'North VI'),row(12,'Highlands',2115,'South VI'),row(13,'Houston',300,'Northern'),row(14,'Abbotsford',21),row(15,'Kamloops',432,'Thompson/Shuswap',true)];
+ const h=harness('metro',snap('metro',local,all),true);const e=harness('metro',snap('metro',local,all));const d=harness('bc',snap('bc',local,all));await flush();
+ assert.equal(h.nodes['[data-hud-stat="customers"]'].textContent,'5,219');
+ assert.equal(h.nodes['[data-hud-label="customers"]'].textContent,'BC UNPLANNED CUSTOMERS OUT');
+ assert.match(h.nodes['[data-hud-region]'].textContent,/Metro Vancouver: 4 outages · 309 customers/);
+ assert.match(h.nodes['[data-hud-verdict]'].textContent,/MAJOR BC OUTAGES/);
+ assert.equal(e.panel.hidden,false);assert.match(e.nodes['.suzy-power__records'].children[0].textContent,/5,219 customers out/);
+ assert.match(d.nodes['.suzy-power__records'].children[0].textContent,/5,219 unplanned customers/);
+ const planned=[row(20,'Kamloops',5000,'Thompson/Shuswap',true)];
+ e.update(snap('metro',[],planned));await flush();assert.equal(e.panel.hidden,true);
 });

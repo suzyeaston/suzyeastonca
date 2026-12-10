@@ -17,3 +17,5 @@
 .suzy-power__note{font-size:.76rem!important;color:#a4c1cf!important}
 .suzy-power--events{margin:.75rem 0}
 @media(max-width:650px){.suzy-power{padding:.65rem}}
+
+.suzy-power .suzy-power__major{color:#ffe175;font-weight:700}
