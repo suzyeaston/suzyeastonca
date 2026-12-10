@@ -235,7 +235,11 @@ function suzy_telecom_snapshot(): array {
     $history = get_option( 'suzy_telecom_history_v1', [] );
     $history = is_array( $history ) ? $history : [];
     $backfill = suzy_telecom_backfill();
-    foreach ( array_merge( $news, $official ?? [], [ $backfill ] ) as $row ) {
+    $fresh_records = array_merge( $news, $official ?? [] );
+    if ( function_exists( 'suzy_infra_archive_capture' ) && $fresh_records ) {
+        suzy_infra_archive_capture( 'telecom', $fresh_records, $now );
+    }
+    foreach ( array_merge( $fresh_records, [ $backfill ] ) as $row ) {
         $history[$row['id']] = $row;
     }
     $history = array_filter( $history, static fn( $r ) => $r['timestamp'] >= $now - 30*DAY_IN_SECONDS );

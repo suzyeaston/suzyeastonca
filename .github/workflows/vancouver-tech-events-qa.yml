@@ -5,6 +5,10 @@ on:
     paths:
       - 'inc/vancouver-tech-events.php'
       - 'inc/power-outages.php'
+      - 'inc/infrastructure-archive.php'
+      - 'assets/js/infrastructure-archive.js'
+      - 'tests/infrastructure-archive-test.php'
+      - '__tests__/infrastructure-archive.test.js'
       - 'inc/vancouver-events-weather.php'
       - 'inc/transit-disruptions.php'
       - 'inc/telecom-disruptions.php'
@@ -37,6 +41,10 @@ on:
     paths:
       - 'inc/vancouver-tech-events.php'
       - 'inc/power-outages.php'
+      - 'inc/infrastructure-archive.php'
+      - 'assets/js/infrastructure-archive.js'
+      - 'tests/infrastructure-archive-test.php'
+      - '__tests__/infrastructure-archive.test.js'
       - 'inc/vancouver-events-weather.php'
       - 'inc/transit-disruptions.php'
       - 'inc/telecom-disruptions.php'
@@ -86,6 +94,12 @@ jobs:
         run: php -l inc/vancouver-tech-events.php && php -l inc/vancouver-tech-events-archive.php && php -l tests/VancouverTechEventsTest.php
       - name: WordPress-free calendar behavior tests
         run: php tests/VancouverTechEventsTest.php
+      - name: Infrastructure archive tests
+        run: |
+          php -l inc/infrastructure-archive.php
+          php tests/infrastructure-archive-test.php
+          node --check assets/js/infrastructure-archive.js
+          node --test __tests__/infrastructure-archive.test.js
       - name: Power outage regression tests
         run: |
           php -l inc/power-outages.php

@@ -46,6 +46,7 @@ if (isset($_GET['lo_unsub_success']) && absint(wp_unslash($_GET['lo_unsub_succes
     <header class="lox-page__intro">
       <h1 class="lox-page__title">LOUSY OUTAGES</h1>
       <p class="lox-page__tagline">Official status pages, read for you every 15 minutes. No spin, no vibes.</p>
+      <p><a href="#infrastructure-history">Browse infrastructure history »</a></p>
     </header>
 
     <?php if ($banner) : ?>
@@ -56,6 +57,7 @@ if (isset($_GET['lo_unsub_success']) && absint(wp_unslash($_GET['lo_unsub_succes
     <?php if ( function_exists( 'suzy_transit_panel' ) ) { suzy_transit_panel( 'board' ); } ?>
     <?php if ( function_exists( 'suzy_telecom_panel' ) ) { suzy_telecom_panel( 'board' ); } ?>
     <?php echo do_shortcode('[lousy_outages]'); ?>
+    <?php if ( function_exists( 'suzy_infra_archive_panel' ) ) { suzy_infra_archive_panel(); } ?>
     <?php echo do_shortcode('[lousy_outages_report]'); ?>
     <?php echo do_shortcode('[lousy_outages_subscribe]'); ?>
 

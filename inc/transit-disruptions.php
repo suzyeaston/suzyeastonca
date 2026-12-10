@@ -256,7 +256,11 @@ function suzy_transit_snapshot(): array {
     if ( $state === 'live' || $state === 'fallback' ) {
         update_option( 'suzy_transit_last_live_v1', [ 'checked_at' => $now, 'alerts' => $records ], false );
     }
-    $history = suzy_transit_log( in_array( $state, [ 'live', 'fallback' ], true ) ? $records : [], $now );
+    $fresh_records = in_array( $state, [ 'live', 'fallback' ], true ) ? $records : [];
+    if ( function_exists( 'suzy_infra_archive_capture' ) && $fresh_records ) {
+        suzy_infra_archive_capture( 'transit', $fresh_records, $now );
+    }
+    $history = suzy_transit_log( $fresh_records, $now );
     $snapshot = [ 'state' => $state, 'checked_at' => $now, 'last_confirmed' => $last_confirmed, 'alerts' => $records, 'history' => $history ];
     set_transient( $key, $snapshot, $state === 'live' ? 120 : 90 );
     return $snapshot;

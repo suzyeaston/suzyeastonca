@@ -5,6 +5,7 @@
  */
 defined( 'ABSPATH' ) || exit;
 require_once __DIR__ . '/vancouver-events-weather.php';
+require_once __DIR__ . '/infrastructure-archive.php';
 
 const SUZY_POWER_FEED = 'https://www.bchydro.com/power-outages/app/outages-map-data.json';
 const SUZY_POWER_MAP = 'https://www.bchydro.com/safety-outages/power-outages/outage_map.html';
@@ -70,6 +71,9 @@ function suzy_power_snapshot(): array {
         if ( null !== $records ) {
             $snapshot['available'] = true;
             $snapshot['outages'] = $records;
+            if ( function_exists( 'suzy_infra_archive_capture' ) ) {
+                suzy_infra_archive_capture( 'power', $records, $snapshot['checked_at'], true );
+            }
         }
     }
     // Short negative cache prevents hammering the utility if its feed is down.
@@ -140,6 +144,17 @@ function suzy_power_context_snapshot( array $snapshot, $scope, int $now ): array
     $snapshot['weather'] = suzy_yvr_weather_outlook( suzy_yvr_weather_forecast(), $now );
     return suzy_power_scope_snapshot( $snapshot, $scope );
 }
+
+add_filter( 'cron_schedules', static function ( $schedules ) {
+    $schedules['suzy_power_five_minutes'] = [ 'interval' => 300, 'display' => 'Every five minutes (power)' ];
+    return $schedules;
+} );
+add_action( 'init', static function () {
+    if ( ! wp_next_scheduled( 'suzy_power_refresh' ) ) {
+        wp_schedule_event( time() + 60, 'suzy_power_five_minutes', 'suzy_power_refresh' );
+    }
+} );
+add_action( 'suzy_power_refresh', 'suzy_power_snapshot' );
 
 add_action( 'rest_api_init', static function () {
     register_rest_route( 'lousy-outages/v1', '/power', [
