@@ -1,0 +1,25 @@
+/* In-flow travel warning, not an overlay. */
+.suzy-transit[hidden] { display:none !important; }
+.suzy-transit {
+  --transit-accent:#91bbff;
+  box-sizing:border-box; width:100%; min-width:0; grid-column:1/-1;
+  margin:.75rem auto; padding:.85rem 1rem;
+  color:#ddf6ff; background:#0a1826;
+  border:1px solid var(--transit-accent); border-radius:4px;
+  font:.85rem/1.5 "IBM Plex Mono",ui-monospace,monospace;
+  overflow-wrap:anywhere; text-align:left;
+}
+.suzy-transit--home { margin:0; box-shadow:3px 3px 0 #263650,inset 0 0 16px #8ce8ff12; }
+.suzy-transit[data-state="alert"] { --transit-accent:#ffe175; }
+.suzy-transit[data-state="unverified"] { --transit-accent:#ffae82; }
+.suzy-transit[data-state="clear"] { --transit-accent:#82f2a6; }
+.suzy-transit h2 { font:700 .83rem/1.6 "Press Start 2P",monospace; color:var(--transit-accent); margin:0 0 .5rem; background:none; }
+.suzy-transit p { color:inherit; font:inherit; margin:.35rem 0; background:none; }
+.suzy-transit article { border-top:1px solid #91bbff38; padding:.5rem 0; }
+.suzy-transit article strong { color:var(--transit-accent); }
+.suzy-transit a { color:#a8e7ff; text-decoration:underline; }
+.suzy-transit nav { margin:.5rem 0; font:inherit; }
+.suzy-transit details { margin:.65rem 0; }
+.suzy-transit summary { cursor:pointer; }
+.suzy-transit .suzy-transit__attribution { font-size:.68rem; color:#a4c1cf; }
+@media(max-width:650px){ .suzy-transit { padding:.65rem; } }

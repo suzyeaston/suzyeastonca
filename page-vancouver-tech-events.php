@@ -7,6 +7,7 @@ get_header();
 ?>
 <div id="primary" class="content-area">
     <main id="main" class="site-main" role="main">
+        <?php if ( function_exists( 'suzy_transit_panel' ) ) { suzy_transit_panel( 'events' ); } ?>
         <?php
         if ( have_posts() ) :
             while ( have_posts() ) :

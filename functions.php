@@ -34,6 +34,7 @@ require_once get_template_directory() . '/inc/vancouver-tech-events.php';
 require_once get_template_directory() . '/inc/vancouver-music-culture.php';
 require_once get_template_directory() . '/inc/vancouver-events.php';
 require_once get_template_directory() . '/inc/power-outages.php';
+require_once get_template_directory() . '/inc/transit-disruptions.php';
 require_once get_template_directory() . '/inc/home-translink-alerts.php';
 require_once get_template_directory() . '/inc/home-yvr-audio-channels.php';
 require_once get_template_directory() . '/inc/home-yvr-broadcaster.php';

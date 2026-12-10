@@ -5,6 +5,14 @@ on:
     paths:
       - 'inc/vancouver-tech-events.php'
       - 'inc/power-outages.php'
+      - 'inc/transit-disruptions.php'
+      - 'assets/js/transit-disruptions.js'
+      - 'assets/css/transit-disruptions.css'
+      - 'tests/transit-disruptions-test.php'
+      - '__tests__/transit-disruptions.test.js'
+      - 'page-vancouver-events.php'
+      - 'page-vancouver-tech-events.php'
+      - 'page-vancouver-music-culture.php'
       - 'assets/js/power-outages.js'
       - 'assets/css/power-outages.css'
       - 'assets/css/yvr-power-hud.css'
@@ -24,6 +32,14 @@ on:
     paths:
       - 'inc/vancouver-tech-events.php'
       - 'inc/power-outages.php'
+      - 'inc/transit-disruptions.php'
+      - 'assets/js/transit-disruptions.js'
+      - 'assets/css/transit-disruptions.css'
+      - 'tests/transit-disruptions-test.php'
+      - '__tests__/transit-disruptions.test.js'
+      - 'page-vancouver-events.php'
+      - 'page-vancouver-tech-events.php'
+      - 'page-vancouver-music-culture.php'
       - 'assets/js/power-outages.js'
       - 'assets/css/power-outages.css'
       - 'assets/css/yvr-power-hud.css'
@@ -69,6 +85,15 @@ jobs:
           node --check assets/js/power-outages.js
           node --check assets/js/yvr-power-hud.js
           node --test __tests__/power-outages.test.js
+      - name: Transit disruption tests
+        run: |
+          php -l inc/transit-disruptions.php
+          php -l page-vancouver-events.php
+          php -l page-vancouver-tech-events.php
+          php -l page-vancouver-music-culture.php
+          php tests/transit-disruptions-test.php
+          node --check assets/js/transit-disruptions.js
+          node --test __tests__/transit-disruptions.test.js
       - name: Build generated social assets for production manifest check
         run: |
           python3 -m pip install pillow
