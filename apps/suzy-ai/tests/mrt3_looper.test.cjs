@@ -1,5 +1,5 @@
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
-const {nextBoundary,phaseOffset,fadeEdges,BANKS,gainFromDb,rmsDb}=require("../suzy_ai/music/mrt3_looper.js");
+const {nextBoundary,phaseOffset,fadeEdges,BANKS,gainFromDb,rmsDb,chordKeyIndex}=require("../suzy_ai/music/mrt3_looper.js");
 const {VoiceDSP}=require("../suzy_ai/music/vocal-fx-worklet.js");
 test("capture begins on a future cycle boundary and joins the same phase",()=>{
  assert.equal(nextBoundary(1,4,2),5);
@@ -30,4 +30,18 @@ test("existing render-thread capture captures precisely scheduled samples",()=>{
 test("gain trim and RMS meters use dBFS and cap boost",()=>{
  assert.equal(gainFromDb(0),1);assert.ok(Math.abs(gainFromDb(20)-10)<1e-9);assert.equal(gainFromDb(99),gainFromDb(30));
  assert.ok(Math.abs(rmsDb(new Float32Array(100).fill(.1))+20)<.0001);assert.equal(rmsDb(new Float32Array(100)),-72);
+});
+
+test("performance chord keys survive button, fader and monitor focus",()=>{
+ for(const target of [{tagName:"BODY"},{tagName:"BUTTON"},{tagName:"INPUT",type:"range"},{tagName:"INPUT",type:"checkbox"}]){
+  for(const [i,key] of ["z","x","c","v"].entries())assert.equal(chordKeyIndex({target,key}),i);
+ }
+ assert.equal(chordKeyIndex({key:"C",shiftKey:true,target:{tagName:"BUTTON"}}),2);
+});
+test("performance shortcuts do not hijack text entry, menus or system shortcuts",()=>{
+ for(const target of [{tagName:"TEXTAREA"},{tagName:"SELECT"},{tagName:"INPUT",type:"text"},{tagName:"INPUT",type:"number"},{tagName:"DIV",isContentEditable:true}]){
+  assert.equal(chordKeyIndex({target,key:"z"}),-1);
+ }
+ for(const flag of ["defaultPrevented","repeat","isComposing","metaKey","ctrlKey","altKey"])assert.equal(chordKeyIndex({key:"z",[flag]:true}),-1);
+ assert.equal(chordKeyIndex({key:"Enter"}),-1);
 });
