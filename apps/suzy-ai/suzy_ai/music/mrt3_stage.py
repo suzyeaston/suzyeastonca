@@ -119,7 +119,7 @@ class Handler(BaseHTTPRequestHandler):
             "Content-Type": mime, "Content-Length": str(len(raw)),
             "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
             "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer",
-            "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; media-src blob:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+            "Content-Security-Policy": "default-src 'none'; script-src 'self' 'unsafe-inline'; worker-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; media-src blob:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
             "Permissions-Policy": "microphone=(self), camera=()",
         }.items():
             self.send_header(key, value)
@@ -142,6 +142,11 @@ class Handler(BaseHTTPRequestHandler):
         if self.path in ("/", "/toaster", "/toaster/", "/toaster/mrt3", "/toaster/mrt3/"):
             page = PAGE.read_text(encoding="utf-8").replace("__TOAST_MRT3_TOKEN__", self.server.token)
             return self.reply(200, page.encode(), "text/html; charset=utf-8")
+        assets = {"/toaster/mrt3-looper.js": "mrt3_looper.js",
+                  "/toaster/vocal-fx-worklet.js": "vocal-fx-worklet.js",
+                  "/toaster/vocal-capture.js": "toaster_vocal_capture.js"}
+        if self.path in assets:
+            return self.reply(200, PAGE.with_name(assets[self.path]).read_bytes(), "text/javascript; charset=utf-8")
         if self.path == "/api/status" and self.authorized():
             status = mrt3_lab.inspect()
             status["native_stage_running"] = live_stage_running()
