@@ -113,3 +113,34 @@ test("a pending or failed render leaves overdubbing and existing responses intac
  assert.equal(run("activeAI"),1);assert.equal(run("aiTakes.length"),1);assert.equal(run("voiceLayers.length"),1);assert.equal(run("busy"),false);assert.ok(run("voiceTake"));
  run("cancelVoiceTake()");
 });
+
+test("local reverb has bounded deterministic impulse responses and a real decay",()=>{
+ const {reverbImpulse,reverbGains}=require("../suzy_ai/music/mrt3_looper.js");
+ for(const [kind,seconds,pre] of [["room",.65,.008],["plate",1.65,.018],["hall",3,.027]]){
+  const rate=48000,ir=reverbImpulse(kind,rate),delay=Math.round(pre*rate);
+  assert.equal(ir.length,Math.round(seconds*rate)+delay);
+  assert.ok(ir.subarray(0,delay).every(x=>x===0));
+  assert.deepEqual(ir,reverbImpulse(kind,rate));
+  const energy=a=>a.reduce((acc,x)=>acc+x*x,0);
+  assert.ok(Math.abs(energy(ir)-.81)<.001);
+  assert.ok(energy(ir.subarray(delay,delay+4800))>100*energy(ir.subarray(ir.length-4800)));
+ }
+ assert.deepEqual(reverbGains(0),{dry:1,wet:0});
+ assert.equal(reverbGains(70).wet,.7);assert.equal(reverbGains(999).wet,.7);
+});
+test("reverb graph sends wet and dry voice to the same capture meter",()=>{
+ const {run}=stageHarness();
+ run(`const links=[];const node=name=>({name,gain:{value:0,setTargetAtTime(x){this.value=x}},connect(other){links.push([name,other.name]);return other;}});
+ ctx.sampleRate=48000;ctx.createConvolver=()=>node("reverb");let seq=0;ctx.createGain=()=>node(++seq===1?"spaceDry":"spaceWet");
+ voiceSession={fx:node("voice"),limiter:node("limiter"),fxMeter:node("capture")};connectVoiceSpace(ctx,voiceSession);
+ $("voiceReverb").value="28";$("reverbSpace").value="plate";setReverb();`);
+ assert.equal(run('JSON.stringify(links)'),JSON.stringify([["voice","spaceDry"],["spaceDry","limiter"],["voice","reverb"],["reverb","spaceWet"],["spaceWet","limiter"],["limiter","capture"]]));
+ assert.equal(run("voiceSession.reverb.normalize"),false);
+ assert.equal(run("voiceSession.spaceWet.gain.value"),.28);
+ const buffer=run("voiceSession.reverb.buffer");
+ run('$("voiceReverb").value="0";setReverb()');
+ assert.equal(run("voiceSession.spaceWet.gain.value"),0);
+ assert.equal(run("voiceSession.spaceDry.gain.value"),1);
+ assert.equal(run("voiceSession.reverb.buffer"),buffer);
+ run('$("reverbSpace").value="hall";setReverb()');assert.notEqual(run("voiceSession.reverb.buffer"),buffer);
+});
