@@ -98,6 +98,8 @@ class StageTests(unittest.TestCase):
         self.assertIn("ToastLooper.countInPlan", page)
         self.assertIn("GLASS PULSE", page)
         self.assertIn("SUB CURRENT", page)
+        for control in ("harmonyKey", "pitchA", "BROKEN HALO", "GLASS ORBIT", "CLUB AFTERIMAGE", "chooseRole", "pitchShiftChannels"):
+            self.assertIn(control, page)
         self.assertIn("Dry input test", page)
         self.assertIn("v.trim.connect(v.dryGain).connect(v.monitorLimiter)", page)
         self.assertIn("v.monitor.gain.value=0", page)

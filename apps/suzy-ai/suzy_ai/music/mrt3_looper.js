@@ -52,6 +52,47 @@
   for(let k=0;k<stems.length;k++){const a=stems[k],g=weights[k]||0;if(a&&g)for(let i=0;i<Math.min(frames,a.length);i++)out[i]+=a[i]*g;}
   return out;
  }
+ // Four-note palette transposition; original spelling retained at zero.
+ const PITCH_NAMES=["C","C♯","D","D♯","E","F","F♯","G","G♯","A","A♯","B"];
+ function pitchName(n){return PITCH_NAMES[((n%12)+12)%12];}
+ function transposedChords(semitones){
+  const st=Math.max(-6,Math.min(5,Math.round(Number(semitones)||0)));
+  if(!st)return BANKS.chamber;
+  return BANKS.chamber.map(([name,notes])=>{
+   const root=name.match(/^[A-G][♯]?/)[0],shifted=notes.map(n=>n+st);
+   return [pitchName(PITCH_NAMES.indexOf(root)+st)+name.slice(root.length),shifted,shifted.map(pitchName).join(" · ")];
+  });
+ }
+ // Offline, correlated granular pitch shifting. Shared grain offsets preserve
+ // stereo image; circular reads and equal-length overlap-add preserve clock.
+ // Not formant-preserving or a pitch/key detector.
+ function pitchShiftChannels(channels,rate,semitones){
+  const n=channels[0]?.length||0,st=Number(semitones);
+  if(!Number.isInteger(st)||Math.abs(st)>12||!Number.isFinite(rate)||rate<8000||rate>96000||!n||n>rate*8.02||channels.length>2||channels.some(c=>c.length!==n))throw Error("Invalid pitch shift");
+  if(st===0)return channels.map(c=>new Float32Array(c));
+  const ratio=2**(st/12),hop=Math.max(32,Math.round(rate*.023)),size=hop*2;
+  const out=channels.map(()=>new Float32Array(n)),weight=new Float32Array(n),window=new Float32Array(size);
+  for(let j=0;j<size;j++)window[j]=.5-.5*Math.cos(2*Math.PI*j/size);
+  const read=(a,x)=>{const q=Math.floor(x),f=x-q,i=((q%n)+n)%n;return a[i]*(1-f)+a[(i+1)%n]*f;};
+  const guide=channels[0],radius=Math.min(Math.round(rate*.008),Math.max(0,n-1)),step=Math.max(1,Math.round(rate/6000)),stride=Math.max(4,Math.round(rate/2500));
+  let previous=null;
+  for(let center=0;center<n+hop;center+=hop){
+   const base=center-hop*ratio;let shift=0;
+   if(previous!==null&&radius){
+    let best=-Infinity;
+    const score=d=>{let dot=0,aa=0,bb=0;for(let j=0;j<hop;j+=stride){const a=read(guide,previous+(j+hop)*ratio),b=read(guide,base+d+j*ratio);dot+=a*b;aa+=a*a;bb+=b*b;}return dot/Math.sqrt(aa*bb+1e-12)-Math.abs(d)*.00001;};
+    for(let d=-radius;d<=radius;d+=step){const v=score(d);if(v>best){best=v;shift=d;}}
+    const coarse=shift;for(let d=Math.max(-radius,coarse-step);d<=Math.min(radius,coarse+step);d++){const v=score(d);if(v>best){best=v;shift=d;}}
+   }
+   const origin=base+shift;previous=origin;
+   for(let j=Math.max(0,hop-center);j<Math.min(size,n+hop-center);j++){
+    const i=center-hop+j,w=window[j];weight[i]+=w;
+    for(let c=0;c<channels.length;c++)out[c][i]+=read(channels[c],origin+j*ratio)*w;
+   }
+  }
+  for(let c=0;c<out.length;c++)for(let i=0;i<n;i++)out[c][i]/=Math.max(1e-8,weight[i]);
+  return out;
+ }
  // Original, deterministic mono impulse responses: no downloads or model.
  const SPACES={room:[.65,.008,.46],plate:[1.65,.018,.72],hall:[3,.027,.55]};
  function reverbImpulse(kind,rate){
@@ -75,6 +116,6 @@
   const wet=Math.max(0,Math.min(.7,(Number(percent)||0)/100));
   return {dry:1-.4*wet,wet};
  }
- const api={reverbImpulse,reverbGains,sumChannels,BANKS,CHORD_KEYS,CHORD_ROWS,nextBoundary,countInPlan,phaseOffset,fadeEdges,gainFromDb,rmsDb,chordKeyIndex};
+ const api={pitchName,transposedChords,pitchShiftChannels,reverbImpulse,reverbGains,sumChannels,BANKS,CHORD_KEYS,CHORD_ROWS,nextBoundary,countInPlan,phaseOffset,fadeEdges,gainFromDb,rmsDb,chordKeyIndex};
  if(typeof module==="object"&&module.exports)module.exports=api;else root.ToastLooper=api;
 })(typeof globalThis!=="undefined"?globalThis:this);
