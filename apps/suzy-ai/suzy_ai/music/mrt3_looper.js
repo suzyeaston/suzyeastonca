@@ -24,6 +24,13 @@
   if(!Number.isFinite(period)||period<=0)throw Error("Invalid loop period");
   return anchor+Math.max(0,Math.ceil((now+lead-anchor)/period))*period;
  }
+ // Four beats before the recording boundary, scheduled on the audio clock.
+ function countInPlan(anchor,period,now,first=false){
+  if(!Number.isFinite(period)||period<=0)throw Error("Invalid loop period");
+  const beat=Math.max(.25,period/Math.max(1,Math.round(period/.5)));
+  const lead=.15, start=first?now+lead+4*beat:nextBoundary(anchor,period,now,lead+4*beat);
+  return {start,beat,times:[4,3,2,1].map(n=>start-n*beat)};
+ }
  function phaseOffset(anchor,period,at){return ((at-anchor)%period+period)%period;}
  function fadeEdges(samples,rate){
   const data=new Float32Array(samples),fade=Math.min(Math.floor(rate*.003),Math.floor(data.length/2));
@@ -68,6 +75,6 @@
   const wet=Math.max(0,Math.min(.7,(Number(percent)||0)/100));
   return {dry:1-.4*wet,wet};
  }
- const api={reverbImpulse,reverbGains,sumChannels,BANKS,CHORD_KEYS,CHORD_ROWS,nextBoundary,phaseOffset,fadeEdges,gainFromDb,rmsDb,chordKeyIndex};
+ const api={reverbImpulse,reverbGains,sumChannels,BANKS,CHORD_KEYS,CHORD_ROWS,nextBoundary,countInPlan,phaseOffset,fadeEdges,gainFromDb,rmsDb,chordKeyIndex};
  if(typeof module==="object"&&module.exports)module.exports=api;else root.ToastLooper=api;
 })(typeof globalThis!=="undefined"?globalThis:this);
