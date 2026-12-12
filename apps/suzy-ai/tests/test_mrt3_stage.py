@@ -85,13 +85,15 @@ class StageTests(unittest.TestCase):
         self.assertLess(page.index('class="panel transport"'), page.index('id="voicePanel"'))
         self.assertLess(page.index('id="voicePanel"'), page.index('id="role"'))
         for name in ("inputTrim", "monitorMode", "micDevice", "micMeter", "fxMeter",
-                     "outMeter", "sourceSeconds", "sourceCaptureStatus", "monitorLabel"):
+                     "outMeter", "sourceSeconds", "sourceCaptureStatus", "monitorLabel", "voiceReverb", "reverbSpace", "reverbVal"):
             self.assertIn('id="'+name+'"', page)
         self.assertIn("ToastLooper.chordKeyIndex(e)", page)
         self.assertIn("Dry input test", page)
         self.assertIn("v.trim.connect(v.dryGain).connect(v.monitorLimiter)", page)
         self.assertIn("v.monitor.gain.value=0", page)
         self.assertIn("const fx=voiceSession.fxMeter", page)
+        self.assertIn("v.fx.connect(v.reverb).connect(v.spaceWet).connect(v.limiter)", page)
+        self.assertIn("v.limiter.connect(v.fxMeter)", page)
 
     def test_authorization(self):
         self.assertEqual(self.request("POST", "/api/render", payload(), valid=False)[0], 403)
