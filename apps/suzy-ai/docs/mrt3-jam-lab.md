@@ -53,8 +53,8 @@ device; don't use this lab during a live set.
 ## Vocal loop station
 
 ENABLE VOICE and allow microphone access. Headphone monitor is off by default;
-turn it on at low volume only with headphones. Select dry, four-voice choir or
-16-band vocoder. Z/X/C/V choose latched chord voicings, also available as pads.
+turn it on at low volume only with headphones. Select dry or four-voice choir. Twelve latched chord voicings are always
+available on Z/X/C/V, A/S/D/F and Q/W/E/R or the clickable pads.
 Adjust wet mix and natural lead while singing.
 
 RECORD FIRST LOOP counts in for one second, captures a processed mono voice
@@ -77,7 +77,7 @@ stop/cancel the render. Only one MRT3 subprocess runs at a time.
 NEW JAM explicitly resets the session after confirmation. All layers are
 in-memory, not durable across reloads, so export first.
 
-No extra neural model is loaded; the choir and vocoder use the pre-existing
+No extra neural model is loaded; the choir uses the pre-existing
 TOAST DSP. Chrome microphone, audible harmony, latency, Scarlett/direct-monitor
 routing and actual overdub alignment still need actual Mac listening tests.
 
@@ -85,7 +85,7 @@ routing and actual overdub alignment still need actual Mac listening tests.
 
 Transport and voice instrument are at the top; OPTIONAL AUDIO makes a raw dry
 phrase (four or eight seconds), and RECORD FIRST LOOP / OVERDUB VOICE captures
-processed vocal layers. Only the latter uses the choir/vocoder.
+processed vocal layers. Only the latter uses the choir.
 The selected mic/interface applies to both paths; enabling voice reveals
 available input labels. Switching input releases the previous stream and
 turns monitoring off until explicitly enabled again.
@@ -106,10 +106,45 @@ The voice instrument has an independent 0–70% reverb amount (default 28%)
 and three original mono impulse-response spaces: intimate room, dream plate
 and cathedral. They are created locally in memory using a single Web Audio
 convolver; no model or downloaded impulse response is involved. The reverb
-blends with the choir/vocoder/dry voice before compression and the FX meter,
+blends with the choir/dry voice before compression and the FX meter,
 so both headphone FX monitoring and new vocal takes hear the same space.
 Dry input test bypasses all voice effects, including reverb. Existing loops
 are unchanged; reverb is printed into a take, and tails beyond the loop
 boundary are not captured. Use a longer first loop or leave breathing room
 before the boundary for a long decay. Start monitoring at low level with
 headphones; audition reverbs alongside MRT3 on the 8 GB Mac.
+## Suspended Chamber — expanded harmony
+
+The JAM LAB voice selector is focused on the four-voice choir and dry voice.
+Noir jazz and the 16-band vocoder are not exposed in this deck. The shared
+TOAST DSP is not removed or modified; other modes can still use it.
+
+The original four pads and their MIDI voicings are preserved. Three rows
+provide four-voice colour in the A-major / F-sharp-minor tonal space:
+
+| Keys | Home / float / turn |
+| --- | --- |
+| Z X C V | F#m7, Amaj7, Dmaj7, E6 |
+| A S D F | F#m9 (no 5), Aadd9, Dmaj9 (no 5), Esus4(add9) |
+| Q W E R | Bm7/F#, Dmaj7(#11, no 5), Dm(add9)/F, C#7/E# |
+
+The fifth is omitted on the extended ninth and sharp-eleventh voicings to
+fit the four available choir voices. The bass can supply the root or fifth.
+The borrowed minor-IV chord adds F natural; C#7 uses E# (MIDI F) for a
+leading tone toward F# minor. Try Z-S-D-F for an open cycle, C-E-X for
+modal mixture, or Q-W-R-A for a minor-centred tension and release.
+These are original harmonic recipes, not transcriptions of an existing song.
+Pads show their exact note spelling; pitch register still follows the voice
+using the existing close-register algorithm. Existing loops remain unchanged
+and preserve whichever chords were performed into them.
+
+Musical context: Imogen Heap described improvising with a MIDI-controlled
+harmonizer in her 2005 Aurgasm interview
+(https://aurgasm.us/2005/10/aurgasm-interview-imogen-heap/).
+For modal-mixture and secondary-dominant theory see Music Theory for the
+21st-Century Classroom (https://musictheory.pugetsound.edu/mt21c/ModeMixtureSection.html
+and https://musictheory.pugetsound.edu/mt21c/SecondaryDominantsInMajorAndMinor.html).
+
+Two additional AI direction presets, GLASS PULSE and SUB CURRENT, suggest sparse
+electronic rhythms and bass textures without asking the model to mimic an artist.
+Treat the prompt as a direction, not guaranteed instrumentation or tempo.
