@@ -2,27 +2,32 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SUZY//TOAST · JAM LAB</title>
 <style>
 :root{color-scheme:dark;--bg:#171421;--panel:#241f30;--line:#45394b;--cream:#fbe7cb;--pink:#ff9ebc;--mint:#a6ead0;--muted:#c2afc2}*{box-sizing:border-box}body{margin:0;padding:24px;background:radial-gradient(ellipse at 15% 0,#3d2948,transparent 60%),var(--bg);color:var(--cream);font:15px/1.5 system-ui,sans-serif}main{max-width:880px;margin:auto}header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}.eyebrow{font:bold 11px monospace;letter-spacing:.16em;color:var(--mint)}h1{font-size:clamp(30px,6vw,52px);line-height:1;margin:10px 0}h2{font-size:18px;margin:0 0 12px}.tag{font:12px monospace;border:1px solid var(--line);padding:8px;border-radius:8px;color:var(--mint)}.sub{color:var(--muted);margin:10px 0 22px}.panel{background:var(--panel);border:1px solid var(--line);padding:18px;border-radius:16px;margin-bottom:14px}.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}.deck{min-width:0}.wave{width:100%;height:76px;background:#191622;border:1px solid var(--line);border-radius:8px;display:block}.bar{display:flex;gap:9px;align-items:center;flex-wrap:wrap}button,.file{font:inherit;font-weight:700;color:var(--cream);background:#382e45;border:1px solid #61506a;border-radius:8px;padding:10px 13px;cursor:pointer}button.primary{background:var(--pink);color:#241524;border-color:var(--pink)}button.mint{background:var(--mint);color:#172a24;border-color:var(--mint)}button:disabled{opacity:.45;cursor:not-allowed}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--mint);outline-offset:3px}label{display:block;font-size:13px;color:var(--muted)}input[type=range]{width:100%;accent-color:var(--pink)}select,textarea{width:100%;padding:10px;color:var(--cream);background:#191622;border:1px solid var(--line);border-radius:8px;font:inherit}textarea{resize:vertical;min-height:70px}.controls{display:grid;grid-template-columns:1fr 2fr;gap:14px}.status{font:13px/1.5 monospace;color:var(--mint);white-space:pre-wrap;overflow-wrap:anywhere}.alert{color:var(--pink)}.small{font-size:12px;color:var(--muted)}.fader{display:grid;grid-template-columns:1fr 52px;gap:8px;align-items:center;margin-top:10px}.fader output{text-align:right;font:12px monospace}.toggle{display:flex;align-items:center;gap:7px}.sep{border-top:1px solid var(--line);margin:14px 0}.hidden{display:none}@media(max-width:600px){body{padding:14px}.two,.controls{grid-template-columns:1fr}header{align-items:flex-start}}
-.voice-row{display:grid;grid-template-columns:minmax(90px,1fr) minmax(90px,1fr) auto;align-items:center;gap:10px;border-top:1px solid var(--line);padding:10px 0}.voice-row .bar{justify-content:flex-end}button[aria-pressed="true"]{border-color:var(--mint);color:var(--mint);background:#293b38}#voiceMonitorGain{width:90px}#voiceChords button{flex:1;min-width:96px}@media(max-width:600px){.voice-row{grid-template-columns:1fr 1fr}.voice-row .bar{grid-column:1/-1;justify-content:flex-start}}</style></head><body><main>
+.voice-row{display:grid;grid-template-columns:minmax(90px,1fr) minmax(90px,1fr) auto;align-items:center;gap:10px;border-top:1px solid var(--line);padding:10px 0}.voice-row .bar{justify-content:flex-end}button[aria-pressed="true"]{border-color:var(--mint);color:var(--mint);background:#293b38}#voiceMonitorGain{width:90px}#voiceChords button{flex:1;min-width:96px}@media(max-width:600px){.voice-row{grid-template-columns:1fr 1fr}.voice-row .bar{grid-column:1/-1;justify-content:flex-start}}
+/* Stage console: controls first, form second; compact at laptop widths. */
+:root{--bg:#100f18;--panel:#1b1b28;--line:#38394b;--cream:#f9efd7;--pink:#ff849e;--mint:#b6f2bd;--muted:#b9b8c8}body{padding:12px 18px;background:radial-gradient(ellipse at 20% 0,#2e2540,transparent 60%),#100f18}main{max-width:1360px}header{min-height:58px}h1{font-size:clamp(26px,3.8vw,40px);letter-spacing:-.07em;margin:2px 0}h2{font-size:16px;letter-spacing:.03em;margin:6px 0 10px}.sub{margin:4px 0 9px;font:12px monospace;letter-spacing:.05em}.panel{padding:13px;border-radius:11px;margin-bottom:9px;background:linear-gradient(135deg,#242432,#1a1a25);box-shadow:0 3px 0 #0d0d15}.bar{gap:7px}button{padding:8px 11px;font-size:12px;border-radius:6px;background:#303044;box-shadow:0 2px 0 #151520}button.primary{box-shadow:0 2px 0 #902e50}button.mint{box-shadow:0 2px 0 #487c62}button:active:not(:disabled){transform:translateY(1px)}.transport{position:sticky;top:0;z-index:4;padding:9px 12px;border-color:#56666b;background:#202832;display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}.transport .tag{padding:4px 6px;font-size:11px}.transport>span{display:none}.workstation{display:grid;grid-template-columns:minmax(420px,1.25fr) minmax(340px,1fr);gap:10px;align-items:start}.workstation .panel{min-width:0}.side-rack{min-width:0}.side-rack .controls{grid-template-columns:1fr}.side-rack textarea{min-height:54px}.side-rack .sep{margin:8px 0}.side-rack .status{margin:7px 0}.two{gap:10px}.small{font-size:11px}.status{font-size:12px;margin:7px 0}.controls{gap:8px;grid-template-columns:1fr 1fr}label{font-size:11px}select,textarea{padding:6px;font-size:12px}.micbar{align-items:end}.micbar label:last-child{flex:1;min-width:100px}.monitor-toggle{padding:8px 10px;border:1px solid var(--line);border-radius:6px}.monitor-toggle:has(input:checked){color:var(--mint);border-color:var(--mint)}.monitor-settings{margin:7px 0}.monitor-settings output{float:right;color:var(--mint);font-family:monospace}.meterbank{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}.meterbank>div{display:grid;grid-template-columns:1fr auto;gap:2px;padding:5px 7px;background:#11111b;border:1px solid #38394b;border-radius:6px;font:10px monospace;color:var(--muted)}.meterbank meter{grid-column:1/-1;grid-row:2;width:100%;height:11px;accent-color:var(--mint)}.meterbank output{color:var(--cream)}.inputline{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.inputline select{max-width:220px;flex:1}.inputline .small{flex:1 1 100%;color:var(--pink)}#voiceChords button{min-width:60px;padding:13px 6px;letter-spacing:.02em;border-bottom:3px solid #5d506c}#voiceChords button[aria-pressed=true]{border-color:var(--mint);box-shadow:0 0 12px #b6f2bd20}.mixer-label{margin:4px 0 7px}.wave{height:52px}.voice-row{padding:6px 0}.monitor-settings #voiceMonitorGain{width:100%}.sep{margin:9px 0}#voicePanel .two{margin:6px 0!important}#voicePanel progress{height:7px;margin-top:4px!important}
+@media(max-width:950px){.workstation{grid-template-columns:1fr}.transport{position:static}}@media(max-width:600px){body{padding:8px}.controls,.two{grid-template-columns:1fr}.meterbank{grid-template-columns:1fr 1fr 1fr}.transport .bar{gap:5px}}
+</style></head><body><main>
 <header><div><div class="eyebrow">SUZY//TOAST · APPLIANCE LATENT SPACE</div><h1>JAM LAB 🍞</h1></div><span class="tag">MRT3 BASE / LOCAL MLX</span></header>
-<p class="sub">Play a phrase. Invite an AI musician. Make something strange together. Offline accompaniment, not live microphone streaming.</p>
-<section class="panel"><div class="bar"><strong>01 / SOURCE</strong><span id="sourceInfo" class="small">No phrase yet</span></div>
-<div class="bar" style="margin:12px 0"><button id="pick">LOAD AUDIO</button><input class="hidden" id="file" type="file" accept="audio/*"><button id="record">RECORD 4 SEC</button><button id="demo">TRY BASS RIFF</button></div><div class="small">Use headphones and your own recording. Maximum eight seconds; recording requests microphone access only when clicked.</div></section>
-<section class="panel"><h2>02 / INVITE A MUSICIAN</h2><div class="controls"><label>Role<select id="role"><option value="drums">🥁 Percussion</option><option value="bass">Bass</option><option value="other">Melodic / harmonic</option><option value="bass+drums">Bass + drums</option><option value="drums+other">Drums + melodic</option><option value="bass+other">Bass + melodic</option><option value="bass+drums+other">Full ensemble</option></select></label><label>Sound direction<textarea id="prompt" maxlength="500">Experimental jazz drums, angular syncopation, ghost notes, organic percussion</textarea></label></div>
-<div class="bar" style="margin-top:10px"><button class="preset" data-role="drums" data-prompt="Sparse brushed jazz kit, angular syncopation, ghost notes, organic percussion">ODDBALL JAZZ</button><button class="preset" data-role="other" data-prompt="Fragile chamber strings, lyrical cello counterpoint, spacious restrained textures">CHAMBER GHOST</button><button class="preset" data-role="bass" data-prompt="Warm melodic upright bass, nimble syncopated counterline">MIDNIGHT BASS</button></div>
-<div class="sep"></div><label class="toggle"><input id="ack" type="checkbox"> I've closed live TOAST, Logic, Jam, Collider and other AI models. I understand 8 GB memory risk.</label><div class="bar" style="margin-top:12px"><button class="primary" id="generate" disabled>GENERATE RESPONSE</button><button id="cancel" disabled>CANCEL</button><span id="elapsed" class="small"></span></div><p id="status" class="status" role="status" aria-live="polite">Checking local engine…</p></section>
-<section class="two"><div class="panel deck"><div class="eyebrow">A / HUMAN</div><h2>Original phrase</h2><canvas class="wave" id="waveA" width="520" height="100" aria-label="Original audio waveform"></canvas><div class="fader"><label>Source gain<input id="gainA" type="range" min="0" max="100" value="80"></label><output id="valA">80%</output></div><div class="bar"><label class="toggle"><input type="checkbox" id="muteA">Mute</label><button id="soloA">SOLO</button><button id="saveA" disabled>WAV</button></div></div>
-<div class="panel deck"><div class="eyebrow">B / MACHINE</div><h2>AI response</h2><canvas class="wave" id="waveB" width="520" height="100" aria-label="Generated audio waveform"></canvas><div class="fader"><label>AI gain<input id="gainB" type="range" min="0" max="100" value="60"></label><output id="valB">60%</output></div><div class="bar"><label class="toggle"><input type="checkbox" id="muteB">Mute</label><button id="soloB">SOLO</button><button id="saveB" disabled>WAV</button></div></div></section>
-<section class="panel" id="voicePanel"><div class="bar"><div class="eyebrow">03 / THE VOICE LOOPER</div><span class="tag">LOCAL VOCAL DSP</span></div>
-<h2 style="margin-top:12px">VOICE / CHOIR / VOCODER</h2>
-<div class="bar"><button id="voiceEnable" class="mint">ENABLE VOICE</button><label class="toggle"><input id="voiceMonitor" type="checkbox" disabled>Headphone monitor</label><label class="toggle">Monitor gain <input id="voiceMonitorGain" type="range" min="0" max="40" value="20"></label></div>
+<p class="sub">HUMAN + MACHINE / LOCAL LOOP STATION <span class="small">· live voice DSP · offline MRT3 accompaniment</span></p>
+<section class="panel transport"><div class="bar"><span class="eyebrow">TRANSPORT / JAM</span><span class="tag" id="transportState">STOPPED</span><span class="small" id="sessionSummary">No loop yet</span></div><div class="bar"><button id="play" class="mint" disabled>▶ PLAY MIX</button><button id="stop" disabled>■ STOP</button><label class="toggle"><input type="checkbox" id="loop" checked>Loop</label><button id="saveMix" disabled>EXPORT MIX WAV</button></div><span class="small">Loop playback and export · source, AI and vocal layers</span></section>
+<div class="workstation"><section class="panel" id="voicePanel"><div class="bar"><div class="eyebrow">01 / VOICE INSTRUMENT</div><span class="tag">LOCAL VOCAL DSP</span></div>
+<h2 style="margin-top:12px">THE HUMAN APPLIANCE</h2>
+<div class="bar micbar"><button id="voiceEnable" class="mint">ENABLE VOICE</button><label class="toggle monitor-toggle"><input id="voiceMonitor" type="checkbox" disabled><strong id="monitorLabel">MONITOR OFF</strong></label><label>Listen to<select id="monitorMode"><option value="fx">Processed FX</option><option value="dry">Dry input test</option></select></label></div>
+<div class="two monitor-settings"><label>Input trim <output id="inputTrimVal">+18 dB</output><input id="inputTrim" type="range" min="0" max="30" value="18"></label><label>Headphone level <output id="monitorGainVal">65%</output><input id="voiceMonitorGain" type="range" min="0" max="100" value="65"></label></div>
+<div class="meterbank"><div><span>MIC</span><meter id="micMeter" min="-72" max="0" low="-42" high="-9" optimum="-18" value="-72"></meter><output id="micDb">—</output></div><div><span>VOICE FX</span><meter id="fxMeter" min="-72" max="0" low="-42" high="-9" optimum="-18" value="-72"></meter><output id="fxDb">—</output></div><div><span>MONITOR</span><meter id="outMeter" min="-72" max="0" low="-42" high="-9" optimum="-18" value="-72"></meter><output id="outDb">—</output></div></div>
+<div class="inputline"><label for="micDevice">Mic / interface</label><select id="micDevice"><option value="">System default</option></select><span id="micAdvice" class="small">Use headphones. Enable the mic to identify your input.</span></div>
 <p id="voiceStatus" class="status" role="status" aria-live="polite">Microphone off · choose a sound and enable voice.</p>
 <div class="controls"><label>Voice sound<select id="voiceMode"><option value="harmony">Four-voice choir</option><option value="vocoder">16-band vocoder</option><option value="dry">Dry voice</option></select></label><label>Chord palette<select id="voicePalette"><option value="noir">Noir jazz · Am7 / Dm9 / Fmaj7 / E7</option><option value="chamber">Suspended chamber · F♯m7 / Amaj7 / Dmaj7 / E6</option></select></label></div>
-<div class="two" style="margin:12px 0"><label>Effect mix <span id="voiceMixVal">100%</span><input id="voiceMix" type="range" min="0" max="100" value="100"></label><label>Natural lead <span id="voiceLeadVal">0%</span><input id="voiceLead" type="range" min="0" max="100" value="0"></label></div>
+<div class="two" style="margin:12px 0"><label>Effect mix <span id="voiceMixVal">85%</span><input id="voiceMix" type="range" min="0" max="100" value="85"></label><label>Natural lead <span id="voiceLeadVal">20%</span><input id="voiceLead" type="range" min="0" max="100" value="20"></label></div>
 <div id="voiceChords" class="bar" aria-label="Voice chord pads"></div><p id="voicePitch" class="small">Sing a clear note; choose chords using Z / X / C / V.</p>
 <div class="sep"></div><div class="bar"><button id="overdub" class="primary" disabled>● RECORD VOICE LOOP</button><button id="cancelOverdub" disabled>CANCEL TAKE</button><span id="voiceCycle" class="small"></span></div><progress id="voiceProgress" max="1" value="0" aria-label="Vocal take progress" style="width:100%;accent-color:var(--pink);margin-top:10px"></progress>
-<p class="small">The recorder waits for the next loop boundary, captures exactly one cycle of the processed voice, then layers it automatically. Use headphones to avoid feedback. Up to 8 vocal loops; export your favourites before resetting.</p>
-<div id="voiceLayers"></div></section>
-<section class="panel"><h2>04 / THE JAM</h2><div class="bar"><button id="play" class="mint" disabled>▶ PLAY MIX</button><button id="stop" disabled>■ STOP</button><label class="toggle"><input type="checkbox" id="loop" checked>Loop</label><button id="saveMix" disabled>EXPORT MIX WAV</button></div><p class="small">Both stems start together. Use the faders, mute or solo to hear the musical dialogue. Export the result or individual stems and import them into live TOAST or Logic later.</p></section>
+<p class="small">Overdub = one processed vocal layer, not a replacement for the source. Arms at the next boundary and loops automatically.</p>
+<div id="voiceLayers"></div></section><div class="side-rack"><section class="panel"><div class="bar"><strong>02 / FOUNDATION</strong><span id="sourceInfo" class="small">No phrase yet</span></div>
+<div class="bar" style="margin:12px 0"><button id="pick">LOAD AUDIO</button><input class="hidden" id="file" type="file" accept="audio/*"><button id="record">RECORD DRY PHRASE</button><button id="demo">TRY BASS RIFF</button></div><div class="bar"><label>Capture length<select id="sourceSeconds"><option value="4">4 seconds</option><option value="8">8 seconds</option></select></label><span id="sourceCaptureStatus" class="small" role="status">Raw microphone phrase for MRT3 (not a voice overdub).</span></div></section><section class="panel"><h2>03 / AI BANDMATE</h2><div class="controls"><label>Role<select id="role"><option value="drums">🥁 Percussion</option><option value="bass">Bass</option><option value="other">Melodic / harmonic</option><option value="bass+drums">Bass + drums</option><option value="drums+other">Drums + melodic</option><option value="bass+other">Bass + melodic</option><option value="bass+drums+other">Full ensemble</option></select></label><label>Sound direction<textarea id="prompt" maxlength="500">Experimental jazz drums, angular syncopation, ghost notes, organic percussion</textarea></label></div>
+<div class="bar" style="margin-top:10px"><button class="preset" data-role="drums" data-prompt="Sparse brushed jazz kit, angular syncopation, ghost notes, organic percussion">ODDBALL JAZZ</button><button class="preset" data-role="other" data-prompt="Fragile chamber strings, lyrical cello counterpoint, spacious restrained textures">CHAMBER GHOST</button><button class="preset" data-role="bass" data-prompt="Warm melodic upright bass, nimble syncopated counterline">MIDNIGHT BASS</button></div>
+<div class="sep"></div><label class="toggle"><input id="ack" type="checkbox"> I've closed live TOAST, Logic, Jam, Collider and other AI models. I understand 8 GB memory risk.</label><div class="bar" style="margin-top:12px"><button class="primary" id="generate" disabled>GENERATE RESPONSE</button><button id="cancel" disabled>CANCEL</button><span id="elapsed" class="small"></span></div><p id="status" class="status" role="status" aria-live="polite">Checking local engine…</p></section></div></div>
+<div class="eyebrow mixer-label">04 / CHANNEL MIXER</div><section class="two"><div class="panel deck"><div class="eyebrow">A / HUMAN</div><h2>Original phrase</h2><canvas class="wave" id="waveA" width="520" height="100" aria-label="Original audio waveform"></canvas><div class="fader"><label>Source gain<input id="gainA" type="range" min="0" max="100" value="80"></label><output id="valA">80%</output></div><div class="bar"><label class="toggle"><input type="checkbox" id="muteA">Mute</label><button id="soloA">SOLO</button><button id="saveA" disabled>WAV</button></div></div>
+<div class="panel deck"><div class="eyebrow">B / MACHINE</div><h2>AI response</h2><canvas class="wave" id="waveB" width="520" height="100" aria-label="Generated audio waveform"></canvas><div class="fader"><label>AI gain<input id="gainB" type="range" min="0" max="100" value="60"></label><output id="valB">60%</output></div><div class="bar"><label class="toggle"><input type="checkbox" id="muteB">Mute</label><button id="soloB">SOLO</button><button id="saveB" disabled>WAV</button></div></div></section>
 <footer class="small">Audio stays in your browser and the local MRT3 subprocess. No cloud API, no uploaded recordings, no second model loaded by this page. Always save your favourite take before replacing it.</footer>
 </main>
 <script src="/toaster/mrt3-looper.js"></script>
@@ -37,19 +42,19 @@ function context(){return ctx || (ctx=new AudioContext({sampleRate:rate}));}
 function refresh(){
  $("generate").disabled=!source||!ready||busy||recording||!!voiceTake||voiceArming||!$("ack").checked;
  $("cancel").disabled=!busy;
- for(const id of ["pick","demo","file","record","role","prompt"]) $(id).disabled=busy||recording||!!voiceTake||voiceArming;
+ for(const id of ["pick","demo","file","record","role","prompt","sourceSeconds"]) $(id).disabled=busy||recording||!!voiceTake||voiceArming;
  for(const el of document.querySelectorAll(".preset")) el.disabled=busy||recording;
  $("play").disabled=!source||busy||recording||!!voiceTake||voiceArming;
  $("stop").disabled=!nodes.length;
- $("saveA").disabled=!source;$("saveB").disabled=!response;$("saveMix").disabled=!source||(!response&&!voiceLayers.length);voiceRefresh();
+ $("transportState").textContent=nodes.length?"PLAYING":busy?"RENDERING":"STOPPED";$("sessionSummary").textContent=source?(durationFrames()/rate).toFixed(2)+"s · "+voiceLayers.length+" voice loops":"No loop yet";$("saveA").disabled=!source;$("saveB").disabled=!response;$("saveMix").disabled=!source||(!response&&!voiceLayers.length);voiceRefresh();
 }
 async function check(){try{const r=await fetch("/api/status",{headers});if(!r.ok)throw Error("Local engine unavailable.");const s=await r.json();ready=s.ready_for_offline_attempt&&!s.native_stage_running&&!s.rendering;
  message(s.native_stage_running?"Stop the native TOAST server on port 7345, then reload this page.":s.rendering?"Another generation is running; wait and reload.":s.ready_for_offline_attempt?"MRT3 ready · offline local generation · one render at a time":"MRT3 setup incomplete. See docs/mrt3-local-lab.md.",!ready);
  }catch(e){ready=false;message(e.message,true);}refresh();}
 function allocate(ch,n){return context().createBuffer(ch,n,rate);}
-async function decode(bytes){
+async function decode(bytes,recorded=false){
  let b=await context().decodeAudioData(bytes.slice(0));
- if(b.duration>8.01||b.duration<=0||b.numberOfChannels>2)throw Error("Choose a mono/stereo phrase of at most eight seconds.");
+ if(b.duration>(recorded?9:8.01)||b.duration<=0||b.numberOfChannels>2)throw Error("Choose a mono/stereo phrase of at most eight seconds.");
  if(b.sampleRate!==rate){const o=new OfflineAudioContext(b.numberOfChannels,Math.round(b.duration*rate),rate),n=o.createBufferSource();n.buffer=b;n.connect(o.destination);n.start();b=await o.startRendering();}
  if(b.length>8*rate){const trimmed=allocate(b.numberOfChannels,8*rate);for(let c=0;c<b.numberOfChannels;c++)trimmed.copyToChannel(b.getChannelData(c).subarray(0,8*rate),c);b=trimmed;}
  return b;
@@ -76,14 +81,25 @@ function addPlayback(b,t,offset=0){const node=ctx.createBufferSource(),gain=ctx.
 async function play(){if(!source||busy||recording||voiceTake)return;stop();const id=transport;await context().resume();if(id!==transport)return;anchor=ctx.currentTime+.06;[source,response,...voiceLayers.map(v=>v.buffer)].forEach(b=>addPlayback(b,anchor));nodes[0].onended=()=>{if(id===transport&&!$("loop").checked)stop();};refresh();}
 function mix(){const n=durationFrames(),out=allocate(2,n),stems=[source,response,...voiceLayers.map(v=>v.buffer)].map(b=>pad(b,n)),l=levels();let peak=1;for(let c=0;c<2;c++){const x=out.getChannelData(c);for(let k=0;k<stems.length;k++){const a=stems[k].getChannelData(c);for(let i=0;i<n;i++)x[i]+=a[i]*l[k];}for(let i=0;i<n;i++)peak=Math.max(peak,Math.abs(x[i]));}if(peak>1)for(let c=0;c<2;c++){const x=out.getChannelData(c);for(let i=0;i<n;i++)x[i]/=peak;}return out;}
 function download(b,name){if(!b)return;const url=URL.createObjectURL(new Blob([wav(b)],{type:"audio/wav"})),a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-async function record(){if(recording||busy||voiceTake||voiceArming)return;stop();disableVoice();recording=true;refresh();let stream;
- try{if(!navigator.mediaDevices||!window.MediaRecorder)throw Error("Microphone recording unavailable; use LOAD AUDIO.");stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});const rec=new MediaRecorder(stream),parts=[];rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data);};rec.onstop=async()=>{try{const blob=new Blob(parts,{type:rec.mimeType});setSource(await decode(await blob.arrayBuffer()),"Microphone take");}catch(e){message(e.message,true);}finally{stream.getTracks().forEach(t=>t.stop());recording=false;refresh();}};rec.onerror=()=>{stream.getTracks().forEach(t=>t.stop());recording=false;refresh();message("Microphone recording failed.",true);};rec.start();message("Recording 4 seconds… play!");setTimeout(()=>{if(rec.state==="recording")rec.stop();},4000);}
- catch(e){if(stream)stream.getTracks().forEach(t=>t.stop());recording=false;refresh();message(e.message,true);}}
+function audioConstraints(){const id=$("micDevice").value;return {echoCancellation:false,noiseSuppression:false,autoGainControl:false,...(id?{deviceId:{exact:id}}:{})};}
+async function listMics(selected){
+ if(!navigator.mediaDevices?.enumerateDevices)return;
+ try{const devices=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==="audioinput");const field=$("micDevice"),previous=selected||field.value;field.replaceChildren(new Option("System default",""));for(const d of devices){if(d.deviceId==="default")continue;field.add(new Option(d.label||"Audio input "+(field.options.length),d.deviceId));}if([...field.options].some(o=>o.value===previous))field.value=previous;}catch(e){}
+}
+async function record(){if(recording||busy||voiceTake||voiceArming)return;stop();disableVoice();recording=true;refresh();let stream,ticker,timeout;
+ const seconds=Number($("sourceSeconds").value)===8?8:4;const note=s=>$("sourceCaptureStatus").textContent=s;
+ const finish=()=>{clearInterval(ticker);clearTimeout(timeout);stream?.getTracks().forEach(t=>t.stop());recording=false;refresh();};
+ try{if(!navigator.mediaDevices||!window.MediaRecorder)throw Error("Microphone recording unavailable; use LOAD AUDIO.");
+ note("Requesting microphone…");stream=await navigator.mediaDevices.getUserMedia({audio:audioConstraints()});listMics(stream.getAudioTracks()[0]?.getSettings().deviceId);
+ const rec=new MediaRecorder(stream),parts=[];rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data);};
+ rec.onstop=async()=>{try{const blob=new Blob(parts,{type:rec.mimeType});setSource(await decode(await blob.arrayBuffer(),true),"Dry microphone phrase");note("Dry source captured · ready for accompaniment or vocal overdub.");}catch(e){note(e.message);message(e.message,true);}finally{finish();}};
+ rec.onerror=()=>{note("Microphone recording failed.");finish();};rec.start();const start=Date.now();const tick=()=>note("● RECORDING DRY SOURCE · "+Math.max(0,seconds-(Date.now()-start)/1000).toFixed(1)+"s");tick();ticker=setInterval(tick,100);timeout=setTimeout(()=>{if(rec.state==="recording")rec.stop();},seconds*1000);
+ }catch(e){note(e.message);finish();message(e.message,true);}}
 function voiceMessage(text){$("voiceStatus").textContent=text;}
 function voiceRefresh(){
  $("voiceEnable").disabled=busy||recording||voiceArming;
  $("voiceEnable").textContent=voiceSession?"DISABLE VOICE":"ENABLE VOICE";
- $("voiceMonitor").disabled=!voiceSession;
+ $("voiceMonitor").disabled=!voiceSession;$("micDevice").disabled=voiceArming||busy||recording||!!voiceTake;$("monitorLabel").textContent=voiceSession&&$("voiceMonitor").checked?"MONITOR ON":"MONITOR OFF";
  $("overdub").disabled=!source||!voiceSession||!$("loop").checked||busy||recording||voiceArming||!!voiceTake||voiceLayers.length>=8;
  $("cancelOverdub").disabled=!voiceTake;
  $("loop").disabled=!!voiceTake;
@@ -93,22 +109,59 @@ function bank(){return ToastLooper.BANKS[$("voicePalette").value];}
 function voiceSettings(){return {mode:$("voiceMode").value,mix:amount("voiceMix"),lead:amount("voiceLead"),notes:bank()[voiceChord][1],register:"close"};}
 function sendVoice(){const value=voiceSettings();voiceSession?.fx.port.postMessage(value);$("voiceMixVal").textContent=$("voiceMix").value+"%";$("voiceLeadVal").textContent=$("voiceLead").value+"%";for(let i=0;i<4;i++)$("voiceChords").children[i]?.setAttribute("aria-pressed",String(i===voiceChord));}
 function drawChordPads(){const host=$("voiceChords");host.replaceChildren();bank().forEach(([name],i)=>{const b=document.createElement("button");b.textContent=["Z","X","C","V"][i]+" · "+name;b.onclick=()=>{voiceChord=i;sendVoice();};host.append(b);});sendVoice();}
-function setMonitor(){if(!voiceSession)return;voiceSession.monitor.gain.setTargetAtTime($("voiceMonitor").checked?amount("voiceMonitorGain"):0,ctx.currentTime,.02);}
-function disableVoice(){cancelVoiceTake();if(voiceSession){const v=voiceSession;voiceSession=null;v.stream.getTracks().forEach(t=>t.stop());v.raw.disconnect();v.fx.disconnect();v.fx.port.close();v.monitor.disconnect();} $("voiceMonitor").checked=false;$("voicePitch").textContent="Sing a clear note; choose chords using Z / X / C / V.";voiceMessage("Microphone off.");refresh();}
+function setMonitor(){
+ const enabled=!!voiceSession&&$("voiceMonitor").checked;
+ $("monitorLabel").textContent=enabled?"MONITOR ON":"MONITOR OFF";
+ $("inputTrimVal").textContent="+"+$("inputTrim").value+" dB";$("monitorGainVal").textContent=$("voiceMonitorGain").value+"%";
+ if(!voiceSession)return;
+ const v=voiceSession,t=ctx.currentTime,dry=$("monitorMode").value==="dry";
+ v.trim.gain.setTargetAtTime(ToastLooper.gainFromDb(Number($("inputTrim").value)),t,.03);
+ v.dryGain.gain.setTargetAtTime(dry?1:0,t,.02);v.wetGain.gain.setTargetAtTime(dry?0:1,t,.02);
+ v.monitor.gain.setTargetAtTime(enabled?amount("voiceMonitorGain"):0,t,.03);
+}
+function showMeter(id,db){const dbv=Math.max(-72,Math.min(0,db));$(id+"Meter").value=dbv;$(id+"Db").textContent=dbv.toFixed(1)+" dB";}
+function metersOff(){for(const id of ["mic","fx","out"]){$(id+"Meter").value=-72;$(id+"Db").textContent="—";}}
+function readMeter(node,data){node.getFloatTimeDomainData(data);return ToastLooper.rmsDb(data);}
+function meterVoice(v){
+ if(voiceSession!==v)return;
+ const mic=readMeter(v.rawMeter,v.meterData),fx=readMeter(v.fxMeter,v.meterData),out=readMeter(v.outMeter,v.meterData);
+ showMeter("mic",mic);showMeter("fx",fx);showMeter("out",out);
+ const name=v.stream.getAudioTracks()[0]?.label||"Current microphone";
+ const enabled=$("voiceMonitor").checked;
+ let advice=mic < -48?"Very quiet input while singing? Check selected input and Scarlett/macOS input gain.":mic>-8?"Input is hot; reduce physical microphone gain.":fx<-45&&mic>-40?"FX is quiet; try Dry input test or increase natural lead.":enabled&&out<-48?"Monitor signal quiet; raise trim or headphone level gradually.":enabled?"Monitor signal active; check macOS output if you can't hear it.":"Monitor off · recording does not require monitoring.";
+ $("micAdvice").textContent=name+" · "+advice;
+}
+function releaseVoiceGraph(v){
+ if(!v)return;clearInterval(v.ticker);v.stream?.getTracks().forEach(t=>t.stop());
+ for(const node of [v.raw,v.rawMeter,v.trim,v.fx,v.limiter,v.fxMeter,v.dryGain,v.wetGain,v.monitorLimiter,v.monitor,v.outMeter])try{node?.disconnect();}catch(e){}
+ try{v.fx?.port.close();}catch(e){}
+}
+function disableVoice(){
+ cancelVoiceTake();const v=voiceSession;voiceSession=null;releaseVoiceGraph(v);
+ $("voiceMonitor").checked=false;metersOff();$("voicePitch").textContent="Sing a clear note; choose chords using Z / X / C / V.";
+ $("micAdvice").textContent="Use headphones. Enable the mic to identify your input.";voiceMessage("Microphone off.");setMonitor();refresh();
+}
+function compressor(c){const n=c.createDynamicsCompressor();n.threshold.value=-12;n.knee.value=5;n.ratio.value=12;n.attack.value=.003;n.release.value=.09;return n;}
 async function enableVoice(){
  if(voiceSession){disableVoice();return;}if(voiceArming||busy||recording)return;
- voiceArming=true;refresh();let stream,raw,fx,monitor;
+ voiceArming=true;refresh();let v={};
  try{const c=context();await c.resume();if(c.sampleRate!==rate||!c.audioWorklet||!window.AudioWorkletNode)throw Error("Voice loops need a 48 kHz AudioContext and Chrome AudioWorklet.");
  if(!voiceModules)voiceModules=Promise.all([c.audioWorklet.addModule("/toaster/vocal-fx-worklet.js"),c.audioWorklet.addModule("/toaster/vocal-capture.js")]).catch(e=>{voiceModules=null;throw e;});
  await voiceModules;
- stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
- raw=c.createMediaStreamSource(stream);fx=new AudioWorkletNode(c,"suzy-voice-fx",{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1],channelCount:1,channelCountMode:"explicit"});
- monitor=c.createGain();monitor.gain.value=0;raw.connect(fx);fx.connect(monitor).connect(c.destination);
- voiceSession={stream,raw,fx,monitor};
- fx.port.onmessage=e=>{const m=e.data?.meter;if(m)$("voicePitch").textContent=(e.data.pitch>0?"Pitch "+Math.round(e.data.pitch)+" Hz · ":"")+"Input "+m.inputDb+" dB · FX "+m.outputDb+" dB";};
- stream.getTracks().forEach(t=>t.addEventListener("ended",()=>{if(voiceSession?.stream===stream)disableVoice();}));
- sendVoice();voiceMessage("Voice enabled · monitor off by default · ready to overdub.");
- }catch(e){stream?.getTracks().forEach(t=>t.stop());raw?.disconnect();fx?.disconnect();fx?.port.close();monitor?.disconnect();voiceSession=null;voiceMessage(e.message+" · use Chrome and allow microphone.");}
+ v.stream=await navigator.mediaDevices.getUserMedia({audio:audioConstraints()});
+ v.raw=c.createMediaStreamSource(v.stream);v.rawMeter=c.createAnalyser();v.fxMeter=c.createAnalyser();v.outMeter=c.createAnalyser();for(const n of [v.rawMeter,v.fxMeter,v.outMeter])n.fftSize=2048;v.meterData=new Float32Array(2048);
+ v.trim=c.createGain();v.trim.gain.value=ToastLooper.gainFromDb(Number($("inputTrim").value));
+ v.fx=new AudioWorkletNode(c,"suzy-voice-fx",{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1],channelCount:1,channelCountMode:"explicit"});
+ v.limiter=compressor(c);v.monitorLimiter=compressor(c);v.monitor=c.createGain();v.monitor.gain.value=0;
+ v.dryGain=c.createGain();v.dryGain.gain.value=0;v.wetGain=c.createGain();v.wetGain.gain.value=1;
+ v.raw.connect(v.rawMeter).connect(v.trim);v.trim.connect(v.fx).connect(v.limiter).connect(v.fxMeter).connect(v.wetGain).connect(v.monitorLimiter);
+ v.trim.connect(v.dryGain).connect(v.monitorLimiter);v.monitorLimiter.connect(v.monitor).connect(v.outMeter).connect(c.destination);
+ voiceSession=v;listMics(v.stream.getAudioTracks()[0]?.getSettings().deviceId);
+ v.fx.port.onmessage=e=>{const hz=e.data?.pitch;if(hz>0)$("voicePitch").textContent="Pitch "+Math.round(hz)+" Hz · choir tracks your voice";else $("voicePitch").textContent="Sing a clear note · Z / X / C / V change harmony";};
+ v.stream.getTracks().forEach(t=>t.addEventListener("ended",()=>{if(voiceSession===v)disableVoice();}));
+ sendVoice();setMonitor();v.ticker=setInterval(()=>meterVoice(v),150);
+ voiceMessage("VOICE READY · turn MONITOR ON with headphones; use Dry input test to check your routing.");
+ }catch(e){voiceSession=null;releaseVoiceGraph(v);voiceMessage(e.message+" · use Chrome and allow microphone.");}
  finally{voiceArming=false;refresh();}
 }
 function disposeTake(t){clearTimeout(t.timeout);clearInterval(t.ticker);$("voiceProgress").value=0;t.node.port.onmessage=null;try{t.node.port.postMessage({type:"stop"});t.fx.disconnect(t.node);t.node.disconnect();t.silent.disconnect();t.node.port.close();}catch(e){}}
@@ -119,7 +172,7 @@ async function overdub(){
  if(!nodes.length||!anchor||!voiceSession)return;
  const frames=durationFrames(),period=frames/rate,now=ctx.currentTime,start=ToastLooper.nextBoundary(anchor,period,now,.10);
  const node=new AudioWorkletNode(ctx,"suzy-vocal-capture",{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1],channelCount:1,channelCountMode:"explicit",processorOptions:{startFrame:Math.round(start*rate),frames}});
- const silent=ctx.createGain();silent.gain.value=0;const fx=voiceSession.fx;
+ const silent=ctx.createGain();silent.gain.value=0;const fx=voiceSession.fxMeter;
  const t={node,silent,fx,transport,frames,mode:$("voiceMode").value,timeout:null,ticker:null};voiceTake=t;
  node.port.onmessage=e=>{
   if(e.data?.type!=="complete"||voiceTake!==t)return;voiceTake=null;disposeTake(t);
@@ -136,7 +189,7 @@ async function overdub(){
 }
 function removeLayer(layer){if(voiceTake)return;const i=voiceLayers.indexOf(layer);if(i<0)return;if(nodes.length){const n=nodes.splice(i+2,1)[0],g=gains.splice(i+2,1)[0];try{n?.stop();}catch(e){}n?.disconnect();g?.disconnect();}voiceLayers.splice(i,1);updateGain();drawLayers();refresh();}
 function drawLayers(){const h=$("voiceLayers");h.replaceChildren();for(const layer of voiceLayers){const row=document.createElement("div");row.className="voice-row";const name=document.createElement("strong");name.textContent=layer.name+" "+layer.id;const gain=document.createElement("input");gain.type="range";gain.min=0;gain.max=100;gain.value=Math.round(layer.gain*100);gain.setAttribute("aria-label",name.textContent+" gain");gain.oninput=()=>{layer.gain=Number(gain.value)/100;updateGain();};const actions=document.createElement("div");actions.className="bar";const button=(label,fn)=>{const b=document.createElement("button");b.textContent=label;b.onclick=fn;actions.append(b);return b;};const mute=button(layer.muted?"UNMUTE":"MUTE",()=>{layer.muted=!layer.muted;mute.textContent=layer.muted?"UNMUTE":"MUTE";updateGain();});button("WAV",()=>download(layer.buffer,"TOAST-voice-"+layer.id+".wav"));button("REMOVE",()=>{if(window.confirm("Remove this vocal loop?"))removeLayer(layer);});row.append(name,gain,actions);h.append(row);}}
-$("voiceEnable").onclick=enableVoice;$("voiceMonitor").onchange=setMonitor;$("voiceMonitorGain").oninput=setMonitor;
+$("voiceEnable").onclick=enableVoice;$("voiceMonitor").onchange=()=>{if($("voiceMonitor").checked&&ctx)ctx.resume().catch(e=>voiceMessage("Audio output could not resume: "+e.message));setMonitor();};$("voiceMonitorGain").oninput=setMonitor;$("inputTrim").oninput=setMonitor;$("monitorMode").onchange=setMonitor;$("micDevice").onchange=()=>{if(voiceSession){disableVoice();enableVoice();}};
 $("voicePalette").onchange=()=>{voiceChord=0;drawChordPads();};for(const id of ["voiceMode","voiceMix","voiceLead"])$(id).oninput=sendVoice;
 $("overdub").onclick=()=>overdub().catch(e=>{cancelVoiceTake();voiceMessage(e.message);refresh();});$("cancelOverdub").onclick=()=>{cancelVoiceTake();refresh();};
 window.addEventListener("keydown",e=>{if(!voiceSession||e.repeat||e.metaKey||e.ctrlKey||e.altKey||/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(e.target.tagName))return;const i=["z","x","c","v"].indexOf(e.key.toLowerCase());if(i>=0){e.preventDefault();voiceChord=i;sendVoice();}});
@@ -148,5 +201,5 @@ $("play").onclick=()=>play().catch(e=>message(e.message,true));$("stop").onclick
 for(const d of ["A","B"])$("solo"+d).onclick=()=>{solo=solo===d?null:d;updateGain();};
 $("saveA").onclick=()=>download(source,"TOAST-original.wav");$("saveB").onclick=()=>download(response,"TOAST-accompaniment.wav");$("saveMix").onclick=()=>download(mix(),"TOAST-jam.wav");
 for(const el of document.querySelectorAll(".preset"))el.onclick=()=>{$("role").value=el.dataset.role;$("prompt").value=el.dataset.prompt;};
-refresh();check();
+setMonitor();refresh();check();listMics();
 </script></body></html>

@@ -1,5 +1,5 @@
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
-const {nextBoundary,phaseOffset,fadeEdges,BANKS}=require("../suzy_ai/music/mrt3_looper.js");
+const {nextBoundary,phaseOffset,fadeEdges,BANKS,gainFromDb,rmsDb}=require("../suzy_ai/music/mrt3_looper.js");
 const {VoiceDSP}=require("../suzy_ai/music/vocal-fx-worklet.js");
 test("capture begins on a future cycle boundary and joins the same phase",()=>{
  assert.equal(nextBoundary(1,4,2),5);
@@ -25,4 +25,9 @@ test("existing render-thread capture captures precisely scheduled samples",()=>{
  const proc=new Proc({processorOptions:{startFrame:32,frames:160}});
  for(const frame of [0,128,256]){sand.currentFrame=frame;const input=Float32Array.from({length:128},(_,i)=>(frame+i)/1000);if(!proc.process([[input]],[[new Float32Array(128)]]))break;}
  assert.equal(posted.frames,160);assert.equal(posted.missing,0);assert.ok(Math.abs(posted.data[0]-.032)<1e-6);assert.ok(Math.abs(posted.data[159]-.191)<1e-6);
+});
+
+test("gain trim and RMS meters use dBFS and cap boost",()=>{
+ assert.equal(gainFromDb(0),1);assert.ok(Math.abs(gainFromDb(20)-10)<1e-9);assert.equal(gainFromDb(99),gainFromDb(30));
+ assert.ok(Math.abs(rmsDb(new Float32Array(100).fill(.1))+20)<.0001);assert.equal(rmsDb(new Float32Array(100)),-72);
 });

@@ -53,7 +53,7 @@ class StageTests(unittest.TestCase):
         self.assertEqual(code, 200)
         self.assertIn(self.server.token.encode(), raw)
         self.assertNotIn(b"__TOAST_MRT3_TOKEN__", raw)
-        for text in (b"GENERATE RESPONSE", b"RECORD 4 SEC", b"EXPORT MIX WAV", b"AI response"):
+        for text in (b"GENERATE RESPONSE", b"RECORD DRY PHRASE", b"EXPORT MIX WAV", b"AI response"):
             self.assertIn(text, raw)
         self.assertIn("text/html", mime)
 
@@ -77,6 +77,20 @@ class StageTests(unittest.TestCase):
         _, raw, _ = self.request("GET", "/toaster/mrt3")
         for text in (b"RECORD VOICE LOOP", b"Four-voice choir", b"16-band vocoder", b"voiceLayers"):
             self.assertIn(text, raw)
+
+    def test_stage_console_and_monitor_controls(self):
+        code, raw, _ = self.request("GET", "/toaster/mrt3")
+        self.assertEqual(code, 200)
+        page = raw.decode()
+        self.assertLess(page.index('class="panel transport"'), page.index('id="voicePanel"'))
+        self.assertLess(page.index('id="voicePanel"'), page.index('id="role"'))
+        for name in ("inputTrim", "monitorMode", "micDevice", "micMeter", "fxMeter",
+                     "outMeter", "sourceSeconds", "sourceCaptureStatus", "monitorLabel"):
+            self.assertIn('id="'+name+'"', page)
+        self.assertIn("Dry input test", page)
+        self.assertIn("v.trim.connect(v.dryGain).connect(v.monitorLimiter)", page)
+        self.assertIn("v.monitor.gain.value=0", page)
+        self.assertIn("const fx=voiceSession.fxMeter", page)
 
     def test_authorization(self):
         self.assertEqual(self.request("POST", "/api/render", payload(), valid=False)[0], 403)
