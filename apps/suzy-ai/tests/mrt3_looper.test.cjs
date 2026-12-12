@@ -55,9 +55,9 @@ test("mixing one cycle pads short clips, trims long clips and honors mute",()=>{
 // Execute the real page functions on a small fake AudioContext/DOM. This
 // exercises session state without requiring microphone or Apple Silicon.
 function stageHarness(){
- const elements=new Map(),make=()=>({value:"",checked:false,children:[],classList:{toggle(){}},setAttribute(k,v){this[k]=v},append(...v){this.children.push(...v)},replaceChildren(...v){this.children=v},add(v){this.children.push(v)},getContext(){return {clearRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){}}}});
+ const elements=new Map(),make=()=>({value:"",checked:false,children:[],classList:{toggle(){}},setAttribute(k,v){this[k]=v},append(...v){this.children.push(...v)},replaceChildren(...v){this.children=v},removeChild(v){this.children=this.children.filter(x=>x!==v)},add(v){this.children.push(v)},getContext(){return {clearRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){}}}});
  const get=id=>{if(!elements.has(id))elements.set(id,make());return elements.get(id)};
- const signal=()=>({connect(n){return n},disconnect(){},start(){},stop(){},gain:{value:0,setTargetAtTime(){}},port:{postMessage(){},close(){}},});
+ const signal=()=>({connect(n){return n},disconnect(){},start(){},stop(){},gain:{value:0,setTargetAtTime(v){this.value=v}},port:{postMessage(){},close(){}},});
  const ctx={currentTime:1,resume:async()=>{},createGain:signal,createBufferSource:signal,createBuffer(ch,n,sr){const streams=Array.from({length:ch},()=>new Float32Array(n));return {numberOfChannels:ch,length:n,duration:n/sr,sampleRate:sr,getChannelData:c=>streams[c],copyToChannel:(a,c)=>streams[c].set(a)}}};
  const sand={document:{getElementById:get,querySelectorAll:()=>[],createElement:make},window:{confirm:()=>true},Option:class{},ToastLooper:require("../suzy_ai/music/mrt3_looper.js"),Float32Array,ArrayBuffer,DataView,AudioWorkletNode:class{constructor(c,name,opts){Object.assign(this,signal());this.opts=opts;}},setInterval:()=>0,clearInterval(){},setTimeout:()=>0,clearTimeout(){},btoa:s=>Buffer.from(s,"binary").toString("base64"),mockCtx:ctx,mockFX:signal()};
  vm.createContext(sand);
@@ -65,7 +65,7 @@ function stageHarness(){
  const script=html.match(/<script>([\s\S]*?)<\/script>/)[1].split('$("voiceEnable").onclick=')[0];
  vm.runInContext(script,sand);
  const run=code=>vm.runInContext(code,sand);
- run('ctx=mockCtx;voiceSession={fxMeter:mockFX};$("loop").checked=true;$("loopSeconds").value="4";$("gainA").value=80;$("gainB").value=60;$("voiceMode").value="harmony";ready=true;$("ack").checked=true;');
+ run('ctx=mockCtx;voiceSession={fxMeter:mockFX};$("loop").checked=true;$("loopSeconds").value="4";$("gainA").value=80;$("gainB").value=60;$("masterGain").value=100;$("voiceMode").value="harmony";ready=true;$("ack").checked=true;');
  return {run,sand,get};
 }
 test("first choir take creates the clock; second take overdubs without a source",async()=>{
@@ -167,4 +167,27 @@ test("all twelve stage pads send the matching chord and reflect active state",()
   assert.equal(run('voicePadButtons['+i+']["aria-pressed"]'),"true");
  }
  assert.equal(chordKeyIndex({key:"r",target:{tagName:"TEXTAREA"}}),-1);
+});
+
+test("live mixer keeps independent human faders, solo, mute and master without restarting transport",async()=>{
+ const {run,get}=stageHarness();
+ run('const a=allocate(1,4);a.getChannelData(0).fill(.2);cycleFrames=4;appendHuman(a,"Choir");appendHuman(a,"Voice");aiTakes.push({id:1,role:"drums",prompt:"Pulse",input:"human",buffer:a});selectAI(1)');
+ await run("play()");
+ const anchor=run("anchor"),voiceNode=run("nodes[2]"),otherNode=run("nodes[3]"),existingFader=run("mixerControls.get(2).gain");
+ assert.equal(get("voiceLayers").children.length,2);
+ assert.equal(get("mixerEmpty").hidden,true);assert.equal(get("quickOverdub").disabled,false);
+ run('mixerControls.get(1).gain.value="40";mixerControls.get(1).gain.oninput()');
+ assert.equal(run("gains[2].gain.value"),.4);assert.equal(run("gains[3].gain.value"),.7);
+ assert.equal(run("mixerControls.get(1).value.textContent"),"40%");
+ run('mixerControls.get(1).solo.onclick()');
+ assert.equal(run("gains[1].gain.value"),0);assert.equal(run("gains[2].gain.value"),.4);assert.equal(run("gains[3].gain.value"),0);
+ run('mixerControls.get(1).mute.onclick()');assert.equal(run("gains[2].gain.value"),0);
+ run('mixerControls.get(1).mute.onclick();toggleSolo("V1");$("masterGain").value="50";updateGain()');
+ assert.equal(run("gains[2].gain.value"),.2);assert.equal(run("gains[3].gain.value"),.35);assert.equal(run("gains[1].gain.value"),.3);
+ assert.ok(Math.abs(run('mix().getChannelData(0)[0]')-.17)<1e-6);
+ assert.ok(Math.abs(run('renderInput("human").getChannelData(0)[0]')-.22)<1e-6);
+ assert.equal(run("nodes[2]"),voiceNode);assert.equal(run("nodes[3]"),otherNode);assert.equal(run("anchor"),anchor);
+ run('toggleSolo("V1");removeLayer(voiceLayers[0])');
+ assert.equal(run("solo"),null);assert.equal(run("nodes[2]"),otherNode);assert.equal(run("anchor"),anchor);assert.equal(get("voiceLayers").children.length,1);assert.equal(run("mixerControls.get(2).gain"),existingFader);
+ run('toggleSolo("B");selectAI(null)');assert.equal(run("solo"),null);assert.equal(get("soloB").disabled,true);
 });

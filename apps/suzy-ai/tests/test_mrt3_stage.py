@@ -82,7 +82,11 @@ class StageTests(unittest.TestCase):
         code, raw, _ = self.request("GET", "/toaster/mrt3")
         self.assertEqual(code, 200)
         page = raw.decode()
-        self.assertLess(page.index('class="panel transport"'), page.index('id="voicePanel"'))
+        self.assertLess(page.index('class="panel transport"'), page.index('id="mixerPanel"'))
+        self.assertLess(page.index('id="mixerPanel"'), page.index('id="voicePanel"'))
+        self.assertLess(page.index('id="voiceLayers"'), page.index('id="voicePanel"'))
+        for name in ("masterGain", "quickOverdub", "quickCancel", "clearSolo", "mixerStrips", "gainA", "gainB"):
+            self.assertIn('id="'+name+'"', page)
         self.assertLess(page.index('id="voicePanel"'), page.index('id="role"'))
         for name in ("inputTrim", "monitorMode", "micDevice", "micMeter", "fxMeter",
                      "outMeter", "sourceSeconds", "sourceCaptureStatus", "monitorLabel", "voiceReverb", "reverbSpace", "reverbVal"):
