@@ -1,10 +1,25 @@
 /* Original JAM LAB clock and harmony palette. No audio service or model. */
 (function(root){
  "use strict";
- const BANKS={
-  noir:[["Am7",[57,60,64,67]],["Dm9",[50,53,60,64]],["Fmaj7",[53,57,60,64]],["E7",[52,56,59,62]]],
-  chamber:[["F♯m7",[54,57,61,64]],["Amaj7",[57,61,64,68]],["Dmaj7",[50,54,57,61]],["E6",[52,56,59,61]]]
- };
+ // Four-voice original voicings. First four remain byte-for-byte the original
+ // Suspended Chamber MIDI targets; additional chords use A major/F# minor,
+ // extended sonorities, modal mixture, and a secondary dominant.
+ const BANKS={chamber:[
+  ["F♯m7",[54,57,61,64],"F♯ · A · C♯ · E"],
+  ["Amaj7",[57,61,64,68],"A · C♯ · E · G♯"],
+  ["Dmaj7",[50,54,57,61],"D · F♯ · A · C♯"],
+  ["E6",[52,56,59,61],"E · G♯ · B · C♯"],
+  ["F♯m9",[54,57,64,68],"F♯ · A · E · G♯"],
+  ["Aadd9",[57,59,61,64],"A · B · C♯ · E"],
+  ["Dmaj9",[50,54,61,64],"D · F♯ · C♯ · E"],
+  ["Esus4(add9)",[52,57,59,66],"E · A · B · F♯"],
+  ["Bm7",[54,57,59,62],"F♯ · A · B · D"],
+  ["Dmaj7♯11",[50,54,61,68],"D · F♯ · C♯ · G♯"],
+  ["Dm(add9)",[53,57,62,64],"F · A · D · E"],
+  ["C♯7",[53,56,59,61],"E♯ · G♯ · B · C♯"]
+ ]};
+ const CHORD_KEYS=["z","x","c","v","a","s","d","f","q","w","e","r"];
+ const CHORD_ROWS=["01 / HOME · ORIGINAL PROGRESSION","02 / FLOAT · NINTHS & SUSPENSIONS","03 / TURN · COLOUR & TENSION"];
  function nextBoundary(anchor,period,now,lead=.1){
   if(!Number.isFinite(period)||period<=0)throw Error("Invalid loop period");
   return anchor+Math.max(0,Math.ceil((now+lead-anchor)/period))*period;
@@ -22,7 +37,7 @@
   const target=event.target,tag=String(target?.tagName||"").toUpperCase();
   if(target?.isContentEditable||tag==="TEXTAREA"||tag==="SELECT")return -1;
   if(tag==="INPUT"&&!["range","checkbox","radio","button","submit","reset","color"].includes(String(target.type||"").toLowerCase()))return -1;
-  return ["z","x","c","v"].indexOf(String(event.key||"").toLowerCase());
+  return CHORD_KEYS.indexOf(String(event.key||"").toLowerCase());
  }
  // Mix one fixed cycle; trim long clips and pad short ones.
  function sumChannels(stems,weights,frames){
@@ -53,6 +68,6 @@
   const wet=Math.max(0,Math.min(.7,(Number(percent)||0)/100));
   return {dry:1-.4*wet,wet};
  }
- const api={reverbImpulse,reverbGains,sumChannels,BANKS,nextBoundary,phaseOffset,fadeEdges,gainFromDb,rmsDb,chordKeyIndex};
+ const api={reverbImpulse,reverbGains,sumChannels,BANKS,CHORD_KEYS,CHORD_ROWS,nextBoundary,phaseOffset,fadeEdges,gainFromDb,rmsDb,chordKeyIndex};
  if(typeof module==="object"&&module.exports)module.exports=api;else root.ToastLooper=api;
 })(typeof globalThis!=="undefined"?globalThis:this);

@@ -75,7 +75,7 @@ class StageTests(unittest.TestCase):
                 self.assertIn(expected, raw)
                 self.assertIn("javascript", mime)
         _, raw, _ = self.request("GET", "/toaster/mrt3")
-        for text in (b"RECORD FIRST LOOP", b"Four-voice choir", b"16-band vocoder", b"voiceLayers", b"aiInput", b"aiTake", b"NEW JAM", b"loopSeconds"):
+        for text in (b"RECORD FIRST LOOP", b"Four-voice choir", b"SUSPENDED CHAMBER", b"activeChord", b"voiceLayers", b"aiInput", b"aiTake", b"NEW JAM", b"loopSeconds"):
             self.assertIn(text, raw)
 
     def test_stage_console_and_monitor_controls(self):
@@ -88,6 +88,10 @@ class StageTests(unittest.TestCase):
                      "outMeter", "sourceSeconds", "sourceCaptureStatus", "monitorLabel", "voiceReverb", "reverbSpace", "reverbVal"):
             self.assertIn('id="'+name+'"', page)
         self.assertIn("ToastLooper.chordKeyIndex(e)", page)
+        self.assertNotIn("16-band vocoder", page)
+        self.assertNotIn("Noir jazz", page)
+        self.assertIn("GLASS PULSE", page)
+        self.assertIn("SUB CURRENT", page)
         self.assertIn("Dry input test", page)
         self.assertIn("v.trim.connect(v.dryGain).connect(v.monitorLimiter)", page)
         self.assertIn("v.monitor.gain.value=0", page)
