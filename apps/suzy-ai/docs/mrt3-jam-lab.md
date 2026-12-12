@@ -22,14 +22,18 @@ to start inference while the standard native TOAST port 7345 is occupied.
 This is not a complete process scan; the user must close other models.
 Keep Activity Monitor open and cancel if memory pressure remains high.
 
-1. TRY BASS RIFF reproduces the musical shape of the successful smoke test.
-   Alternatively, LOAD AUDIO or RECORD DRY PHRASE (4/8 sec) (explicit microphone permission).
-2. Choose a role and sonic texture. Check the memory acknowledgement.
-3. GENERATE RESPONSE. The original is retained; only the response is generated.
-4. PLAY MIX starts both aligned stems together. Adjust independent gains,
-   mute, solo and loop. Export the mix or the separate WAVs.
-5. Exit the lab using Ctrl-C before restarting your native TOAST instrument.
-   Import exported audio into TOAST or Logic if desired.
+1. Enable voice, use headphones, and choose a first loop length (4 or 8 seconds).
+   RECORD FIRST LOOP captures your processed voice and establishes the clock.
+   TRY BASS RIFF, LOAD AUDIO and RECORD DRY PHRASE are optional alternatives.
+2. Overdub more human layers; change voice sound, harmony and chords freely.
+3. Choose what MRT3 listens to: unmuted human layers, the audible mix, or
+   the latest human take. Pick a role and direction, acknowledge memory risk,
+   and generate.
+4. Keep looping while it renders. Each AI response becomes a new selectable
+   alternative, with previous takes retained. Select human-only to audition
+   without AI; select a prior take to return to its musical direction.
+5. Export the mix and favourite individual WAVs before refreshing, resetting
+   or leaving. Exit the lab before restarting native TOAST.
 
 The browser resamples short inputs to 48 kHz PCM and keeps all audio in
 session memory. Server-side processing uses a temporary directory and the
@@ -48,20 +52,30 @@ device; don't use this lab during a live set.
 
 ## Vocal loop station
 
-After loading the phrase and generating a response (or playing the source
-alone), select ENABLE VOICE and allow microphone access. Headphone monitor is
-off by default; turn it on at low volume only with headphones. Select dry,
-four-voice choir or 16-band vocoder. Z/X/C/V choose latched chord voicings,
-also available as clickable pads. Adjust wet mix and natural lead while singing.
+ENABLE VOICE and allow microphone access. Headphone monitor is off by default;
+turn it on at low volume only with headphones. Select dry, four-voice choir or
+16-band vocoder. Z/X/C/V choose latched chord voicings, also available as pads.
+Adjust wet mix and natural lead while singing.
 
-RECORD VOICE LOOP arms one cycle, displays the countdown, captures the processed
-mono voice using the existing AudioWorklet, and adds it at the current loop phase.
-Repeat for up to eight overdubs, each with gain, mute, separate export and removal.
-The master loop duration stays fixed while overdubs exist; longer regenerated
-responses are trimmed for synchronized mix playback (individual AI WAV retains
-its original length). Export MIX includes all unmuted vocal layers. Changing
-the source asks before discarding overdubs. Disable voice to release the mic;
-starting a new MRT3 render closes microphone monitoring and stops playback.
+RECORD FIRST LOOP counts in for one second, captures a processed mono voice
+take, sets the master duration and starts playback. OVERDUB VOICE arms at
+the next cycle; repeat for up to eight human layers with independent gain,
+mute, WAV export and removal. Optional imported/dry audio is added as another
+human layer once the clock exists; the dry recorder pauses playback and
+releases the vocal monitor. Resume with PLAY MIX and ENABLE VOICE as needed.
+
+The master duration is fixed for the session; longer clips and AI responses
+are trimmed for synced mix playback, shorter ones padded. Individual WAVs
+retain their original length. AI requests snapshot a single cycle at request
+time, not continuous live streaming. Up to eight alternatives are retained;
+one AI response plays at a time, phase-aligned to the human mix. You can select
+another or remove the active response. Generate does not stop playback, release
+the voice monitor, or clear vocal loops. Rendering alongside browser DSP is
+experimental on 8 GB hardware; if audio stutters or memory pressure rises,
+stop/cancel the render. Only one MRT3 subprocess runs at a time.
+
+NEW JAM explicitly resets the session after confirmation. All layers are
+in-memory, not durable across reloads, so export first.
 
 No extra neural model is loaded; the choir and vocoder use the pre-existing
 TOAST DSP. Chrome microphone, audible harmony, latency, Scarlett/direct-monitor
@@ -69,9 +83,9 @@ routing and actual overdub alignment still need actual Mac listening tests.
 
 ## Stage console and monitor diagnosis
 
-Transport and voice instrument are at the top; FOUNDATION makes a raw dry
-phrase (four or eight seconds), and RECORD VOICE LOOP captures the processed
-vocal layer over the foundation. Only the latter uses the choir/vocoder.
+Transport and voice instrument are at the top; OPTIONAL AUDIO makes a raw dry
+phrase (four or eight seconds), and RECORD FIRST LOOP / OVERDUB VOICE captures
+processed vocal layers. Only the latter uses the choir/vocoder.
 The selected mic/interface applies to both paths; enabling voice reveals
 available input labels. Switching input releases the previous stream and
 turns monitoring off until explicitly enabled again.
@@ -85,3 +99,4 @@ silent while singing, check Scarlett input gain and selected mic; if the
 monitor bus has signal but headphones are silent, check macOS Sound Output
 and physical headphone routing. Dry test changes only what you hear, not
 what the vocal loop captures. No new inference model is involved.
+
