@@ -57,6 +57,14 @@ class StageTests(unittest.TestCase):
             self.assertIn(text, raw)
         self.assertIn("text/html", mime)
 
+    def test_toaster_route_aliases(self):
+        for path in ("/", "/toaster", "/toaster/", "/toaster/mrt3/"):
+            with self.subTest(path=path):
+                code, raw, mime = self.request("GET", path)
+                self.assertEqual(code, 200)
+                self.assertIn(b"JAM LAB", raw)
+                self.assertIn("text/html", mime)
+
     def test_authorization(self):
         self.assertEqual(self.request("POST", "/api/render", payload(), valid=False)[0], 403)
         self.assertEqual(self.request("POST", "/api/render", payload(), origin=False)[0], 403)
