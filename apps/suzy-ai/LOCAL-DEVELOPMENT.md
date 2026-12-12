@@ -95,3 +95,7 @@ From the hub root, use a topic branch such as `feat/toast/timing-qa`; edit withi
 ## Provenance / release gate
 
 The original 676-commit baseline was imported in #838. The 15 changed files from legacy #158 (including #157) are ported byte-for-byte at bc53ec7fbd7e74c89e1a8d795ad7c43472ba67a2; original PR history stays in the legacy repository. Legacy drafts #104 and #65 remain deferred, not silently merged. The privacy fix and scoped CI remain intact. Development ownership moves to this repository now per maintainer direction; physical audio QA, licensing review and distribution approval are separate release gates. Browser TOAST is not deployed.
+
+## Magenta RealTime 3 experiment (December 2026)
+
+Keep the working MRT2 Small native AU on the 8 GB Mac. The separate [MRT3 local accompaniment lab](docs/mrt3-local-lab.md) provides a read-only preflight and an opt-in offline WAV experiment, not live mic streaming. Run `python3 -m suzy_ai.music.mrt3_lab check` from this directory. Do not upgrade the existing AU or `.venv-mac` in place.
