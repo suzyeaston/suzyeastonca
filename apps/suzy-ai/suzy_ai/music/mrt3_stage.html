@@ -23,7 +23,7 @@
 .mixer-head label input{width:100px}
 .mixer-head output,.mixval{font:11px monospace;color:var(--mint)}
 .mixer-strips{display:flex;gap:6px;overflow-x:auto;padding:2px 1px 6px;scrollbar-width:thin;scrollbar-color:#665a74 #22232d}
-#voiceLayers{display:contents}.mixstrip{flex:1 0 140px;min-width:140px;max-width:200px;background:#171923;border:1px solid #404653;border-top:3px solid #d889ac;border-radius:7px;padding:6px 8px;display:grid;gap:4px;align-content:start}
+#voiceLayers,#aiLayers{display:contents}.mixstrip{flex:1 0 140px;min-width:140px;max-width:200px;background:#171923;border:1px solid #404653;border-top:3px solid #d889ac;border-radius:7px;padding:6px 8px;display:grid;gap:4px;align-content:start}
 .mixstrip.machine{border-top-color:#a6ead0}.mixstrip.source{border-top-color:#b6a9da}.mixstrip.is-muted{border-top-color:#656574}.mixstrip.is-solo{border-color:var(--mint);box-shadow:inset 0 0 0 1px var(--mint)}
 .mixstrip .strip-head{display:flex;justify-content:space-between;align-items:center;gap:4px;min-height:24px}
 .mixstrip strong{font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -41,10 +41,10 @@
 <p class="sub">HUMAN + MACHINE / LOCAL LOOP STATION <span class="small">· live voice DSP · offline MRT3 accompaniment</span></p>
 <div class="performance-dock"><section class="panel transport"><div class="bar"><span class="eyebrow">TRANSPORT / JAM</span><span class="tag" id="transportState">STOPPED</span><span class="small" id="sessionSummary">No loop yet</span></div><div class="bar"><button id="play" class="mint" disabled>▶ PLAY MIX</button><button id="stop" disabled>■ STOP</button><label class="toggle"><input type="checkbox" id="loop" checked>Loop</label><button id="saveMix" disabled>EXPORT MIX WAV</button><button id="resetJam" disabled>NEW JAM</button></div><span class="small">Loop playback and export · source, AI and vocal layers</span></section>
 <section class="panel mixer-dock" id="mixerPanel" aria-label="Loop mixer">
-<div class="mixer-head"><div class="bar"><span class="eyebrow">LOOP MIXER / LIVE</span><button id="quickOverdub" class="primary" disabled>● FIRST LOOP</button><button id="quickCancel" disabled>CANCEL TAKE</button><span id="mixerTakeStatus" class="small"></span><button id="clearSolo" disabled>CLEAR SOLO</button><span id="mixerStatus" class="small">Record a loop to add a channel.</span></div>
+<div class="mixer-head"><div class="bar"><span class="eyebrow">LOOP MIXER / LIVE</span><button id="quickOverdub" class="primary" disabled>● FIRST LOOP</button><button id="quickCancel" disabled>CANCEL TAKE</button><label class="toggle"><input id="countClicks" type="checkbox" checked>Count-in clicks</label><span id="mixerTakeStatus" class="small"></span><span id="countBeat" class="tag" hidden></span><button id="clearSolo" disabled>CLEAR SOLO</button><span id="mixerStatus" class="small">Record a loop to add a channel.</span></div>
 <label for="masterGain">Master <input id="masterGain" type="range" min="0" max="100" value="100"><output id="masterVal">100%</output></label></div>
 <div class="mixer-strips" id="mixerStrips"><div id="voiceLayers"></div><div id="mixerEmpty" class="mixer-empty">🎙 First voice loop appears here. Overdub to add another channel.</div>
-<div class="mixstrip machine" id="stripB" aria-label="AI response channel"><div class="strip-head"><strong>MAGENTA 3</strong><output id="valB" class="mixval">60%</output></div><canvas class="wave" id="waveB" width="180" height="40" aria-label="Generated audio waveform"></canvas><input id="gainB" type="range" min="0" max="100" value="60" aria-label="Magenta volume"><div class="strip-buttons"><label class="toggle"><input type="checkbox" id="muteB">Mute</label><button id="soloB">SOLO</button><button id="saveB" disabled>WAV</button></div><span id="mixInfoB" class="mix-caption">NO AI TAKE</span></div>
+<div id="aiLayers"></div><div id="aiEmpty" class="mixer-empty">✦ AI responses become independent tracks here.</div>
 <div class="mixstrip source" id="stripA"><div class="strip-head"><strong>IMPORT / DRY</strong><output id="valA" class="mixval">80%</output></div><canvas class="wave" id="waveA" width="180" height="40" aria-label="Original audio waveform"></canvas><input id="gainA" type="range" min="0" max="100" value="80" aria-label="Original audio volume"><div class="strip-buttons"><label class="toggle"><input type="checkbox" id="muteA">Mute</label><button id="soloA">SOLO</button><button id="saveA" disabled>WAV</button></div><span id="mixInfoA" class="mix-caption">NO SOURCE</span></div>
 </div></section></div>
 <div class="workstation"><section class="panel" id="voicePanel"><div class="bar"><div class="eyebrow">01 / VOICE INSTRUMENT</div><span class="tag">LOCAL VOCAL DSP</span></div>
@@ -61,9 +61,9 @@
 <div class="sep"></div><div class="bar"><label>First loop length<select id="loopSeconds"><option value="4">4 seconds</option><option value="8">8 seconds</option></select></label><button id="overdub" class="primary" disabled>● RECORD FIRST LOOP</button><button id="cancelOverdub" disabled>CANCEL TAKE</button><span id="voiceCycle" class="small"></span></div><progress id="voiceProgress" max="1" value="0" aria-label="Vocal take progress" style="width:100%;accent-color:var(--pink);margin-top:10px"></progress>
 <p class="small">Start with your voice. The first take sets the clock; each next take joins on the next cycle. Change voice sound and chords between or during takes.</p>
 </section><div class="side-rack"><section class="panel"><div class="bar"><strong>02 / OPTIONAL AUDIO</strong><span id="sourceInfo" class="small">No imported audio (optional)</span></div>
-<div class="bar" style="margin:12px 0"><button id="pick">LOAD AUDIO</button><input class="hidden" id="file" type="file" accept="audio/*"><button id="record">RECORD DRY PHRASE</button><button id="demo">TRY BASS RIFF</button></div><div class="bar"><label>Capture length<select id="sourceSeconds"><option value="4">4 seconds</option><option value="8">8 seconds</option></select></label><span id="sourceCaptureStatus" class="small" role="status">Optional dry or imported layer. No source required to start a voice jam.</span></div></section><section class="panel"><h2>03 / AI BANDMATE</h2><label>Listen to which phrase?<select id="aiInput"><option value="human">Human layers (unmuted)</option><option value="mix">Current audible mix (including AI)</option><option value="latest">Latest human take</option></select></label><p class="small">Each request listens to a snapshot of one cycle. Keep singing, then choose a response to hear.</p><div class="controls"><label>Role<select id="role"><option value="drums">🥁 Percussion</option><option value="bass">Bass</option><option value="other">Melodic / harmonic</option><option value="bass+drums">Bass + drums</option><option value="drums+other">Drums + melodic</option><option value="bass+other">Bass + melodic</option><option value="bass+drums+other">Full ensemble</option></select></label><label>Sound direction<textarea id="prompt" maxlength="500">Experimental jazz drums, angular syncopation, ghost notes, organic percussion</textarea></label></div>
+<div class="bar" style="margin:12px 0"><button id="pick">LOAD AUDIO</button><input class="hidden" id="file" type="file" accept="audio/*"><button id="record">RECORD DRY PHRASE</button><button id="demo">TRY BASS RIFF</button></div><div class="bar"><label>Capture length<select id="sourceSeconds"><option value="4">4 seconds</option><option value="8">8 seconds</option></select></label><span id="sourceCaptureStatus" class="small" role="status">Optional dry or imported layer. No source required to start a voice jam.</span></div></section><section class="panel"><h2>03 / AI BANDMATE</h2><label>Listen to which phrase?<select id="aiInput"><option value="human">Human layers (unmuted)</option><option value="mix">Current audible mix (including AI)</option><option value="latest">Latest human take</option></select></label><p class="small">Each request listens to one cycle and layers a new AI track into the jam. Mix all takes above.</p><div class="controls"><label>Role<select id="role"><option value="drums">🥁 Percussion</option><option value="bass">Bass</option><option value="other">Melodic / harmonic</option><option value="bass+drums">Bass + drums</option><option value="drums+other">Drums + melodic</option><option value="bass+other">Bass + melodic</option><option value="bass+drums+other">Full ensemble</option></select></label><label>Sound direction<textarea id="prompt" maxlength="500">Experimental jazz drums, angular syncopation, ghost notes, organic percussion</textarea></label></div>
 <div class="bar" style="margin-top:10px"><button class="preset" data-role="drums" data-prompt="Sparse brushed jazz kit, angular syncopation, ghost notes, organic percussion">ODDBALL JAZZ</button><button class="preset" data-role="other" data-prompt="Fragile chamber strings, lyrical cello counterpoint, spacious restrained textures">CHAMBER GHOST</button><button class="preset" data-role="bass" data-prompt="Warm melodic upright bass, nimble syncopated counterline">MIDNIGHT BASS</button><button class="preset" data-role="drums+other" data-prompt="Sparse electronic drum machine, syncopated kick and crisp metallic taps, glassy arpeggio fragments, generous space for vocal harmony, no lead vocals">GLASS PULSE</button><button class="preset" data-role="bass+drums" data-prompt="Deep rounded synth sub bass, spacious half-time electronic drums, restrained evolving rhythm, follow the harmonic motion, leave room for the human choir">SUB CURRENT</button></div>
-<div class="sep"></div><label class="toggle"><input id="ack" type="checkbox"> I've closed live TOAST, Logic, Jam, Collider and other AI models. I understand 8 GB memory risk.</label><div class="bar" style="margin-top:12px"><button class="primary" id="generate" disabled>GENERATE RESPONSE</button><button id="cancel" disabled>CANCEL</button><span id="elapsed" class="small"></span></div><p id="status" class="status" role="status" aria-live="polite">Checking local engine…</p><div class="sep"></div><div class="bar"><label style="flex:1">Active response<select id="aiTake"><option value="">No AI / human only</option></select></label><button id="removeAI" disabled>REMOVE TAKE</button></div><p id="aiTakeInfo" class="small">Responses stay here until removed or the jam is reset.</p></section></div></div>
+<div class="sep"></div><label class="toggle"><input id="ack" type="checkbox"> I've closed live TOAST, Logic, Jam, Collider and other AI models. I understand 8 GB memory risk.</label><div class="bar" style="margin-top:12px"><button class="primary" id="generate" disabled>GENERATE RESPONSE</button><button id="cancel" disabled>CANCEL</button><span id="elapsed" class="small"></span></div><p id="status" class="status" role="status" aria-live="polite">Checking local engine…</p><div class="sep"></div><p id="aiTakeInfo" class="small">0/8 AI layers · each response gets its own mixer strip.</p></section></div></div>
 <footer class="small">Audio stays in your browser and the local MRT3 subprocess. No cloud API, no uploaded recordings, no second model loaded by this page. Export favourite takes before refreshing or starting a new jam. Session audio is held in memory only.</footer>
 </main>
 <script src="/toaster/mrt3-looper.js"></script>
@@ -72,9 +72,9 @@
 const $=id=>document.getElementById(id), token="__TOAST_MRT3_TOKEN__";
 const headers={"X-Toast-Token":token}, rate=48000;
 let voiceLayers=[], nextVoiceId=1, cycleFrames=0, anchor=0, voiceTake=null, voiceSession=null, voiceArming=false, voiceChord=0, voicePadButtons=[], voiceModules=null;
-let mixerControls=new Map();
-let aiTakes=[], nextAIId=1, activeAI=null;
-let ctx, source=null, response=null, peaks=[0,0], ready=false, busy=false, recording=false, startTime, timer, nodes=[], gains=[], solo=null, transport=0, action=0;
+let mixerControls=new Map(),aiControls=new Map();
+let aiTakes=[], nextAIId=1;
+let ctx, source=null, sourcePeak=0, ready=false, busy=false, recording=false, startTime, timer, nodes=[], gains=[], solo=null, transport=0, action=0;
 function message(s,error=false){$("status").textContent=s;$("status").classList.toggle("alert",error);}
 function context(){return ctx || (ctx=new AudioContext({sampleRate:rate}));}
 function hasHuman(){return !!source||voiceLayers.length>0;}
@@ -89,9 +89,9 @@ function refresh(){
  $("resetJam").disabled=busy||recording||voiceArming||(!durationFrames()&&!voiceTake);
  $("loopSeconds").disabled=!!durationFrames()||!!voiceTake||voiceArming;
  $("transportState").textContent=nodes.length?"PLAYING":voiceTake?"CAPTURING":busy?"RENDERING":"STOPPED";
- $("sessionSummary").textContent=durationFrames()?(durationFrames()/rate).toFixed(2)+"s · "+voiceLayers.length+" human layers · "+aiTakes.length+" AI takes":"No loop yet · start with voice";
- $("saveA").disabled=!source;$("saveB").disabled=!response;$("saveMix").disabled=!durationFrames();
- $("removeAI").disabled=activeAI===null;syncMixer();voiceRefresh();
+ $("sessionSummary").textContent=durationFrames()?(durationFrames()/rate).toFixed(2)+"s · "+voiceLayers.length+" human layers · "+aiTakes.length+" AI layers":"No loop yet · start with voice";
+ $("saveA").disabled=!source;$("saveMix").disabled=!durationFrames();
+ syncMixer();voiceRefresh();
 }
 async function check(){try{const r=await fetch("/api/status",{headers});if(!r.ok)throw Error("Local engine unavailable.");const s=await r.json();ready=s.ready_for_offline_attempt&&!s.native_stage_running&&!s.rendering;
  message(s.native_stage_running?"Stop the native TOAST server on port 7345, then reload this page.":s.rendering?"Another generation is running; wait and reload.":s.ready_for_offline_attempt?"MRT3 ready · offline local generation · one render at a time":"MRT3 setup incomplete. See docs/mrt3-local-lab.md.",!ready);
@@ -112,41 +112,29 @@ function appendHuman(b,name){
  if(voiceLayers.length>=8)throw Error("Eight human layers maximum. Export/remove a layer first.");
  const layer={id:nextVoiceId++,buffer:b,gain:.7,muted:false,peak:peak(b),name};
  voiceLayers.push(layer);
- if(nodes.length&&anchor){const at=Math.max(anchor,ctx.currentTime+.04);addPlayback(b,at,ToastLooper.phaseOffset(anchor,durationFrames()/rate,at));updateGain();}
+ if(nodes.length&&anchor){const at=Math.max(anchor,ctx.currentTime+.04);addPlayback(b,at,ToastLooper.phaseOffset(anchor,durationFrames()/rate,at),voiceLayers.length);updateGain();}
  drawLayers();updateGain();refresh();return layer;
 }
 function setSource(b,name){
  if(voiceTake||voiceArming||busy)throw Error("Finish the current take or render before importing.");
  if(durationFrames()){appendHuman(b,name);message("Audio added as a human layer · clock unchanged. Longer clips are trimmed in the mix.");return;}
- source=b;cycleFrames=b.length;peaks[0]=peak(b);solo=null;
+ source=b;cycleFrames=b.length;sourcePeak=peak(b);solo=null;
  $("sourceInfo").textContent=name+" · "+b.duration.toFixed(2)+" sec";wave("waveA",b,"#ff9ebc");updateGain();refresh();message("Phrase loaded. Add voice or invite a musician.");
 }
 function resetJam(){
  if(busy||recording||voiceArming||!window.confirm("Start a new jam? Export any favourite takes first."))return;
- stop();source=null;response=null;voiceLayers=[];aiTakes=[];activeAI=null;cycleFrames=0;peaks=[0,0];solo=null;nextVoiceId=1;nextAIId=1;
- $("sourceInfo").textContent="No imported audio (optional)";wave("waveA",null,"#ff9ebc");wave("waveB",null,"#a6ead0");drawLayers();drawAITakes();updateGain();refresh();message("New jam · record voice or add optional audio.");
+ stop();source=null;voiceLayers=[];aiTakes=[];cycleFrames=0;sourcePeak=0;solo=null;nextVoiceId=1;nextAIId=1;
+ $("sourceInfo").textContent="No imported audio (optional)";wave("waveA",null,"#ff9ebc");drawLayers();updateGain();refresh();message("New jam · record voice or add optional audio.");
 }
 function demo(){const b=allocate(1,4*rate),a=b.getChannelData(0),notes=[55,65.41,73.42,82.41,55,73.42,65.41,41.20];for(let i=0;i<a.length;i++){const t=i/rate%0.5,f=notes[Math.floor(i/(rate/2))];a[i]=(Math.sin(2*Math.PI*f*t)+.3*Math.sin(4*Math.PI*f*t))*Math.min(t*200,1)*Math.exp(-5*t)*.48;}setSource(b,"Original test bass");}
 function wav(b){const ch=b.numberOfChannels,n=b.length,arr=new ArrayBuffer(44+n*ch*2),v=new DataView(arr),str=(at,s)=>{for(let i=0;i<s.length;i++)v.setUint8(at+i,s.charCodeAt(i));};str(0,"RIFF");v.setUint32(4,arr.byteLength-8,true);str(8,"WAVE");str(12,"fmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,ch,true);v.setUint32(24,rate,true);v.setUint32(28,rate*ch*2,true);v.setUint16(32,ch*2,true);v.setUint16(34,16,true);str(36,"data");v.setUint32(40,n*ch*2,true);for(let i=0;i<n;i++)for(let c=0;c<ch;c++){const x=Math.max(-1,Math.min(1,b.getChannelData(c)[i]));v.setInt16(44+(i*ch+c)*2,x<0?x*32768:x*32767,true);}return arr;}
 function b64(buf){let s="",a=new Uint8Array(buf);for(let i=0;i<a.length;i+=16384)s+=String.fromCharCode(...a.subarray(i,i+16384));return btoa(s);}
-function drawAITakes(){
- const field=$("aiTake");field.replaceChildren(new Option("No AI / human only",""));
- for(const take of aiTakes)field.add(new Option("Take "+take.id+" · "+take.role+" · "+take.prompt.slice(0,46),String(take.id)));
- field.value=activeAI===null?"":String(activeAI);
- const take=aiTakes.find(t=>t.id===activeAI);
- $("aiTakeInfo").textContent=take?take.prompt+" · listened to "+take.input:"Choose any prior take or stay human-only. Up to eight AI alternatives.";
-}
-function selectAI(id){
- const take=aiTakes.find(t=>t.id===id);activeAI=take?.id??null;response=take?.buffer??null;peaks[1]=response?peak(response):0;if(!response&&solo==="B")solo=null;
- if(nodes.length&&anchor){
-  const old=nodes[1],oldGain=gains[1],at=Math.max(anchor,ctx.currentTime+.005);
-  // Replace only the AI channel, keeping the human transport and its phase.
-  const node=ctx.createBufferSource(),gain=ctx.createGain();
-  node.buffer=pad(response,durationFrames());node.loop=$("loop").checked;gain.gain.value=levels()[1];node.connect(gain).connect(ctx.destination);
-  nodes[1]=node;gains[1]=gain;node.start(at,ToastLooper.phaseOffset(anchor,durationFrames()/rate,at));
-  try{old.stop();}catch(e){}old.disconnect();oldGain.disconnect();updateGain();
- }
- wave("waveB",response,"#a6ead0");drawAITakes();updateGain();refresh();
+function appendAI(b,role,prompt,input){
+ if(aiTakes.length>=8)throw Error("Eight AI layers maximum. Export/remove a layer first.");
+ const take={id:nextAIId++,buffer:b,role,prompt,input,peak:peak(b),gain:.6,muted:false,name:"AI "+role};
+ aiTakes.push(take);
+ if(nodes.length&&anchor){const at=Math.max(anchor,ctx.currentTime+.04);addPlayback(b,at,ToastLooper.phaseOffset(anchor,durationFrames()/rate,at));}
+ drawLayers();updateGain();refresh();return take;
 }
 function renderInput(kind){
  if(kind==="latest"){
@@ -165,37 +153,35 @@ async function generate(){
  busy=true;const mine=++action;startTime=Date.now();timer=setInterval(()=>$("elapsed").textContent=Math.floor((Date.now()-startTime)/1000)+" sec",250);refresh();message("Listening to your snapshot… rendering locally. You can keep looping; watch memory pressure.");
  try{const r=await fetch("/api/render",{method:"POST",headers:{...headers,"Content-Type":"application/json"},body:JSON.stringify({wav:b64(wav(input)),role,prompt,ack:true})});if(!r.ok){const e=await r.json();throw Error(e.error||"Generation failed.");}
  const b=await decode(await r.arrayBuffer());if(mine!==action)return;
- const take={id:nextAIId++,buffer:b,role,prompt,input:kind};aiTakes.push(take);selectAI(take.id);
- message("AI take "+take.id+" ready · "+((Date.now()-startTime)/1000).toFixed(1)+" sec elapsed. Your earlier takes are still available.");
+ const take=appendAI(b,role,prompt,kind);
+ message("AI take "+take.id+" ready · "+((Date.now()-startTime)/1000).toFixed(1)+" sec elapsed · added as a new mixer track. Earlier tracks keep playing.");
  }
  catch(e){message(e.message,true);}finally{clearInterval(timer);busy=false;refresh();}
 }
 function amount(id){return Number($(id).value)/100;}
 function levels(){
  const audible=(key,muted,gain)=>!muted&&(solo===null||solo===key)?gain:0;
- const l=[audible("A",!source||$("muteA").checked,amount("gainA")),audible("B",!response||$("muteB").checked,amount("gainB"))];
+ const l=[audible("A",!source||$("muteA").checked,amount("gainA"))];
  for(const layer of voiceLayers)l.push(audible("V"+layer.id,layer.muted,layer.gain));
- const p=[...peaks,...voiceLayers.map(v=>v.peak)],safe=Math.max(1,l.reduce((sum,v,i)=>sum+v*p[i],0));
+ for(const layer of aiTakes)l.push(audible("M"+layer.id,layer.muted,layer.gain));
+ const p=[sourcePeak,...voiceLayers.map(v=>v.peak),...aiTakes.map(v=>v.peak)],safe=Math.max(1,l.reduce((sum,v,i)=>sum+v*p[i],0));
  const master=amount("masterGain");return l.map(v=>v/safe*master);
 }
 function toggleSolo(key){solo=solo===key?null:key;updateGain();}
 function syncMixer(){
  $("masterVal").textContent=$("masterGain").value+"%";
- $("mixerEmpty").hidden=voiceLayers.length>0;$("clearSolo").disabled=solo===null;
- for(const [key,buffer] of [["A",source],["B",response]]){
-  $("val"+key).textContent=$("gain"+key).value+"%";$("solo"+key).setAttribute("aria-pressed",String(solo===key));
-  $("solo"+key).textContent=solo===key?"SOLO ON":"SOLO";
-  $("gain"+key).disabled=!buffer;$("mute"+key).disabled=!buffer;$("solo"+key).disabled=!buffer;
-  $("strip"+key).classList.toggle("is-muted",!buffer||$("mute"+key).checked);$("strip"+key).classList.toggle("is-solo",solo===key);
- }
+ $("mixerEmpty").hidden=voiceLayers.length>0;$("aiEmpty").hidden=aiTakes.length>0;$("clearSolo").disabled=solo===null;
+ $("valA").textContent=$("gainA").value+"%";$("soloA").setAttribute("aria-pressed",String(solo==="A"));$("soloA").textContent=solo==="A"?"SOLO ON":"SOLO";
+ $("gainA").disabled=!source;$("muteA").disabled=!source;$("soloA").disabled=!source;
+ $("stripA").classList.toggle("is-muted",!source||$("muteA").checked);$("stripA").classList.toggle("is-solo",solo==="A");
  $("mixInfoA").textContent=source?"ORIGINAL · "+source.duration.toFixed(1)+"s":"NO SOURCE";
- $("mixInfoB").textContent=response?"AI TAKE "+activeAI:"NO AI TAKE";
- for(const layer of voiceLayers){
-  const ctl=mixerControls.get(layer.id);if(!ctl)continue;
+ $("aiTakeInfo").textContent=aiTakes.length+"/8 AI layers · "+aiTakes.filter(t=>!t.muted).length+" unmuted · mix or solo above";
+ for(const [layers,controls,prefix] of [[voiceLayers,mixerControls,"V"],[aiTakes,aiControls,"M"]])for(const layer of layers){
+  const ctl=controls.get(layer.id);if(!ctl)continue;
   ctl.value.textContent=Math.round(layer.gain*100)+"%";
   ctl.mute.textContent=layer.muted?"MUTED":"MUTE";ctl.mute.classList.toggle("mute-on",layer.muted);ctl.mute.setAttribute("aria-pressed",String(layer.muted));
-  ctl.solo.textContent=solo==="V"+layer.id?"SOLO ON":"SOLO";ctl.solo.setAttribute("aria-pressed",String(solo==="V"+layer.id));
-  ctl.remove.disabled=!!voiceTake;ctl.row.classList.toggle("is-muted",layer.muted);ctl.row.classList.toggle("is-solo",solo==="V"+layer.id);
+  ctl.solo.textContent=solo===prefix+layer.id?"SOLO ON":"SOLO";ctl.solo.setAttribute("aria-pressed",String(solo===prefix+layer.id));
+  ctl.remove.disabled=!!voiceTake;ctl.row.classList.toggle("is-muted",layer.muted);ctl.row.classList.toggle("is-solo",solo===prefix+layer.id);
  }
  $("mixerStatus").textContent=solo!==null?"SOLO ACTIVE · mute still applies":voiceTake?"CAPTURING · mix while recording":durationFrames()?"Faders live · affects playback & mix export":"Record a loop to add a channel.";
 }
@@ -203,8 +189,8 @@ function updateGain(){const l=levels();gains.forEach((g,i)=>g.gain.setTargetAtTi
 function pad(b,n){const p=allocate(2,n);if(b)for(let c=0;c<2;c++)p.copyToChannel(b.getChannelData(Math.min(c,b.numberOfChannels-1)).subarray(0,n),c);return p;}
 function durationFrames(){return cycleFrames;}
 function stop(){cancelVoiceTake();transport++;anchor=0;for(const n of nodes){try{n.stop();}catch(e){}n.disconnect();}for(const g of gains)g.disconnect();nodes=[];gains=[];refresh();}
-function addPlayback(b,t,offset=0){const node=ctx.createBufferSource(),gain=ctx.createGain();node.buffer=pad(b,durationFrames());node.loop=$("loop").checked;gain.gain.value=levels()[nodes.length]||0;node.connect(gain).connect(ctx.destination);nodes.push(node);gains.push(gain);node.start(t,offset);return node;}
-async function play(){if(!durationFrames()||recording||voiceTake)return;stop();const id=transport;await context().resume();if(id!==transport)return;anchor=ctx.currentTime+.06;[source,response,...voiceLayers.map(v=>v.buffer)].forEach(b=>addPlayback(b,anchor));nodes[0].onended=()=>{if(id===transport&&!$("loop").checked)stop();};refresh();}
+function addPlayback(b,t,offset=0,index=nodes.length){const node=ctx.createBufferSource(),gain=ctx.createGain();node.buffer=pad(b,durationFrames());node.loop=$("loop").checked;gain.gain.value=levels()[index]||0;node.connect(gain).connect(ctx.destination);nodes.splice(index,0,node);gains.splice(index,0,gain);node.start(t,offset);return node;}
+async function play(){if(!durationFrames()||recording||voiceTake)return;stop();const id=transport;await context().resume();if(id!==transport)return;anchor=ctx.currentTime+.06;[source,...voiceLayers.map(v=>v.buffer),...aiTakes.map(v=>v.buffer)].forEach(b=>addPlayback(b,anchor));nodes[0].onended=()=>{if(id===transport&&!$("loop").checked)stop();};refresh();}
 function mixBuffers(buffers,weights){
  const n=durationFrames(),out=allocate(2,n);
  for(let c=0;c<2;c++){
@@ -212,7 +198,7 @@ function mixBuffers(buffers,weights){
   target.set(ToastLooper.sumChannels(stems,weights,n));
  }const max=Math.max(1,peak(out));if(max>1)for(let c=0;c<2;c++){const data=out.getChannelData(c);for(let i=0;i<n;i++)data[i]/=max;}return out;
 }
-function mix(){return mixBuffers([source,response,...voiceLayers.map(v=>v.buffer)],levels());}
+function mix(){return mixBuffers([source,...voiceLayers.map(v=>v.buffer),...aiTakes.map(v=>v.buffer)],levels());}
 function download(b,name){if(!b)return;const url=URL.createObjectURL(new Blob([wav(b)],{type:"audio/wav"})),a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 function audioConstraints(){const id=$("micDevice").value;return {echoCancellation:false,noiseSuppression:false,autoGainControl:false,...(id?{deviceId:{exact:id}}:{})};}
 async function listMics(selected){
@@ -237,7 +223,7 @@ function voiceRefresh(){
  $("cancelOverdub").disabled=!voiceTake;
  $("loop").disabled=!!voiceTake;
  $("overdub").textContent=durationFrames()?"● OVERDUB VOICE":"● RECORD FIRST LOOP";
- $("quickCancel").disabled=!voiceTake;if(!voiceTake)$("mixerTakeStatus").textContent="";
+ $("quickCancel").disabled=!voiceTake;$("countClicks").disabled=!!voiceTake;if(!voiceTake){$("mixerTakeStatus").textContent="";$("countBeat").hidden=true;}
  $("quickOverdub").disabled=$("overdub").disabled;$("quickOverdub").textContent=durationFrames()?"● OVERDUB":"● FIRST LOOP";
  $("voiceCycle").textContent=durationFrames()?(durationFrames()/rate).toFixed(2)+" sec master loop · "+voiceLayers.length+"/8 layers":"Your first voice take sets the clock.";
 }
@@ -335,17 +321,27 @@ async function enableVoice(){
  }catch(e){voiceSession=null;releaseVoiceGraph(v);voiceMessage(e.message+" · use Chrome and allow microphone.");}
  finally{voiceArming=false;refresh();}
 }
-function disposeTake(t){clearTimeout(t.timeout);clearInterval(t.ticker);$("voiceProgress").value=0;t.node.port.onmessage=null;try{t.node.port.postMessage({type:"stop"});t.fx.disconnect(t.node);t.node.disconnect();t.silent.disconnect();t.node.port.close();}catch(e){}}
+function scheduleCountClicks(times){
+ const clicks=[];
+ if(!$("countClicks").checked)return clicks;
+ for(const [i,at] of times.entries()){
+  const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type="sine";osc.frequency.value=i===0?1320:880;
+  gain.gain.setValueAtTime(0,at);gain.gain.linearRampToValueAtTime(.10,at+.004);gain.gain.exponentialRampToValueAtTime(.0001,at+.045);
+  osc.connect(gain).connect(ctx.destination);osc.start(at);osc.stop(at+.05);clicks.push({osc,gain});
+ }
+ return clicks;
+}
+function disposeTake(t){for(const {osc,gain} of t.clicks||[]){try{osc.stop();}catch(e){}osc.disconnect();gain.disconnect();}$("countBeat").hidden=true;clearTimeout(t.timeout);clearInterval(t.ticker);$("voiceProgress").value=0;t.node.port.onmessage=null;try{t.node.port.postMessage({type:"stop"});t.fx.disconnect(t.node);t.node.disconnect();t.silent.disconnect();t.node.port.close();}catch(e){}}
 function cancelVoiceTake(){if(!voiceTake)return;const t=voiceTake;voiceTake=null;disposeTake(t);voiceMessage("Take cancelled · previous layers unchanged.");}
 async function overdub(){
  if(!voiceSession||recording||voiceTake||voiceArming||!$("loop").checked||voiceLayers.length>=8)return;
  const first=!durationFrames();
  if(!first&&!nodes.length){voiceArming=true;refresh();try{await play();}finally{voiceArming=false;refresh();}}
  if((!first&&(!nodes.length||!anchor))||!voiceSession)return;
- const frames=first?rate*Number($("loopSeconds").value):durationFrames(),period=frames/rate,now=ctx.currentTime,start=first?now+1:ToastLooper.nextBoundary(anchor,period,now,.10);
+ const frames=first?rate*Number($("loopSeconds").value):durationFrames(),period=frames/rate,now=ctx.currentTime,plan=ToastLooper.countInPlan(anchor,period,now,first),start=plan.start;
  const node=new AudioWorkletNode(ctx,"suzy-vocal-capture",{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1],channelCount:1,channelCountMode:"explicit",processorOptions:{startFrame:Math.round(start*rate),frames}});
  const silent=ctx.createGain();silent.gain.value=0;const fx=voiceSession.fxMeter;
- const t={node,silent,fx,transport,frames,first,mode:$("voiceMode").value,timeout:null,ticker:null};voiceTake=t;
+ const t={node,silent,fx,transport,frames,first,mode:$("voiceMode").value,timeout:null,ticker:null,plan,clicks:[]};voiceTake=t;
  node.port.onmessage=e=>{
   if(e.data?.type!=="complete"||voiceTake!==t)return;voiceTake=null;disposeTake(t);
   const d=e.data;if(t.transport!==transport||d.frames!==frames||!(d.data instanceof Float32Array)||d.data.length<frames||d.missing||d.peak<.001){voiceMessage("No usable vocal take captured; check input and try again.");refresh();return;}
@@ -355,30 +351,37 @@ async function overdub(){
   if(t.first)play().catch(e=>voiceMessage(e.message));
   voiceMessage("Loop "+layer.id+" captured · automatically layered in sync.");refresh();
  };
- fx.connect(node);node.connect(silent).connect(ctx.destination);
+ fx.connect(node);node.connect(silent).connect(ctx.destination);t.clicks=scheduleCountClicks(plan.times);
  t.timeout=setTimeout(()=>{if(voiceTake===t){cancelVoiceTake();voiceMessage("Capture timed out · check microphone.");refresh();}},Math.ceil((start-now+period+3)*1000));
- const tick=()=>{if(voiceTake!==t)return;const remaining=start-ctx.currentTime;if(remaining>0){$("voiceProgress").value=0;voiceMessage("ARMED · next cycle in "+remaining.toFixed(1)+" sec");}else{const progress=Math.min(1,(ctx.currentTime-start)/period);$("voiceProgress").value=progress;voiceMessage("● RECORDING VOICE · "+Math.max(0,period*(1-progress)).toFixed(1)+" sec remaining");}};tick();t.ticker=setInterval(tick,80);refresh();
+ const tick=()=>{if(voiceTake!==t)return;const remaining=start-ctx.currentTime;if(remaining>0){$("voiceProgress").value=0;const beat=plan.times.findLastIndex(at=>ctx.currentTime>=at)+1;$("countBeat").hidden=false;$("countBeat").textContent=beat?String(beat)+" / 4":"WAIT";voiceMessage(beat?"COUNT IN · "+beat+" / 4":"WAITING · count-in in "+Math.max(0,plan.times[0]-ctx.currentTime).toFixed(1)+"s");}else{$("countBeat").hidden=false;$("countBeat").textContent="REC";const progress=Math.min(1,(ctx.currentTime-start)/period);$("voiceProgress").value=progress;voiceMessage("● RECORDING VOICE · "+Math.max(0,period*(1-progress)).toFixed(1)+" sec remaining");}};tick();t.ticker=setInterval(tick,80);refresh();
 }
-function removeLayer(layer){if(voiceTake)return;const i=voiceLayers.indexOf(layer);if(i<0)return;if(nodes.length){const n=nodes.splice(i+2,1)[0],g=gains.splice(i+2,1)[0];try{n?.stop();}catch(e){}n?.disconnect();g?.disconnect();}voiceLayers.splice(i,1);if(solo==="V"+layer.id)solo=null;drawLayers();updateGain();refresh();}
+function removeLayer(layer,isAI=false){
+ if(voiceTake)return;const list=isAI?aiTakes:voiceLayers,i=list.indexOf(layer);if(i<0)return;
+ const index=1+(isAI?voiceLayers.length:0)+i;
+ if(nodes.length){const n=nodes.splice(index,1)[0],g=gains.splice(index,1)[0];try{n?.stop();}catch(e){}n?.disconnect();g?.disconnect();}
+ list.splice(i,1);if(solo===(isAI?"M":"V")+layer.id)solo=null;drawLayers();updateGain();refresh();
+}
 function drawLayers(){
- const h=$("voiceLayers");
- for(const [id,ctl] of mixerControls){if(!voiceLayers.some(layer=>layer.id===id)){h.removeChild(ctl.row);mixerControls.delete(id);}}
- for(const layer of voiceLayers){
-  if(mixerControls.has(layer.id))continue;
-  const row=document.createElement("div");row.className="mixstrip";
-  const head=document.createElement("div");head.className="strip-head";
-  const name=document.createElement("strong");name.textContent=layer.name+" "+layer.id;name.title=name.textContent;
-  const value=document.createElement("output");value.className="mixval";head.append(name,value);
-  const canvas=document.createElement("canvas");canvas.className="wave";canvas.width=180;canvas.height=40;canvas.setAttribute("aria-label",name.textContent+" waveform");wave(canvas,layer.buffer,"#ff9ebc");
-  const gain=document.createElement("input");gain.type="range";gain.min=0;gain.max=100;gain.value=Math.round(layer.gain*100);gain.setAttribute("aria-label",name.textContent+" volume");gain.oninput=()=>{layer.gain=Number(gain.value)/100;updateGain();};
-  const actions=document.createElement("div");actions.className="strip-buttons";
-  const button=(label,fn)=>{const b=document.createElement("button");b.textContent=label;b.onclick=fn;b.setAttribute("aria-label",name.textContent+" "+label);actions.append(b);return b;};
-  const mute=button("MUTE",()=>{layer.muted=!layer.muted;updateGain();});
-  const soloButton=button("SOLO",()=>toggleSolo("V"+layer.id));
-  button("WAV",()=>download(layer.buffer,"TOAST-voice-"+layer.id+".wav"));
-  const remove=button("×",()=>{if(window.confirm("Remove this human loop?"))removeLayer(layer);});remove.setAttribute("aria-label","Remove "+name.textContent);
-  const caption=document.createElement("span");caption.className="mix-caption";caption.textContent="LOOP "+String(layer.id).padStart(2,"0")+" · "+layer.buffer.duration.toFixed(1)+"s";
-  row.append(head,canvas,gain,actions,caption);h.append(row);mixerControls.set(layer.id,{row,gain,value,mute,solo:soloButton,remove});
+ for(const [layers,controls,host,isAI] of [[voiceLayers,mixerControls,"voiceLayers",false],[aiTakes,aiControls,"aiLayers",true]]){
+  const h=$(host),prefix=isAI?"M":"V";
+  for(const [id,ctl] of controls){if(!layers.some(layer=>layer.id===id)){h.removeChild(ctl.row);controls.delete(id);}}
+  for(const layer of layers){
+   if(controls.has(layer.id))continue;
+   const row=document.createElement("div");row.className=isAI?"mixstrip machine":"mixstrip";
+   const head=document.createElement("div");head.className="strip-head";
+   const name=document.createElement("strong");name.textContent=layer.name+" "+layer.id;name.title=isAI?layer.prompt:name.textContent;
+   const value=document.createElement("output");value.className="mixval";head.append(name,value);
+   const canvas=document.createElement("canvas");canvas.className="wave";canvas.width=180;canvas.height=40;canvas.setAttribute("aria-label",name.textContent+" waveform");wave(canvas,layer.buffer,isAI?"#a6ead0":"#ff9ebc");
+   const gain=document.createElement("input");gain.type="range";gain.min=0;gain.max=100;gain.value=Math.round(layer.gain*100);gain.setAttribute("aria-label",name.textContent+" volume");gain.oninput=()=>{layer.gain=Number(gain.value)/100;updateGain();};
+   const actions=document.createElement("div");actions.className="strip-buttons";
+   const button=(label,fn)=>{const b=document.createElement("button");b.textContent=label;b.onclick=fn;b.setAttribute("aria-label",name.textContent+" "+label);actions.append(b);return b;};
+   const mute=button("MUTE",()=>{layer.muted=!layer.muted;updateGain();});
+   const soloButton=button("SOLO",()=>toggleSolo(prefix+layer.id));
+   button("WAV",()=>download(layer.buffer,"TOAST-"+(isAI?"ai":"voice")+"-"+layer.id+".wav"));
+   const remove=button("×",()=>{if(window.confirm("Remove this "+(isAI?"AI":"human")+" loop?"))removeLayer(layer,isAI);});remove.setAttribute("aria-label","Remove "+name.textContent);
+   const caption=document.createElement("span");caption.className="mix-caption";caption.textContent=(isAI?"AI LOOP ":"LOOP ")+String(layer.id).padStart(2,"0")+" · "+layer.buffer.duration.toFixed(1)+"s";if(isAI)caption.title=layer.prompt+" · input: "+layer.input;
+   row.append(head,canvas,gain,actions,caption);h.append(row);controls.set(layer.id,{row,gain,value,mute,solo:soloButton,remove});
+  }
  }
  syncMixer();
 }
@@ -389,11 +392,11 @@ window.addEventListener("keydown",e=>{if(!voiceSession)return;const i=ToastLoope
 window.addEventListener("pagehide",()=>{disableVoice();stop();});
 drawChordPads();
 $("pick").onclick=()=>$("file").click();$("file").onchange=async()=>{const f=$("file").files[0];if(!f)return;try{if(f.size>16*1024*1024)throw Error("Select a short audio file under 16 MiB.");setSource(await decode(await f.arrayBuffer()),f.name);}catch(e){message(e.message,true);}finally{$("file").value="";}};
-$("resetJam").onclick=resetJam;$("aiTake").onchange=()=>selectAI(Number($("aiTake").value)||null);$("removeAI").onclick=()=>{if(activeAI!==null&&window.confirm("Remove this AI take?")){aiTakes=aiTakes.filter(t=>t.id!==activeAI);selectAI(null);}};
+$("resetJam").onclick=resetJam;
 $("demo").onclick=demo;$("record").onclick=record;$("generate").onclick=generate;$("ack").onchange=refresh;$("cancel").onclick=async()=>{try{const r=await fetch("/api/cancel",{method:"POST",headers});if(!r.ok)throw Error("Cancel failed.");message("Cancellation requested…");}catch(e){message(e.message,true);}};
-$("play").onclick=()=>play().catch(e=>message(e.message,true));$("stop").onclick=stop;$("loop").onchange=()=>{if(nodes.length){stop();}refresh();};for(const id of ["gainA","gainB","muteA","muteB","masterGain"])$(id).oninput=updateGain;
-for(const d of ["A","B"])$("solo"+d).onclick=()=>toggleSolo(d);$("clearSolo").onclick=()=>{solo=null;updateGain();};
-$("saveA").onclick=()=>download(source,"TOAST-original.wav");$("saveB").onclick=()=>download(response,"TOAST-accompaniment.wav");$("saveMix").onclick=()=>download(mix(),"TOAST-jam.wav");
+$("play").onclick=()=>play().catch(e=>message(e.message,true));$("stop").onclick=stop;$("loop").onchange=()=>{if(nodes.length){stop();}refresh();};for(const id of ["gainA","muteA","masterGain"])$(id).oninput=updateGain;
+$("soloA").onclick=()=>toggleSolo("A");$("clearSolo").onclick=()=>{solo=null;updateGain();};
+$("saveA").onclick=()=>download(source,"TOAST-original.wav");$("saveMix").onclick=()=>download(mix(),"TOAST-jam.wav");
 for(const el of document.querySelectorAll(".preset"))el.onclick=()=>{$("role").value=el.dataset.role;$("prompt").value=el.dataset.prompt;};
 setMonitor();refresh();check();listMics();
 </script></body></html>

@@ -75,7 +75,7 @@ class StageTests(unittest.TestCase):
                 self.assertIn(expected, raw)
                 self.assertIn("javascript", mime)
         _, raw, _ = self.request("GET", "/toaster/mrt3")
-        for text in (b"RECORD FIRST LOOP", b"Four-voice choir", b"SUSPENDED CHAMBER", b"activeChord", b"voiceLayers", b"aiInput", b"aiTake", b"NEW JAM", b"loopSeconds"):
+        for text in (b"RECORD FIRST LOOP", b"Four-voice choir", b"SUSPENDED CHAMBER", b"activeChord", b"voiceLayers", b"aiInput", b"aiLayers", b"NEW JAM", b"loopSeconds"):
             self.assertIn(text, raw)
 
     def test_stage_console_and_monitor_controls(self):
@@ -85,7 +85,7 @@ class StageTests(unittest.TestCase):
         self.assertLess(page.index('class="panel transport"'), page.index('id="mixerPanel"'))
         self.assertLess(page.index('id="mixerPanel"'), page.index('id="voicePanel"'))
         self.assertLess(page.index('id="voiceLayers"'), page.index('id="voicePanel"'))
-        for name in ("masterGain", "quickOverdub", "quickCancel", "clearSolo", "mixerStrips", "gainA", "gainB"):
+        for name in ("masterGain", "quickOverdub", "quickCancel", "clearSolo", "mixerStrips", "gainA", "aiLayers", "countClicks", "countBeat"):
             self.assertIn('id="'+name+'"', page)
         self.assertLess(page.index('id="voicePanel"'), page.index('id="role"'))
         for name in ("inputTrim", "monitorMode", "micDevice", "micMeter", "fxMeter",
@@ -94,6 +94,8 @@ class StageTests(unittest.TestCase):
         self.assertIn("ToastLooper.chordKeyIndex(e)", page)
         self.assertNotIn("16-band vocoder", page)
         self.assertNotIn("Noir jazz", page)
+        self.assertNotIn("Active response", page)
+        self.assertIn("ToastLooper.countInPlan", page)
         self.assertIn("GLASS PULSE", page)
         self.assertIn("SUB CURRENT", page)
         self.assertIn("Dry input test", page)
