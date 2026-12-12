@@ -148,3 +148,17 @@ and https://musictheory.pugetsound.edu/mt21c/SecondaryDominantsInMajorAndMinor.h
 Two additional AI direction presets, GLASS PULSE and SUB CURRENT, suggest sparse
 electronic rhythms and bass textures without asking the model to mimic an artist.
 Treat the prompt as a direction, not guaranteed instrumentation or tempo.
+
+## Live loop mixer
+
+The transport and mixer sit together above the voice instrument; they stay
+visible on larger desktop screens. Every new layer creates its own named
+channel with a waveform, live volume fader, mute, solo, WAV and remove.
+Magenta and optional imported audio have their own fixed strips. Scroll
+horizontally if the tracks do not all fit. CLEAR SOLO restores the mix;
+muting a soloed track still silences it. Removing a soloed track clears solo.
+The master fader controls loop playback, audible-mix AI input and exported
+mix; the live microphone monitor remains independent. Human-only and latest
+take AI inputs have their existing semantics. No audio is destructively merged.
+The top OVERDUB button mirrors the voice recorder, so you can record while
+working with the mixer. All channel gains update without restarting the clock.
