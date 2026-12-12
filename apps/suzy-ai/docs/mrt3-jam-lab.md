@@ -45,3 +45,24 @@ These tests use a simulated subprocess and local HTTP server. They do not
 verify microphone permission, browser playback, actual generated audio,
 real-time operation or memory safety on the Mac. Test these on the actual
 device; don't use this lab during a live set.
+
+## Vocal loop station
+
+After loading the phrase and generating a response (or playing the source
+alone), select ENABLE VOICE and allow microphone access. Headphone monitor is
+off by default; turn it on at low volume only with headphones. Select dry,
+four-voice choir or 16-band vocoder. Z/X/C/V choose latched chord voicings,
+also available as clickable pads. Adjust wet mix and natural lead while singing.
+
+RECORD VOICE LOOP arms one cycle, displays the countdown, captures the processed
+mono voice using the existing AudioWorklet, and adds it at the current loop phase.
+Repeat for up to eight overdubs, each with gain, mute, separate export and removal.
+The master loop duration stays fixed while overdubs exist; longer regenerated
+responses are trimmed for synchronized mix playback (individual AI WAV retains
+its original length). Export MIX includes all unmuted vocal layers. Changing
+the source asks before discarding overdubs. Disable voice to release the mic;
+starting a new MRT3 render closes microphone monitoring and stops playback.
+
+No extra neural model is loaded; the choir and vocoder use the pre-existing
+TOAST DSP. Chrome microphone, audible harmony, latency, Scarlett/direct-monitor
+routing and actual overdub alignment still need actual Mac listening tests.
