@@ -188,8 +188,8 @@ test("live mixer keeps independent human faders, solo, mute and master without r
  assert.ok(Math.abs(run('renderInput("human").getChannelData(0)[0]')-.22)<1e-6);
  assert.equal(run("nodes[1]"),voiceNode);assert.equal(run("nodes[2]"),otherNode);assert.equal(run("anchor"),anchor);
  run('toggleSolo("V1");removeLayer(voiceLayers[0])');
- assert.equal(run("solo"),null);assert.equal(run("nodes[1]"),otherNode);assert.equal(run("anchor"),anchor);assert.equal(get("voiceLayers").children.length,1);assert.equal(run("mixerControls.get(2).gain"),existingFader);
- run('toggleSolo("M1");removeLayer(aiTakes[0],true)');assert.equal(run("solo"),null);assert.equal(get("aiEmpty").hidden,false);
+ assert.equal(run("solo.size"),0);assert.equal(run("nodes[1]"),otherNode);assert.equal(run("anchor"),anchor);assert.equal(get("voiceLayers").children.length,1);assert.equal(run("mixerControls.get(2).gain"),existingFader);
+ run('toggleSolo("M1");removeLayer(aiTakes[0],true)');assert.equal(run("solo.size"),0);assert.equal(get("aiEmpty").hidden,false);
 });
 
 test("count-in schedules four audio-clock beats with sufficient lead and loop-aligned capture",()=>{
@@ -229,5 +229,58 @@ test("AI layers mix concurrently, support independent controls and preserve node
  run('appendHuman(c,"Choir")');
  assert.equal(run("nodes[1]"),voice);assert.equal(run("nodes[3]"),firstAI);assert.equal(run("gains[3].gain.value"),0);assert.equal(run("gains[4].gain.value"),.3);assert.equal(run("anchor"),anchor);
  run('aiControls.get(2).solo.onclick()');assert.equal(run("gains[4].gain.value"),.3);assert.equal(run("gains[1].gain.value"),0);
- run('removeLayer(aiTakes[1],true)');assert.equal(run("solo"),null);assert.equal(run("nodes[3]"),firstAI);assert.equal(run("aiTakes.length"),1);
+ run('removeLayer(aiTakes[1],true)');assert.equal(run("solo.size"),0);assert.equal(run("nodes[3]"),firstAI);assert.equal(run("aiTakes.length"),1);
+});
+
+test("solo is additive across human and Magenta tracks; removal only clears its own solo",async()=>{
+ const {run}=stageHarness();
+ run('cycleFrames=4;const clip=allocate(1,4);clip.getChannelData(0).fill(.1);appendHuman(clip,"Choir");appendAI(clip,"bass","Sub","human");appendAI(clip,"drums","Pulse","human")');
+ await run("play()");
+ run('toggleSolo("V1");toggleSolo("M1")');
+ assert.equal(run("solo.size"),2);assert.equal(run("gains[1].gain.value"),.7);assert.equal(run("gains[2].gain.value"),.6);assert.equal(run("gains[3].gain.value"),0);
+ run('removeLayer(aiTakes[0],true)');assert.equal(run("solo.size"),1);assert.equal(run('solo.has("V1")'),true);assert.equal(run("gains[2].gain.value"),0);
+ run("solo.clear();updateGain()");assert.equal(run("gains[2].gain.value"),.6);
+});
+
+test("role switching restores independent prompt drafts and presets",()=>{
+ const {run,get}=stageHarness();
+ run('chooseRole("drums");$("prompt").value="My broken rhythm";chooseRole("bass")');
+ assert.match(get("prompt").value,/bass/);
+ run('chooseRole("other","My spectral synth");chooseRole("drums")');
+ assert.equal(get("prompt").value,"My broken rhythm");
+ run('chooseRole("other")');assert.equal(get("prompt").value,"My spectral synth");
+ for(const role of ["drums","bass","other","bass+drums","drums+other","bass+other","bass+drums+other"]){
+  run('chooseRole('+JSON.stringify(role)+')');assert.ok(get("prompt").value.length>0);
+ }
+});
+
+test("transposed harmony and pitch shifting preserve intervals, duration and stereo alignment",()=>{
+ const {transposedChords,pitchShiftChannels}=require("../suzy_ai/music/mrt3_looper.js");
+ assert.deepEqual(transposedChords(0),BANKS.chamber);
+ assert.deepEqual(transposedChords(3)[0][1],BANKS.chamber[0][1].map(x=>x+3));
+ const a=Float32Array.from({length:48000},(_,i)=>.4*Math.sin(2*Math.PI*220*i/48000)), right=Float32Array.from(a,x=>x*.5);
+ for(const st of [-12,-5,7,12]){
+  const [b,c]=pitchShiftChannels([a,right],48000,st);
+  assert.equal(b.length,a.length);assert.equal(c.length,a.length);
+  let crossings=0;
+  for(let i=4800;i<43200;i++){if(b[i-1]<0&&b[i]>=0)crossings++;assert.ok(Math.abs(c[i]-b[i]*.5)<1e-6);}
+  assert.ok(Math.abs(crossings/.8-220*2**(st/12))<3);
+ }
+ assert.ok(Math.abs(a[100]-.4*Math.sin(2*Math.PI*220*100/48000))<1e-6);
+});
+
+test("per-track pitch is non-destructive and swaps only that playback node at the same phase",async()=>{
+ const {run}=stageHarness();
+ run('const clip=allocate(1,12000);for(let i=0;i<clip.length;i++)clip.getChannelData(0)[i]=.2*Math.sin(2*Math.PI*220*i/48000);setSource(clip,"Import");appendHuman(clip,"Choir");appendAI(clip,"bass","Sub","human")');
+ await run("play()");
+ const anchor=run("anchor"),source=run("nodes[0]"),voice=run("nodes[1]"),ai=run("nodes[2]");
+ run('ctx.currentTime=1.2;transposeLayer(voiceLayers[0],false,7)');
+ assert.equal(run("anchor"),anchor);assert.equal(run("nodes[0]"),source);assert.equal(run("nodes[2]"),ai);assert.notEqual(run("nodes[1]"),voice);
+ assert.equal(run("voiceLayers[0].buffer.length"),12000);assert.equal(run("voiceLayers[0].original===clip"),true);
+ assert.ok(Math.abs(run("nodes[1].offset")-(1.215-anchor))<1e-8);
+ run('transposeLayer(voiceLayers[0],false,0);transposeLayer(aiTakes[0],true,-5);transposeSource(12)');
+ assert.equal(run("voiceLayers[0].buffer===clip"),true);assert.equal(run("aiTakes[0].original===clip"),true);assert.equal(run("sourceOriginal===clip"),true);
+ assert.equal(run("source.length"),12000);assert.equal(run("anchor"),anchor);
+ run('transposeSource(0);transposeLayer(aiTakes[0],true,0)');
+ assert.equal(run("source===clip&&aiTakes[0].buffer===clip"),true);
 });
