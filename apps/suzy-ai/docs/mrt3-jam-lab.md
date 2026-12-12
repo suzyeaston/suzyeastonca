@@ -100,3 +100,16 @@ monitor bus has signal but headphones are silent, check macOS Sound Output
 and physical headphone routing. Dry test changes only what you hear, not
 what the vocal loop captures. No new inference model is involved.
 
+## Vocal space / reverb
+
+The voice instrument has an independent 0–70% reverb amount (default 28%)
+and three original mono impulse-response spaces: intimate room, dream plate
+and cathedral. They are created locally in memory using a single Web Audio
+convolver; no model or downloaded impulse response is involved. The reverb
+blends with the choir/vocoder/dry voice before compression and the FX meter,
+so both headphone FX monitoring and new vocal takes hear the same space.
+Dry input test bypasses all voice effects, including reverb. Existing loops
+are unchanged; reverb is printed into a take, and tails beyond the loop
+boundary are not captured. Use a longer first loop or leave breathing room
+before the boundary for a long decay. Start monitoring at low level with
+headphones; audition reverbs alongside MRT3 on the 8 GB Mac.
