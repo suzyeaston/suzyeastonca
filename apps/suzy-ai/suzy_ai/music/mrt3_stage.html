@@ -19,6 +19,7 @@
 <p id="voiceStatus" class="status" role="status" aria-live="polite">Microphone off · choose a sound and enable voice.</p>
 <div class="controls"><label>Voice sound<select id="voiceMode"><option value="harmony">Four-voice choir</option><option value="vocoder">16-band vocoder</option><option value="dry">Dry voice</option></select></label><label>Chord palette<select id="voicePalette"><option value="noir">Noir jazz · Am7 / Dm9 / Fmaj7 / E7</option><option value="chamber">Suspended chamber · F♯m7 / Amaj7 / Dmaj7 / E6</option></select></label></div>
 <div class="two" style="margin:12px 0"><label>Effect mix <span id="voiceMixVal">85%</span><input id="voiceMix" type="range" min="0" max="100" value="85"></label><label>Natural lead <span id="voiceLeadVal">20%</span><input id="voiceLead" type="range" min="0" max="100" value="20"></label></div>
+<div class="two"><label>Reverb <output id="reverbVal">28%</output><input id="voiceReverb" type="range" min="0" max="70" value="28"></label><label>Space<select id="reverbSpace"><option value="room">Intimate room</option><option value="plate" selected>Dream plate · 1.65s</option><option value="hall">Cathedral · 3s</option></select></label></div><p class="small">Reverb is captured in each new voice loop. Set to 0% for a dry take.</p>
 <div id="voiceChords" class="bar" aria-label="Voice chord pads (Z, X, C, V)"></div><p class="small">Z / X / C / V switch chords, even after clicking a pad or fader. Sing into the mic to hear the harmony. Shortcuts pause while typing or using a menu.</p><p id="voicePitch" class="small">Sing a clear note; choose chords using Z / X / C / V.</p>
 <div class="sep"></div><div class="bar"><label>First loop length<select id="loopSeconds"><option value="4">4 seconds</option><option value="8">8 seconds</option></select></label><button id="overdub" class="primary" disabled>● RECORD FIRST LOOP</button><button id="cancelOverdub" disabled>CANCEL TAKE</button><span id="voiceCycle" class="small"></span></div><progress id="voiceProgress" max="1" value="0" aria-label="Vocal take progress" style="width:100%;accent-color:var(--pink);margin-top:10px"></progress>
 <p class="small">Start with your voice. The first take sets the clock; each next take joins on the next cycle. Change voice sound and chords between or during takes.</p>
@@ -179,6 +180,25 @@ function bank(){return ToastLooper.BANKS[$("voicePalette").value];}
 function voiceSettings(){return {mode:$("voiceMode").value,mix:amount("voiceMix"),lead:amount("voiceLead"),notes:bank()[voiceChord][1],register:"close"};}
 function sendVoice(){const value=voiceSettings();voiceSession?.fx.port.postMessage(value);$("voiceMixVal").textContent=$("voiceMix").value+"%";$("voiceLeadVal").textContent=$("voiceLead").value+"%";for(let i=0;i<4;i++)$("voiceChords").children[i]?.setAttribute("aria-pressed",String(i===voiceChord));}
 function drawChordPads(){const host=$("voiceChords");host.replaceChildren();bank().forEach(([name],i)=>{const b=document.createElement("button");b.textContent=["Z","X","C","V"][i]+" · "+name;b.onclick=()=>{voiceChord=i;sendVoice();};host.append(b);});sendVoice();}
+function connectVoiceSpace(c,v){
+ v.reverb=c.createConvolver();v.reverb.normalize=false;
+ v.spaceDry=c.createGain();v.spaceWet=c.createGain();
+ v.spaceDry.gain.value=1;v.spaceWet.gain.value=0;
+ v.fx.connect(v.spaceDry).connect(v.limiter);
+ v.fx.connect(v.reverb).connect(v.spaceWet).connect(v.limiter);
+ v.limiter.connect(v.fxMeter);
+}
+function setReverb(){
+ const pct=Number($("voiceReverb").value),kind=$("reverbSpace").value;
+ $("reverbVal").textContent=pct+"%";
+ const v=voiceSession;if(!v?.reverb)return;
+ if(v.spaceKind!==kind){
+  const ir=ToastLooper.reverbImpulse(kind,ctx.sampleRate),b=ctx.createBuffer(1,ir.length,ctx.sampleRate);
+  b.copyToChannel(ir,0);v.reverb.buffer=b;v.spaceKind=kind;
+ }
+ const {dry,wet}=ToastLooper.reverbGains(pct),t=ctx.currentTime;
+ v.spaceDry.gain.setTargetAtTime(dry,t,.03);v.spaceWet.gain.setTargetAtTime(wet,t,.03);
+}
 function setMonitor(){
  const enabled=!!voiceSession&&$("voiceMonitor").checked;
  $("monitorLabel").textContent=enabled?"MONITOR ON":"MONITOR OFF";
@@ -203,7 +223,7 @@ function meterVoice(v){
 }
 function releaseVoiceGraph(v){
  if(!v)return;clearInterval(v.ticker);v.stream?.getTracks().forEach(t=>t.stop());
- for(const node of [v.raw,v.rawMeter,v.trim,v.fx,v.limiter,v.fxMeter,v.dryGain,v.wetGain,v.monitorLimiter,v.monitor,v.outMeter])try{node?.disconnect();}catch(e){}
+ for(const node of [v.raw,v.rawMeter,v.trim,v.fx,v.reverb,v.spaceDry,v.spaceWet,v.limiter,v.fxMeter,v.dryGain,v.wetGain,v.monitorLimiter,v.monitor,v.outMeter])try{node?.disconnect();}catch(e){}
  try{v.fx?.port.close();}catch(e){}
 }
 function disableVoice(){
@@ -224,12 +244,12 @@ async function enableVoice(){
  v.fx=new AudioWorkletNode(c,"suzy-voice-fx",{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1],channelCount:1,channelCountMode:"explicit"});
  v.limiter=compressor(c);v.monitorLimiter=compressor(c);v.monitor=c.createGain();v.monitor.gain.value=0;
  v.dryGain=c.createGain();v.dryGain.gain.value=0;v.wetGain=c.createGain();v.wetGain.gain.value=1;
- v.raw.connect(v.rawMeter).connect(v.trim);v.trim.connect(v.fx).connect(v.limiter).connect(v.fxMeter).connect(v.wetGain).connect(v.monitorLimiter);
+ v.raw.connect(v.rawMeter).connect(v.trim);v.trim.connect(v.fx);connectVoiceSpace(c,v);v.fxMeter.connect(v.wetGain).connect(v.monitorLimiter);
  v.trim.connect(v.dryGain).connect(v.monitorLimiter);v.monitorLimiter.connect(v.monitor).connect(v.outMeter).connect(c.destination);
  voiceSession=v;listMics(v.stream.getAudioTracks()[0]?.getSettings().deviceId);
  v.fx.port.onmessage=e=>{const hz=e.data?.pitch;if(hz>0)$("voicePitch").textContent="Pitch "+Math.round(hz)+" Hz · choir tracks your voice";else $("voicePitch").textContent="Sing a clear note · Z / X / C / V change harmony";};
  v.stream.getTracks().forEach(t=>t.addEventListener("ended",()=>{if(voiceSession===v)disableVoice();}));
- sendVoice();setMonitor();v.ticker=setInterval(()=>meterVoice(v),150);
+ sendVoice();setReverb();setMonitor();v.ticker=setInterval(()=>meterVoice(v),150);
  voiceMessage("VOICE READY · turn MONITOR ON with headphones; use Dry input test to check your routing.");
  }catch(e){voiceSession=null;releaseVoiceGraph(v);voiceMessage(e.message+" · use Chrome and allow microphone.");}
  finally{voiceArming=false;refresh();}
@@ -260,7 +280,7 @@ async function overdub(){
 }
 function removeLayer(layer){if(voiceTake)return;const i=voiceLayers.indexOf(layer);if(i<0)return;if(nodes.length){const n=nodes.splice(i+2,1)[0],g=gains.splice(i+2,1)[0];try{n?.stop();}catch(e){}n?.disconnect();g?.disconnect();}voiceLayers.splice(i,1);updateGain();drawLayers();refresh();}
 function drawLayers(){const h=$("voiceLayers");h.replaceChildren();for(const layer of voiceLayers){const row=document.createElement("div");row.className="voice-row";const name=document.createElement("strong");name.textContent=layer.name+" "+layer.id;const gain=document.createElement("input");gain.type="range";gain.min=0;gain.max=100;gain.value=Math.round(layer.gain*100);gain.setAttribute("aria-label",name.textContent+" gain");gain.oninput=()=>{layer.gain=Number(gain.value)/100;updateGain();};const actions=document.createElement("div");actions.className="bar";const button=(label,fn)=>{const b=document.createElement("button");b.textContent=label;b.onclick=fn;actions.append(b);return b;};const mute=button(layer.muted?"UNMUTE":"MUTE",()=>{layer.muted=!layer.muted;mute.textContent=layer.muted?"UNMUTE":"MUTE";updateGain();});button("WAV",()=>download(layer.buffer,"TOAST-voice-"+layer.id+".wav"));button("REMOVE",()=>{if(window.confirm("Remove this human loop?"))removeLayer(layer);});row.append(name,gain,actions);h.append(row);}}
-$("voiceEnable").onclick=enableVoice;$("voiceMonitor").onchange=()=>{if($("voiceMonitor").checked&&ctx)ctx.resume().catch(e=>voiceMessage("Audio output could not resume: "+e.message));setMonitor();};$("voiceMonitorGain").oninput=setMonitor;$("inputTrim").oninput=setMonitor;$("monitorMode").onchange=setMonitor;$("micDevice").onchange=()=>{if(voiceSession){disableVoice();enableVoice();}};
+$("voiceEnable").onclick=enableVoice;$("voiceMonitor").onchange=()=>{if($("voiceMonitor").checked&&ctx)ctx.resume().catch(e=>voiceMessage("Audio output could not resume: "+e.message));setMonitor();};$("voiceReverb").oninput=setReverb;$("reverbSpace").onchange=setReverb;$("voiceMonitorGain").oninput=setMonitor;$("inputTrim").oninput=setMonitor;$("monitorMode").onchange=setMonitor;$("micDevice").onchange=()=>{if(voiceSession){disableVoice();enableVoice();}};
 $("voicePalette").onchange=()=>{voiceChord=0;drawChordPads();};for(const id of ["voiceMode","voiceMix","voiceLead"])$(id).oninput=sendVoice;
 $("overdub").onclick=()=>overdub().catch(e=>{cancelVoiceTake();voiceMessage(e.message);refresh();});$("cancelOverdub").onclick=()=>{cancelVoiceTake();refresh();};
 window.addEventListener("keydown",e=>{if(!voiceSession)return;const i=ToastLooper.chordKeyIndex(e);if(i>=0){e.preventDefault();voiceChord=i;sendVoice();}});
