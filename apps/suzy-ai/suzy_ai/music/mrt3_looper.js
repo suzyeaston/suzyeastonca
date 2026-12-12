@@ -24,6 +24,12 @@
   if(tag==="INPUT"&&!["range","checkbox","radio","button","submit","reset","color"].includes(String(target.type||"").toLowerCase()))return -1;
   return ["z","x","c","v"].indexOf(String(event.key||"").toLowerCase());
  }
- const api={BANKS,nextBoundary,phaseOffset,fadeEdges,gainFromDb,rmsDb,chordKeyIndex};
+ // Mix one fixed cycle; trim long clips and pad short ones.
+ function sumChannels(stems,weights,frames){
+  const out=new Float32Array(frames);
+  for(let k=0;k<stems.length;k++){const a=stems[k],g=weights[k]||0;if(a&&g)for(let i=0;i<Math.min(frames,a.length);i++)out[i]+=a[i]*g;}
+  return out;
+ }
+ const api={sumChannels,BANKS,nextBoundary,phaseOffset,fadeEdges,gainFromDb,rmsDb,chordKeyIndex};
  if(typeof module==="object"&&module.exports)module.exports=api;else root.ToastLooper=api;
 })(typeof globalThis!=="undefined"?globalThis:this);
