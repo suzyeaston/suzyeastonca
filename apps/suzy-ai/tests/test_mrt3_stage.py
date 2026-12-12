@@ -87,6 +87,7 @@ class StageTests(unittest.TestCase):
         for name in ("inputTrim", "monitorMode", "micDevice", "micMeter", "fxMeter",
                      "outMeter", "sourceSeconds", "sourceCaptureStatus", "monitorLabel"):
             self.assertIn('id="'+name+'"', page)
+        self.assertIn("ToastLooper.chordKeyIndex(e)", page)
         self.assertIn("Dry input test", page)
         self.assertIn("v.trim.connect(v.dryGain).connect(v.monitorLimiter)", page)
         self.assertIn("v.monitor.gain.value=0", page)
