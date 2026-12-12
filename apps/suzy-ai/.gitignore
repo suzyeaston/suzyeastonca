@@ -35,3 +35,6 @@ dist/
 
 # Native host executable, temporary captures and local diagnostics.
 .build/
+
+# Isolated MRT3 experiment environment.
+.venv-mrt3/
