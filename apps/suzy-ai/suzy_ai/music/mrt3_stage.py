@@ -139,7 +139,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self.valid_host():
             return self.reply(403, {"error": "Use the printed localhost URL."})
-        if self.path in ("/", "/toaster/mrt3"):
+        if self.path in ("/", "/toaster", "/toaster/", "/toaster/mrt3", "/toaster/mrt3/"):
             page = PAGE.read_text(encoding="utf-8").replace("__TOAST_MRT3_TOKEN__", self.server.token)
             return self.reply(200, page.encode(), "text/html; charset=utf-8")
         if self.path == "/api/status" and self.authorized():
