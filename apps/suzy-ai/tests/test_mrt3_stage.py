@@ -75,7 +75,7 @@ class StageTests(unittest.TestCase):
                 self.assertIn(expected, raw)
                 self.assertIn("javascript", mime)
         _, raw, _ = self.request("GET", "/toaster/mrt3")
-        for text in (b"RECORD VOICE LOOP", b"Four-voice choir", b"16-band vocoder", b"voiceLayers"):
+        for text in (b"RECORD FIRST LOOP", b"Four-voice choir", b"16-band vocoder", b"voiceLayers", b"aiInput", b"aiTake", b"NEW JAM", b"loopSeconds"):
             self.assertIn(text, raw)
 
     def test_stage_console_and_monitor_controls(self):
