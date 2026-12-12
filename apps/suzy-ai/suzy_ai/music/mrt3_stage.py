@@ -1,0 +1,200 @@
+"""Standalone TOAST accompaniment deck; never starts MRT2 or live AI audio."""
+from __future__ import annotations
+
+import argparse
+import base64
+import binascii
+import hmac
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+from pathlib import Path
+import secrets
+import socket
+import subprocess
+import tempfile
+import threading
+import wave
+
+from . import mrt3_lab
+
+PAGE = Path(__file__).with_name("mrt3_stage.html")
+MAX_BODY = 3 * 1024 * 1024
+MAX_OUTPUT = 8 * 1024 * 1024
+
+
+def live_stage_running():
+    # Default native TOAST port: conservative guard, not a process/memory scan.
+    with socket.socket() as sock:
+        sock.settimeout(.3)
+        return sock.connect_ex(("127.0.0.1", 7345)) == 0
+
+
+class RenderBusy(RuntimeError):
+    pass
+
+
+class Accompaniment:
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.state_lock = threading.Lock()
+        self.process = None
+        self.cancelled = False
+
+    def cancel(self):
+        with self.state_lock:
+            if not self.lock.locked():
+                return False
+            self.cancelled = True
+            if self.process is not None and self.process.poll() is None:
+                self.process.terminate()
+            return True
+
+    def render(self, data):
+        if not isinstance(data, dict) or set(data) != {"wav", "role", "prompt", "ack"}:
+            raise ValueError("Expected audio, role, prompt and memory confirmation.")
+        role, prompt = data["role"], data["prompt"]
+        if data["ack"] is not True:
+            raise ValueError("Confirm all other models are closed before rendering.")
+        if role not in mrt3_lab.ROLES or not isinstance(prompt, str) or not prompt.strip() or len(prompt) > 500:
+            raise ValueError("Choose a supported role and a nonempty prompt (max 500 characters).")
+        if not isinstance(data["wav"], str):
+            raise ValueError("Expected WAV audio.")
+        try:
+            wav = base64.b64decode(data["wav"], validate=True)
+        except (ValueError, binascii.Error) as exc:
+            raise ValueError("Invalid audio encoding.") from exc
+        with self.state_lock:
+            if not self.lock.acquire(blocking=False):
+                raise RenderBusy("One MRT3 render already running.")
+            self.cancelled = False
+        try:
+            if live_stage_running():
+                raise RuntimeError("Stop the native TOAST server on port 7345 first to free memory.")
+            if not mrt3_lab.inspect()["ready_for_offline_attempt"]:
+                raise RuntimeError("MRT3 preflight incomplete. Follow docs/mrt3-local-lab.md.")
+            with tempfile.TemporaryDirectory(prefix="toast-mrt3-") as tmp:
+                source = Path(tmp) / "input.wav"
+                output = Path(tmp) / "response.wav"
+                source.write_bytes(wav)
+                mrt3_lab.validate_input(source)
+                with wave.open(str(source), "rb") as w:
+                    if w.getsampwidth() != 2 or w.getframerate() != 48000:
+                        raise ValueError("Expected 48 kHz, 16-bit PCM audio.")
+                    if len(w.readframes(w.getnframes())) != w.getnframes() * w.getnchannels() * 2:
+                        raise ValueError("Incomplete WAV audio.")
+                with self.state_lock:
+                    if self.cancelled:
+                        raise RuntimeError("Render cancelled.")
+                    self.process = subprocess.Popen(
+                        mrt3_lab.make_command(source, output, role, prompt.strip()),
+                        stdin=subprocess.DEVNULL,
+                    )
+                try:
+                    code = self.process.wait(timeout=600)
+                except subprocess.TimeoutExpired:
+                    self.process.kill()
+                    self.process.wait()
+                    raise RuntimeError("Render exceeded ten minutes and was stopped.")
+                if self.cancelled:
+                    raise RuntimeError("Render cancelled.")
+                if code != 0:
+                    raise RuntimeError("MRT3 exited unsuccessfully; see the Terminal for diagnostics.")
+                if not output.is_file() or not 44 < output.stat().st_size <= MAX_OUTPUT:
+                    raise RuntimeError("No valid bounded audio output was produced.")
+                return output.read_bytes()
+        finally:
+            with self.state_lock:
+                self.process = None
+                self.lock.release()
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, fmt, *args):
+        pass
+
+    def reply(self, code, payload, mime="application/json; charset=utf-8"):
+        raw = payload if isinstance(payload, bytes) else json.dumps(payload).encode()
+        self.send_response(code)
+        for key, value in {
+            "Content-Type": mime, "Content-Length": str(len(raw)),
+            "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
+            "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer",
+            "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; media-src blob:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+            "Permissions-Policy": "microphone=(self), camera=()",
+        }.items():
+            self.send_header(key, value)
+        self.end_headers()
+        try:
+            self.wfile.write(raw)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+
+    def valid_host(self):
+        return self.headers.get("Host") == f"127.0.0.1:{self.server.server_port}"
+
+    def authorized(self):
+        return self.valid_host() and hmac.compare_digest(
+            self.headers.get("X-Toast-Token", ""), self.server.token)
+
+    def do_GET(self):
+        if not self.valid_host():
+            return self.reply(403, {"error": "Use the printed localhost URL."})
+        if self.path in ("/", "/toaster/mrt3"):
+            page = PAGE.read_text(encoding="utf-8").replace("__TOAST_MRT3_TOKEN__", self.server.token)
+            return self.reply(200, page.encode(), "text/html; charset=utf-8")
+        if self.path == "/api/status" and self.authorized():
+            status = mrt3_lab.inspect()
+            status["native_stage_running"] = live_stage_running()
+            status["rendering"] = self.server.engine.lock.locked()
+            return self.reply(200, status)
+        return self.reply(404, {"error": "Unknown route."})
+
+    def do_POST(self):
+        if not self.authorized() or self.headers.get("Origin") != f"http://127.0.0.1:{self.server.server_port}":
+            return self.reply(403, {"error": "Local session authorization required."})
+        if self.path == "/api/cancel":
+            return self.reply(200, {"cancelled": self.server.engine.cancel()})
+        if self.path != "/api/render":
+            return self.reply(404, {"error": "Unknown action."})
+        try:
+            size = int(self.headers.get("Content-Length", "0"))
+            if not 0 < size <= MAX_BODY or self.headers.get_content_type() != "application/json":
+                return self.reply(413, {"error": "Use short WAV audio, under 3 MiB encoded."})
+            self.connection.settimeout(20)
+            data = json.loads(self.rfile.read(size))
+            self.connection.settimeout(None)
+            return self.reply(200, self.server.engine.render(data), "audio/wav")
+        except RenderBusy as exc:
+            return self.reply(409, {"error": str(exc)})
+        except (ValueError, TypeError, EOFError, wave.Error, UnicodeError) as exc:
+            return self.reply(400, {"error": str(exc)[:240]})
+        except (RuntimeError, OSError) as exc:
+            return self.reply(503, {"error": str(exc)[:240]})
+
+
+def make_server(port=7346, engine=None):
+    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    server.token = secrets.token_urlsafe(32)
+    server.engine = Accompaniment() if engine is None else engine
+    return server
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--port", type=int, default=7346)
+    args = parser.parse_args(argv)
+    if not 1024 <= args.port <= 65535 or args.port == 7345:
+        parser.error("Choose a high localhost port other than native TOAST's 7345.")
+    with make_server(args.port) as server:
+        print(f"SUZY//TOAST · JAM LAB http://127.0.0.1:{args.port}/toaster/mrt3", flush=True)
+        print("Offline MRT3, one render at a time. Close other model hosts first.", flush=True)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+        finally:
+            server.engine.cancel()
+
+
+if __name__ == "__main__":
+    main()
