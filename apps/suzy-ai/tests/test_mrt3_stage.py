@@ -65,6 +65,19 @@ class StageTests(unittest.TestCase):
                 self.assertIn(b"JAM LAB", raw)
                 self.assertIn("text/html", mime)
 
+    def test_vocal_worklets_served_locally(self):
+        for path, expected in (("/toaster/mrt3-looper.js", b"nextBoundary"),
+                               ("/toaster/vocal-fx-worklet.js", b"suzy-voice-fx"),
+                               ("/toaster/vocal-capture.js", b"suzy-vocal-capture")):
+            with self.subTest(path=path):
+                code, raw, mime = self.request("GET", path)
+                self.assertEqual(code, 200)
+                self.assertIn(expected, raw)
+                self.assertIn("javascript", mime)
+        _, raw, _ = self.request("GET", "/toaster/mrt3")
+        for text in (b"RECORD VOICE LOOP", b"Four-voice choir", b"16-band vocoder", b"voiceLayers"):
+            self.assertIn(text, raw)
+
     def test_authorization(self):
         self.assertEqual(self.request("POST", "/api/render", payload(), valid=False)[0], 403)
         self.assertEqual(self.request("POST", "/api/render", payload(), origin=False)[0], 403)

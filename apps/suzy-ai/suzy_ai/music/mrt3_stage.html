@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SUZY//TOAST · JAM LAB</title>
 <style>
 :root{color-scheme:dark;--bg:#171421;--panel:#241f30;--line:#45394b;--cream:#fbe7cb;--pink:#ff9ebc;--mint:#a6ead0;--muted:#c2afc2}*{box-sizing:border-box}body{margin:0;padding:24px;background:radial-gradient(ellipse at 15% 0,#3d2948,transparent 60%),var(--bg);color:var(--cream);font:15px/1.5 system-ui,sans-serif}main{max-width:880px;margin:auto}header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}.eyebrow{font:bold 11px monospace;letter-spacing:.16em;color:var(--mint)}h1{font-size:clamp(30px,6vw,52px);line-height:1;margin:10px 0}h2{font-size:18px;margin:0 0 12px}.tag{font:12px monospace;border:1px solid var(--line);padding:8px;border-radius:8px;color:var(--mint)}.sub{color:var(--muted);margin:10px 0 22px}.panel{background:var(--panel);border:1px solid var(--line);padding:18px;border-radius:16px;margin-bottom:14px}.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}.deck{min-width:0}.wave{width:100%;height:76px;background:#191622;border:1px solid var(--line);border-radius:8px;display:block}.bar{display:flex;gap:9px;align-items:center;flex-wrap:wrap}button,.file{font:inherit;font-weight:700;color:var(--cream);background:#382e45;border:1px solid #61506a;border-radius:8px;padding:10px 13px;cursor:pointer}button.primary{background:var(--pink);color:#241524;border-color:var(--pink)}button.mint{background:var(--mint);color:#172a24;border-color:var(--mint)}button:disabled{opacity:.45;cursor:not-allowed}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--mint);outline-offset:3px}label{display:block;font-size:13px;color:var(--muted)}input[type=range]{width:100%;accent-color:var(--pink)}select,textarea{width:100%;padding:10px;color:var(--cream);background:#191622;border:1px solid var(--line);border-radius:8px;font:inherit}textarea{resize:vertical;min-height:70px}.controls{display:grid;grid-template-columns:1fr 2fr;gap:14px}.status{font:13px/1.5 monospace;color:var(--mint);white-space:pre-wrap;overflow-wrap:anywhere}.alert{color:var(--pink)}.small{font-size:12px;color:var(--muted)}.fader{display:grid;grid-template-columns:1fr 52px;gap:8px;align-items:center;margin-top:10px}.fader output{text-align:right;font:12px monospace}.toggle{display:flex;align-items:center;gap:7px}.sep{border-top:1px solid var(--line);margin:14px 0}.hidden{display:none}@media(max-width:600px){body{padding:14px}.two,.controls{grid-template-columns:1fr}header{align-items:flex-start}}
-</style></head><body><main>
+.voice-row{display:grid;grid-template-columns:minmax(90px,1fr) minmax(90px,1fr) auto;align-items:center;gap:10px;border-top:1px solid var(--line);padding:10px 0}.voice-row .bar{justify-content:flex-end}button[aria-pressed="true"]{border-color:var(--mint);color:var(--mint);background:#293b38}#voiceMonitorGain{width:90px}#voiceChords button{flex:1;min-width:96px}@media(max-width:600px){.voice-row{grid-template-columns:1fr 1fr}.voice-row .bar{grid-column:1/-1;justify-content:flex-start}}</style></head><body><main>
 <header><div><div class="eyebrow">SUZY//TOAST · APPLIANCE LATENT SPACE</div><h1>JAM LAB 🍞</h1></div><span class="tag">MRT3 BASE / LOCAL MLX</span></header>
 <p class="sub">Play a phrase. Invite an AI musician. Make something strange together. Offline accompaniment, not live microphone streaming.</p>
 <section class="panel"><div class="bar"><strong>01 / SOURCE</strong><span id="sourceInfo" class="small">No phrase yet</span></div>
@@ -12,24 +12,36 @@
 <div class="sep"></div><label class="toggle"><input id="ack" type="checkbox"> I've closed live TOAST, Logic, Jam, Collider and other AI models. I understand 8 GB memory risk.</label><div class="bar" style="margin-top:12px"><button class="primary" id="generate" disabled>GENERATE RESPONSE</button><button id="cancel" disabled>CANCEL</button><span id="elapsed" class="small"></span></div><p id="status" class="status" role="status" aria-live="polite">Checking local engine…</p></section>
 <section class="two"><div class="panel deck"><div class="eyebrow">A / HUMAN</div><h2>Original phrase</h2><canvas class="wave" id="waveA" width="520" height="100" aria-label="Original audio waveform"></canvas><div class="fader"><label>Source gain<input id="gainA" type="range" min="0" max="100" value="80"></label><output id="valA">80%</output></div><div class="bar"><label class="toggle"><input type="checkbox" id="muteA">Mute</label><button id="soloA">SOLO</button><button id="saveA" disabled>WAV</button></div></div>
 <div class="panel deck"><div class="eyebrow">B / MACHINE</div><h2>AI response</h2><canvas class="wave" id="waveB" width="520" height="100" aria-label="Generated audio waveform"></canvas><div class="fader"><label>AI gain<input id="gainB" type="range" min="0" max="100" value="60"></label><output id="valB">60%</output></div><div class="bar"><label class="toggle"><input type="checkbox" id="muteB">Mute</label><button id="soloB">SOLO</button><button id="saveB" disabled>WAV</button></div></div></section>
-<section class="panel"><h2>03 / THE JAM</h2><div class="bar"><button id="play" class="mint" disabled>▶ PLAY MIX</button><button id="stop" disabled>■ STOP</button><label class="toggle"><input type="checkbox" id="loop" checked>Loop</label><button id="saveMix" disabled>EXPORT MIX WAV</button></div><p class="small">Both stems start together. Use the faders, mute or solo to hear the musical dialogue. Export the result or individual stems and import them into live TOAST or Logic later.</p></section>
+<section class="panel" id="voicePanel"><div class="bar"><div class="eyebrow">03 / THE VOICE LOOPER</div><span class="tag">LOCAL VOCAL DSP</span></div>
+<h2 style="margin-top:12px">VOICE / CHOIR / VOCODER</h2>
+<div class="bar"><button id="voiceEnable" class="mint">ENABLE VOICE</button><label class="toggle"><input id="voiceMonitor" type="checkbox" disabled>Headphone monitor</label><label class="toggle">Monitor gain <input id="voiceMonitorGain" type="range" min="0" max="40" value="20"></label></div>
+<p id="voiceStatus" class="status" role="status" aria-live="polite">Microphone off · choose a sound and enable voice.</p>
+<div class="controls"><label>Voice sound<select id="voiceMode"><option value="harmony">Four-voice choir</option><option value="vocoder">16-band vocoder</option><option value="dry">Dry voice</option></select></label><label>Chord palette<select id="voicePalette"><option value="noir">Noir jazz · Am7 / Dm9 / Fmaj7 / E7</option><option value="chamber">Suspended chamber · F♯m7 / Amaj7 / Dmaj7 / E6</option></select></label></div>
+<div class="two" style="margin:12px 0"><label>Effect mix <span id="voiceMixVal">100%</span><input id="voiceMix" type="range" min="0" max="100" value="100"></label><label>Natural lead <span id="voiceLeadVal">0%</span><input id="voiceLead" type="range" min="0" max="100" value="0"></label></div>
+<div id="voiceChords" class="bar" aria-label="Voice chord pads"></div><p id="voicePitch" class="small">Sing a clear note; choose chords using Z / X / C / V.</p>
+<div class="sep"></div><div class="bar"><button id="overdub" class="primary" disabled>● RECORD VOICE LOOP</button><button id="cancelOverdub" disabled>CANCEL TAKE</button><span id="voiceCycle" class="small"></span></div><progress id="voiceProgress" max="1" value="0" aria-label="Vocal take progress" style="width:100%;accent-color:var(--pink);margin-top:10px"></progress>
+<p class="small">The recorder waits for the next loop boundary, captures exactly one cycle of the processed voice, then layers it automatically. Use headphones to avoid feedback. Up to 8 vocal loops; export your favourites before resetting.</p>
+<div id="voiceLayers"></div></section>
+<section class="panel"><h2>04 / THE JAM</h2><div class="bar"><button id="play" class="mint" disabled>▶ PLAY MIX</button><button id="stop" disabled>■ STOP</button><label class="toggle"><input type="checkbox" id="loop" checked>Loop</label><button id="saveMix" disabled>EXPORT MIX WAV</button></div><p class="small">Both stems start together. Use the faders, mute or solo to hear the musical dialogue. Export the result or individual stems and import them into live TOAST or Logic later.</p></section>
 <footer class="small">Audio stays in your browser and the local MRT3 subprocess. No cloud API, no uploaded recordings, no second model loaded by this page. Always save your favourite take before replacing it.</footer>
 </main>
+<script src="/toaster/mrt3-looper.js"></script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id), token="__TOAST_MRT3_TOKEN__";
 const headers={"X-Toast-Token":token}, rate=48000;
+let voiceLayers=[], nextVoiceId=1, cycleFrames=0, anchor=0, voiceTake=null, voiceSession=null, voiceArming=false, voiceChord=0, voiceModules=null;
 let ctx, source=null, response=null, peaks=[0,0], ready=false, busy=false, recording=false, startTime, timer, nodes=[], gains=[], solo=null, transport=0, action=0;
 function message(s,error=false){$("status").textContent=s;$("status").classList.toggle("alert",error);}
 function context(){return ctx || (ctx=new AudioContext({sampleRate:rate}));}
 function refresh(){
- $("generate").disabled=!source||!ready||busy||recording||!$("ack").checked;
+ $("generate").disabled=!source||!ready||busy||recording||!!voiceTake||voiceArming||!$("ack").checked;
  $("cancel").disabled=!busy;
- for(const id of ["pick","demo","file","record","role","prompt"]) $(id).disabled=busy||recording;
+ for(const id of ["pick","demo","file","record","role","prompt"]) $(id).disabled=busy||recording||!!voiceTake||voiceArming;
  for(const el of document.querySelectorAll(".preset")) el.disabled=busy||recording;
- $("play").disabled=!source||busy||recording;
+ $("play").disabled=!source||busy||recording||!!voiceTake||voiceArming;
  $("stop").disabled=!nodes.length;
- $("saveA").disabled=!source;$("saveB").disabled=!response;$("saveMix").disabled=!source||!response;
+ $("saveA").disabled=!source;$("saveB").disabled=!response;$("saveMix").disabled=!source||(!response&&!voiceLayers.length);voiceRefresh();
 }
 async function check(){try{const r=await fetch("/api/status",{headers});if(!r.ok)throw Error("Local engine unavailable.");const s=await r.json();ready=s.ready_for_offline_attempt&&!s.native_stage_running&&!s.rendering;
  message(s.native_stage_running?"Stop the native TOAST server on port 7345, then reload this page.":s.rendering?"Another generation is running; wait and reload.":s.ready_for_offline_attempt?"MRT3 ready · offline local generation · one render at a time":"MRT3 setup incomplete. See docs/mrt3-local-lab.md.",!ready);
@@ -46,29 +58,93 @@ function wave(id,b,color){
  const c=$(id),g=c.getContext("2d"),w=c.width,h=c.height;g.clearRect(0,0,w,h);g.strokeStyle="#514359";g.beginPath();g.moveTo(0,h/2);g.lineTo(w,h/2);g.stroke();if(!b)return;
  const a=b.getChannelData(0),step=Math.max(1,Math.floor(a.length/w));g.strokeStyle=color;g.beginPath();for(let x=0;x<w;x++){let lo=0,hi=0;for(let i=x*step;i<Math.min(a.length,(x+1)*step);i++){lo=Math.min(lo,a[i]);hi=Math.max(hi,a[i]);}g.moveTo(x,h/2-hi*h*.47);g.lineTo(x,h/2-lo*h*.47);}g.stroke();}
 function peak(b){let p=0;for(let c=0;c<b.numberOfChannels;c++){const a=b.getChannelData(c);for(let i=0;i<a.length;i++)p=Math.max(p,Math.abs(a[i]));}return p;}
-function setSource(b,name){stop();source=b;response=null;peaks=[peak(b),0];solo=null;$("sourceInfo").textContent=name+" · "+b.duration.toFixed(2)+" sec";wave("waveA",b,"#ff9ebc");wave("waveB",null,"#a6ead0");updateGain();refresh();message("Phrase loaded. Invite a musician.");}
+function setSource(b,name){if(voiceLayers.length&&!window.confirm("Replace this jam and discard its in-memory voice loops? Export them first if needed."))return;stop();voiceLayers=[];drawLayers();source=b;cycleFrames=b.length;response=null;peaks=[peak(b),0];solo=null;$("sourceInfo").textContent=name+" · "+b.duration.toFixed(2)+" sec";wave("waveA",b,"#ff9ebc");wave("waveB",null,"#a6ead0");updateGain();refresh();message("Phrase loaded. Invite a musician.");}
 function demo(){const b=allocate(1,4*rate),a=b.getChannelData(0),notes=[55,65.41,73.42,82.41,55,73.42,65.41,41.20];for(let i=0;i<a.length;i++){const t=i/rate%0.5,f=notes[Math.floor(i/(rate/2))];a[i]=(Math.sin(2*Math.PI*f*t)+.3*Math.sin(4*Math.PI*f*t))*Math.min(t*200,1)*Math.exp(-5*t)*.48;}setSource(b,"Original test bass");}
 function wav(b){const ch=b.numberOfChannels,n=b.length,arr=new ArrayBuffer(44+n*ch*2),v=new DataView(arr),str=(at,s)=>{for(let i=0;i<s.length;i++)v.setUint8(at+i,s.charCodeAt(i));};str(0,"RIFF");v.setUint32(4,arr.byteLength-8,true);str(8,"WAVE");str(12,"fmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,ch,true);v.setUint32(24,rate,true);v.setUint32(28,rate*ch*2,true);v.setUint16(32,ch*2,true);v.setUint16(34,16,true);str(36,"data");v.setUint32(40,n*ch*2,true);for(let i=0;i<n;i++)for(let c=0;c<ch;c++){const x=Math.max(-1,Math.min(1,b.getChannelData(c)[i]));v.setInt16(44+(i*ch+c)*2,x<0?x*32768:x*32767,true);}return arr;}
 function b64(buf){let s="",a=new Uint8Array(buf);for(let i=0;i<a.length;i+=16384)s+=String.fromCharCode(...a.subarray(i,i+16384));return btoa(s);}
-async function generate(){if(busy||!source||!ready||!$("ack").checked)return;stop();busy=true;const mine=++action;startTime=Date.now();timer=setInterval(()=>$("elapsed").textContent=Math.floor((Date.now()-startTime)/1000)+" sec",250);refresh();message("Listening to your phrase… generating locally. Watch Activity Monitor.");
+async function generate(){if(busy||!source||!ready||voiceTake||voiceArming||!$("ack").checked)return;stop();disableVoice();busy=true;const mine=++action;startTime=Date.now();timer=setInterval(()=>$("elapsed").textContent=Math.floor((Date.now()-startTime)/1000)+" sec",250);refresh();message("Listening to your phrase… generating locally. Watch Activity Monitor.");
  try{const r=await fetch("/api/render",{method:"POST",headers:{...headers,"Content-Type":"application/json"},body:JSON.stringify({wav:b64(wav(source)),role:$("role").value,prompt:$("prompt").value,ack:true})});if(!r.ok){const e=await r.json();throw Error(e.error||"Generation failed.");}
- const b=await decode(await r.arrayBuffer());if(mine!==action)return;response=b;peaks[1]=peak(b);wave("waveB",b,"#a6ead0");message("Accompaniment ready · "+((Date.now()-startTime)/1000).toFixed(1)+" sec elapsed. Play the mix!");}
+ const b=await decode(await r.arrayBuffer());if(mine!==action)return;response=b;if(!voiceLayers.length)cycleFrames=Math.max(source.length,b.length);peaks[1]=peak(b);wave("waveB",b,"#a6ead0");message("Accompaniment ready · "+((Date.now()-startTime)/1000).toFixed(1)+" sec elapsed. Play the mix!");}
  catch(e){message(e.message,true);}finally{clearInterval(timer);busy=false;refresh();}}
 function amount(id){return Number($(id).value)/100;}
-function levels(){const l=[(!$("muteA").checked&&solo!=="B")?amount("gainA"):0,(!$("muteB").checked&&solo!=="A")?amount("gainB"):0];const safe=Math.max(1,peaks[0]*l[0]+peaks[1]*l[1]);return l.map(v=>v/safe);}
+function levels(){const l=[(!$("muteA").checked&&solo!=="B")?amount("gainA"):0,(!$("muteB").checked&&solo!=="A")?amount("gainB"):0];for(const layer of voiceLayers)l.push(!layer.muted&&solo===null?layer.gain:0);const p=[...peaks,...voiceLayers.map(v=>v.peak)];const safe=Math.max(1,l.reduce((sum,v,i)=>sum+v*p[i],0));return l.map(v=>v/safe);}
 function updateGain(){const l=levels();$("valA").textContent=$("gainA").value+"%";$("valB").textContent=$("gainB").value+"%";$("soloA").setAttribute("aria-pressed",String(solo==="A"));$("soloB").setAttribute("aria-pressed",String(solo==="B"));$("soloA").textContent=solo==="A"?"SOLO ON":"SOLO";$("soloB").textContent=solo==="B"?"SOLO ON":"SOLO";gains.forEach((g,i)=>g.gain.setTargetAtTime(l[i],ctx.currentTime,.02));}
-function pad(b,n){const p=allocate(2,n);if(b)for(let c=0;c<2;c++)p.copyToChannel(b.getChannelData(Math.min(c,b.numberOfChannels-1)),c);return p;}
-function durationFrames(){return Math.max(source?.length||0,response?.length||0);}
-function stop(){transport++;for(const n of nodes){try{n.stop();}catch(e){}n.disconnect();}for(const g of gains)g.disconnect();nodes=[];gains=[];refresh();}
-async function play(){if(!source||busy||recording)return;stop();const id=transport;await context().resume();if(id!==transport)return;const n=durationFrames(),t=ctx.currentTime+.06;[source,response].forEach((b,i)=>{const node=ctx.createBufferSource(),gain=ctx.createGain();node.buffer=pad(b,n);node.loop=$("loop").checked;gain.gain.value=levels()[i];node.connect(gain).connect(ctx.destination);nodes.push(node);gains.push(gain);node.start(t);});nodes[0].onended=()=>{if(id===transport&&!$("loop").checked)stop();};refresh();}
-function mix(){const n=durationFrames(),out=allocate(2,n),a=pad(source,n),b=pad(response,n),l=levels();let peak=1;for(let c=0;c<2;c++){const x=out.getChannelData(c),y=a.getChannelData(c),z=b.getChannelData(c);for(let i=0;i<n;i++){x[i]=y[i]*l[0]+z[i]*l[1];peak=Math.max(peak,Math.abs(x[i]));}}if(peak>1)for(let c=0;c<2;c++){const x=out.getChannelData(c);for(let i=0;i<n;i++)x[i]/=peak;}return out;}
+function pad(b,n){const p=allocate(2,n);if(b)for(let c=0;c<2;c++)p.copyToChannel(b.getChannelData(Math.min(c,b.numberOfChannels-1)).subarray(0,n),c);return p;}
+function durationFrames(){return cycleFrames||Math.max(source?.length||0,response?.length||0);}
+function stop(){cancelVoiceTake();transport++;anchor=0;for(const n of nodes){try{n.stop();}catch(e){}n.disconnect();}for(const g of gains)g.disconnect();nodes=[];gains=[];refresh();}
+function addPlayback(b,t,offset=0){const node=ctx.createBufferSource(),gain=ctx.createGain();node.buffer=pad(b,durationFrames());node.loop=$("loop").checked;gain.gain.value=levels()[nodes.length]||0;node.connect(gain).connect(ctx.destination);nodes.push(node);gains.push(gain);node.start(t,offset);return node;}
+async function play(){if(!source||busy||recording||voiceTake)return;stop();const id=transport;await context().resume();if(id!==transport)return;anchor=ctx.currentTime+.06;[source,response,...voiceLayers.map(v=>v.buffer)].forEach(b=>addPlayback(b,anchor));nodes[0].onended=()=>{if(id===transport&&!$("loop").checked)stop();};refresh();}
+function mix(){const n=durationFrames(),out=allocate(2,n),stems=[source,response,...voiceLayers.map(v=>v.buffer)].map(b=>pad(b,n)),l=levels();let peak=1;for(let c=0;c<2;c++){const x=out.getChannelData(c);for(let k=0;k<stems.length;k++){const a=stems[k].getChannelData(c);for(let i=0;i<n;i++)x[i]+=a[i]*l[k];}for(let i=0;i<n;i++)peak=Math.max(peak,Math.abs(x[i]));}if(peak>1)for(let c=0;c<2;c++){const x=out.getChannelData(c);for(let i=0;i<n;i++)x[i]/=peak;}return out;}
 function download(b,name){if(!b)return;const url=URL.createObjectURL(new Blob([wav(b)],{type:"audio/wav"})),a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-async function record(){if(recording||busy)return;stop();recording=true;refresh();let stream;
+async function record(){if(recording||busy||voiceTake||voiceArming)return;stop();disableVoice();recording=true;refresh();let stream;
  try{if(!navigator.mediaDevices||!window.MediaRecorder)throw Error("Microphone recording unavailable; use LOAD AUDIO.");stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});const rec=new MediaRecorder(stream),parts=[];rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data);};rec.onstop=async()=>{try{const blob=new Blob(parts,{type:rec.mimeType});setSource(await decode(await blob.arrayBuffer()),"Microphone take");}catch(e){message(e.message,true);}finally{stream.getTracks().forEach(t=>t.stop());recording=false;refresh();}};rec.onerror=()=>{stream.getTracks().forEach(t=>t.stop());recording=false;refresh();message("Microphone recording failed.",true);};rec.start();message("Recording 4 seconds… play!");setTimeout(()=>{if(rec.state==="recording")rec.stop();},4000);}
  catch(e){if(stream)stream.getTracks().forEach(t=>t.stop());recording=false;refresh();message(e.message,true);}}
+function voiceMessage(text){$("voiceStatus").textContent=text;}
+function voiceRefresh(){
+ $("voiceEnable").disabled=busy||recording||voiceArming;
+ $("voiceEnable").textContent=voiceSession?"DISABLE VOICE":"ENABLE VOICE";
+ $("voiceMonitor").disabled=!voiceSession;
+ $("overdub").disabled=!source||!voiceSession||!$("loop").checked||busy||recording||voiceArming||!!voiceTake||voiceLayers.length>=8;
+ $("cancelOverdub").disabled=!voiceTake;
+ $("loop").disabled=!!voiceTake;
+ $("voiceCycle").textContent=source?(durationFrames()/rate).toFixed(2)+" sec master loop · "+voiceLayers.length+"/8 layers":"Load a phrase to establish the loop.";
+}
+function bank(){return ToastLooper.BANKS[$("voicePalette").value];}
+function voiceSettings(){return {mode:$("voiceMode").value,mix:amount("voiceMix"),lead:amount("voiceLead"),notes:bank()[voiceChord][1],register:"close"};}
+function sendVoice(){const value=voiceSettings();voiceSession?.fx.port.postMessage(value);$("voiceMixVal").textContent=$("voiceMix").value+"%";$("voiceLeadVal").textContent=$("voiceLead").value+"%";for(let i=0;i<4;i++)$("voiceChords").children[i]?.setAttribute("aria-pressed",String(i===voiceChord));}
+function drawChordPads(){const host=$("voiceChords");host.replaceChildren();bank().forEach(([name],i)=>{const b=document.createElement("button");b.textContent=["Z","X","C","V"][i]+" · "+name;b.onclick=()=>{voiceChord=i;sendVoice();};host.append(b);});sendVoice();}
+function setMonitor(){if(!voiceSession)return;voiceSession.monitor.gain.setTargetAtTime($("voiceMonitor").checked?amount("voiceMonitorGain"):0,ctx.currentTime,.02);}
+function disableVoice(){cancelVoiceTake();if(voiceSession){const v=voiceSession;voiceSession=null;v.stream.getTracks().forEach(t=>t.stop());v.raw.disconnect();v.fx.disconnect();v.fx.port.close();v.monitor.disconnect();} $("voiceMonitor").checked=false;$("voicePitch").textContent="Sing a clear note; choose chords using Z / X / C / V.";voiceMessage("Microphone off.");refresh();}
+async function enableVoice(){
+ if(voiceSession){disableVoice();return;}if(voiceArming||busy||recording)return;
+ voiceArming=true;refresh();let stream,raw,fx,monitor;
+ try{const c=context();await c.resume();if(c.sampleRate!==rate||!c.audioWorklet||!window.AudioWorkletNode)throw Error("Voice loops need a 48 kHz AudioContext and Chrome AudioWorklet.");
+ if(!voiceModules)voiceModules=Promise.all([c.audioWorklet.addModule("/toaster/vocal-fx-worklet.js"),c.audioWorklet.addModule("/toaster/vocal-capture.js")]).catch(e=>{voiceModules=null;throw e;});
+ await voiceModules;
+ stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+ raw=c.createMediaStreamSource(stream);fx=new AudioWorkletNode(c,"suzy-voice-fx",{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1],channelCount:1,channelCountMode:"explicit"});
+ monitor=c.createGain();monitor.gain.value=0;raw.connect(fx);fx.connect(monitor).connect(c.destination);
+ voiceSession={stream,raw,fx,monitor};
+ fx.port.onmessage=e=>{const m=e.data?.meter;if(m)$("voicePitch").textContent=(e.data.pitch>0?"Pitch "+Math.round(e.data.pitch)+" Hz · ":"")+"Input "+m.inputDb+" dB · FX "+m.outputDb+" dB";};
+ stream.getTracks().forEach(t=>t.addEventListener("ended",()=>{if(voiceSession?.stream===stream)disableVoice();}));
+ sendVoice();voiceMessage("Voice enabled · monitor off by default · ready to overdub.");
+ }catch(e){stream?.getTracks().forEach(t=>t.stop());raw?.disconnect();fx?.disconnect();fx?.port.close();monitor?.disconnect();voiceSession=null;voiceMessage(e.message+" · use Chrome and allow microphone.");}
+ finally{voiceArming=false;refresh();}
+}
+function disposeTake(t){clearTimeout(t.timeout);clearInterval(t.ticker);$("voiceProgress").value=0;t.node.port.onmessage=null;try{t.node.port.postMessage({type:"stop"});t.fx.disconnect(t.node);t.node.disconnect();t.silent.disconnect();t.node.port.close();}catch(e){}}
+function cancelVoiceTake(){if(!voiceTake)return;const t=voiceTake;voiceTake=null;disposeTake(t);voiceMessage("Take cancelled · previous layers unchanged.");}
+async function overdub(){
+ if(!voiceSession||!source||busy||recording||voiceTake||voiceArming||!$("loop").checked||voiceLayers.length>=8)return;
+ if(!nodes.length){voiceArming=true;refresh();try{await play();}finally{voiceArming=false;refresh();}}
+ if(!nodes.length||!anchor||!voiceSession)return;
+ const frames=durationFrames(),period=frames/rate,now=ctx.currentTime,start=ToastLooper.nextBoundary(anchor,period,now,.10);
+ const node=new AudioWorkletNode(ctx,"suzy-vocal-capture",{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1],channelCount:1,channelCountMode:"explicit",processorOptions:{startFrame:Math.round(start*rate),frames}});
+ const silent=ctx.createGain();silent.gain.value=0;const fx=voiceSession.fx;
+ const t={node,silent,fx,transport,frames,mode:$("voiceMode").value,timeout:null,ticker:null};voiceTake=t;
+ node.port.onmessage=e=>{
+  if(e.data?.type!=="complete"||voiceTake!==t)return;voiceTake=null;disposeTake(t);
+  const d=e.data;if(t.transport!==transport||d.frames!==frames||!(d.data instanceof Float32Array)||d.data.length<frames||d.missing||d.peak<.001){voiceMessage("No usable vocal take captured; check input and try again.");refresh();return;}
+  const b=allocate(1,frames);b.copyToChannel(ToastLooper.fadeEdges(d.data.subarray(0,frames),rate),0);
+  const layer={id:nextVoiceId++,buffer:b,gain:.7,muted:false,peak:peak(b),name:t.mode==="harmony"?"Choir":t.mode==="vocoder"?"Vocoder":"Voice"};
+  voiceLayers.push(layer);
+  if(nodes.length&&anchor){const at=ctx.currentTime+.04;addPlayback(b,at,ToastLooper.phaseOffset(anchor,period,at));updateGain();}
+  drawLayers();voiceMessage("Loop "+layer.id+" captured · automatically layered in sync.");refresh();
+ };
+ fx.connect(node);node.connect(silent).connect(ctx.destination);
+ t.timeout=setTimeout(()=>{if(voiceTake===t){cancelVoiceTake();voiceMessage("Capture timed out · check microphone.");refresh();}},Math.ceil((start-now+period+3)*1000));
+ const tick=()=>{if(voiceTake!==t)return;const remaining=start-ctx.currentTime;if(remaining>0){$("voiceProgress").value=0;voiceMessage("ARMED · next cycle in "+remaining.toFixed(1)+" sec");}else{const progress=Math.min(1,(ctx.currentTime-start)/period);$("voiceProgress").value=progress;voiceMessage("● RECORDING VOICE · "+Math.max(0,period*(1-progress)).toFixed(1)+" sec remaining");}};tick();t.ticker=setInterval(tick,80);refresh();
+}
+function removeLayer(layer){if(voiceTake)return;const i=voiceLayers.indexOf(layer);if(i<0)return;if(nodes.length){const n=nodes.splice(i+2,1)[0],g=gains.splice(i+2,1)[0];try{n?.stop();}catch(e){}n?.disconnect();g?.disconnect();}voiceLayers.splice(i,1);updateGain();drawLayers();refresh();}
+function drawLayers(){const h=$("voiceLayers");h.replaceChildren();for(const layer of voiceLayers){const row=document.createElement("div");row.className="voice-row";const name=document.createElement("strong");name.textContent=layer.name+" "+layer.id;const gain=document.createElement("input");gain.type="range";gain.min=0;gain.max=100;gain.value=Math.round(layer.gain*100);gain.setAttribute("aria-label",name.textContent+" gain");gain.oninput=()=>{layer.gain=Number(gain.value)/100;updateGain();};const actions=document.createElement("div");actions.className="bar";const button=(label,fn)=>{const b=document.createElement("button");b.textContent=label;b.onclick=fn;actions.append(b);return b;};const mute=button(layer.muted?"UNMUTE":"MUTE",()=>{layer.muted=!layer.muted;mute.textContent=layer.muted?"UNMUTE":"MUTE";updateGain();});button("WAV",()=>download(layer.buffer,"TOAST-voice-"+layer.id+".wav"));button("REMOVE",()=>{if(window.confirm("Remove this vocal loop?"))removeLayer(layer);});row.append(name,gain,actions);h.append(row);}}
+$("voiceEnable").onclick=enableVoice;$("voiceMonitor").onchange=setMonitor;$("voiceMonitorGain").oninput=setMonitor;
+$("voicePalette").onchange=()=>{voiceChord=0;drawChordPads();};for(const id of ["voiceMode","voiceMix","voiceLead"])$(id).oninput=sendVoice;
+$("overdub").onclick=()=>overdub().catch(e=>{cancelVoiceTake();voiceMessage(e.message);refresh();});$("cancelOverdub").onclick=()=>{cancelVoiceTake();refresh();};
+window.addEventListener("keydown",e=>{if(!voiceSession||e.repeat||e.metaKey||e.ctrlKey||e.altKey||/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(e.target.tagName))return;const i=["z","x","c","v"].indexOf(e.key.toLowerCase());if(i>=0){e.preventDefault();voiceChord=i;sendVoice();}});
+window.addEventListener("pagehide",()=>{disableVoice();stop();});
+drawChordPads();
 $("pick").onclick=()=>$("file").click();$("file").onchange=async()=>{const f=$("file").files[0];if(!f)return;try{if(f.size>16*1024*1024)throw Error("Select a short audio file under 16 MiB.");setSource(await decode(await f.arrayBuffer()),f.name);}catch(e){message(e.message,true);}finally{$("file").value="";}};
 $("demo").onclick=demo;$("record").onclick=record;$("generate").onclick=generate;$("ack").onchange=refresh;$("cancel").onclick=async()=>{try{const r=await fetch("/api/cancel",{method:"POST",headers});if(!r.ok)throw Error("Cancel failed.");message("Cancellation requested…");}catch(e){message(e.message,true);}};
-$("play").onclick=()=>play().catch(e=>message(e.message,true));$("stop").onclick=stop;$("loop").onchange=()=>{if(nodes.length){stop();}};for(const id of ["gainA","gainB","muteA","muteB"])$(id).oninput=updateGain;
+$("play").onclick=()=>play().catch(e=>message(e.message,true));$("stop").onclick=stop;$("loop").onchange=()=>{if(nodes.length){stop();}refresh();};for(const id of ["gainA","gainB","muteA","muteB"])$(id).oninput=updateGain;
 for(const d of ["A","B"])$("solo"+d).onclick=()=>{solo=solo===d?null:d;updateGain();};
 $("saveA").onclick=()=>download(source,"TOAST-original.wav");$("saveB").onclick=()=>download(response,"TOAST-accompaniment.wav");$("saveMix").onclick=()=>download(mix(),"TOAST-jam.wav");
 for(const el of document.querySelectorAll(".preset"))el.onclick=()=>{$("role").value=el.dataset.role;$("prompt").value=el.dataset.prompt;};
