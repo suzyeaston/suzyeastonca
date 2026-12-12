@@ -57,15 +57,15 @@ test("mixing one cycle pads short clips, trims long clips and honors mute",()=>{
 function stageHarness(){
  const elements=new Map(),make=()=>({value:"",checked:false,children:[],classList:{toggle(){}},setAttribute(k,v){this[k]=v},append(...v){this.children.push(...v)},replaceChildren(...v){this.children=v},removeChild(v){this.children=this.children.filter(x=>x!==v)},add(v){this.children.push(v)},getContext(){return {clearRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){}}}});
  const get=id=>{if(!elements.has(id))elements.set(id,make());return elements.get(id)};
- const signal=()=>({connect(n){return n},disconnect(){},start(){},stop(){},gain:{value:0,setTargetAtTime(v){this.value=v}},port:{postMessage(){},close(){}},});
- const ctx={currentTime:1,resume:async()=>{},createGain:signal,createBufferSource:signal,createBuffer(ch,n,sr){const streams=Array.from({length:ch},()=>new Float32Array(n));return {numberOfChannels:ch,length:n,duration:n/sr,sampleRate:sr,getChannelData:c=>streams[c],copyToChannel:(a,c)=>streams[c].set(a)}}};
+ const signal=()=>({connect(n){return n},disconnect(){},start(t,offset){this.startedAt=t;this.offset=offset},stop(t){this.stoppedAt=t;this.stopped=true},frequency:{value:0},gain:{value:0,setTargetAtTime(v){this.value=v},setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}},port:{postMessage(){},close(){}},});
+ const ctx={currentTime:1,resume:async()=>{},createGain:signal,createOscillator:signal,createBufferSource:signal,createBuffer(ch,n,sr){const streams=Array.from({length:ch},()=>new Float32Array(n));return {numberOfChannels:ch,length:n,duration:n/sr,sampleRate:sr,getChannelData:c=>streams[c],copyToChannel:(a,c)=>streams[c].set(a)}}};
  const sand={document:{getElementById:get,querySelectorAll:()=>[],createElement:make},window:{confirm:()=>true},Option:class{},ToastLooper:require("../suzy_ai/music/mrt3_looper.js"),Float32Array,ArrayBuffer,DataView,AudioWorkletNode:class{constructor(c,name,opts){Object.assign(this,signal());this.opts=opts;}},setInterval:()=>0,clearInterval(){},setTimeout:()=>0,clearTimeout(){},btoa:s=>Buffer.from(s,"binary").toString("base64"),mockCtx:ctx,mockFX:signal()};
  vm.createContext(sand);
  const html=fs.readFileSync(require.resolve("../suzy_ai/music/mrt3_stage.html"),"utf8");
  const script=html.match(/<script>([\s\S]*?)<\/script>/)[1].split('$("voiceEnable").onclick=')[0];
  vm.runInContext(script,sand);
  const run=code=>vm.runInContext(code,sand);
- run('ctx=mockCtx;voiceSession={fxMeter:mockFX};$("loop").checked=true;$("loopSeconds").value="4";$("gainA").value=80;$("gainB").value=60;$("masterGain").value=100;$("voiceMode").value="harmony";ready=true;$("ack").checked=true;');
+ run('ctx=mockCtx;voiceSession={fxMeter:mockFX};$("loop").checked=true;$("loopSeconds").value="4";$("gainA").value=80;$("countClicks").checked=true;$("masterGain").value=100;$("voiceMode").value="harmony";ready=true;$("ack").checked=true;');
  return {run,sand,get};
 }
 test("first choir take creates the clock; second take overdubs without a source",async()=>{
@@ -78,31 +78,31 @@ test("first choir take creates the clock; second take overdubs without a source"
  run('voiceTake.node.port.onmessage({data:{type:"complete",frames:192000,data:new Float32Array(192000).fill(.1),peak:.1,missing:0}})');
  await new Promise(resolve=>setImmediate(resolve));
  assert.equal(run("durationFrames()"),192000);assert.equal(run("source"),null);assert.equal(run("voiceLayers.length"),1);
- assert.equal(run("nodes.length"),3);assert.equal(get("generate").disabled,false);
- const original=run("nodes[2]"),anchor=run("anchor");
+ assert.equal(run("nodes.length"),2);assert.equal(get("generate").disabled,false);
+ const original=run("nodes[1]"),anchor=run("anchor");
  await run("overdub()");
  run('voiceTake.node.port.onmessage({data:{type:"complete",frames:192000,data:new Float32Array(192000).fill(.2),peak:.2,missing:0}})');
- assert.equal(run("voiceLayers.length"),2);assert.equal(run("nodes[2]"),original);assert.equal(run("anchor"),anchor);assert.equal(run("nodes.length"),4);
+ assert.equal(run("voiceLayers.length"),2);assert.equal(run("nodes[1]"),original);assert.equal(run("anchor"),anchor);assert.equal(run("nodes.length"),3);
 });
 test("MRT3 snapshots a human mix without stopping voice or losing previous AI takes",async()=>{
  const {run,sand}=stageHarness();
  run('cycleFrames=4;const clip=allocate(1,4);clip.getChannelData(0).fill(.4);appendHuman(clip,"Choir");$("aiInput").value="human";$("role").value="drums";$("prompt").value="Brushes";');
  await run("play()");
- const voiceNode=run("nodes[2]"),voice=run("voiceSession"),anchor=run("anchor");
+ const voiceNode=run("nodes[1]"),voice=run("voiceSession"),anchor=run("anchor");
  assert.ok(Math.abs(run('renderInput("human").getChannelData(0)[0]')-.28)<1e-6);
  let request;sand.fetch=async(url,opts)=>{request=JSON.parse(opts.body);return {ok:true,arrayBuffer:async()=>new ArrayBuffer(1)}};
  run('decode=async()=>clip');
  await run("generate()");
- assert.equal(request.role,"drums");assert.equal(run("aiTakes.length"),1);assert.equal(run("activeAI"),1);assert.equal(run("nodes[2]"),voiceNode);assert.equal(run("voiceSession"),voice);assert.equal(run("anchor"),anchor);
+ assert.equal(request.role,"drums");assert.equal(run("aiTakes.length"),1);assert.equal(run("nodes[1]"),voiceNode);assert.equal(run("voiceSession"),voice);assert.equal(run("anchor"),anchor);
  run('$("role").value="bass";$("prompt").value="Counterpoint";$("aiInput").value="mix";');
  await run("generate()");
- assert.equal(run("aiTakes.length"),2);assert.equal(run("activeAI"),2);run("selectAI(1)");assert.equal(run("activeAI"),1);run("selectAI(null)");assert.equal(run("response"),null);
- assert.equal(run("voiceLayers.length"),1);assert.equal(run("nodes[2]"),voiceNode);assert.equal(run("anchor"),anchor);
+ assert.equal(run("aiTakes.length"),2);assert.equal(run("nodes.length"),4);assert.equal(run("aiControls.size"),2);assert.equal(run("gains[2].gain.value"),.6);assert.equal(run("gains[3].gain.value"),.6);
+ assert.equal(run("voiceLayers.length"),1);assert.equal(run("nodes[1]"),voiceNode);assert.equal(run("anchor"),anchor);
  run("setSource(clip,'More audio')");assert.equal(run("voiceLayers.length"),2);assert.equal(run("aiTakes.length"),2);
 });
 test("a pending or failed render leaves overdubbing and existing responses intact",async()=>{
  const {run,sand,get}=stageHarness();
- run('cycleFrames=4;const clip=allocate(1,4);clip.getChannelData(0).fill(.4);appendHuman(clip,"Choir");aiTakes.push({id:1,role:"drums",prompt:"Brushes",input:"human",buffer:clip});selectAI(1);$("aiInput").value="human";$("role").value="bass";$("prompt").value="Bass";');
+ run('cycleFrames=4;const clip=allocate(1,4);clip.getChannelData(0).fill(.4);appendHuman(clip,"Choir");appendAI(clip,"drums","Brushes","human");$("aiInput").value="human";$("role").value="bass";$("prompt").value="Bass";');
  await run("play()");
  let finish;sand.fetch=()=>new Promise(resolve=>{finish=resolve});
  const pending=run("generate()");
@@ -110,7 +110,7 @@ test("a pending or failed render leaves overdubbing and existing responses intac
  await run("overdub()");
  assert.equal(run("voiceTake.first"),false);
  finish({ok:false,json:async()=>({error:"Render cancelled."})});await pending;
- assert.equal(run("activeAI"),1);assert.equal(run("aiTakes.length"),1);assert.equal(run("voiceLayers.length"),1);assert.equal(run("busy"),false);assert.ok(run("voiceTake"));
+ assert.equal(run("aiTakes.length"),1);assert.equal(run("voiceLayers.length"),1);assert.equal(run("busy"),false);assert.ok(run("voiceTake"));
  run("cancelVoiceTake()");
 });
 
@@ -171,23 +171,63 @@ test("all twelve stage pads send the matching chord and reflect active state",()
 
 test("live mixer keeps independent human faders, solo, mute and master without restarting transport",async()=>{
  const {run,get}=stageHarness();
- run('const a=allocate(1,4);a.getChannelData(0).fill(.2);cycleFrames=4;appendHuman(a,"Choir");appendHuman(a,"Voice");aiTakes.push({id:1,role:"drums",prompt:"Pulse",input:"human",buffer:a});selectAI(1)');
+ run('const a=allocate(1,4);a.getChannelData(0).fill(.2);cycleFrames=4;appendHuman(a,"Choir");appendHuman(a,"Voice");appendAI(a,"drums","Pulse","human")');
  await run("play()");
- const anchor=run("anchor"),voiceNode=run("nodes[2]"),otherNode=run("nodes[3]"),existingFader=run("mixerControls.get(2).gain");
+ const anchor=run("anchor"),voiceNode=run("nodes[1]"),otherNode=run("nodes[2]"),existingFader=run("mixerControls.get(2).gain");
  assert.equal(get("voiceLayers").children.length,2);
  assert.equal(get("mixerEmpty").hidden,true);assert.equal(get("quickOverdub").disabled,false);
  run('mixerControls.get(1).gain.value="40";mixerControls.get(1).gain.oninput()');
- assert.equal(run("gains[2].gain.value"),.4);assert.equal(run("gains[3].gain.value"),.7);
+ assert.equal(run("gains[1].gain.value"),.4);assert.equal(run("gains[2].gain.value"),.7);
  assert.equal(run("mixerControls.get(1).value.textContent"),"40%");
  run('mixerControls.get(1).solo.onclick()');
- assert.equal(run("gains[1].gain.value"),0);assert.equal(run("gains[2].gain.value"),.4);assert.equal(run("gains[3].gain.value"),0);
- run('mixerControls.get(1).mute.onclick()');assert.equal(run("gains[2].gain.value"),0);
+ assert.equal(run("gains[3].gain.value"),0);assert.equal(run("gains[1].gain.value"),.4);assert.equal(run("gains[2].gain.value"),0);
+ run('mixerControls.get(1).mute.onclick()');assert.equal(run("gains[1].gain.value"),0);
  run('mixerControls.get(1).mute.onclick();toggleSolo("V1");$("masterGain").value="50";updateGain()');
- assert.equal(run("gains[2].gain.value"),.2);assert.equal(run("gains[3].gain.value"),.35);assert.equal(run("gains[1].gain.value"),.3);
+ assert.equal(run("gains[1].gain.value"),.2);assert.equal(run("gains[2].gain.value"),.35);assert.equal(run("gains[3].gain.value"),.3);
  assert.ok(Math.abs(run('mix().getChannelData(0)[0]')-.17)<1e-6);
  assert.ok(Math.abs(run('renderInput("human").getChannelData(0)[0]')-.22)<1e-6);
- assert.equal(run("nodes[2]"),voiceNode);assert.equal(run("nodes[3]"),otherNode);assert.equal(run("anchor"),anchor);
+ assert.equal(run("nodes[1]"),voiceNode);assert.equal(run("nodes[2]"),otherNode);assert.equal(run("anchor"),anchor);
  run('toggleSolo("V1");removeLayer(voiceLayers[0])');
- assert.equal(run("solo"),null);assert.equal(run("nodes[2]"),otherNode);assert.equal(run("anchor"),anchor);assert.equal(get("voiceLayers").children.length,1);assert.equal(run("mixerControls.get(2).gain"),existingFader);
- run('toggleSolo("B");selectAI(null)');assert.equal(run("solo"),null);assert.equal(get("soloB").disabled,true);
+ assert.equal(run("solo"),null);assert.equal(run("nodes[1]"),otherNode);assert.equal(run("anchor"),anchor);assert.equal(get("voiceLayers").children.length,1);assert.equal(run("mixerControls.get(2).gain"),existingFader);
+ run('toggleSolo("M1");removeLayer(aiTakes[0],true)');assert.equal(run("solo"),null);assert.equal(get("aiEmpty").hidden,false);
+});
+
+test("count-in schedules four audio-clock beats with sufficient lead and loop-aligned capture",()=>{
+ const {countInPlan}=require("../suzy_ai/music/mrt3_looper.js");
+ const first=countInPlan(0,4,1,true);
+ assert.equal(first.beat,.5);assert.ok(Math.abs(first.start-3.15)<1e-9);
+ assert.deepEqual(first.times.map(t=>Math.round(t*100)),[115,165,215,265]);
+ const next=countInPlan(2,4,5.8);
+ assert.equal(next.start,10);assert.deepEqual(next.times,[8,8.5,9,9.5]);
+ const eight=countInPlan(0,8,1,true);assert.equal(eight.beat,.5);
+});
+test("voice count-in clicks are scheduled and cancelled without entering capture graph",async()=>{
+ const {run,get}=stageHarness();
+ await run("overdub()");
+ assert.equal(run("voiceTake.clicks.length"),4);
+ assert.equal(run("voiceTake.node.opts.processorOptions.startFrame"),Math.round(3.15*48000));
+ assert.equal(run("voiceTake.clicks[0].osc.frequency.value"),1320);
+ assert.equal(run("voiceTake.clicks[1].osc.frequency.value"),880);
+ const click=run("voiceTake.clicks[0].osc");
+ run("cancelVoiceTake();refresh()");
+ assert.equal(click.stopped,true);assert.equal(get("countBeat").hidden,true);
+ run('$("countClicks").checked=false');
+ await run("overdub()");assert.equal(run("voiceTake.clicks.length"),0);assert.equal(run("voiceTake.plan.times.length"),4);
+ run("cancelVoiceTake();refresh()");
+});
+test("AI layers mix concurrently, support independent controls and preserve nodes when human overdubs are inserted",async()=>{
+ const {run,get}=stageHarness();
+ run('cycleFrames=4;const c=allocate(1,4);c.getChannelData(0).fill(.1);appendHuman(c,"Choir");appendAI(c,"bass","Sub","human");');
+ await run("play()");
+ const firstAI=run("nodes[2]"),voice=run("nodes[1]"),anchor=run("anchor");
+ run('appendAI(c,"drums","Pulse","human")');
+ assert.equal(get("aiLayers").children.length,2);assert.equal(run("nodes[2]"),firstAI);assert.equal(run("gains[2].gain.value"),.6);assert.equal(run("gains[3].gain.value"),.6);
+ assert.ok(Math.abs(run('mix().getChannelData(0)[0]')-.19)<1e-6);
+ run('aiControls.get(2).gain.value="30";aiControls.get(2).gain.oninput();aiControls.get(1).mute.onclick()');
+ assert.equal(run("gains[2].gain.value"),0);assert.equal(run("gains[3].gain.value"),.3);
+ assert.ok(Math.abs(run('renderInput("mix").getChannelData(0)[0]')-.1)<1e-6);
+ run('appendHuman(c,"Choir")');
+ assert.equal(run("nodes[1]"),voice);assert.equal(run("nodes[3]"),firstAI);assert.equal(run("gains[3].gain.value"),0);assert.equal(run("gains[4].gain.value"),.3);assert.equal(run("anchor"),anchor);
+ run('aiControls.get(2).solo.onclick()');assert.equal(run("gains[4].gain.value"),.3);assert.equal(run("gains[1].gain.value"),0);
+ run('removeLayer(aiTakes[1],true)');assert.equal(run("solo"),null);assert.equal(run("nodes[3]"),firstAI);assert.equal(run("aiTakes.length"),1);
 });
