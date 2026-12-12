@@ -30,6 +30,29 @@
   for(let k=0;k<stems.length;k++){const a=stems[k],g=weights[k]||0;if(a&&g)for(let i=0;i<Math.min(frames,a.length);i++)out[i]+=a[i]*g;}
   return out;
  }
- const api={sumChannels,BANKS,nextBoundary,phaseOffset,fadeEdges,gainFromDb,rmsDb,chordKeyIndex};
+ // Original, deterministic mono impulse responses: no downloads or model.
+ const SPACES={room:[.65,.008,.46],plate:[1.65,.018,.72],hall:[3,.027,.55]};
+ function reverbImpulse(kind,rate){
+  const [seconds,pre,brightness]=SPACES[kind]||SPACES.plate;
+  if(!Number.isFinite(rate)||rate<8000||rate>96000)throw Error("Unsupported reverb rate");
+  const delay=Math.round(pre*rate),n=Math.round(seconds*rate),out=new Float32Array(delay+n);
+  let seed=0x7abc1234,filtered=0,energy=0;
+  for(let i=0;i<n;i++){
+   seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+   const white=seed/2147483648-1;
+   filtered+=brightness*(white-filtered);
+   const attack=Math.min(1,(i+1)/(rate*.012)),decay=Math.exp(-6.9*i/n);
+   const x=filtered*attack*decay;out[delay+i]=x;energy+=x*x;
+  }
+  // Unit energy keeps the wet path predictable across room sizes.
+  const scale=.9/Math.sqrt(energy);
+  for(let i=delay;i<out.length;i++)out[i]*=scale;
+  return out;
+ }
+ function reverbGains(percent){
+  const wet=Math.max(0,Math.min(.7,(Number(percent)||0)/100));
+  return {dry:1-.4*wet,wet};
+ }
+ const api={reverbImpulse,reverbGains,sumChannels,BANKS,nextBoundary,phaseOffset,fadeEdges,gainFromDb,rmsDb,chordKeyIndex};
  if(typeof module==="object"&&module.exports)module.exports=api;else root.ToastLooper=api;
 })(typeof globalThis!=="undefined"?globalThis:this);
