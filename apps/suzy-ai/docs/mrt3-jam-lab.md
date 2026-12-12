@@ -156,7 +156,9 @@ visible on larger desktop screens. Every new layer creates its own named
 channel with a waveform, live volume fader, mute, solo, WAV and remove.
 Every Magenta response has its own strip; optional imported audio has a fixed strip. Scroll
 horizontally if the tracks do not all fit. CLEAR SOLO restores the mix;
-muting a soloed track still silences it. Removing a soloed track clears solo.
+SOLO toggles each channel independently, so you can audition any combination.
+Muting a soloed track still silences it. Removing a soloed track removes only
+that track from the solo group.
 The master fader controls loop playback, audible-mix AI input and exported
 mix; the live microphone monitor remains independent. Human-only and latest
 take AI inputs have their existing semantics. No audio is destructively merged.
@@ -174,3 +176,21 @@ and can be disabled independently of the visual cue. They bypass the
 recording graph and mix export; use headphones to prevent acoustic bleed.
 Cancelling a vocal take cancels scheduled clicks. This is a count-in, not
 a continuously running metronome. Optional dry recording remains separate.
+
+
+### Harmony key, pitch and new directions
+
+Harmony key transposes the entire chamber pad palette for future vocal
+performance; previously recorded audio is not rewritten. The mixer Pitch
+selector on every human, imported and AI track shifts that take up or down
+by up to twelve semitones, preserving its duration and loop clock. Return
+to zero to recover the original recording exactly. The active pitch is
+used in playback, AI listening snapshots and WAV exports. This lightweight
+local granular process is experimental: large shifts can alter timbre,
+transients and vocal formants. It does not detect a take's key or perform
+automatic reharmonization.
+
+Choosing an AI role loads its own sound-direction default or your last
+edited direction for that role. BROKEN HALO, GLASS ORBIT and CLUB AFTERIMAGE
+offer broken electronic beats, crystalline synth textures and spacious
+club bass/percussion. Prompts are creative suggestions, not guarantees.
