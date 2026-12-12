@@ -29,9 +29,9 @@ Keep Activity Monitor open and cancel if memory pressure remains high.
 3. Choose what MRT3 listens to: unmuted human layers, the audible mix, or
    the latest human take. Pick a role and direction, acknowledge memory risk,
    and generate.
-4. Keep looping while it renders. Each AI response becomes a new selectable
-   alternative, with previous takes retained. Select human-only to audition
-   without AI; select a prior take to return to its musical direction.
+4. Keep looping while it renders. Every AI response becomes an independent
+   mixer channel, layered with earlier takes. Mute or solo tracks to change
+   directions; remove a track only if you no longer want it.
 5. Export the mix and favourite individual WAVs before refreshing, resetting
    or leaving. Exit the lab before restarting native TOAST.
 
@@ -57,9 +57,9 @@ turn it on at low volume only with headphones. Select dry or four-voice choir. T
 available on Z/X/C/V, A/S/D/F and Q/W/E/R or the clickable pads.
 Adjust wet mix and natural lead while singing.
 
-RECORD FIRST LOOP counts in for one second, captures a processed mono voice
+RECORD FIRST LOOP counts in with four audible and visible beats, captures a processed mono voice
 take, sets the master duration and starts playback. OVERDUB VOICE arms at
-the next cycle; repeat for up to eight human layers with independent gain,
+a future cycle with a complete four-beat count-in; repeat for up to eight human layers with independent gain,
 mute, WAV export and removal. Optional imported/dry audio is added as another
 human layer once the clock exists; the dry recorder pauses playback and
 releases the vocal monitor. Resume with PLAY MIX and ENABLE VOICE as needed.
@@ -67,9 +67,9 @@ releases the vocal monitor. Resume with PLAY MIX and ENABLE VOICE as needed.
 The master duration is fixed for the session; longer clips and AI responses
 are trimmed for synced mix playback, shorter ones padded. Individual WAVs
 retain their original length. AI requests snapshot a single cycle at request
-time, not continuous live streaming. Up to eight alternatives are retained;
-one AI response plays at a time, phase-aligned to the human mix. You can select
-another or remove the active response. Generate does not stop playback, release
+time, not continuous live streaming. Up to eight independent AI audio layers
+play together, phase-aligned to the human mix; each has a fader, mute, solo,
+WAV and remove. Generate does not stop playback, release
 the voice monitor, or clear vocal loops. Rendering alongside browser DSP is
 experimental on 8 GB hardware; if audio stutters or memory pressure rises,
 stop/cancel the render. Only one MRT3 subprocess runs at a time.
@@ -154,7 +154,7 @@ Treat the prompt as a direction, not guaranteed instrumentation or tempo.
 The transport and mixer sit together above the voice instrument; they stay
 visible on larger desktop screens. Every new layer creates its own named
 channel with a waveform, live volume fader, mute, solo, WAV and remove.
-Magenta and optional imported audio have their own fixed strips. Scroll
+Every Magenta response has its own strip; optional imported audio has a fixed strip. Scroll
 horizontally if the tracks do not all fit. CLEAR SOLO restores the mix;
 muting a soloed track still silences it. Removing a soloed track clears solo.
 The master fader controls loop playback, audible-mix AI input and exported
@@ -162,3 +162,15 @@ mix; the live microphone monitor remains independent. Human-only and latest
 take AI inputs have their existing semantics. No audio is destructively merged.
 The top OVERDUB button mirrors the voice recorder, so you can record while
 working with the mixer. All channel gains update without restarting the clock.
+
+### Count-in
+
+The voice recorder schedules four short clicks at audio-clock times leading
+into the first capture or a later loop boundary. Four- and eight-second
+loops imply a 120 BPM beat grid; imported phrases use a beat grid fitted
+to their actual duration (not automatic beat detection). The top dock
+shows WAIT, 1/4 through 4/4, then REC. Count-in clicks are on by default
+and can be disabled independently of the visual cue. They bypass the
+recording graph and mix export; use headphones to prevent acoustic bleed.
+Cancelling a vocal take cancels scheduled clicks. This is a count-in, not
+a continuously running metronome. Optional dry recording remains separate.
