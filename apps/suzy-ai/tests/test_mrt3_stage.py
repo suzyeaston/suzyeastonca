@@ -1,0 +1,111 @@
+import base64
+import http.client
+import io
+import json
+import threading
+import unittest
+from unittest.mock import Mock, patch
+import wave
+
+from suzy_ai.music import mrt3_stage as stage
+
+
+def wav():
+    f = io.BytesIO()
+    with wave.open(f, "wb") as w:
+        w.setparams((1, 2, 48000, 0, "NONE", "not compressed"))
+        w.writeframes(b"\0\0" * 4800)
+    return f.getvalue()
+
+
+def payload():
+    return {"wav": base64.b64encode(wav()).decode(), "role": "drums",
+            "prompt": "quiet percussion", "ack": True}
+
+
+class StageTests(unittest.TestCase):
+    def setUp(self):
+        self.engine = stage.Accompaniment()
+        self.engine.render = Mock(return_value=wav())
+        self.server = stage.make_server(0, self.engine)
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+        self.addCleanup(self.server.server_close)
+        self.addCleanup(self.thread.join, 2)
+        self.addCleanup(self.server.shutdown)
+
+    def request(self, method, path, data=None, *, valid=True, origin=True):
+        conn = http.client.HTTPConnection("127.0.0.1", self.server.server_port)
+        headers = {"X-Toast-Token": self.server.token if valid else "wrong"}
+        if origin:
+            headers["Origin"] = f"http://127.0.0.1:{self.server.server_port}"
+        if data is not None:
+            headers["Content-Type"] = "application/json"
+            data = json.dumps(data)
+        conn.request(method, path, data, headers)
+        r = conn.getresponse()
+        result = r.status, r.read(), r.getheader("Content-Type")
+        conn.close()
+        return result
+
+    def test_page_contains_real_controls(self):
+        code, raw, mime = self.request("GET", "/toaster/mrt3")
+        self.assertEqual(code, 200)
+        self.assertIn(self.server.token.encode(), raw)
+        self.assertNotIn(b"__TOAST_MRT3_TOKEN__", raw)
+        for text in (b"GENERATE RESPONSE", b"RECORD 4 SEC", b"EXPORT MIX WAV", b"AI response"):
+            self.assertIn(text, raw)
+        self.assertIn("text/html", mime)
+
+    def test_authorization(self):
+        self.assertEqual(self.request("POST", "/api/render", payload(), valid=False)[0], 403)
+        self.assertEqual(self.request("POST", "/api/render", payload(), origin=False)[0], 403)
+        self.engine.render.assert_not_called()
+
+    def test_render_returns_actual_bytes(self):
+        code, content, mime = self.request("POST", "/api/render", payload())
+        self.assertEqual((code, content, mime), (200, wav(), "audio/wav"))
+        self.engine.render.assert_called_once_with(payload())
+
+    def test_status_reports_preflight(self):
+        with patch.object(stage.mrt3_lab, "inspect", return_value={"ready_for_offline_attempt": True}), \
+             patch.object(stage, "live_stage_running", return_value=False):
+            code, raw, _ = self.request("GET", "/api/status")
+        self.assertEqual(code, 200)
+        self.assertEqual(json.loads(raw), {"ready_for_offline_attempt": True,
+                                          "native_stage_running": False, "rendering": False})
+
+
+class EngineTests(unittest.TestCase):
+    def test_ack_and_native_guard(self):
+        engine = stage.Accompaniment()
+        with self.assertRaisesRegex(ValueError, "Confirm"):
+            engine.render(dict(payload(), ack=False))
+        with patch.object(stage, "live_stage_running", return_value=True):
+            with self.assertRaisesRegex(RuntimeError, "Stop the native"):
+                engine.render(payload())
+        self.assertFalse(engine.lock.locked())
+
+    def test_busy_rejects_second_render(self):
+        engine = stage.Accompaniment()
+        engine.lock.acquire()
+        try:
+            with self.assertRaises(stage.RenderBusy):
+                engine.render(payload())
+        finally:
+            engine.lock.release()
+
+    def test_one_fake_subprocess_returns_wav(self):
+        engine = stage.Accompaniment()
+
+        def popen(command, **kwargs):
+            output = command[command.index("-o") + 1]
+            stage.Path(output).write_bytes(wav())
+            return Mock(wait=Mock(return_value=0))
+
+        with patch.object(stage, "live_stage_running", return_value=False), \
+             patch.object(stage.mrt3_lab, "inspect", return_value={"ready_for_offline_attempt": True}), \
+             patch.object(stage.subprocess, "Popen", side_effect=popen) as proc:
+            self.assertEqual(engine.render(payload()), wav())
+        self.assertEqual(proc.call_count, 1)
+        self.assertFalse(engine.lock.locked())
