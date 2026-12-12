@@ -14,7 +14,7 @@ test("clip fades do not modify captured sample array",()=>{
 test("all chord targets are valid and original DSP produces finite samples",()=>{
  for(const bank of Object.values(BANKS))for(const [,notes] of bank){assert.equal(notes.length,4);assert.ok(notes.every(n=>Number.isInteger(n)&&n>=36&&n<=96));}
  for(const mode of ["harmony","vocoder"]){
-  const dsp=new VoiceDSP(48000);dsp.set({mode,mix:1,notes:BANKS.noir[0][1]});let peak=0;
+  const dsp=new VoiceDSP(48000);dsp.set({mode,mix:1,notes:BANKS.chamber[0][1]});let peak=0;
   for(let i=0;i<24000;i++){const y=dsp.sample(.2*Math.sin(i*2*Math.PI*220/48000));assert.ok(Number.isFinite(y));peak=Math.max(peak,Math.abs(y));}
   assert.ok(peak>0.0001&&peak<=.95);
  }
@@ -34,7 +34,7 @@ test("gain trim and RMS meters use dBFS and cap boost",()=>{
 
 test("performance chord keys survive button, fader and monitor focus",()=>{
  for(const target of [{tagName:"BODY"},{tagName:"BUTTON"},{tagName:"INPUT",type:"range"},{tagName:"INPUT",type:"checkbox"}]){
-  for(const [i,key] of ["z","x","c","v"].entries())assert.equal(chordKeyIndex({target,key}),i);
+  for(const [i,key] of ["z","x","c","v","a","s","d","f","q","w","e","r"].entries())assert.equal(chordKeyIndex({target,key}),i);
  }
  assert.equal(chordKeyIndex({key:"C",shiftKey:true,target:{tagName:"BUTTON"}}),2);
 });
@@ -55,7 +55,7 @@ test("mixing one cycle pads short clips, trims long clips and honors mute",()=>{
 // Execute the real page functions on a small fake AudioContext/DOM. This
 // exercises session state without requiring microphone or Apple Silicon.
 function stageHarness(){
- const elements=new Map(),make=()=>({value:"",checked:false,children:[],classList:{toggle(){}},setAttribute(){},append(...v){this.children.push(...v)},replaceChildren(...v){this.children=v},add(v){this.children.push(v)},getContext(){return {clearRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){}}}});
+ const elements=new Map(),make=()=>({value:"",checked:false,children:[],classList:{toggle(){}},setAttribute(k,v){this[k]=v},append(...v){this.children.push(...v)},replaceChildren(...v){this.children=v},add(v){this.children.push(v)},getContext(){return {clearRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){}}}});
  const get=id=>{if(!elements.has(id))elements.set(id,make());return elements.get(id)};
  const signal=()=>({connect(n){return n},disconnect(){},start(){},stop(){},gain:{value:0,setTargetAtTime(){}},port:{postMessage(){},close(){}},});
  const ctx={currentTime:1,resume:async()=>{},createGain:signal,createBufferSource:signal,createBuffer(ch,n,sr){const streams=Array.from({length:ch},()=>new Float32Array(n));return {numberOfChannels:ch,length:n,duration:n/sr,sampleRate:sr,getChannelData:c=>streams[c],copyToChannel:(a,c)=>streams[c].set(a)}}};
@@ -65,10 +65,10 @@ function stageHarness(){
  const script=html.match(/<script>([\s\S]*?)<\/script>/)[1].split('$("voiceEnable").onclick=')[0];
  vm.runInContext(script,sand);
  const run=code=>vm.runInContext(code,sand);
- run('ctx=mockCtx;voiceSession={fxMeter:mockFX};$("loop").checked=true;$("loopSeconds").value="4";$("gainA").value=80;$("gainB").value=60;$("voiceMode").value="vocoder";ready=true;$("ack").checked=true;');
+ run('ctx=mockCtx;voiceSession={fxMeter:mockFX};$("loop").checked=true;$("loopSeconds").value="4";$("gainA").value=80;$("gainB").value=60;$("voiceMode").value="harmony";ready=true;$("ack").checked=true;');
  return {run,sand,get};
 }
-test("first vocoder take creates the clock; second take overdubs without a source",async()=>{
+test("first choir take creates the clock; second take overdubs without a source",async()=>{
  const {run,get}=stageHarness();
  run("refresh()");assert.equal(get("overdub").disabled,false);
  await run("overdub()");
@@ -86,7 +86,7 @@ test("first vocoder take creates the clock; second take overdubs without a sourc
 });
 test("MRT3 snapshots a human mix without stopping voice or losing previous AI takes",async()=>{
  const {run,sand}=stageHarness();
- run('cycleFrames=4;const clip=allocate(1,4);clip.getChannelData(0).fill(.4);appendHuman(clip,"Vocoder");$("aiInput").value="human";$("role").value="drums";$("prompt").value="Brushes";');
+ run('cycleFrames=4;const clip=allocate(1,4);clip.getChannelData(0).fill(.4);appendHuman(clip,"Choir");$("aiInput").value="human";$("role").value="drums";$("prompt").value="Brushes";');
  await run("play()");
  const voiceNode=run("nodes[2]"),voice=run("voiceSession"),anchor=run("anchor");
  assert.ok(Math.abs(run('renderInput("human").getChannelData(0)[0]')-.28)<1e-6);
@@ -143,4 +143,28 @@ test("reverb graph sends wet and dry voice to the same capture meter",()=>{
  assert.equal(run("voiceSession.spaceDry.gain.value"),1);
  assert.equal(run("voiceSession.reverb.buffer"),buffer);
  run('$("reverbSpace").value="hall";setReverb()');assert.notEqual(run("voiceSession.reverb.buffer"),buffer);
+});
+
+test("expanded chamber preserves original MIDI voicings and all four-note extensions",()=>{
+ const {CHORD_KEYS,CHORD_ROWS}=require("../suzy_ai/music/mrt3_looper.js");
+ assert.deepEqual(Object.keys(BANKS),["chamber"]);
+ assert.deepEqual(BANKS.chamber.slice(0,4).map(x=>x[1]),[[54,57,61,64],[57,61,64,68],[50,54,57,61],[52,56,59,61]]);
+ assert.equal(BANKS.chamber.length,12);assert.equal(CHORD_KEYS.length,12);assert.equal(CHORD_ROWS.length,3);
+ assert.equal(new Set(CHORD_KEYS).size,12);
+ const pitchSets=BANKS.chamber.slice(4).map(x=>x[1].map(n=>n%12).sort((a,b)=>a-b));
+ assert.deepEqual(pitchSets,[[4,6,8,9],[1,4,9,11],[1,2,4,6],[4,6,9,11],[2,6,9,11],[1,2,6,8],[2,4,5,9],[1,5,8,11]]);
+ for(const [name,notes] of BANKS.chamber){const dsp=new VoiceDSP(48000);dsp.set({mode:"harmony",notes,mix:1});let peak=0;for(let i=0;i<16000;i++)peak=Math.max(peak,Math.abs(dsp.sample(.2*Math.sin(i*2*Math.PI*220/48000))));assert.ok(Number.isFinite(peak)&&peak>0&&peak<=.95,name);}
+});
+test("all twelve stage pads send the matching chord and reflect active state",()=>{
+ const {run,get}=stageHarness();
+ run('voiceSession.fx={port:{postMessage(v){globalThis.sent=v}}};drawChordPads();');
+ assert.equal(run("voicePadButtons.length"),12);assert.equal(get("voiceChords").children.length,15);
+ for(let i=0;i<12;i++){
+  run("voicePadButtons["+i+"].onclick()");
+  assert.equal(run("voiceChord"),i);assert.equal(run("JSON.stringify(sent.notes)"),JSON.stringify(BANKS.chamber[i][1]));
+  assert.ok(get("activeChord").textContent.startsWith(BANKS.chamber[i][0]));
+  assert.equal(run('voicePadButtons.filter(b=>b["aria-pressed"]==="true").length'),1);
+  assert.equal(run('voicePadButtons['+i+']["aria-pressed"]'),"true");
+ }
+ assert.equal(chordKeyIndex({key:"r",target:{tagName:"TEXTAREA"}}),-1);
 });
