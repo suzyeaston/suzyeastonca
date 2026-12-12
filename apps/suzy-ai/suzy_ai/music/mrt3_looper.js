@@ -16,6 +16,14 @@
  }
  function gainFromDb(db){return Math.pow(10,Math.max(0,Math.min(30,Number(db)||0))/20);}
  function rmsDb(data){let energy=0;for(const s of data)energy+=s*s;return Math.max(-72,20*Math.log10(Math.max(1e-12,Math.sqrt(energy/Math.max(1,data.length)))));}
- const api={BANKS,nextBoundary,phaseOffset,fadeEdges,gainFromDb,rmsDb};
+ // Performance shortcuts must survive focus left on pads, faders and toggles.
+ function chordKeyIndex(event){
+  if(event.defaultPrevented||event.repeat||event.isComposing||event.metaKey||event.ctrlKey||event.altKey)return -1;
+  const target=event.target,tag=String(target?.tagName||"").toUpperCase();
+  if(target?.isContentEditable||tag==="TEXTAREA"||tag==="SELECT")return -1;
+  if(tag==="INPUT"&&!["range","checkbox","radio","button","submit","reset","color"].includes(String(target.type||"").toLowerCase()))return -1;
+  return ["z","x","c","v"].indexOf(String(event.key||"").toLowerCase());
+ }
+ const api={BANKS,nextBoundary,phaseOffset,fadeEdges,gainFromDb,rmsDb,chordKeyIndex};
  if(typeof module==="object"&&module.exports)module.exports=api;else root.ToastLooper=api;
 })(typeof globalThis!=="undefined"?globalThis:this);
