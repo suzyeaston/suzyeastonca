@@ -55,7 +55,7 @@ test("mixing one cycle pads short clips, trims long clips and honors mute",()=>{
 // Execute the real page functions on a small fake AudioContext/DOM. This
 // exercises session state without requiring microphone or Apple Silicon.
 function stageHarness(){
- const elements=new Map(),make=()=>({value:"",checked:false,children:[],classList:{toggle(){}},setAttribute(k,v){this[k]=v},append(...v){this.children.push(...v)},replaceChildren(...v){this.children=v},removeChild(v){this.children=this.children.filter(x=>x!==v)},add(v){this.children.push(v)},getContext(){return {clearRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){}}}});
+ const elements=new Map(),make=()=>({value:"",checked:false,children:[],style:{setProperty(){}},classList:{toggle(){}},setAttribute(k,v){this[k]=v},append(...v){this.children.push(...v)},replaceChildren(...v){this.children=v},removeChild(v){this.children=this.children.filter(x=>x!==v)},add(v){this.children.push(v)},getContext(){return {clearRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){}}}});
  const get=id=>{if(!elements.has(id))elements.set(id,make());return elements.get(id)};
  const signal=()=>({connect(n){return n},disconnect(){},start(t,offset){this.startedAt=t;this.offset=offset},stop(t){this.stoppedAt=t;this.stopped=true},frequency:{value:0},gain:{value:0,setTargetAtTime(v){this.value=v},setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}},port:{postMessage(){},close(){}},});
  const ctx={currentTime:1,resume:async()=>{},createGain:signal,createOscillator:signal,createBufferSource:signal,createBuffer(ch,n,sr){const streams=Array.from({length:ch},()=>new Float32Array(n));return {numberOfChannels:ch,length:n,duration:n/sr,sampleRate:sr,getChannelData:c=>streams[c],copyToChannel:(a,c)=>streams[c].set(a)}}};
@@ -283,4 +283,64 @@ test("per-track pitch is non-destructive and swaps only that playback node at th
  assert.equal(run("source.length"),12000);assert.equal(run("anchor"),anchor);
  run('transposeSource(0);transposeLayer(aiTakes[0],true,0)');
  assert.equal(run("source===clip&&aiTakes[0].buffer===clip"),true);
+});
+
+test("arrangement validates bounded length, clip bounds and same-track overlap",()=>{
+ const {arrangementLimit,validateArrangement}=require("../suzy_ai/music/mrt3_looper.js");
+ const tracks=new Map([["A",{}],["V1",{}]]);
+ const clip={id:1,track:"A",start:1,repeats:2};
+ assert.equal(arrangementLimit(4*48000,48000),30);
+ assert.equal(arrangementLimit(100,48000),64);
+ assert.doesNotThrow(()=>validateArrangement([clip,{id:2,track:"V1",start:1,repeats:2}],8,192000,48000,tracks));
+ assert.throws(()=>validateArrangement([clip,{id:2,track:"A",start:2,repeats:2}],8,192000,48000,tracks),/overlap/);
+ assert.throws(()=>validateArrangement([clip],31,192000,48000,tracks),/120 seconds/);
+ assert.throws(()=>validateArrangement([{...clip,start:7}],8,192000,48000,tracks),/fit/);
+ assert.throws(()=>validateArrangement([{...clip,track:"missing"}],8,192000,48000,tracks),/existing take/);
+});
+
+test("arrangement has gaps, repeats, multiple tracks and precise export timing",()=>{
+ const {run}=stageHarness();
+ run('const a=allocate(1,4);a.getChannelData(0).set([.1,.2,.3,.4]);setSource(a,"Bass");const b=allocate(1,4);b.getChannelData(0).fill(.2);appendAI(b,"drums","Pulse","human");arrCycles=4;placeClip("A",1,2);placeClip("M1",2,1);');
+ const rendered=run('arrangementAudio()');
+ assert.equal(rendered.length,16);assert.equal(rendered.numberOfChannels,2);
+ assert.equal(run("new DataView(wav(arrangementAudio())).getUint32(40,true)"),16*4);
+ const expected=[0,0,0,0,.08,.16,.24,.32,.2,.28,.36,.44,0,0,0,0];
+ for(let c=0;c<2;c++)for(let i=0;i<16;i++)assert.ok(Math.abs(rendered.getChannelData(c)[i]-expected[i])<1e-6);
+ run('toggleSolo("M1")');assert.ok(Math.abs(run('arrangementAudio().getChannelData(0)[4]')-.08)<1e-6);
+ run('aiTakes[0].muted=true');assert.ok(Math.abs(run('arrangementAudio().getChannelData(0)[8]')-.08)<1e-6);
+ const json=run('arrangementTiming()');assert.equal(json.totalFrames,16);assert.equal(json.clips[0].startFrame,4);assert.equal(json.clips[0].durationFrames,8);assert.equal(json.clips[1].muted,true);
+ assert.throws(()=>run('limitArrangement(2)'),/fit/);
+ run('editClip(1,0,1);arrSelected=1;duplicateClip()');assert.equal(run('arrClips.length'),3);
+ run('removeLayer(aiTakes[0],true)');assert.equal(run('arrClips.length'),2);
+ assert.equal(run('source===a'),true);
+ run('clearArrangement()');assert.equal(run('arrClips.length'),0);assert.equal(run('source===a'),true);
+});
+
+test("arrangement preview stops live transport, seeks by cycle, and leaves takes untouched",async()=>{
+ const {run,get}=stageHarness();
+ run('voiceSession=null;const a=allocate(1,192000);a.getChannelData(0).fill(.1);setSource(a,"Bass");arrCycles=4;placeClip("A",0,4);');
+ await run("play()");const live=run("nodes[0]");
+ run("setArrangementView(true)");assert.equal(live.stopped,true);assert.equal(get("liveView").hidden,true);assert.equal(get("arrangementView").hidden,false);
+ run("arrSeek=1");await run("playArrangement()");
+ const node=run("arrNode");assert.equal(node.offset,4);assert.equal(node.buffer.length,768000);assert.equal(run("arrPlaying"),true);
+ assert.throws(()=>run('editClip(1,0,2)'),/Stop playback/);
+ run("setArrangementView(false)");assert.equal(node.stopped,true);assert.equal(run("arrPlaying"),false);assert.equal(run("arrClips.length"),1);assert.equal(run("source===a"),true);
+});
+
+test("arrangement grid event handlers support click, drag, repeat selection and movement",()=>{
+ const {run,get}=stageHarness();
+ run('voiceSession=null;const a=allocate(1,192000);setSource(a,"Import");setArrangementView(true)');
+ const grid=get("arrGrid"),row=grid.children[1];
+ // Drag the take label onto the second cycle.
+ const event={preventDefault(){},dataTransfer:{setData(){}}};
+ row.children[0].ondragstart(event);row.children[2].ondragover(event);row.children[2].ondrop(event);
+ assert.equal(run("arrClips[0].start"),1);
+ assert.equal(get("arrStart").value,"2");assert.equal(get("arrRepeat").value,"1");
+ run('editClip(arrSelected,1,3)');
+ const newRow=grid.children[1],clip=newRow.children.at(-1);
+ clip.ondragstart(event);newRow.children[5].ondragover(event);newRow.children[5].ondrop(event);
+ assert.equal(run("arrClips[0].start"),4);assert.equal(run("arrClips[0].repeats"),3);
+ grid.children[1].children[1].onclick();
+ assert.equal(run("arrClips.length"),2);
+ grid.children[1].children[5].onclick();assert.equal(run("arrClips.length"),2);assert.match(get("arrStatus").textContent,/overlap/);
 });
