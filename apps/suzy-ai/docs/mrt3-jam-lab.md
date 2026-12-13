@@ -194,3 +194,34 @@ Choosing an AI role loads its own sound-direction default or your last
 edited direction for that role. BROKEN HALO, GLASS ORBIT and CLUB AFTERIMAGE
 offer broken electronic beats, crystalline synth textures and spacious
 club bass/percussion. Prompts are creative suggestions, not guarantees.
+
+## Arrangement / promo editor
+
+Use **ARRANGEMENT** after recording human or AI takes in **LIVE JAM**.
+Switching tabs stops the live transport and releases the microphone so the
+arrangement can play independently. Return to Live Jam to make more takes;
+the timeline remains in memory. Each take is available on its own lane:
+
+- Drag a take label onto a cycle or click an empty cell to place a clip.
+- Drag a placed clip along its lane to move it. Select a clip to enter its
+  start (one-based cycle) and repeat count, apply, duplicate or remove.
+- Set the total number of cycles (including intentional silence), up to
+  120 seconds and 64 cycles, with at most 128 clips. Same-lane overlaps
+  are rejected; different lanes may play simultaneously.
+- Click a ruler cycle to set the preview start. Preview and export use
+  the same sample-clock renderer, current mixer gains, mute and pitch.
+  Live Solo is ignored so auditioning does not accidentally omit tracks.
+  Return to Live Jam to adjust the mixer. Playback is stopped while editing.
+- **EXPORT WAV** creates a stereo 48 kHz PCM song from beginning to end,
+  not just one loop. Very short edge ramps reduce clicks; the result is
+  peak-normalized only if needed to avoid clipping.
+- **EXPORT TIMING JSON** records sample rate, master cycle frames, total
+  frames, duration, and each clip's frame/second offset, length, repeat
+  count and track settings. It is a cue sheet for future video sync, not
+  a video file or a self-contained project. Export the audio separately.
+
+No new model or cloud service is involved. Arrangement references active
+takes: deleting a take removes its placements, and New Jam/refresh clears
+the timeline. Export before restarting. This is a bounded first editor,
+not yet a persistent project format, video renderer, or arbitrary beat-level
+DAW. Test actual Chrome drag/drop, audio output and memory on the Mac.
