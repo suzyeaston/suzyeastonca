@@ -116,6 +116,53 @@
   const wet=Math.max(0,Math.min(.7,(Number(percent)||0)/100));
   return {dry:1-.4*wet,wet};
  }
- const api={pitchName,transposedChords,pitchShiftChannels,reverbImpulse,reverbGains,sumChannels,BANKS,CHORD_KEYS,CHORD_ROWS,nextBoundary,countInPlan,phaseOffset,fadeEdges,gainFromDb,rmsDb,chordKeyIndex};
+ // Arrangement uses integer master-loop cycles as its grid and exact sample
+ // offsets as its edit/export clock. Hard bounds protect small local Macs.
+ const ARR_MAX_SECONDS=120,ARR_MAX_CLIPS=128;
+ function arrangementLimit(cycleFrames,rate){
+  return Number.isInteger(cycleFrames)&&cycleFrames>0?Math.min(64,Math.floor(ARR_MAX_SECONDS*rate/cycleFrames)):0;
+ }
+ function validateArrangement(clips,cycles,cycleFrames,rate,tracks){
+  if(!Number.isInteger(cycles)||cycles<1||cycles>arrangementLimit(cycleFrames,rate))throw Error("Arrangement must fit within 120 seconds and 64 cycles.");
+  if(clips.length>ARR_MAX_CLIPS)throw Error("Maximum 128 clips.");
+  const ids=new Set();
+  for(const clip of clips){
+   if(ids.has(clip.id)||!tracks.has(clip.track)||!Number.isInteger(clip.start)||!Number.isInteger(clip.repeats)||clip.start<0||clip.repeats<1||clip.start+clip.repeats>cycles)throw Error("Clip must fit inside the timeline on an existing take.");
+   ids.add(clip.id);
+  }
+  for(let i=0;i<clips.length;i++)for(let j=i+1;j<clips.length;j++){
+   const a=clips[i],b=clips[j];if(a.track===b.track&&a.start<b.start+b.repeats&&b.start<a.start+a.repeats)throw Error("Clips on the same take cannot overlap.");
+  }
+ }
+ function renderArrangement(target,clips,cycles,cycleFrames,rate,tracks,master=1){
+  validateArrangement(clips,cycles,cycleFrames,rate,tracks);
+  if(target.length!==cycles*cycleFrames||target.numberOfChannels!==2)throw Error("Invalid arrangement output.");
+  for(let c=0;c<2;c++){
+   const out=target.getChannelData(c);out.fill(0);
+   for(const clip of clips){
+    const t=tracks.get(clip.track);if(t.muted)continue;
+    const input=t.buffer.getChannelData(Math.min(c,t.buffer.numberOfChannels-1)),n=Math.min(input.length,cycleFrames),gain=t.gain*master;
+    const fade=cycleFrames>=512?Math.min(144,Math.floor(n/4)):0;
+    for(let rep=0;rep<clip.repeats;rep++){
+     const offset=(clip.start+rep)*cycleFrames;
+     for(let i=0;i<n;i++){
+      const edge=fade?Math.min(1,i/fade,(n-1-i)/fade):1;
+      out[offset+i]+=input[i]*gain*edge;
+     }
+    }
+   }
+  }
+  let peak=1;
+  for(let c=0;c<2;c++)for(const v of target.getChannelData(c))peak=Math.max(peak,Math.abs(v));
+  if(peak>1)for(let c=0;c<2;c++){const out=target.getChannelData(c);for(let i=0;i<out.length;i++)out[i]/=peak;}
+  return target;
+ }
+ function arrangementManifest(clips,cycles,cycleFrames,rate,tracks,master=1){
+  validateArrangement(clips,cycles,cycleFrames,rate,tracks);
+  return {format:"toast-arrangement-v1",sampleRate:rate,cycleFrames,totalFrames:cycles*cycleFrames,durationSeconds:cycles*cycleFrames/rate,masterGain:master,clips:clips.map(c=>{
+   const t=tracks.get(c.track);return {id:c.id,track:c.track,name:t.name,startCycle:c.start,repeats:c.repeats,startFrame:c.start*cycleFrames,durationFrames:c.repeats*cycleFrames,startSeconds:c.start*cycleFrames/rate,durationSeconds:c.repeats*cycleFrames/rate,gain:t.gain,muted:t.muted,semitones:t.transpose||0};
+  })};
+ }
+ const api={ARR_MAX_SECONDS,ARR_MAX_CLIPS,arrangementLimit,validateArrangement,renderArrangement,arrangementManifest,pitchName,transposedChords,pitchShiftChannels,reverbImpulse,reverbGains,sumChannels,BANKS,CHORD_KEYS,CHORD_ROWS,nextBoundary,countInPlan,phaseOffset,fadeEdges,gainFromDb,rmsDb,chordKeyIndex};
  if(typeof module==="object"&&module.exports)module.exports=api;else root.ToastLooper=api;
 })(typeof globalThis!=="undefined"?globalThis:this);
