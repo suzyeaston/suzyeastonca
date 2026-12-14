@@ -214,7 +214,7 @@ the timeline remains in memory. Each take is available on its own lane:
   Return to Live Jam to adjust the mixer. Playback is stopped while editing.
 - **EXPORT WAV** creates a stereo 48 kHz PCM song from beginning to end,
   not just one loop. Very short edge ramps reduce clicks; the result is
-  peak-normalized only if needed to avoid clipping.
+  attenuated only if needed to keep sample peaks at or below −1 dBFS.
 - **EXPORT TIMING JSON** records sample rate, master cycle frames, total
   frames, duration, and each clip's frame/second offset, length, repeat
   count and track settings. It is a cue sheet for future video sync, not
@@ -225,3 +225,29 @@ takes: deleting a take removes its placements, and New Jam/refresh clears
 the timeline. Export before restarting. This is a bounded first editor,
 not yet a persistent project format, video renderer, or arbitrary beat-level
 DAW. Test actual Chrome drag/drop, audio output and memory on the Mac.
+
+
+## AI audio quality / click diagnosis
+
+The browser checks each newly decoded Magenta response before adding it to
+the mixer. An offline stereo-linked de-click pass looks for isolated
+sub-millisecond impulses with unusually large sample differences and a rapid
+polarity reversal relative to adjacent audio. Only detected regions are
+interpolated; no blanket low-pass filter or compressor is applied to the
+take. The current clean take is used for live playback, AI listening
+snapshots, pitch shifts, and arrangement export. The original response
+remains in memory. **CLEAN ON / RAW** on each AI mixer strip compares the
+cleaned and original versions at the selected pitch (zero pitch to hear or
+export the original). The caption reports repair count; the control tooltip
+also reports original near-full-scale sample count, which alone does not
+prove clipping. The detector is conservative but may occasionally mistake a
+sharp intentional transient for a click; bypass it if the musical attack is
+affected. It cannot reconstruct sustained clipping or other model distortion.
+
+Live cycle playback and both mix renderers use the same short edge fades.
+The live mixer reserves 1 dB of sample-peak headroom; rendered mixes are
+attenuated only above −1 dBFS, without making quiet takes louder or changing
+relative track gains. This is sample-peak protection, not true-peak mastering.
+Capture and original AI sample buffers are not overwritten. To isolate a
+remaining defect, solo the generated take, compare CLEAN and RAW at zero
+pitch, export its individual WAV, and compare with the arrangement WAV.
