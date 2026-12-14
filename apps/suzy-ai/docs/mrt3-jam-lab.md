@@ -358,9 +358,9 @@ headroom). Human-only excludes AI, uses unmuted human/import faders and ignores
 solo/master. Latest and named-take inputs bypass fader/mute/solo/master.
 The microphone monitor is not included; finish the vocal take first.
 
-With capture enabled, the local server prints TOAST_QA JSON lines containing
+Each correlated render now prints TOAST_QA JSON lines on the local server containing
 the same request ID, validated input WAV SHA-256, output SHA-256, lengths,
-role, status and elapsed time. The browser hashes both captured WAVs and
+role, status and elapsed time. The browser hashes both request and response WAVs and
 checks them against the server receipts. MATCH verifies byte integrity at the
 CLI file boundary, not that the neural network attended to every instrument.
 No server-side audio files persist beyond the existing temporary render
@@ -388,3 +388,52 @@ track names and prompt text, WAVs contain your music.
 Automated tests exercise actual request PCM and fake CLI boundary hashes;
 physical Mac microphone, Chrome audio and MRT3 musical behavior remain
 on-device QA.
+
+
+## TOAST//SCORE v1 — a composition with an audit trail
+
+Open **TOAST//SCORE** beside the jam and arrangement tabs. Give the composition
+a title and optionally add notes about what you hear or intend. Opening the
+score does not stop the jam. The score follows the live session from the first
+take; it does not require enabling QA audio capture.
+
+- **EXPORT SCORE JSON** saves the versioned session metadata, event sequence,
+  current take revisions, render dependency graph, mixer state and arrangement.
+- **EXPORT NOTATION** saves a readable text score with musical control targets,
+  render role/prompt, take ancestry, measured conditioning levels, receipt
+  status, and the arrangement in audio sample frames.
+- **EVENTS JSONL** saves timestamped events in a machine-readable sequence.
+
+Each take has a stable session-scoped identity; pitch and de-click edits create
+new revisions and removed takes remain in the ledger. Each AI request records
+the exact take revisions and weights used, conditioning group RMS/peak,
+headroom and final peak-limiting gain, quantized PCM measurements and byte
+receipts. The browser round-trip and server handler elapsed times are separate:
+they are not direct measurements of audio callback glitches or GPU compute alone.
+Failed or rejected generations do not become successful takes. Capture records
+include scheduled sample frames and available capture diagnostics. Voice
+notation describes selected chord/note targets and settings, not a transcription
+of the singer's performed pitches. The mix and arrangement reflect their
+current state at the time of export.
+
+The score records metadata only, with a bounded event/identity history (4,096
+events, approximately 3 MiB of event JSON, 256 take identities and 256 render
+identities); retention losses are explicitly marked. Export before reset or
+reload. No audio is embedded, no additional model is loaded, and nothing is
+sent to a cloud service. For the exact conditioning WAV and raw model response,
+still opt into the separate bounded QA capture and export those files while
+available. Prompts and notes may be personal, so review exports before sharing.
+
+Version 1 is not a project re-import, automatic disk save, deterministic
+regeneration, MIDI transcription, or video synchronization system. It does
+not change existing mixer normalization, DSP or scheduling priorities. Future
+versions can use the stable identities, sample-clock coordinates and ancestry
+to build an editable musical score and sync a video timeline. On-device
+listening and audio performance still require Mac QA.
+
+Suggested smoke test: record a vocal loop and change chord targets during it;
+generate a chamber-string response from human layers, then an AI response from
+the audible mix with both tracks active. Check the score's dependencies, input
+weights, timing and receipts. Transpose a take, remove one, and arrange the
+remaining clips; verify the score preserves their lineage and final arrangement.
+Export the three score formats before starting a new session.
