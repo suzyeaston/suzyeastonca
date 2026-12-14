@@ -162,11 +162,18 @@ function resetJam(){
 function demo(){const b=allocate(1,4*rate),a=b.getChannelData(0),notes=[55,65.41,73.42,82.41,55,73.42,65.41,41.20];for(let i=0;i<a.length;i++){const t=i/rate%0.5,f=notes[Math.floor(i/(rate/2))];a[i]=(Math.sin(2*Math.PI*f*t)+.3*Math.sin(4*Math.PI*f*t))*Math.min(t*200,1)*Math.exp(-5*t)*.48;}setSource(b,"Original test bass");}
 function wav(b){const ch=b.numberOfChannels,n=b.length,arr=new ArrayBuffer(44+n*ch*2),v=new DataView(arr),str=(at,s)=>{for(let i=0;i<s.length;i++)v.setUint8(at+i,s.charCodeAt(i));};str(0,"RIFF");v.setUint32(4,arr.byteLength-8,true);str(8,"WAVE");str(12,"fmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,ch,true);v.setUint32(24,rate,true);v.setUint32(28,rate*ch*2,true);v.setUint16(32,ch*2,true);v.setUint16(34,16,true);str(36,"data");v.setUint32(40,n*ch*2,true);for(let i=0;i<n;i++)for(let c=0;c<ch;c++){const x=Math.max(-1,Math.min(1,b.getChannelData(c)[i]));v.setInt16(44+(i*ch+c)*2,x<0?x*32768:x*32767,true);}return arr;}
 function b64(buf){let s="",a=new Uint8Array(buf);for(let i=0;i<a.length;i+=16384)s+=String.fromCharCode(...a.subarray(i,i+16384));return btoa(s);}
+function prepareAI(b){
+ const channels=Array.from({length:b.numberOfChannels},(_,i)=>b.getChannelData(i)),analysis=ToastLooper.declickChannels(channels,rate);
+ let clean=b;
+ if(analysis.spans.length){clean=allocate(b.numberOfChannels,b.length);analysis.channels.forEach((data,i)=>clean.copyToChannel(data,i));}
+ return {clean,clicks:analysis.spans.length,nearFullScale:analysis.nearFullScale};
+}
 function appendAI(b,role,prompt,input){
  if(aiTakes.length>=8)throw Error("Eight AI layers maximum. Export/remove a layer first.");
- const take={id:nextAIId++,buffer:b,original:b,transpose:0,role,prompt,input,peak:peak(b),gain:.6,muted:false,name:"AI "+role};
+ const repair=prepareAI(b);
+ const take={id:nextAIId++,buffer:repair.clean,original:repair.clean,rawBuffer:b,cleanBuffer:repair.clean,clicks:repair.clicks,nearFullScale:repair.nearFullScale,declick:true,transpose:0,role,prompt,input,peak:peak(repair.clean),gain:.6,muted:false,name:"AI "+role};
  aiTakes.push(take);
- if(nodes.length&&anchor){const at=Math.max(anchor,ctx.currentTime+.04);addPlayback(b,at,ToastLooper.phaseOffset(anchor,durationFrames()/rate,at));}
+ if(nodes.length&&anchor){const at=Math.max(anchor,ctx.currentTime+.04);addPlayback(take.buffer,at,ToastLooper.phaseOffset(anchor,durationFrames()/rate,at));}
  drawLayers();updateGain();refresh();return take;
 }
 function renderInput(kind){
@@ -204,7 +211,7 @@ async function generate(){
  try{const r=await fetch("/api/render",{method:"POST",headers:{...headers,"Content-Type":"application/json"},body:JSON.stringify({wav:b64(wav(input)),role,prompt,ack:true})});if(!r.ok){const e=await r.json();throw Error(e.error||"Generation failed.");}
  const b=await decode(await r.arrayBuffer());if(mine!==action)return;
  const take=appendAI(b,role,prompt,kind);
- message("AI take "+take.id+" ready · "+((Date.now()-startTime)/1000).toFixed(1)+" sec elapsed · added as a new mixer track. Earlier tracks keep playing.");
+ message("AI take "+take.id+" ready · "+((Date.now()-startTime)/1000).toFixed(1)+" sec elapsed · added as a new mixer track. Earlier tracks keep playing."+(take.clicks?" De-click repaired "+take.clicks+" isolated impulses.":"")+(take.nearFullScale?" Original contains near-full-scale samples; compare RAW if needed.":""));
  }
  catch(e){message(e.message,true);}finally{clearInterval(timer);busy=false;refresh();}
 }
@@ -214,7 +221,7 @@ function levels(){
  const l=[audible("A",!source||$("muteA").checked,amount("gainA"))];
  for(const layer of voiceLayers)l.push(audible("V"+layer.id,layer.muted,layer.gain));
  for(const layer of aiTakes)l.push(audible("M"+layer.id,layer.muted,layer.gain));
- const p=[sourcePeak,...voiceLayers.map(v=>v.peak),...aiTakes.map(v=>v.peak)],safe=Math.max(1,l.reduce((sum,v,i)=>sum+v*p[i],0));
+ const p=[sourcePeak,...voiceLayers.map(v=>v.peak),...aiTakes.map(v=>v.peak)],safe=Math.max(1,l.reduce((sum,v,i)=>sum+v*p[i],0)/ToastLooper.MIX_CEILING);
  const master=amount("masterGain");return l.map(v=>v/safe*master);
 }
 function toggleSolo(key){if(solo.has(key))solo.delete(key);else solo.add(key);updateGain();}
@@ -231,6 +238,7 @@ function syncMixer(){
   ctl.value.textContent=Math.round(layer.gain*100)+"%";ctl.pitch.value=String(layer.transpose);
   ctl.mute.textContent=layer.muted?"MUTED":"MUTE";ctl.mute.classList.toggle("mute-on",layer.muted);ctl.mute.setAttribute("aria-pressed",String(layer.muted));
   ctl.solo.textContent=solo.has(prefix+layer.id)?"SOLO ON":"SOLO";ctl.solo.setAttribute("aria-pressed",String(solo.has(prefix+layer.id)));
+  if(prefix==="M"&&ctl.clean){ctl.clean.textContent=layer.declick?"CLEAN ON":"RAW";ctl.clean.setAttribute("aria-pressed",String(layer.declick));ctl.clean.title=layer.clicks+" short impulse repairs · "+layer.nearFullScale+" original near-full-scale samples · click to compare";ctl.caption.textContent="AI LOOP "+String(layer.id).padStart(2,"0")+" · "+layer.buffer.duration.toFixed(1)+"s · "+(layer.declick?layer.clicks+" repaired":"raw");}
   ctl.remove.disabled=!!voiceTake;ctl.row.classList.toggle("is-muted",layer.muted);ctl.row.classList.toggle("is-solo",solo.has(prefix+layer.id));
  }
  $("mixerStatus").textContent=solo.size?solo.size+" SOLOED · mute still applies":voiceTake?"CAPTURING · mix while recording":durationFrames()?"Faders live · affects playback & mix export":"Record a loop to add a channel.";
@@ -264,12 +272,21 @@ function transposeLayer(layer,isAI,st){
  const ctl=(isAI?aiControls:mixerControls).get(layer.id);if(ctl)wave(ctl.canvas,b,isAI?"#a6ead0":"#ff9ebc");
  updateGain();refresh();
 }
+function toggleAIClean(layer){
+ const index=aiTakes.indexOf(layer);if(index<0)return;
+ const clean=!layer.declick,original=clean?layer.cleanBuffer:layer.rawBuffer;
+ const b=shiftedBuffer(original,layer.transpose);
+ layer.declick=clean;layer.original=original;layer.buffer=b;layer.peak=peak(b);
+ replacePlayingChannel(1+voiceLayers.length+index,b);
+ const ctl=aiControls.get(layer.id);if(ctl)wave(ctl.canvas,b,"#a6ead0");
+ updateGain();refresh();message(clean?"AI de-click on · "+layer.clicks+" isolated impulses repaired.":"AI de-click bypassed · original generated audio.");
+}
 function transposeSource(st){
  if(!sourceOriginal||!Number.isInteger(st)||Math.abs(st)>12)return;
  const b=shiftedBuffer(sourceOriginal,st);source=b;sourceTranspose=st;sourcePeak=peak(b);
  replacePlayingChannel(0,b);wave("waveA",b,"#ff9ebc");updateGain();refresh();
 }
-function pad(b,n){const p=allocate(2,n);if(b)for(let c=0;c<2;c++)p.copyToChannel(b.getChannelData(Math.min(c,b.numberOfChannels-1)).subarray(0,n),c);return p;}
+function pad(b,n){const p=allocate(2,n);if(b)for(let c=0;c<2;c++){const a=b.getChannelData(Math.min(c,b.numberOfChannels-1)),frames=Math.min(a.length,n),out=p.getChannelData(c),fade=ToastLooper.cycleFadeFrames(frames,n,rate);for(let i=0;i<frames;i++)out[i]=a[i]*ToastLooper.cycleEdge(i,frames,fade);}return p;}
 function durationFrames(){return cycleFrames;}
 function stop(){cancelVoiceTake();transport++;anchor=0;for(const n of nodes){try{n.stop();}catch(e){}n.disconnect();}for(const g of gains)g.disconnect();nodes=[];gains=[];refresh();}
 function addPlayback(b,t,offset=0,index=nodes.length){const node=ctx.createBufferSource(),gain=ctx.createGain();node.buffer=pad(b,durationFrames());node.loop=$("loop").checked;gain.gain.value=levels()[index]||0;node.connect(gain).connect(ctx.destination);nodes.splice(index,0,node);gains.splice(index,0,gain);node.start(t,offset);return node;}
@@ -278,8 +295,8 @@ function mixBuffers(buffers,weights){
  const n=durationFrames(),out=allocate(2,n);
  for(let c=0;c<2;c++){
   const target=out.getChannelData(c),stems=buffers.map(b=>b?b.getChannelData(Math.min(c,b.numberOfChannels-1)):null);
-  target.set(ToastLooper.sumChannels(stems,weights,n));
- }const max=Math.max(1,peak(out));if(max>1)for(let c=0;c<2;c++){const data=out.getChannelData(c);for(let i=0;i<n;i++)data[i]/=max;}return out;
+  target.set(ToastLooper.sumChannels(stems,weights,n,rate));
+ }return ToastLooper.limitMix(out);
 }
 function mix(){return mixBuffers([source,...voiceLayers.map(v=>v.buffer),...aiTakes.map(v=>v.buffer)],levels());}
 function download(b,name){if(!b)return;const url=URL.createObjectURL(new Blob([wav(b)],{type:"audio/wav"})),a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
@@ -465,9 +482,10 @@ function drawLayers(){
    const mute=button("MUTE",()=>{layer.muted=!layer.muted;updateGain();});
    const soloButton=button("SOLO",()=>toggleSolo(prefix+layer.id));
    button("WAV",()=>download(layer.buffer,"TOAST-"+(isAI?"ai":"voice")+"-"+layer.id+".wav"));
+   const clean=isAI?button("CLEAN ON",()=>{try{toggleAIClean(layer);}catch(e){message(e.message,true);}}):null;
    const remove=button("×",()=>{if(window.confirm("Remove this "+(isAI?"AI":"human")+" loop and any clips using it in Arrangement?"))removeLayer(layer,isAI);});remove.setAttribute("aria-label","Remove "+name.textContent);
    const caption=document.createElement("span");caption.className="mix-caption";caption.textContent=(isAI?"AI LOOP ":"LOOP ")+String(layer.id).padStart(2,"0")+" · "+layer.buffer.duration.toFixed(1)+"s";if(isAI)caption.title=layer.prompt+" · input: "+layer.input;
-   row.append(head,canvas,gain,pitchLabel,actions,caption);h.append(row);controls.set(layer.id,{row,gain,value,mute,solo:soloButton,remove,pitch,canvas});
+   row.append(head,canvas,gain,pitchLabel,actions,caption);h.append(row);controls.set(layer.id,{row,gain,value,mute,solo:soloButton,remove,pitch,canvas,clean,caption});
   }
  }
  syncMixer();

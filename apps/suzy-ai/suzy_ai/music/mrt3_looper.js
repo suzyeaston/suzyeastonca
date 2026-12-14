@@ -47,9 +47,9 @@
   return CHORD_KEYS.indexOf(String(event.key||"").toLowerCase());
  }
  // Mix one fixed cycle; trim long clips and pad short ones.
- function sumChannels(stems,weights,frames){
+ function sumChannels(stems,weights,frames,rate=0){
   const out=new Float32Array(frames);
-  for(let k=0;k<stems.length;k++){const a=stems[k],g=weights[k]||0;if(a&&g)for(let i=0;i<Math.min(frames,a.length);i++)out[i]+=a[i]*g;}
+  for(let k=0;k<stems.length;k++){const a=stems[k],g=weights[k]||0;if(a&&g){const n=Math.min(frames,a.length),fade=rate?cycleFadeFrames(n,frames,rate):0;for(let i=0;i<n;i++)out[i]+=a[i]*g*cycleEdge(i,n,fade);}}
   return out;
  }
  // Four-note palette transposition; original spelling retained at zero.
@@ -142,20 +142,17 @@
    for(const clip of clips){
     const t=tracks.get(clip.track);if(t.muted)continue;
     const input=t.buffer.getChannelData(Math.min(c,t.buffer.numberOfChannels-1)),n=Math.min(input.length,cycleFrames),gain=t.gain*master;
-    const fade=cycleFrames>=512?Math.min(144,Math.floor(n/4)):0;
+    const fade=cycleFadeFrames(n,cycleFrames,rate);
     for(let rep=0;rep<clip.repeats;rep++){
      const offset=(clip.start+rep)*cycleFrames;
      for(let i=0;i<n;i++){
-      const edge=fade?Math.min(1,i/fade,(n-1-i)/fade):1;
+      const edge=cycleEdge(i,n,fade);
       out[offset+i]+=input[i]*gain*edge;
      }
     }
    }
   }
-  let peak=1;
-  for(let c=0;c<2;c++)for(const v of target.getChannelData(c))peak=Math.max(peak,Math.abs(v));
-  if(peak>1)for(let c=0;c<2;c++){const out=target.getChannelData(c);for(let i=0;i<out.length;i++)out[i]/=peak;}
-  return target;
+  return limitMix(target);
  }
  function arrangementManifest(clips,cycles,cycleFrames,rate,tracks,master=1){
   validateArrangement(clips,cycles,cycleFrames,rate,tracks);
@@ -163,6 +160,67 @@
    const t=tracks.get(c.track);return {id:c.id,track:c.track,name:t.name,startCycle:c.start,repeats:c.repeats,startFrame:c.start*cycleFrames,durationFrames:c.repeats*cycleFrames,startSeconds:c.start*cycleFrames/rate,durationSeconds:c.repeats*cycleFrames/rate,gain:t.gain,muted:t.muted,semitones:t.transpose||0};
   })};
  }
- const api={ARR_MAX_SECONDS,ARR_MAX_CLIPS,arrangementLimit,validateArrangement,renderArrangement,arrangementManifest,pitchName,transposedChords,pitchShiftChannels,reverbImpulse,reverbGains,sumChannels,BANKS,CHORD_KEYS,CHORD_ROWS,nextBoundary,countInPlan,phaseOffset,fadeEdges,gainFromDb,rmsDb,chordKeyIndex};
+ // Conservative offline impulse repair for generated takes. Compare each
+ // single-sample difference with the local broadband difference RMS outside
+ // the suspect burst. Only isolated, fast polarity reversals qualify; avoid
+ // smoothing entire percussion attacks or filtering the whole track.
+ function declickChannels(channels,rate){
+  const n=channels[0]?.length||0;
+  if(!n||channels.length>2||channels.some(a=>a.length!==n)||!Number.isFinite(rate)||rate<8000||rate>96000||n>rate*8.02)throw Error("Invalid AI audio");
+  let peak=0,nearFullScale=0;
+  for(const a of channels)for(const s of a){if(!Number.isFinite(s))throw Error("AI audio contains non-finite samples");peak=Math.max(peak,Math.abs(s));if(Math.abs(s)>=.999)nearFullScale++;}
+  const radius=Math.round(rate*.002),guard=Math.max(3,Math.round(rate*.00025)),join=Math.max(3,Math.round(rate*.0004)),maxBurst=Math.max(5,Math.round(rate*.00065));
+  if(n<2*radius+1||!peak)return {channels,spans:[],peak,nearFullScale};
+  const delta=new Float32Array(n),energy=new Float64Array(n+1);
+  for(let i=1;i<n;i++){let d=0;for(const a of channels)d=Math.max(d,Math.abs(a[i]-a[i-1]));delta[i]=d;energy[i+1]=energy[i]+d*d;}
+  const rms=i=>Math.sqrt(Math.max(0,(energy[i+radius+1]-energy[i+guard+1]+energy[i-guard]-energy[i-radius])/(2*(radius-guard))));
+  const candidates=[];
+  for(let i=radius;i<n-radius;i++){
+   const d=delta[i],background=rms(i);
+   if(d<Math.max(peak*.055,8*background,1e-5))continue;
+   // A click is a brief excursion and return, not a sustained step. Require
+   // opposite slopes in the same channel within the guard window.
+   let reversal=false;
+   for(const a of channels){
+    const slope=a[i]-a[i-1];
+    if(Math.abs(slope)<d*.75)continue;
+    for(let j=i-guard;j<=i+guard;j++)if((a[j]-a[j-1])*slope<0&&Math.abs(a[j]-a[j-1])>=Math.abs(slope)*.25){reversal=true;break;}
+    if(reversal)break;
+   }
+   if(reversal)candidates.push(i);
+  }
+  const groups=[];
+  for(const i of candidates){const last=groups.at(-1);if(last&&i-last.end<=join)last.end=i;else groups.push({start:i,end:i});}
+  const spans=[];
+  for(const g of groups){
+   if(g.end-g.start+1>maxBurst)continue;
+   // Repair a sub-millisecond region using the unaffected adjacent samples;
+   // apply the same edit coordinates in both channels to preserve stereo.
+   const start=g.start-guard,end=g.end+guard;
+   if(end-start>maxBurst+2*guard)continue;
+   const last=spans.at(-1);if(last&&start<=last.end){continue;}
+   spans.push({start,end});
+  }
+  if(!spans.length)return {channels,spans,peak,nearFullScale};
+  const cleaned=channels.map(a=>new Float32Array(a));
+  for(const {start,end} of spans)for(const a of cleaned){
+   const left=a[start],right=a[end];
+   for(let i=start+1;i<end;i++)a[i]=left+(right-left)*(i-start)/(end-start);
+  }
+  return {channels:cleaned,spans,peak,nearFullScale};
+ }
+ // Identical click-free cycle edges for live loops and both mix exporters.
+ function cycleFadeFrames(frames,cycleFrames,rate){return cycleFrames>=512?Math.min(Math.round(rate*.003),Math.floor(frames/4)):0;}
+ function cycleEdge(frame,frames,fade){
+  return fade?Math.min(1,frame/fade,(frames-1-frame)/fade):1;
+ }
+ const MIX_CEILING=10**(-1/20);
+ function limitMix(buffer){
+  let peak=0;
+  for(let c=0;c<buffer.numberOfChannels;c++)for(const s of buffer.getChannelData(c))peak=Math.max(peak,Math.abs(s));
+  if(peak>MIX_CEILING){const gain=MIX_CEILING/peak;for(let c=0;c<buffer.numberOfChannels;c++){const a=buffer.getChannelData(c);for(let i=0;i<a.length;i++)a[i]*=gain;}}
+  return buffer;
+ }
+ const api={declickChannels,cycleFadeFrames,cycleEdge,MIX_CEILING,limitMix,ARR_MAX_SECONDS,ARR_MAX_CLIPS,arrangementLimit,validateArrangement,renderArrangement,arrangementManifest,pitchName,transposedChords,pitchShiftChannels,reverbImpulse,reverbGains,sumChannels,BANKS,CHORD_KEYS,CHORD_ROWS,nextBoundary,countInPlan,phaseOffset,fadeEdges,gainFromDb,rmsDb,chordKeyIndex};
  if(typeof module==="object"&&module.exports)module.exports=api;else root.ToastLooper=api;
 })(typeof globalThis!=="undefined"?globalThis:this);

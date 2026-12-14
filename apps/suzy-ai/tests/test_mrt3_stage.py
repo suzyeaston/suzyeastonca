@@ -102,6 +102,8 @@ class StageTests(unittest.TestCase):
             self.assertIn(control, page)
         for control in ("liveTab", "arrTab", "arrGrid", "arrLength", "arrRepeat", "arrExport", "arrManifest", "arrPlay", "arrStop"):
             self.assertIn('id="'+control+'"', page)
+        for control in ("prepareAI", "declickChannels", "CLEAN ON", "toggleAIClean", "MIX_CEILING"):
+            self.assertIn(control, page)
         self.assertIn("Dry input test", page)
         self.assertIn("v.trim.connect(v.dryGain).connect(v.monitorLimiter)", page)
         self.assertIn("v.monitor.gain.value=0", page)
