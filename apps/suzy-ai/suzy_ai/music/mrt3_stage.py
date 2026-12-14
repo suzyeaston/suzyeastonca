@@ -4,15 +4,18 @@ from __future__ import annotations
 import argparse
 import base64
 import binascii
+import hashlib
 import hmac
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
+import re
 import secrets
 import socket
 import subprocess
 import tempfile
 import threading
+import time
 import wave
 
 from . import mrt3_lab
@@ -49,7 +52,7 @@ class Accompaniment:
                 self.process.terminate()
             return True
 
-    def render(self, data):
+    def render(self, data, *, trace=None):
         if not isinstance(data, dict) or set(data) != {"wav", "role", "prompt", "ack"}:
             raise ValueError("Expected audio, role, prompt and memory confirmation.")
         role, prompt = data["role"], data["prompt"]
@@ -82,6 +85,14 @@ class Accompaniment:
                         raise ValueError("Expected 48 kHz, 16-bit PCM audio.")
                     if len(w.readframes(w.getnframes())) != w.getnframes() * w.getnchannels() * 2:
                         raise ValueError("Incomplete WAV audio.")
+                    input_seconds = w.getnframes() / w.getframerate()
+                    input_channels = w.getnchannels()
+                if trace is not None:
+                    # Identify the actual validated file supplied to the local CLI.
+                    trace.update(input_sha256=hashlib.sha256(source.read_bytes()).hexdigest(),
+                                 input_bytes=len(wav), input_seconds=input_seconds,
+                                 input_channels=input_channels, role=role, model="mrt3_base")
+                    print("TOAST_QA " + json.dumps({**trace, "event": "input"}), flush=True)
                 with self.state_lock:
                     if self.cancelled:
                         raise RuntimeError("Render cancelled.")
@@ -101,7 +112,10 @@ class Accompaniment:
                     raise RuntimeError("MRT3 exited unsuccessfully; see the Terminal for diagnostics.")
                 if not output.is_file() or not 44 < output.stat().st_size <= MAX_OUTPUT:
                     raise RuntimeError("No valid bounded audio output was produced.")
-                return output.read_bytes()
+                result = output.read_bytes()
+                if trace is not None:
+                    trace.update(output_sha256=hashlib.sha256(result).hexdigest(), output_bytes=len(result))
+                return result
         finally:
             with self.state_lock:
                 self.process = None
@@ -112,7 +126,7 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         pass
 
-    def reply(self, code, payload, mime="application/json; charset=utf-8"):
+    def reply(self, code, payload, mime="application/json; charset=utf-8", extra_headers=None):
         raw = payload if isinstance(payload, bytes) else json.dumps(payload).encode()
         self.send_response(code)
         for key, value in {
@@ -122,6 +136,8 @@ class Handler(BaseHTTPRequestHandler):
             "Content-Security-Policy": "default-src 'none'; script-src 'self' 'unsafe-inline'; worker-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; media-src blob:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
             "Permissions-Policy": "microphone=(self), midi=(self), camera=()",
         }.items():
+            self.send_header(key, value)
+        for key, value in (extra_headers or {}).items():
             self.send_header(key, value)
         self.end_headers()
         try:
@@ -161,6 +177,12 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200, {"cancelled": self.server.engine.cancel()})
         if self.path != "/api/render":
             return self.reply(404, {"error": "Unknown action."})
+        qa_id = self.headers.get("X-Toast-QA", "")
+        if qa_id and not re.fullmatch(r"[a-zA-Z0-9-]{1,64}", qa_id):
+            return self.reply(400, {"error": "Invalid QA request ID."})
+        trace = {"id": qa_id} if qa_id else None
+        started = time.monotonic()
+        status = "rejected"
         try:
             size = int(self.headers.get("Content-Length", "0"))
             if not 0 < size <= MAX_BODY or self.headers.get_content_type() != "application/json":
@@ -168,13 +190,26 @@ class Handler(BaseHTTPRequestHandler):
             self.connection.settimeout(20)
             data = json.loads(self.rfile.read(size))
             self.connection.settimeout(None)
-            return self.reply(200, self.server.engine.render(data), "audio/wav")
+            result = self.server.engine.render(data, trace=trace) if trace is not None else self.server.engine.render(data)
+            status = "complete"
+            extra = {}
+            if trace is not None:
+                extra["X-Toast-QA"] = qa_id
+                extra["X-Toast-QA-Input-SHA256"] = trace.get("input_sha256", "")
+                extra["X-Toast-QA-Output-SHA256"] = trace.get("output_sha256", "")
+            return self.reply(200, result, "audio/wav", extra)
         except RenderBusy as exc:
+            status = "busy"
             return self.reply(409, {"error": str(exc)})
         except (ValueError, TypeError, EOFError, wave.Error, UnicodeError) as exc:
             return self.reply(400, {"error": str(exc)[:240]})
         except (RuntimeError, OSError) as exc:
+            status = "failed"
             return self.reply(503, {"error": str(exc)[:240]})
+        finally:
+            if trace is not None:
+                print("TOAST_QA " + json.dumps({**trace, "event": status,
+                                              "elapsed_seconds": round(time.monotonic() - started, 3)}), flush=True)
 
 
 def make_server(port=7346, engine=None):
