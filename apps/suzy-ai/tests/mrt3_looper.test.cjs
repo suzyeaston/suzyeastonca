@@ -395,3 +395,66 @@ test("live loop and arrangement edges match and loud stereo sums retain one dB o
  assert.equal(out.getChannelData(0)[0],0);assert.equal(out.getChannelData(0)[191999],0);
  assert.ok(run("peak(mix())")<=limit+1e-6);
 });
+
+test("orchestral directions route only supported MRT3 roles and preserve independent prompt drafts",async()=>{
+ const {run,sand,get}=stageHarness();
+ const allowed=["bass","drums","other","bass+drums","bass+other","drums+other","bass+drums+other"];
+ const routes=JSON.parse(run("JSON.stringify(Object.values(INSTRUMENTS).map(x=>x.role))"));
+ assert.ok(routes.every(x=>allowed.includes(x)));
+ run('chooseRole("strings");$("prompt").value="My evolving viola counterpoint";chooseRole("timpani")');
+ assert.match(get("prompt").value,/timpani/);
+ assert.match(get("instrumentRoute").textContent,/MRT3 drums/);
+ run('chooseRole("strings")');assert.equal(get("prompt").value,"My evolving viola counterpoint");
+ run('cycleFrames=4;const a=allocate(1,4);a.getChannelData(0).fill(.2);appendHuman(a,"Choir");chooseRole("cello");$("aiInput").value="human"');
+ let request;
+ sand.fetch=async(url,opts)=>{request=JSON.parse(opts.body);return {ok:true,arrayBuffer:async()=>new ArrayBuffer(1)}};
+ run('decode=async()=>a');await run("generate()");
+ assert.equal(request.role,"other");assert.match(request.prompt,/cello/);
+ assert.equal(run("aiTakes[0].profile"),"cello");assert.equal(run("aiTakes[0].name"),"AI Cello");
+ assert.match(run('arrangementTracks().get("M1").name'),/Cello/);
+ run('chooseRole("timpani");$("aiInput").value="track:M1";aiTakes[0].muted=true;updateGain()');
+ assert.ok(Math.abs(run('renderInput("track:M1").getChannelData(0)[1]')-.2)<1e-6);
+ await run("generate()");assert.equal(request.role,"drums");assert.equal(run("aiTakes[1].profile"),"timpani");
+ run('removeLayer(aiTakes[0],true)');assert.equal(get("aiInput").value,"human");
+});
+
+test("MIDI chord latch selects last four distinct held pitches and handles release/panic",()=>{
+ const {MidiChord}=require("../suzy_ai/music/mrt3_looper.js"),m=new MidiChord();
+ assert.deepEqual(m.receive([0x90,48,90]),[48]);
+ for(const n of [55,60,64])m.receive([0x90,n,90]);
+ assert.deepEqual(m.receive([0x90,67,90]),[55,60,64,67]);
+ assert.equal(m.receive([0x80,67,0]),null);
+ assert.equal(m.receive([0x90,64,0]),null);
+ assert.deepEqual(m.receive([0x91,72,90]),[48,55,60,72]);
+ assert.equal(m.receive([0x90,20,90]),null);
+ assert.deepEqual(m.receive([0xb0,123,0]),[]);
+ assert.deepEqual(m.receive([0x90,69,100]),[69]);
+});
+
+test("MIDI device opt-in, exact register, latch, and pad return use existing harmonizer",async()=>{
+ const {run,sand,get}=stageHarness(),device={id:"keystation",name:"Keystation Mini",state:"connected"},access={inputs:new Map([["keystation",device]])};
+ let config;
+ sand.navigator={requestMIDIAccess:async opts=>{config=opts;return access;}};
+ run('voiceSession.fx={port:{postMessage(v){globalThis.sent=v}}};drawChordPads()');
+ await run("enableMidi()");
+ assert.equal(config.sysex,false);assert.equal(get("midiDevice").value,"keystation");
+ assert.equal(typeof device.onmidimessage,"function");
+ device.onmidimessage({data:[0x90,48,100]});device.onmidimessage({data:[0x90,55,100]});device.onmidimessage({data:[0x90,60,100]});
+ assert.equal(run("JSON.stringify(sent.notes)"),"[48,55,60]");assert.equal(run("sent.register"),"played");
+ device.onmidimessage({data:[0x80,60,0]});assert.equal(run("JSON.stringify(sent.notes)"),"[48,55,60]");
+ assert.match(get("activeChord").textContent,/MIDI/);
+ run("selectVoicePad(2)");assert.equal(run("sent.register"),"close");assert.equal(run("JSON.stringify(sent.notes)"),JSON.stringify(BANKS.chamber[2][1]));
+ run('$("voiceRegister").value="played";sendVoice()');assert.equal(run("sent.register"),"played");
+ run("disableMidi()");assert.equal(device.onmidimessage,null);
+});
+
+test("expanded reverbs and phrase lengths remain bounded for local operations",()=>{
+ const {reverbImpulse}=require("../suzy_ai/music/mrt3_looper.js"),rate=48000;
+ for(const [kind,seconds,pre] of [["booth",.28,.004],["chamber",1.15,.012],["concert",2.4,.025],["dark",3.4,.038],["vault",5.2,.055]]){
+  const ir=reverbImpulse(kind,rate);assert.equal(ir.length,Math.round((seconds+pre)*rate));assert.ok(ir.every(Number.isFinite));
+  const custom=reverbImpulse(kind,rate,90);assert.equal(custom.length,Math.round(seconds*rate)+4320);assert.ok(custom.subarray(0,4320).every(x=>x===0));
+ }
+ const {run}=stageHarness();
+ for(const seconds of [2,3,4,6,8])assert.equal(run('phraseSeconds('+seconds+')'),seconds);
+ assert.equal(run('phraseSeconds(16)'),4);
+});
