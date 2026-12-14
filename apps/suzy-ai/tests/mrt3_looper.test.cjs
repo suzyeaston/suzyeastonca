@@ -458,3 +458,59 @@ test("expanded reverbs and phrase lengths remain bounded for local operations",(
  for(const seconds of [2,3,4,6,8])assert.equal(run('phraseSeconds('+seconds+')'),seconds);
  assert.equal(run('phraseSeconds(16)'),4);
 });
+
+test("virtual piano has a chromatic keyboard, safe octave range, and four-note last-press priority",()=>{
+ const {VirtualPiano,pianoKeyIndex}=require("../suzy_ai/music/mrt3_looper.js"),p=new VirtualPiano();
+ assert.deepEqual(p.layout().map(k=>k.note),Array.from({length:17},(_,i)=>60+i));
+ assert.equal(p.layout().filter(k=>k.black).length,7);
+ assert.equal(pianoKeyIndex({code:"KeyA",key:"a",target:{tagName:"BODY"}}),0);
+ assert.equal(pianoKeyIndex({key:";",target:{tagName:"BUTTON"}}),16);
+ assert.equal(pianoKeyIndex({code:"KeyW",target:{tagName:"INPUT",type:"text"}}),-1);
+ assert.equal(pianoKeyIndex({code:"KeyW",target:{tagName:"INPUT",type:"text"}},true),1);
+ assert.equal(pianoKeyIndex({code:"KeyW",metaKey:true}),-1);
+ assert.equal(pianoKeyIndex({code:"KeyW",target:{isContentEditable:true}}),-1);
+ assert.deepEqual(p.press("a",0),[60]);assert.equal(p.press("a",0),null);
+ for(const offset of [4,7,11])p.press("key:"+offset,offset);
+ assert.deepEqual(p.press("upper",12),[64,67,71,72]);
+ p.octave(1);assert.equal(p.base,72);assert.equal(p.held.size,0);
+ assert.deepEqual(p.press("a",0),[72]);
+ p.octave(-99);assert.equal(p.base,36);assert.equal(p.layout().at(-1).note,52);
+ assert.equal(p.press("out",17),null);
+});
+
+test("computer piano sends exact polyphonic notes; key releases latch and mode restores chord pads",()=>{
+ const {run,sand,get}=stageHarness();
+ run('voiceSession.fx={port:{postMessage(v){globalThis.sent=v}}};drawChordPads();setPianoMode(true)');
+ assert.equal(get("pianoPanel").hidden,false);assert.equal(get("padPanel").hidden,true);
+ assert.equal(get("pianoKeys").children.length,17);
+ const event=(code,key=code.slice(-1).toLowerCase(),target={tagName:"BODY"},extra={})=>({code,key,target,preventDefault(){this.prevented=true;},...extra});
+ const keydown=e=>{sand.event=e;run("performanceKeyDown(event)");return e;},keyup=e=>{sand.event=e;run("performanceKeyUp(event)");};
+ for(const code of ["KeyA","KeyD","KeyG","KeyJ"])assert.equal(keydown(event(code)).prevented,true);
+ assert.equal(run("JSON.stringify(sent.notes)"),"[60,64,67,71]");assert.equal(run("sent.register"),"played");
+ assert.equal(run("piano.held.size"),4);assert.match(get("activeChord").textContent,/PIANO/);
+ // Release after focus changed to a prompt; keep last chord but free ownership.
+ for(const code of ["KeyA","KeyD","KeyG","KeyJ"])keyup(event(code,"",{tagName:"TEXTAREA"}));
+ assert.equal(run("piano.held.size"),0);assert.equal(run("JSON.stringify(sent.notes)"),"[60,64,67,71]");
+ assert.match(get("pianoHeld").textContent,/latched/);
+ assert.equal(keydown(event("KeyS","s",{tagName:"TEXTAREA"})).prevented,undefined);
+ assert.equal(run("piano.held.size"),0);
+ keydown(event("KeyS","s",{tagName:"BUTTON"}));assert.equal(run("JSON.stringify(sent.notes)"),"[62]");
+ keydown(event("KeyS","s",{tagName:"BUTTON"},{repeat:true}));assert.equal(run("piano.held.size"),1);
+ run("releaseAllPiano()");assert.equal(run("piano.held.size"),0);
+ run("changePianoOctave(-1)");keydown(event("KeyA"));assert.equal(run("JSON.stringify(sent.notes)"),"[48]");
+ run("setPianoMode(false)");assert.equal(get("pianoPanel").hidden,true);assert.equal(get("padPanel").hidden,false);
+ keydown(event("KeyA"));assert.equal(run("voiceChord"),4);assert.equal(run("sent.register"),"close");
+});
+
+test("virtual mouse/pointer presses share note ownership, releases and USB MIDI remain independent",()=>{
+ const {run,get}=stageHarness();run('voiceSession.fx={port:{postMessage(v){globalThis.sent=v}}};setPianoMode(true)');
+ const e={pointerId:1,button:0,preventDefault(){}},button=get("pianoKeys").children[0];
+ button.onpointerdown(e);assert.equal(run("JSON.stringify(sent.notes)"),"[60]");
+ run('pianoPress("key:0",0)');assert.equal(run("piano.held.size"),2);
+ button.onpointercancel(e);assert.equal(run("piano.held.size"),1);
+ run('pianoRelease("key:0")');assert.equal(run("piano.held.size"),0);
+ assert.equal(run("JSON.stringify(sent.notes)"),"[60]");
+ run('handleMidi({data:[0x90,55,90]})');assert.equal(run("midiOrigin"),"usb");
+ assert.equal(run("JSON.stringify(sent.notes)"),"[55]");
+ run('pianoPress("key:4",4);disableMidi()');assert.equal(run("midiOrigin"),"piano");assert.equal(run("JSON.stringify(sent.notes)"),"[64]");
+});

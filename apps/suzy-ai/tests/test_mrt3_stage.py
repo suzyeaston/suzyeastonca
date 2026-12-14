@@ -120,6 +120,9 @@ class StageTests(unittest.TestCase):
             self.assertIn('id="'+control+'"', page)
         for label in ("Chamber strings", "Solo violin", "Timpani / orchestral drums", "LAKE OF GLASS", "EARTH PULSE", "Frozen vault"):
             self.assertIn(label, page)
+        for control in ("pianoInputTab", "padInputTab", "pianoPanel", "pianoKeys", "pianoOctDown", "pianoOctUp", "pianoClear"):
+            self.assertIn('id="'+control+'"', page)
+        self.assertIn("performanceKeyUp", page)
         self.assertIn("Dry input test", page)
         self.assertIn("v.trim.connect(v.dryGain).connect(v.monitorLimiter)", page)
         self.assertIn("v.monitor.gain.value=0", page)

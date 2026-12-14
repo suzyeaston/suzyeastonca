@@ -55,6 +55,21 @@
 .arr-progress{width:100%;height:7px;accent-color:var(--pink);margin:5px 0}
 .arr-help{color:var(--muted);font-size:12px}
 @media(max-width:600px){.arr-panel{padding:9px}.arr-grid{--cell:70px;--label:110px}.arr-time{margin-left:0}}
+/* Computer-keyboard piano is a separate performance mode from chord pads. */
+.voice-input-tabs{display:flex;gap:6px;align-items:center;margin:10px 0 6px}
+.voice-input-tabs button{flex:1;text-align:center}
+.piano-panel{padding:8px;border:1px solid #535263;border-radius:9px;background:#12141e}
+.piano-controls{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.piano-controls button{padding:5px 10px}.piano-controls output{font:12px monospace;color:var(--mint);min-width:80px}
+.piano-keybed{position:relative;display:flex;height:126px;isolation:isolate;touch-action:none;user-select:none;overflow:hidden;border:1px solid #454858;border-radius:5px;background:#242631}
+.piano-key{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;padding:0 1px 8px;border:1px solid #87838a;border-radius:0 0 5px 5px;background:#f0e9de;color:#292535;box-shadow:inset 0 -6px #cfc5bd;font-size:11px;touch-action:none;user-select:none}
+.piano-key .piano-letter{font:700 12px monospace}.piano-key .piano-note{font:10px monospace;white-space:nowrap}
+.piano-key.black{position:absolute;top:0;height:76px;width:6.6%;z-index:2;transform:translateX(-50%);background:#242630;color:#faf3e6;border:1px solid #464656;box-shadow:inset 0 -5px #101219;padding-bottom:7px}
+.piano-key.latched{background:#b6f2bd;color:#20372a;box-shadow:inset 0 -5px #74b897}
+.piano-key.held,.piano-key[aria-pressed=true]{background:#ff849e;color:#391b2d;box-shadow:inset 0 -3px #b34f74}
+.piano-key:focus-visible{outline:2px solid #ff849e;outline-offset:-3px}
+.piano-hint{font-size:11px;color:var(--muted);margin:6px 0 0}
+@media(max-width:600px){.piano-keybed{height:106px}.piano-key.black{height:63px}.piano-key .piano-note{font-size:9px}.piano-key .piano-letter{font-size:11px}}
 </style></head><body><main>
 <header><div><div class="eyebrow">SUZY//TOAST · APPLIANCE LATENT SPACE</div><h1>JAM LAB 🍞</h1></div><span class="tag">MRT3 BASE / LOCAL MLX</span></header>
 <p class="sub">HUMAN + MACHINE / LOCAL LOOP STATION <span class="small">· live voice DSP · offline MRT3 accompaniment</span></p>
@@ -77,8 +92,14 @@
 <div class="controls"><label>Voice sound<select id="voiceMode"><option value="harmony">Four-voice choir</option><option value="dry">Dry voice</option></select></label><div><div class="eyebrow">SUSPENDED CHAMBER</div><label>Harmony key<select id="harmonyKey" aria-label="Transpose harmony key"></select></label><p class="small" id="harmonyKeyInfo" style="margin:4px 0">A major / F♯ minor · new takes</p></div></div>
 <div class="two" style="margin:12px 0"><label>Effect mix <span id="voiceMixVal">85%</span><input id="voiceMix" type="range" min="0" max="100" value="85"></label><label>Natural lead <span id="voiceLeadVal">20%</span><input id="voiceLead" type="range" min="0" max="100" value="20"></label></div>
 <div class="two"><label>Reverb <output id="reverbVal">28%</output><input id="voiceReverb" type="range" min="0" max="70" value="28"></label><label>Space<select id="reverbSpace"><option value="booth">Close booth · 0.28s</option><option value="room">Intimate room · 0.65s</option><option value="chamber">Stone chamber · 1.15s</option><option value="plate" selected>Dream plate · 1.65s</option><option value="concert">Concert hall · 2.4s</option><option value="hall">Cathedral · 3s</option><option value="dark">Dark gallery · 3.4s</option><option value="vault">Frozen vault · 5.2s</option></select></label></div><label>Pre-delay<select id="reverbPre"><option value="" selected>Space default</option><option value="0">0 ms</option><option value="20">20 ms</option><option value="50">50 ms</option><option value="90">90 ms</option></select></label><p class="small">Reverb is printed into each new voice loop; long tails are bounded by the take. Set to 0% for a dry take.</p>
-<div class="bar" style="margin-top:9px"><label>Pad register<select id="voiceRegister"><option value="close">Near sung pitch</option><option value="played">Exact pad voicing</option></select></label><button id="midiEnable">ENABLE MIDI KEYS</button><select id="midiDevice" aria-label="MIDI keyboard" disabled><option value="">No MIDI input</option></select><button id="midiPads" disabled>USE PADS</button></div><p id="midiStatus" class="small" role="status">Optional USB MIDI keyboard · play up to four exact notes; releases latch the last chord.</p>
-<div id="voiceChords" aria-label="Suspended Chamber chord pads"></div><p id="activeChord" role="status">F♯m7 · F♯ · A · C♯ · E</p><p class="small">Play Z/X/C/V, A/S/D/F or Q/W/E/R while singing. The original four chords stay on the bottom-row keys. Shortcuts pause while typing or using a menu.</p><p id="voicePitch" class="small">Sing a clear note; choose a chord pad.</p>
+<div class="bar" style="margin-top:9px"><label>Pad register<select id="voiceRegister"><option value="close">Near sung pitch</option><option value="played">Exact pad voicing</option></select></label><button id="midiEnable">ENABLE MIDI KEYS</button><select id="midiDevice" aria-label="MIDI keyboard" disabled><option value="">No MIDI input</option></select><button id="midiPads" disabled>USE PADS</button></div><p id="midiStatus" class="small" role="status">Optional USB MIDI keyboard; the playable piano below also sends exact notes.</p>
+<div class="voice-input-tabs" role="group" aria-label="Voice harmony input"><button id="padInputTab" aria-pressed="true">CHORD PADS</button><button id="pianoInputTab" aria-pressed="false">PLAYABLE PIANO</button></div>
+<div id="pianoPanel" class="piano-panel" hidden>
+<div class="piano-controls"><button id="pianoOctDown" aria-label="Piano octave down">− OCT</button><output id="pianoRange">C4 – E5</output><button id="pianoOctUp" aria-label="Piano octave up">+ OCT</button><button id="pianoClear">RESET TO PAD</button><span id="pianoHeld" class="small" aria-live="polite">No notes held</span></div>
+<div id="pianoKeys" class="piano-keybed" role="group" aria-label="Playable virtual piano"></div>
+<p class="piano-hint">White keys A S D F G H J K L ; · black keys W E T Y U O P. Hold up to four notes together while singing in Choir mode. Pink = held, green = latched. No MIDI hardware or permission required.</p>
+</div>
+<div id="padPanel"><div id="voiceChords" aria-label="Suspended Chamber chord pads"></div><p class="small">Play Z/X/C/V, A/S/D/F or Q/W/E/R while singing. The original four chords stay on the bottom-row keys. Shortcuts pause while typing or using a menu.</p></div><p id="activeChord" role="status">F♯m7 · F♯ · A · C♯ · E</p><p id="voicePitch" class="small">Sing a clear note; choose a chord pad.</p>
 <div class="sep"></div><div class="bar"><label>First loop length<select id="loopSeconds"><option value="2">2 seconds · short motif</option><option value="3">3 seconds · triple-feel</option><option value="4" selected>4 seconds</option><option value="6">6 seconds · longer phrase</option><option value="8">8 seconds</option></select></label><button id="overdub" class="primary" disabled>● RECORD FIRST LOOP</button><button id="cancelOverdub" disabled>CANCEL TAKE</button><span id="voiceCycle" class="small"></span></div><progress id="voiceProgress" max="1" value="0" aria-label="Vocal take progress" style="width:100%;accent-color:var(--pink);margin-top:10px"></progress>
 <p class="small">Start with your voice. The first take sets the clock; each next take joins on the next cycle. Change voice sound and chords between or during takes.</p>
 </section><div class="side-rack"><section class="panel"><div class="bar"><strong>02 / OPTIONAL AUDIO</strong><span id="sourceInfo" class="small">No imported audio (optional)</span></div>
@@ -104,7 +125,8 @@
 "use strict";
 const $=id=>document.getElementById(id), token="__TOAST_MRT3_TOKEN__";
 const headers={"X-Toast-Token":token}, rate=48000;
-let midiAccess=null,midiInput=null,midiChord=new ToastLooper.MidiChord(),midiNotes=null,midiPending=false;
+let midiAccess=null,midiInput=null,midiChord=new ToastLooper.MidiChord(),midiNotes=null,midiPending=false,midiOrigin="";
+let pianoMode=false,piano=new ToastLooper.VirtualPiano(),pianoButtons=new Map();
 let voiceLayers=[], nextVoiceId=1, cycleFrames=0, anchor=0, voiceTake=null, voiceSession=null, voiceArming=false, voiceChord=0, voicePadButtons=[], voiceModules=null;
 let mixerControls=new Map(),aiControls=new Map();
 let aiTakes=[], nextAIId=1;
@@ -361,25 +383,81 @@ function voiceRefresh(){
 }
 function bank(){return ToastLooper.transposedChords(Number($("harmonyKey").value));}
 function populateHarmonyKeys(){const field=$("harmonyKey");field.replaceChildren();for(let st=-6;st<=5;st++)field.add(new Option(ToastLooper.pitchName(9+st)+" major / "+ToastLooper.pitchName(6+st)+" minor",String(st)));field.value="0";}
-function changeHarmonyKey(){midiNotes=null;midiChord.clear();const st=Number($("harmonyKey").value);$("harmonyKeyInfo").textContent=ToastLooper.pitchName(9+st)+" major / "+ToastLooper.pitchName(6+st)+" minor · live voice only";drawChordPads();}
+function changeHarmonyKey(){midiNotes=null;midiOrigin="";midiChord.clear();piano.clear();const st=Number($("harmonyKey").value);$("harmonyKeyInfo").textContent=ToastLooper.pitchName(9+st)+" major / "+ToastLooper.pitchName(6+st)+" minor · live voice only";drawChordPads();}
 function voiceSettings(){return {mode:$("voiceMode").value,mix:amount("voiceMix"),lead:amount("voiceLead"),notes:midiNotes||bank()[voiceChord][1],register:midiNotes?"played":($("voiceRegister").value==="played"?"played":"close")};}
 function sendVoice(){
  const value=voiceSettings();voiceSession?.fx.port.postMessage(value);
  $("voiceMixVal").textContent=$("voiceMix").value+"%";$("voiceLeadVal").textContent=$("voiceLead").value+"%";
- const [name,,notes]=bank()[voiceChord];$("activeChord").textContent=midiNotes?"MIDI · "+midiNotes.map(n=>ToastLooper.pitchName(n)+(Math.floor(n/12)-1)).join(" · "):name+" · "+notes;$("midiPads").disabled=!midiNotes;
- voicePadButtons.forEach((button,i)=>button.setAttribute("aria-pressed",String(!midiNotes&&i===voiceChord)));
+ const [name,,notes]=bank()[voiceChord];$("activeChord").textContent=midiNotes?(midiOrigin==="piano"?"PIANO":"MIDI")+" · "+midiNotes.map(n=>ToastLooper.pitchName(n)+(Math.floor(n/12)-1)).join(" · "):name+" · "+notes;$("midiPads").disabled=!midiNotes;
+ voicePadButtons.forEach((button,i)=>button.setAttribute("aria-pressed",String(!midiNotes&&i===voiceChord)));refreshPianoKeys();
 }
-function selectVoicePad(i){midiNotes=null;midiChord.clear();voiceChord=i;sendVoice();}
+function selectVoicePad(i){midiNotes=null;midiOrigin="";midiChord.clear();piano.clear();voiceChord=i;sendVoice();}
+function pianoNoteName(note){return ToastLooper.pitchName(note)+(Math.floor(note/12)-1);}
+function refreshPianoKeys(){
+ const held=new Set(piano.held.values()),latched=new Set(midiOrigin==="piano"?(midiNotes||[]):[]);
+ for(const [note,b] of pianoButtons){
+  b.classList.toggle("held",held.has(note));b.classList.toggle("latched",latched.has(note));
+  b.setAttribute("aria-pressed",String(held.has(note)));
+ }
+ $("pianoRange").textContent=pianoNoteName(piano.base)+" – "+pianoNoteName(piano.base+16);
+ $("pianoOctDown").disabled=piano.base<=36;$("pianoOctUp").disabled=piano.base>=72;
+ $("pianoClear").disabled=midiOrigin!=="piano"&&!piano.held.size;
+ $("pianoHeld").textContent=held.size?"Held: "+[...held].sort((a,b)=>a-b).map(pianoNoteName).join(" · "):latched.size?"Released · chord latched":"No notes held";
+}
+function pianoPress(id,offset){
+ if(!pianoMode||arrActive)return;
+ const notes=piano.press(id,offset);
+ if(notes){if(midiOrigin!=="piano")midiChord.clear();midiNotes=notes;midiOrigin="piano";sendVoice();}
+ else refreshPianoKeys();
+}
+function pianoRelease(id){piano.release(id);refreshPianoKeys();}
+function releaseAllPiano(){piano.clear();refreshPianoKeys();}
+function setPianoMode(active){
+ pianoMode=active;releaseAllPiano();
+ $("pianoPanel").hidden=!active;$("padPanel").hidden=active;
+ $("pianoInputTab").setAttribute("aria-pressed",String(active));$("padInputTab").setAttribute("aria-pressed",String(!active));
+ if(active){drawPianoKeys();}else{selectVoicePad(voiceChord);}
+}
+function drawPianoKeys(){
+ const host=$("pianoKeys");host.replaceChildren();pianoButtons.clear();let whites=0;
+ for(const key of piano.layout()){
+  const b=document.createElement("button");b.type="button";b.className="piano-key"+(key.black?" black":"");
+  if(key.black)b.style.left=whites*10+"%";else whites++;
+  const letter=document.createElement("span");letter.className="piano-letter";letter.textContent=key.key;
+  const label=document.createElement("span");label.className="piano-note";label.textContent=pianoNoteName(key.note);
+  b.append(letter,label);b.setAttribute("aria-label",pianoNoteName(key.note)+" · keyboard "+key.key);
+  b.onpointerdown=e=>{if(e.button!==undefined&&e.button!==0)return;e.preventDefault();try{b.setPointerCapture?.(e.pointerId);}catch(err){}pianoPress("pointer:"+e.pointerId,key.offset);};
+  b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>pianoRelease("pointer:"+e.pointerId);
+  b.onclick=e=>{if(e.detail===0){pianoPress("activate:"+key.offset,key.offset);pianoRelease("activate:"+key.offset);}};
+  host.append(b);pianoButtons.set(key.note,b);
+ }
+ refreshPianoKeys();
+}
+function changePianoOctave(delta){piano.octave(delta);drawPianoKeys();}
+function performanceKeyDown(e){
+ if(arrActive)return;
+ if(pianoMode){
+  const i=ToastLooper.pianoKeyIndex(e);if(i>=0){e.preventDefault();if(!e.repeat)pianoPress("key:"+i,i);}
+  return;
+ }
+ if(!voiceSession)return;
+ const i=ToastLooper.chordKeyIndex(e);if(i>=0){e.preventDefault();selectVoicePad(i);}
+}
+function performanceKeyUp(e){
+ const i=ToastLooper.pianoKeyIndex(e,true);
+ if(i>=0&&piano.held.has("key:"+i))pianoRelease("key:"+i);
+}
 function handleMidi(event){
  if(arrActive)return;
  const notes=midiChord.receive(event.data);if(notes===null)return;
- midiNotes=notes.length?notes:null;sendVoice();
+ if(!notes.length&&midiOrigin==="piano")return;
+ piano.clear();midiNotes=notes.length?notes:null;midiOrigin=notes.length?"usb":"";sendVoice();
 }
 function pickMidiInput(){
  const next=midiAccess?.inputs.get($("midiDevice").value)||null;
  if(next!==midiInput){
   if(midiInput)midiInput.onmidimessage=null;
-  midiInput=next;midiChord.clear();midiNotes=null;sendVoice();
+  midiInput=next;midiChord.clear();if(midiOrigin==="usb"){midiNotes=null;midiOrigin="";}sendVoice();
   if(midiInput)midiInput.onmidimessage=handleMidi;
  }
  $("midiStatus").textContent=midiInput?midiInput.name+" · exact MIDI notes · last chord latched on release":"No MIDI keyboard detected. Connect one and keep Live Jam open.";
@@ -395,7 +473,7 @@ function refreshMidiInputs(){
 function disableMidi(){
  if(midiInput)midiInput.onmidimessage=null;
  if(midiAccess)midiAccess.onstatechange=null;
- midiInput=null;midiAccess=null;midiChord.clear();midiNotes=null;sendVoice();
+ midiInput=null;midiAccess=null;midiChord.clear();if(midiOrigin==="usb"){midiNotes=null;midiOrigin="";}sendVoice();
  $("midiEnable").textContent="ENABLE MIDI KEYS";$("midiDevice").disabled=true;$("midiDevice").replaceChildren(new Option("No MIDI input",""));
  $("midiStatus").textContent="MIDI off · chord pads still work.";
 }
@@ -467,7 +545,7 @@ function releaseVoiceGraph(v){
  try{v.fx?.port.close();}catch(e){}
 }
 function disableVoice(){
- cancelVoiceTake();const v=voiceSession;voiceSession=null;releaseVoiceGraph(v);
+ releaseAllPiano();cancelVoiceTake();const v=voiceSession;voiceSession=null;releaseVoiceGraph(v);
  $("voiceMonitor").checked=false;metersOff();$("voicePitch").textContent="Sing a clear note; choose a chord pad.";
  $("micAdvice").textContent="Use headphones. Enable the mic to identify your input.";voiceMessage("Microphone off.");setMonitor();refresh();
 }
@@ -590,7 +668,7 @@ function clearArrangement(){
 function setArrangementView(active){
  if(active===arrActive)return;
  if(active&&(recording||voiceArming||voiceTake||busy)){message("Finish the current recording or generation before arranging.",true);return;}
- if(active){stop();if(voiceSession)disableVoice();midiChord.clear();midiNotes=null;sendVoice();}
+ if(active){stop();if(voiceSession)disableVoice();midiChord.clear();piano.clear();midiNotes=null;midiOrigin="";sendVoice();}
  else stopArrangement(true);
  arrActive=active;$("liveView").hidden=active;$("arrangementView").hidden=!active;
  $("liveTab").setAttribute("aria-pressed",String(!active));$("arrTab").setAttribute("aria-pressed",String(active));
@@ -704,11 +782,15 @@ function fillArrangement(){
  arrangeUpdate([...arrClips,...additions],additions[0]?.id??arrSelected);arrNextId=next;
 }
 $("voiceEnable").onclick=enableVoice;$("voiceMonitor").onchange=()=>{if($("voiceMonitor").checked&&ctx)ctx.resume().catch(e=>voiceMessage("Audio output could not resume: "+e.message));setMonitor();};$("voiceReverb").oninput=setReverb;$("reverbSpace").onchange=setReverb;$("voiceMonitorGain").oninput=setMonitor;$("inputTrim").oninput=setMonitor;$("monitorMode").onchange=setMonitor;$("micDevice").onchange=()=>{if(voiceSession){disableVoice();enableVoice();}};
-$("midiEnable").onclick=enableMidi;$("midiDevice").onchange=pickMidiInput;$("midiPads").onclick=()=>selectVoicePad(voiceChord);$("reverbPre").onchange=setReverb;
+$("midiEnable").onclick=enableMidi;$("midiDevice").onchange=pickMidiInput;$("midiPads").onclick=()=>setPianoMode(false);$("reverbPre").onchange=setReverb;
 for(const id of ["voiceMode","voiceMix","voiceLead","voiceRegister"])$(id).oninput=sendVoice;
 $("quickOverdub").onclick=$("overdub").onclick=()=>overdub().catch(e=>{cancelVoiceTake();voiceMessage(e.message);refresh();});$("quickCancel").onclick=$("cancelOverdub").onclick=()=>{cancelVoiceTake();refresh();};
-window.addEventListener("keydown",e=>{if(!voiceSession||arrActive)return;const i=ToastLooper.chordKeyIndex(e);if(i>=0){e.preventDefault();selectVoicePad(i);}});
-window.addEventListener("pagehide",()=>{disableMidi();stopArrangement();disableVoice();stop();});
+$("padInputTab").onclick=()=>setPianoMode(false);$("pianoInputTab").onclick=()=>setPianoMode(true);
+$("pianoOctDown").onclick=()=>changePianoOctave(-1);$("pianoOctUp").onclick=()=>changePianoOctave(1);$("pianoClear").onclick=()=>selectVoicePad(voiceChord);
+window.addEventListener("keydown",performanceKeyDown);window.addEventListener("keyup",performanceKeyUp);
+window.addEventListener("blur",releaseAllPiano);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)releaseAllPiano();});
+window.addEventListener("pagehide",()=>{releaseAllPiano();disableMidi();stopArrangement();disableVoice();stop();});
 populateHarmonyKeys();$("harmonyKey").onchange=changeHarmonyKey;drawChordPads();populatePitch($("pitchA"));$("pitchA").onchange=()=>{try{transposeSource(Number($("pitchA").value));}catch(e){$("pitchA").value=String(sourceTranspose);message(e.message,true);}};
 $("pick").onclick=()=>$("file").click();$("file").onchange=async()=>{const f=$("file").files[0];if(!f)return;try{if(f.size>16*1024*1024)throw Error("Select a short audio file under 16 MiB.");setSource(await decode(await f.arrayBuffer()),f.name);}catch(e){message(e.message,true);}finally{$("file").value="";}};
 $("resetJam").onclick=resetJam;

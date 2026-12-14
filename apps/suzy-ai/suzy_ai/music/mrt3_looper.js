@@ -240,6 +240,42 @@
    return [...new Set([...this.held.values()].reverse())].slice(0,4).sort((a,b)=>a-b);
   }
  }
- const api={MidiChord,declickChannels,cycleFadeFrames,cycleEdge,MIX_CEILING,limitMix,ARR_MAX_SECONDS,ARR_MAX_CLIPS,arrangementLimit,validateArrangement,renderArrangement,arrangementManifest,pitchName,transposedChords,pitchShiftChannels,reverbImpulse,reverbGains,sumChannels,BANKS,CHORD_KEYS,CHORD_ROWS,nextBoundary,countInPlan,phaseOffset,fadeEdges,gainFromDb,rmsDb,chordKeyIndex};
+ // Physical QWERTY piano layout (C through the next E). Keyboard notes
+ // intentionally share chord-pad letters, so only one input mode is active.
+ const PIANO_KEYS=[
+  ["KeyA","A"],["KeyW","W"],["KeyS","S"],["KeyE","E"],["KeyD","D"],
+  ["KeyF","F"],["KeyT","T"],["KeyG","G"],["KeyY","Y"],["KeyH","H"],["KeyU","U"],["KeyJ","J"],
+  ["KeyK","K"],["KeyO","O"],["KeyL","L"],["KeyP","P"],["Semicolon",";"]
+ ];
+ function pianoKeyIndex(event,release=false){
+  if(!release){
+   if(event.defaultPrevented||event.isComposing||event.metaKey||event.ctrlKey||event.altKey)return -1;
+   const target=event.target,tag=String(target?.tagName||"").toUpperCase();
+   if(target?.isContentEditable||tag==="TEXTAREA"||tag==="SELECT")return -1;
+   if(tag==="INPUT"&&!["range","checkbox","radio","button","submit","reset","color"].includes(String(target.type||"").toLowerCase()))return -1;
+  }
+  const code=PIANO_KEYS.findIndex(k=>k[0]===event.code);
+  return code>=0?code:PIANO_KEYS.findIndex(k=>k[1]===String(event.key||"").toUpperCase());
+ }
+ class VirtualPiano {
+  constructor(){this.base=60;this.held=new Map();this.chord=new MidiChord();}
+  layout(){return PIANO_KEYS.map((k,i)=>({offset:i,key:k[1],note:this.base+i,black:[1,3,6,8,10].includes(i%12)}));}
+  press(id,offset){
+   if(this.held.has(id)||!Number.isInteger(offset)||offset<0||offset>=PIANO_KEYS.length)return null;
+   const note=this.base+offset,already=[...this.held.values()].includes(note);
+   this.held.set(id,note);
+   return already?null:this.chord.receive([0x90,note,100]);
+  }
+  release(id){
+   const note=this.held.get(id);if(note===undefined)return;
+   this.held.delete(id);if(![...this.held.values()].includes(note))this.chord.receive([0x80,note,0]);
+  }
+  clear(){this.held.clear();this.chord.clear();}
+  octave(step){
+   if(!Number.isInteger(step))return;
+   this.base=Math.max(36,Math.min(72,this.base+12*step));this.clear();
+  }
+ }
+ const api={VirtualPiano,pianoKeyIndex,MidiChord,declickChannels,cycleFadeFrames,cycleEdge,MIX_CEILING,limitMix,ARR_MAX_SECONDS,ARR_MAX_CLIPS,arrangementLimit,validateArrangement,renderArrangement,arrangementManifest,pitchName,transposedChords,pitchShiftChannels,reverbImpulse,reverbGains,sumChannels,BANKS,CHORD_KEYS,CHORD_ROWS,nextBoundary,countInPlan,phaseOffset,fadeEdges,gainFromDb,rmsDb,chordKeyIndex};
  if(typeof module==="object"&&module.exports)module.exports=api;else root.ToastLooper=api;
 })(typeof globalThis!=="undefined"?globalThis:this);
