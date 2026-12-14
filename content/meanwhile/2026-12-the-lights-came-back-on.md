@@ -14,6 +14,8 @@ media_archive: the-lights-came-back-on.zip
 
 Uninstalled WhatsApp this week. This may be my greatest technological achievement of 2026.
 
+There's a lot more to it than deleting an app. I spent a good part of this year immersed in a community and had a fairly different idea of where my life was headed. I've stepped away from a significant part of that. It's strange to let go of a whole version of what you thought your future was going to look like. Suddenly a lot of other possibilities are coming into focus. I feel like something fundamental has shifted.
+
 I'm coming to my own terms with social media. I love sharing things with people. Music, weird ideas, stupid jokes, what I'm building, photographs of this city. I don't think that has to mean being available on every app at all hours of the day. There are a lot of things I'm feeling right now that I don't particularly need to document on the internet.
 
 I'm on my own in a way I haven't been in a while, but I don't feel alone. I'm so grateful for the people in my life and the little ways in which they show up. I've been making a little more space for myself lately. It's a strange combination of feelings. A bit of sadness, a lot of gratitude and a ridiculous amount of excitement about what I want to make next.
@@ -28,7 +30,7 @@ Meanwhile, I'm three weeks into being a platform engineer and I still fucking lo
 
 </div>
 
-Had a cold the first week of December. Worked from home and went on a [little lunchtime wander with Wu-Tang](https://www.threads.com/@officialsuzyeaston/post/Dga028OkjAl). Damn I love living in Chinatown. So much history here. ♡
+Had a cold the first week of December. Worked from home and went on a [little lunchtime wander with Wu-Tang](https://www.threads.com/@officialsuzyeaston/post/Dga028OkjAl). Damn I love wandering around the Downtown Eastside, Chinatown and Gastown. So much history here. I've been making friends with some lovely people from Mexico in Gastown and loving the little Mexico vibe there. ♡
 
 Also, is it just me or is [Leonard Cohen season](https://www.threads.com/@officialsuzyeaston/post/DgdEFqXloic) in full effect?
 
@@ -66,9 +68,9 @@ Official and attributed reports. No spin, no vibes.
 
 Speaking of TransLink, on December 4 I rediscovered [a video from exactly thirteen years ago](https://www.instagram.com/p/DgilukQymPq/). I auditioned for TransLink's busker program in 2013 lol. It was a good experience. Funny how much of my life involves music and transit infrastructure, just in wildly different capacities.
 
-According to my Uber data for 2026, I travelled 348 kilometres and my soul belongs in São Paulo.
+My [Uber year in review](https://www.uber.com/us/en/newsroom/youber-2026/) says I travelled 348 kilometres in 2026 and has assigned me São Paulo as my soul city. Apparently this year's retrospective is inspired by astrology, and your soul city is supposed to reflect your travel personality.
 
-An extraordinary conclusion to draw from 348 kilometres.
+I'm going to need to see the methodology behind this one lol.
 
 <div class="se-meanwhile-photo-pair" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:1rem;align-items:center">
 
@@ -97,6 +99,8 @@ On Friday I took a [selfie at the Dollarama self-checkout](https://www.instagram
 Yesterday I got Magenta RealTime 3 running on my little MacBook Pro with 8 GB of RAM.
 
 HOLY SHIT.
+
+There's a pretty bizarre intersection of things in my brain: classical music, jazz and composition, years of playing bass in rock bands, touring, making a record with Steve Albini and a career in IT. Of course I'm going to approach AI a little differently lol. I'm less interested in asking a machine to make a finished song for me than I am in building an instrument I want to sit down and play for hours. Something that surprises me and makes me want to play differently in response.
 
 I've been back in the guts of [SUZY//TOAST, the instrument I performed with at Futureproof](https://www.suzyeaston.ca/2026/11/02/an-orchestra-in-8gb/). The new model allows me to work with audio-to-audio accompaniment. I'm experimenting with short, locally generated takes rather than trying to run the whole thing as a continuous real-time stream.
 
