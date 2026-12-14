@@ -57,6 +57,18 @@ class StageTests(unittest.TestCase):
             self.assertIn(text, raw)
         self.assertIn("text/html", mime)
 
+    def test_midi_policy_is_local_only(self):
+        conn = http.client.HTTPConnection("127.0.0.1", self.server.server_port)
+        try:
+            conn.request("GET", "/toaster/mrt3")
+            response = conn.getresponse()
+            self.assertEqual(response.status, 200)
+            self.assertIn("midi=(self)", response.getheader("Permissions-Policy"))
+            self.assertIn("camera=()", response.getheader("Permissions-Policy"))
+            response.read()
+        finally:
+            conn.close()
+
     def test_toaster_route_aliases(self):
         for path in ("/", "/toaster", "/toaster/", "/toaster/mrt3/"):
             with self.subTest(path=path):
@@ -104,6 +116,10 @@ class StageTests(unittest.TestCase):
             self.assertIn('id="'+control+'"', page)
         for control in ("prepareAI", "declickChannels", "CLEAN ON", "toggleAIClean", "MIX_CEILING"):
             self.assertIn(control, page)
+        for control in ("instrumentRoute", "voiceRegister", "midiEnable", "midiDevice", "midiPads", "reverbPre"):
+            self.assertIn('id="'+control+'"', page)
+        for label in ("Chamber strings", "Solo violin", "Timpani / orchestral drums", "LAKE OF GLASS", "EARTH PULSE", "Frozen vault"):
+            self.assertIn(label, page)
         self.assertIn("Dry input test", page)
         self.assertIn("v.trim.connect(v.dryGain).connect(v.monitorLimiter)", page)
         self.assertIn("v.monitor.gain.value=0", page)
