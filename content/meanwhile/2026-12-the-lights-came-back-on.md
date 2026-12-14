@@ -3,7 +3,7 @@ title: "The Lights Came Back On"
 slug: the-lights-came-back-on
 series: "Meanwhile / December 2026"
 status: publish
-published_at: "2026-12-13 22:55:00"
+published_at: "2026-12-13 22:00:00"
 category: "notes / ideas"
 excerpt: "On unplugging, Vancouver in December, an orchestra in 8 GB and the genealogy of a sound."
 featured_image: 2026-12-false-creek-sun.webp
