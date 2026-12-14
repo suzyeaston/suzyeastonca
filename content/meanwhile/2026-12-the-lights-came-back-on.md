@@ -34,7 +34,7 @@ Meanwhile, I'm three weeks into being a platform engineer and I still fucking lo
 
 Had a cold the first week of December. Worked from home and went on a [little lunchtime wander with Wu-Tang](https://www.threads.com/@officialsuzyeaston/post/Dga028OkjAl). Damn I love wandering around the Downtown Eastside, Chinatown and Gastown. So much history here.
 
-Remember the [Mexican Barrio](https://gastown.org/mexicobarrio/) that was [getting all that attention around the World Cup](https://globalnews.ca/news/11893049/world-cup-gastown-dtes-canada-first-mexican-barrio/) this summer? I got such a kick out of that name lol. It's an initiative celebrating Mexican-owned businesses across Gastown and the Downtown Eastside. I've been making friends with people from Mexico and a lot of my neighbours speak Spanish.
+Remember the [Mexican Barrio](https://gastown.org/mexicobarrio/) that was [getting all that attention around the World Cup](https://globalnews.ca/news/11893049/world-cup-gastown-dtes-canada-first-mexican-barrio/) this summer? I got such a kick out of that name. It's an initiative celebrating Mexican-owned businesses across Gastown and the Downtown Eastside. I've been making friends with people from Mexico and a lot of my neighbours speak Spanish.
 
 Also, is it just me or is [Leonard Cohen season](https://www.threads.com/@officialsuzyeaston/post/DgdEFqXloic) in full effect?
 
@@ -70,7 +70,7 @@ Official and attributed reports. No spin, no vibes.
 
 </div>
 
-Speaking of TransLink, on December 4 I rediscovered [a video from exactly thirteen years ago](https://www.instagram.com/p/DgilukQymPq/). I auditioned for TransLink's busker program in 2013 lol. It was a good experience. Funny how much of my life involves music and transit infrastructure, just in wildly different capacities.
+Speaking of TransLink, on December 4 I rediscovered [a video from exactly thirteen years ago](https://www.instagram.com/p/DgilukQymPq/). I auditioned for TransLink's busker program in 2013. It was a good experience. Funny how much of my life involves music and transit infrastructure, just in wildly different capacities.
 
 My [Uber year in review](https://www.uber.com/us/en/newsroom/youber-2026/) says I travelled 348 kilometres in 2026 and my soul city is São Paulo. This year's retrospective is inspired by astrology, and your soul city is supposed to reflect your travel personality.
 
@@ -100,13 +100,17 @@ On Friday I took a [selfie at the Dollarama self-checkout](https://www.instagram
 
 </div>
 
-Yesterday I got Magenta RealTime 3 running on my little MacBook Pro with 8 GB of RAM.
+On December 8, Google Magenta [released Magenta RealTime 3 (MRT3)](https://magenta.withgoogle.com/magenta-realtime-3). Earlier versions of Magenta RealTime focused on style and MIDI controls. This one can listen to the actual sound of your instrument or voice and generate an accompanying part that follows changes in harmony and rhythm. You can even tell it what role to play, like bass or drums.
+
+Yesterday I got it running on my little MacBook Pro with 8 GB of RAM.
 
 HOLY SHIT.
 
-There's a pretty bizarre intersection of things in my brain: classical music, jazz and composition, years of playing bass in rock bands, touring, making a record with Steve Albini and a career in IT. Of course I'm going to approach AI a little differently lol. I'm less interested in asking a machine to make a finished song for me than I am in building an instrument I want to sit down and play for hours. Something that surprises me and makes me want to play differently in response.
+There's a pretty bizarre intersection of things in my brain: classical music, jazz and composition, years of playing bass in rock bands, touring, making a record with Steve Albini and a career in IT. Of course I'm going to approach AI a little differently. I'm less interested in asking a machine to make a finished song for me than I am in building an instrument I want to sit down and play for hours. Something that surprises me and makes me want to play differently in response.
 
-I've been back in the guts of [SUZY//TOAST, the instrument I performed with at Futureproof](https://www.suzyeaston.ca/2026/11/02/an-orchestra-in-8gb/). The new model allows me to work with audio-to-audio accompaniment. I'm experimenting with short, locally generated takes rather than trying to run the whole thing as a continuous real-time stream.
+What's particularly exciting as a developer is that [the model weights and code are available](https://github.com/magenta/magenta-realtime). With Python examples for audio-to-audio generation and support for MLX on Apple Silicon, I can make the model part of my own software rather than being limited to the interface somebody else designed for it. I get to decide what it listens to, how I play with it and what happens to the sound it generates. And I can do that locally.
+
+I've been back in the guts of [SUZY//TOAST, the instrument I performed with at Futureproof](https://www.suzyeaston.ca/2026/11/02/an-orchestra-in-8gb/). My 8 GB machine is below the hardware requirements for supported real-time use of MRT3, so I'm experimenting with short, locally generated takes rather than trying to run the whole thing as a continuous real-time stream.
 
 I've been singing into a microphone, harmonizing and looping my own voice, and generating accompaniment in response to what I've recorded. Sometimes it sounds like I've wandered into a recording session somewhere between Tom Waits and Radiohead. It's fucking wild.
 
