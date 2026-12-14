@@ -72,9 +72,9 @@ Official and attributed reports. No spin, no vibes.
 
 Speaking of TransLink, on December 4 I rediscovered [a video from exactly thirteen years ago](https://www.instagram.com/p/DgilukQymPq/). I auditioned for TransLink's busker program in 2013 lol. It was a good experience. Funny how much of my life involves music and transit infrastructure, just in wildly different capacities.
 
-My [Uber year in review](https://www.uber.com/us/en/newsroom/youber-2026/) says I travelled 348 kilometres in 2026 and has assigned me São Paulo as my soul city. Apparently this year's retrospective is inspired by astrology, and your soul city is supposed to reflect your travel personality.
+My [Uber year in review](https://www.uber.com/us/en/newsroom/youber-2026/) says I travelled 348 kilometres in 2026 and my soul city is São Paulo. This year's retrospective is inspired by astrology, and your soul city is supposed to reflect your travel personality.
 
-I'm going to need to see the methodology behind this one lol.
+I'm going to need to see the methodology behind this one :)
 
 <div class="se-meanwhile-photo-pair" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:1rem;align-items:center">
 
@@ -84,11 +84,11 @@ I'm going to need to see the methodology behind this one lol.
 
 </div>
 
-I was supposed to make a film earlier this month called *The Nativity of the Machine*. I got sick and didn't end up finishing it, but in the process of developing the concept I went down a rabbit hole researching the history of Woodward's, Christmas in Vancouver and the housing protests.
+I was supposed to make a film for the [BC+AI Film Club](https://luma.com/finalframe) earlier this month called *The Nativity of the Machine*. I got sick and didn't end up finishing it, but in the process of developing the concept I went down a rabbit hole researching the history of Woodward's, Christmas in Vancouver and the housing protests.
 
 My great-grandfather immigrated from Glasgow in the late 1890s and was a bricklayer who helped build Woodward's.
 
-There's something quite extraordinary about having a physical connection to a city through somebody who lived here more than a century before you. He worked with bricks. I spend most of my time building things that have no physical form whatsoever.
+There's something quite extraordinary about having a physical connection to a city through somebody who lived here more than a century before you. He worked with bricks. I've been building my own little [simulation of Gastown](https://www.suzyeaston.ca/gastown-sim/) in code. I'm excited to dive a lot further into the history of this part of Vancouver and explore it through the simulator.
 
 I'm not abandoning that film idea.
 
@@ -127,8 +127,6 @@ Tonight I started building [TOAST//SCORE](https://github.com/suzyeaston/suzyeast
 It's not going to tell me what a neural network was thinking. But it can tell me what I gave it, what came back and what I did with it.
 
 It's a different kind of musical notation. We're documenting the process through which the music came into existence.
-
-I'm particularly excited about what this means for making films and other multimedia work. The arrangement can now export its own timing data alongside the audio. Eventually I'd love to work with the same musical structure across sound, image and video, and make things where the visual composition evolves with the music.
 
 And [the code is open source](https://github.com/suzyeaston/suzyeastonca/tree/main/apps/suzy-ai). Fork it. Pull it apart. Make something I would never have thought to make. There are [instructions for running JAM LAB locally](https://github.com/suzyeaston/suzyeastonca/blob/main/apps/suzy-ai/docs/mrt3-jam-lab.md). It's early days and there's a lot of hardware and musical QA ahead.
 
