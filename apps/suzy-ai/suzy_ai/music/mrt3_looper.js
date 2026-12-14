@@ -94,9 +94,10 @@
   return out;
  }
  // Original, deterministic mono impulse responses: no downloads or model.
- const SPACES={room:[.65,.008,.46],plate:[1.65,.018,.72],hall:[3,.027,.55]};
- function reverbImpulse(kind,rate){
-  const [seconds,pre,brightness]=SPACES[kind]||SPACES.plate;
+ const SPACES={booth:[.28,.004,.6],room:[.65,.008,.46],chamber:[1.15,.012,.62],plate:[1.65,.018,.72],concert:[2.4,.025,.58],hall:[3,.027,.55],dark:[3.4,.038,.24],vault:[5.2,.055,.48]};
+ function reverbImpulse(kind,rate,preDelayMs=null){
+  const [seconds,presetPre,brightness]=SPACES[kind]||SPACES.plate;
+  const pre=Number.isFinite(preDelayMs)?Math.max(0,Math.min(120,preDelayMs))/1000:presetPre;
   if(!Number.isFinite(rate)||rate<8000||rate>96000)throw Error("Unsupported reverb rate");
   const delay=Math.round(pre*rate),n=Math.round(seconds*rate),out=new Float32Array(delay+n);
   let seed=0x7abc1234,filtered=0,energy=0;
@@ -221,6 +222,24 @@
   if(peak>MIX_CEILING){const gain=MIX_CEILING/peak;for(let c=0;c<buffer.numberOfChannels;c++){const a=buffer.getChannelData(c);for(let i=0;i<a.length;i++)a[i]*=gain;}}
   return buffer;
  }
- const api={declickChannels,cycleFadeFrames,cycleEdge,MIX_CEILING,limitMix,ARR_MAX_SECONDS,ARR_MAX_CLIPS,arrangementLimit,validateArrangement,renderArrangement,arrangementManifest,pitchName,transposedChords,pitchShiftChannels,reverbImpulse,reverbGains,sumChannels,BANKS,CHORD_KEYS,CHORD_ROWS,nextBoundary,countInPlan,phaseOffset,fadeEdges,gainFromDb,rmsDb,chordKeyIndex};
+ // MIDI notes mode: use the four most recently pressed, currently held
+ // in-range pitches. Note-offs release ownership but keep the last played
+ // chord latched until the next note-on or explicit reset/panic.
+ class MidiChord {
+  constructor(){this.held=new Map();}
+  clear(){this.held.clear();}
+  receive(data){
+   const [status,n,velocity]=data||[];
+   if(!Number.isInteger(status))return null;
+   const kind=status&0xf0,key=(status&15)+":"+n;
+   if(kind===0xb0&&(n===120||n===123)){this.clear();return [];}
+   if(!Number.isInteger(n)||n<36||n>96)return null;
+   if(kind===0x80||(kind===0x90&&velocity===0)){this.held.delete(key);return null;}
+   if(kind!==0x90||!Number.isInteger(velocity)||velocity<=0||velocity>127)return null;
+   this.held.delete(key);this.held.set(key,n);
+   return [...new Set([...this.held.values()].reverse())].slice(0,4).sort((a,b)=>a-b);
+  }
+ }
+ const api={MidiChord,declickChannels,cycleFadeFrames,cycleEdge,MIX_CEILING,limitMix,ARR_MAX_SECONDS,ARR_MAX_CLIPS,arrangementLimit,validateArrangement,renderArrangement,arrangementManifest,pitchName,transposedChords,pitchShiftChannels,reverbImpulse,reverbGains,sumChannels,BANKS,CHORD_KEYS,CHORD_ROWS,nextBoundary,countInPlan,phaseOffset,fadeEdges,gainFromDb,rmsDb,chordKeyIndex};
  if(typeof module==="object"&&module.exports)module.exports=api;else root.ToastLooper=api;
 })(typeof globalThis!=="undefined"?globalThis:this);

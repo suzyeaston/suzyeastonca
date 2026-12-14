@@ -120,7 +120,7 @@ class Handler(BaseHTTPRequestHandler):
             "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
             "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer",
             "Content-Security-Policy": "default-src 'none'; script-src 'self' 'unsafe-inline'; worker-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; media-src blob:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
-            "Permissions-Policy": "microphone=(self), camera=()",
+            "Permissions-Policy": "microphone=(self), midi=(self), camera=()",
         }.items():
             self.send_header(key, value)
         self.end_headers()
@@ -203,3 +203,4 @@ def main(argv=None):
 
 if __name__ == "__main__":
     main()
+
