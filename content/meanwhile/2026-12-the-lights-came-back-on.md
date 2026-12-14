@@ -18,7 +18,7 @@ Uninstalled WhatsApp this week. A small thing that represents a pretty significa
 
 I love Instagram and Facebook as creative outlets. I get to share music, weird ideas, stupid jokes, what I'm building and photographs of this city, and then go off and make something else. Messaging apps are a different experience. I've never been particularly good at being available all the time (my family made peace with this a long time ago lol).
 
-Finding my own terms for a lot more than social media lately. This year took me in directions I never would have anticipated. Some things didn't turn out the way I'd imagined, and suddenly a whole new set of possibilities is coming into focus. Not everything needs to be documented on the internet.
+A lot more than my relationship with social media is changing right now. This year took me in directions I never would have anticipated. Some things didn't turn out the way I'd imagined, and suddenly a whole new set of possibilities is coming into focus. Not everything needs to be documented on the internet.
 
 On my own in a way I haven't been in a while, but far from alone. The people in my life and the little ways they show up mean so much to me. Making a little more space for myself brings a strange combination of feelings. A bit of sadness, a lot of gratitude and a ridiculous amount of excitement about what I want to make next.
 
