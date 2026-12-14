@@ -344,3 +344,54 @@ test("arrangement grid event handlers support click, drag, repeat selection and 
  assert.equal(run("arrClips.length"),2);
  grid.children[1].children[5].onclick();assert.equal(run("arrClips.length"),2);assert.match(get("arrStatus").textContent,/overlap/);
 });
+
+test("AI declick repairs short isolated stereo impulses without altering the original or timing",()=>{
+ const {declickChannels}=require("../suzy_ai/music/mrt3_looper.js");
+ const n=48000,rate=48000,left=Float32Array.from({length:n},(_,i)=>.12*Math.sin(2*Math.PI*180*i/rate)),right=Float32Array.from(left,s=>s*.6);
+ const at=17000;
+ for(const [i,v] of [[-2,.12],[-1,.35],[0,.62],[1,.52],[2,.04],[3,-.21],[4,-.14]]){left[at+i]+=v;right[at+i]+=v*.65;}
+ const raw=left.slice(),out=declickChannels([left,right],rate);
+ assert.equal(out.spans.length,1);assert.equal(out.channels[0].length,n);assert.deepEqual(left,raw);
+ assert.ok(Math.abs(out.channels[0][at]-out.channels[0][at+1])<.01);
+ assert.ok(Math.abs(out.channels[0][at]-left[at])>.5);
+ assert.equal(out.channels[0][at-100],left[at-100]);assert.equal(out.channels[1][at+100],right[at+100]);
+ assert.ok(out.spans[0].end-out.spans[0].start<rate*.0012);
+});
+
+test("AI declick leaves ordinary sustained, percussive and step signals alone",()=>{
+ const {declickChannels}=require("../suzy_ai/music/mrt3_looper.js"),rate=48000,n=48000;
+ let seed=12345;
+ const a=Float32Array.from({length:n},(_,i)=>{const t=(i%12000)/rate;seed=(Math.imul(seed,1664525)+1013904223)>>>0;return .5*Math.sin(2*Math.PI*70*t)*Math.exp(-35*t)+.07*(seed/2147483648-1)*Math.exp(-70*t);});
+ const result=declickChannels([a],rate);assert.equal(result.spans.length,0);assert.equal(result.channels[0],a);
+ const step=new Float32Array(n);step.fill(.8,n/2);assert.equal(declickChannels([step],rate).spans.length,0);
+ const clipped=new Float32Array(n).fill(1);assert.equal(declickChannels([clipped],rate).nearFullScale,n);
+ assert.throws(()=>declickChannels([Float32Array.of(NaN)],rate),/non-finite/);
+});
+
+test("AI take repair is applied before live playback and arrangement export and can be bypassed",async()=>{
+ const {run}=stageHarness();
+ run('const a=allocate(1,192000);a.getChannelData(0).fill(.05);setSource(a,"Bass");const b=allocate(2,192000);for(let c=0;c<2;c++){b.getChannelData(c).fill(.1);b.getChannelData(c)[75840]=.9;b.getChannelData(c)[75841]=-.3;}appendAI(b,"drums","Pulse","human");arrCycles=2;placeClip("M1",0,2);');
+ assert.equal(run("aiTakes[0].clicks"),1);
+ assert.equal(run("aiTakes[0].rawBuffer===b"),true);
+ assert.ok(Math.abs(run("aiTakes[0].buffer.getChannelData(0)[75840]")-.1)<1e-6);
+ await run("play()");const live=run("nodes[1]"),anchor=run("anchor");
+ assert.ok(Math.abs(run("nodes[1].buffer.getChannelData(0)[75840]")-.1)<1e-6);
+ assert.ok(Math.abs(run("arrangementAudio().getChannelData(0)[75840]")-.06)<1e-6);
+ assert.ok(Math.abs(run("arrangementAudio().getChannelData(0)[192000+75840]")-.06)<1e-6);
+ run("aiControls.get(1).clean.onclick()");
+ assert.equal(run("aiTakes[0].buffer===b"),true);assert.notEqual(run("nodes[1]"),live);assert.equal(run("anchor"),anchor);
+ assert.ok(Math.abs(run("arrangementAudio().getChannelData(0)[75840]")-.54)<1e-6);
+ run("aiControls.get(1).clean.onclick()");assert.equal(run("aiTakes[0].declick"),true);
+ assert.equal(run("aiTakes[0].rawBuffer===b"),true);
+});
+
+test("live loop and arrangement edges match and loud stereo sums retain one dB of headroom",()=>{
+ const {run}=stageHarness();
+ run('const a=allocate(2,192000);a.getChannelData(0).fill(.95);a.getChannelData(1).fill(.475);setSource(a,"Import");appendHuman(a,"Voice");appendAI(a,"bass","Sub","human");arrCycles=1;fillArrangement()');
+ const pad=run("pad(source,192000)");
+ assert.equal(pad.getChannelData(0)[0],0);assert.equal(pad.getChannelData(0)[191999],0);assert.ok(Math.abs(pad.getChannelData(0)[10000]-.95)<1e-6);
+ const limit=10**(-1/20),out=run("arrangementAudio()");
+ assert.ok(Math.abs(out.getChannelData(0)[10000]-limit)<1e-6);assert.ok(Math.abs(out.getChannelData(1)[10000]-limit/2)<1e-6);
+ assert.equal(out.getChannelData(0)[0],0);assert.equal(out.getChannelData(0)[191999],0);
+ assert.ok(run("peak(mix())")<=limit+1e-6);
+});
