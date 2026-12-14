@@ -1,5 +1,7 @@
 import base64
 import http.client
+import hashlib
+import contextlib
 import io
 import json
 import threading
@@ -120,7 +122,7 @@ class StageTests(unittest.TestCase):
             self.assertIn('id="'+control+'"', page)
         for label in ("Chamber strings", "Solo violin", "Timpani / orchestral drums", "LAKE OF GLASS", "EARTH PULSE", "Frozen vault"):
             self.assertIn(label, page)
-        for control in ("pianoInputTab", "padInputTab", "pianoPanel", "pianoKeys", "pianoOctDown", "pianoOctUp", "pianoClear"):
+        for control in ("qaCapture", "qaLog", "qaClear", "qaHistory", "pianoInputTab", "padInputTab", "pianoPanel", "pianoKeys", "pianoOctDown", "pianoOctUp", "pianoClear"):
             self.assertIn('id="'+control+'"', page)
         self.assertIn("performanceKeyUp", page)
         self.assertIn("Dry input test", page)
@@ -139,6 +141,57 @@ class StageTests(unittest.TestCase):
         code, content, mime = self.request("POST", "/api/render", payload())
         self.assertEqual((code, content, mime), (200, wav(), "audio/wav"))
         self.engine.render.assert_called_once_with(payload())
+
+    def test_qa_hashes_actual_cli_input_and_raw_output(self):
+        self.server.engine = stage.Accompaniment()
+        # Different input and output WAV bytes, verified at the real CLI boundary.
+        original = wav()
+        generated = original[:-2] + b"\x01\x00"
+        def popen(command, **kwargs):
+            input_path = command[command.index("--input-audio") + 1]
+            self.assertEqual(stage.Path(input_path).read_bytes(), original)
+            stage.Path(command[command.index("-o") + 1]).write_bytes(generated)
+            return Mock(wait=Mock(return_value=0))
+        conn = http.client.HTTPConnection("127.0.0.1", self.server.server_port)
+        log = io.StringIO()
+        with patch.object(stage, "live_stage_running", return_value=False), \
+             patch.object(stage.mrt3_lab, "inspect", return_value={"ready_for_offline_attempt": True}), \
+             patch.object(stage.subprocess, "Popen", side_effect=popen), contextlib.redirect_stdout(log):
+            try:
+                conn.request("POST", "/api/render", json.dumps(payload()), {
+                    "X-Toast-Token": self.server.token, "Origin": f"http://127.0.0.1:{self.server.server_port}",
+                    "Content-Type": "application/json", "X-Toast-QA": "qa-test-1"})
+                r = conn.getresponse()
+                self.assertEqual(r.status, 200)
+                self.assertEqual(r.getheader("X-Toast-QA"), "qa-test-1")
+                self.assertEqual(r.getheader("X-Toast-QA-Input-SHA256"), hashlib.sha256(original).hexdigest())
+                self.assertEqual(r.getheader("X-Toast-QA-Output-SHA256"), hashlib.sha256(generated).hexdigest())
+                self.assertEqual(r.read(), generated)
+            finally:
+                conn.close()
+            # Handler may finish logging immediately after the body is received.
+            self.server.shutdown()
+        events = [json.loads(line.removeprefix("TOAST_QA ")) for line in log.getvalue().splitlines()]
+        self.assertEqual([event["event"] for event in events], ["input", "complete"])
+        self.assertTrue(all(event["id"] == "qa-test-1" for event in events))
+        self.assertEqual(events[0]["input_channels"], 1)
+        self.assertEqual(events[0]["input_seconds"], .1)
+        self.assertEqual(events[1]["output_sha256"], hashlib.sha256(generated).hexdigest())
+        self.assertNotIn("quiet percussion", log.getvalue())
+        self.assertNotIn(payload()["wav"], log.getvalue())
+
+    def test_invalid_qa_id_cannot_reach_model(self):
+        conn = http.client.HTTPConnection("127.0.0.1", self.server.server_port)
+        try:
+            conn.request("POST", "/api/render", json.dumps(payload()), {
+                "X-Toast-Token": self.server.token, "Origin": f"http://127.0.0.1:{self.server.server_port}",
+                "Content-Type": "application/json", "X-Toast-QA": "not a valid ID"})
+            r = conn.getresponse()
+            self.assertEqual(r.status, 400)
+            r.read()
+            self.engine.render.assert_not_called()
+        finally:
+            conn.close()
 
     def test_status_reports_preflight(self):
         with patch.object(stage.mrt3_lab, "inspect", return_value={"ready_for_offline_attempt": True}), \

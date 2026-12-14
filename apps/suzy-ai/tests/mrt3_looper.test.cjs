@@ -514,3 +514,75 @@ test("virtual mouse/pointer presses share note ownership, releases and USB MIDI 
  assert.equal(run("JSON.stringify(sent.notes)"),"[55]");
  run('pianoPress("key:4",4);disableMidi()');assert.equal(run("midiOrigin"),"piano");assert.equal(run("JSON.stringify(sent.notes)"),"[64]");
 });
+
+test("QA routing uses the same audible mix with measurable human and AI contributions",()=>{
+ const {run}=stageHarness();
+ // Distinct signals: human alternates, AI is constant. The mixed samples prove
+ // both paths contribute, rather than just relying on track labels.
+ run('cycleFrames=4;const h=allocate(1,4),a=allocate(1,4);h.getChannelData(0).set([.2,-.2,.2,-.2]);a.getChannelData(0).fill(.1);appendHuman(h,"Choir");appendAI(a,"other","Strings","human");');
+ assert.deepEqual([...run('renderInput("mix").getChannelData(0)')],[...run('mix().getChannelData(0)')]);
+ const samples=[...run('renderInput("mix").getChannelData(0)')];
+ assert.ok(Math.abs(samples[0]-.20)<1e-6);assert.ok(Math.abs(samples[1]+.08)<1e-6);
+ run('const plan=inputPlan("mix"),q=qaBegin(plan,wav(renderInput("mix",plan)),"strings","other","strings");');
+ assert.equal(run("q.record.human.rms_dbfs"),-17.1);assert.equal(run("q.record.ai.rms_dbfs"),-24.4);
+ assert.equal(run("q.record.tracks[0].weight"),.7);assert.equal(run("q.record.tracks[1].weight"),.6);
+ run('toggleSolo("M1");const soloPlan=inputPlan("mix");');
+ assert.equal(run("soloPlan.rows[0].reason"),"not soloed");assert.equal(run("soloPlan.rows[0].weight"),0);
+ assert.equal(run('qaGroupLevel(soloPlan.rows.filter(t=>t.group==="human"),4).rms_dbfs'),null);
+ assert.equal(run('inputPlan("human").rows[0].weight'),.7);assert.equal(run('inputPlan("human").rows[1].reason'),"not selected");
+ run('aiTakes[0].muted=true;$( "masterGain").value=0');
+ assert.equal(run('inputPlan("track:M1").rows[1].weight'),1);
+ assert.equal(run('inputPlan("latest").rows[0].weight'),1);
+ assert.equal(run('inputPlan("mix").rows[1].weight'),0);
+ assert.equal(run('q.record.tracks[0].weight'),.7); // snapshot unchanged
+});
+test("opt-in QA retains the exact request and raw response, and matches server hashes",async()=>{
+ const {run,sand,get}=stageHarness(),crypto=require("node:crypto");
+ sand.crypto=crypto.webcrypto;
+ const hash=b=>crypto.createHash("sha256").update(Buffer.from(b)).digest("hex");
+ run('cycleFrames=4;const h=allocate(1,4),a=allocate(1,4);h.getChannelData(0).fill(.2);a.getChannelData(0).fill(.1);appendHuman(h,"Choir");appendAI(a,"other","Strings","human");$("qaCapture").checked=true;$("aiInput").value="mix";chooseRole("cello");');
+ run('const raw=wav(a);decode=async()=>a');
+ let sent,qaId,resolveFetch;
+ sand.fetch=(url,opts)=>{sent=Buffer.from(JSON.parse(opts.body).wav,"base64");qaId=opts.headers["X-Toast-QA"];return new Promise(resolve=>resolveFetch=resolve);};
+ const pending=run("generate()");
+ assert.ok(qaId);assert.equal(run('qaHistory[0].record.mode'),"mix");
+ assert.deepEqual(sent,Buffer.from(run("qaHistory[0].inputWav")));
+ assert.ok(Math.abs(sent.readInt16LE(44)/32768-.2)<.0001);
+ run('voiceLayers[0].gain=0;aiTakes[0].muted=true;updateGain()');
+ const raw=run("raw"),hashes={"X-Toast-QA":qaId,"X-Toast-QA-Input-SHA256":hash(sent),"X-Toast-QA-Output-SHA256":hash(raw)};
+ resolveFetch({ok:true,headers:{get:k=>hashes[k]},arrayBuffer:async()=>raw});await pending;
+ assert.equal(run("qaHistory[0].record.status"),"complete");
+ assert.equal(run("qaHistory[0].record.input.sha256"),hash(sent));
+ assert.equal(run("qaHistory[0].record.server.input_sha256"),hash(sent));
+ assert.equal(run("qaHistory[0].record.output.sha256"),hash(raw));
+ assert.equal(run("qaHistory[0].record.server.output_sha256"),hash(raw));
+ assert.equal(run("qaHistory[0].record.output.take_id"),2);
+ assert.equal(run("qaHistory[0].record.tracks[0].weight"),.7);
+ assert.deepEqual(Buffer.from(run("qaHistory[0].outputWav")),Buffer.from(raw));
+ assert.equal(get("qaLog").disabled,false);
+});
+test("QA retention is bounded; failed requests keep input, opt-out keeps no new capture",async()=>{
+ const {run,sand}=stageHarness();
+ run('cycleFrames=4;const a=allocate(1,4);a.getChannelData(0).fill(.2);appendHuman(a,"Choir");$("aiInput").value="human";chooseRole("strings");$("qaCapture").checked=true;');
+ sand.fetch=async()=>({ok:false,json:async()=>({error:"Render cancelled."})});
+ for(let i=0;i<6;i++)await run("generate()");
+ assert.equal(run("qaHistory.length"),4);assert.equal(run("qaHistory[0].record.status"),"failed");
+ assert.equal(run("qaHistory[0].record.error"),"Render cancelled.");assert.equal(run("qaHistory[0].outputWav"),null);
+ assert.equal(run("busy"),false);
+ run('$("qaCapture").checked=false;const last=qaHistory[0].record.id;');
+ await run("generate()");assert.equal(run("qaHistory[0].record.id"),run("last"));
+ run('qaHistory.forEach(q=>q.outputWav=new ArrayBuffer(8*1024*1024));qaTrim()');
+ assert.equal(run("qaHistory.length"),2);
+});
+
+test("QA explains silent selected mixes without dispatching inference",async()=>{
+ const {run,sand}=stageHarness();
+ run('cycleFrames=4;const h=allocate(1,4);h.getChannelData(0).fill(.2);appendHuman(h,"Choir");$("aiInput").value="mix";$("qaCapture").checked=true;chooseRole("strings");$("masterGain").value=0;');
+ let requests=0;sand.fetch=async()=>{requests++;throw Error("unexpected request");};
+ await run("generate()");
+ assert.equal(requests,0);
+ assert.equal(run("qaHistory[0].record.status"),"failed");
+ assert.equal(run("qaHistory[0].record.input.rms_dbfs"),null);
+ assert.equal(run("qaHistory[0].record.human.rms_dbfs"),null);
+ assert.equal(run("qaHistory[0].record.tracks[0].reason"),"zero gain");
+});

@@ -70,6 +70,7 @@
 .piano-key:focus-visible{outline:2px solid #ff849e;outline-offset:-3px}
 .piano-hint{font-size:11px;color:var(--muted);margin:6px 0 0}
 @media(max-width:600px){.piano-keybed{height:106px}.piano-key.black{height:63px}.piano-key .piano-note{font-size:9px}.piano-key .piano-letter{font-size:11px}}
+.qa-box{margin-top:12px;border:1px solid #535263;border-radius:9px;padding:10px;background:#141620}.qa-box h3{font-size:14px;margin:0;color:var(--mint)}.qa-box details{border-top:1px solid #484656;padding:8px 0}.qa-box summary{cursor:pointer;color:var(--mint);font:12px monospace}.qa-box .qa-table{overflow:auto;margin:8px 0}.qa-box table{width:100%;border-collapse:collapse;font-size:11px;white-space:nowrap}.qa-box th,.qa-box td{text-align:left;padding:4px;border-bottom:1px solid #484656}.qa-box td:first-child{white-space:normal;min-width:92px}.qa-box .qa-warning{color:var(--pink)}.qa-box button{font-size:11px;padding:5px 8px}
 </style></head><body><main>
 <header><div><div class="eyebrow">SUZY//TOAST · APPLIANCE LATENT SPACE</div><h1>JAM LAB 🍞</h1></div><span class="tag">MRT3 BASE / LOCAL MLX</span></header>
 <p class="sub">HUMAN + MACHINE / LOCAL LOOP STATION <span class="small">· live voice DSP · offline MRT3 accompaniment</span></p>
@@ -105,7 +106,7 @@
 </section><div class="side-rack"><section class="panel"><div class="bar"><strong>02 / OPTIONAL AUDIO</strong><span id="sourceInfo" class="small">No imported audio (optional)</span></div>
 <div class="bar" style="margin:12px 0"><button id="pick">LOAD AUDIO</button><input class="hidden" id="file" type="file" accept="audio/*"><button id="record">RECORD DRY PHRASE</button><button id="demo">TRY BASS RIFF</button></div><div class="bar"><label>Capture length<select id="sourceSeconds"><option value="2">2 seconds · short motif</option><option value="3">3 seconds · triple-feel</option><option value="4" selected>4 seconds</option><option value="6">6 seconds · longer phrase</option><option value="8">8 seconds</option></select></label><span id="sourceCaptureStatus" class="small" role="status">Optional dry or imported layer. No source required to start a voice jam.</span></div></section><section class="panel"><h2>03 / AI BANDMATE</h2><label>Listen to which phrase?<select id="aiInput"><option value="human">Human layers (unmuted)</option><option value="mix">Current audible mix (including AI)</option><option value="latest">Latest human take</option></select></label><p class="small">Build your ensemble one section at a time. Each request listens to one cycle and adds an independent take. Listen to a specific take for counterpoint, or choose a single instrument direction for clearer layering.</p><div class="controls"><label>Instrument / section<select id="role"><optgroup label="Orchestra"><option value="strings" selected>Chamber strings</option><option value="violin">Solo violin</option><option value="viola">Viola / divisi strings</option><option value="cello">Cello</option><option value="contrabass">Contrabass</option><option value="woodwinds">Woodwinds</option><option value="brass">Horn / soft brass</option><option value="harp">Harp / celesta</option><option value="piano">Felt piano</option></optgroup><optgroup label="Percussion"><option value="timpani">Timpani / orchestral drums</option><option value="percussion">Cinematic percussion</option><option value="industrial">Industrial pulse</option><option value="drums">Electronic drums</option></optgroup><optgroup label="Electronics"><option value="choirpad">Harmonic synth bed</option><option value="bass">Bass</option><option value="other">Melodic / harmonic</option></optgroup><optgroup label="Mixed ensembles · experimental"><option value="bass+drums">Bass + drums</option><option value="drums+other">Drums + melodic</option><option value="bass+other">Bass + melodic</option><option value="bass+drums+other">Full ensemble</option></optgroup></select><span id="instrumentRoute" class="small">MRT3 other · instrument direction, not isolated stems</span></label><label>Sound direction<textarea id="prompt" maxlength="500">Expressive small string orchestra, lyrical violin and viola counterpoint, resonant cello, slow bow swells, chamber intimacy and spacious pauses. Strings only, no drums or vocals.</textarea></label></div>
 <div class="bar" style="margin-top:10px"><button class="preset" data-role="strings" data-prompt="Slow luminous chamber strings, quiet pulsing bows, shifting sustained harmonies, natural ensemble dynamics, no drums or vocals">LAKE OF GLASS</button><button class="preset" data-role="harp" data-prompt="Sparse harp and celesta triad fragments, fragile stepwise answering phrases, breath and silence, no drums or vocals">BELL &amp; SILENCE</button><button class="preset" data-role="timpani" data-prompt="Massive low concert bass drum and timpani, intentional sparse accents, dynamic crescendo, deep clear attacks, percussion only">EARTH PULSE</button><button class="preset" data-role="drums" data-prompt="Sparse brushed jazz kit, angular syncopation, ghost notes, organic percussion">ODDBALL JAZZ</button><button class="preset" data-role="strings" data-prompt="Fragile chamber strings, lyrical cello counterpoint, spacious restrained textures">CHAMBER GHOST</button><button class="preset" data-role="bass" data-prompt="Warm melodic upright bass, nimble syncopated counterline">MIDNIGHT BASS</button><button class="preset" data-role="drums+other" data-prompt="Sparse electronic drum machine, syncopated kick and crisp metallic taps, glassy arpeggio fragments, generous space for vocal harmony, no lead vocals">GLASS PULSE</button><button class="preset" data-role="bass+drums" data-prompt="Deep rounded synth sub bass, spacious half-time electronic drums, restrained evolving rhythm, follow the harmonic motion, leave room for the human choir">SUB CURRENT</button><button class="preset" data-role="industrial" data-prompt="Heavy broken-beat kick, tactile low toms, sharp metallic accents and syncopated percussion, purposeful pauses, no bass line or voices">BROKEN HALO</button><button class="preset" data-role="other" data-prompt="Airy granular synth clouds, crystalline plucked arpeggios, evolving spectral pads, restrained counter-melody, no vocals">GLASS ORBIT</button><button class="preset" data-role="bass+drums" data-prompt="Future garage and left-field club rhythm, deep elastic sub bass, sparse swung percussion and negative space for choir">CLUB AFTERIMAGE</button></div>
-<div class="sep"></div><label class="toggle"><input id="ack" type="checkbox"> I've closed live TOAST, Logic, Jam, Collider and other AI models. I understand 8 GB memory risk.</label><div class="bar" style="margin-top:12px"><button class="primary" id="generate" disabled>GENERATE RESPONSE</button><button id="cancel" disabled>CANCEL</button><span id="elapsed" class="small"></span></div><p id="status" class="status" role="status" aria-live="polite">Checking local engine…</p><div class="sep"></div><p id="aiTakeInfo" class="small">0/8 AI layers · each response gets its own mixer strip.</p></section></div></div>
+<div class="sep"></div><label class="toggle"><input id="ack" type="checkbox"> I've closed live TOAST, Logic, Jam, Collider and other AI models. I understand 8 GB memory risk.</label><div class="bar" style="margin-top:12px"><button class="primary" id="generate" disabled>GENERATE RESPONSE</button><button id="cancel" disabled>CANCEL</button><span id="elapsed" class="small"></span></div><p id="status" class="status" role="status" aria-live="polite">Checking local engine…</p><div class="sep"></div><p id="aiTakeInfo" class="small">0/8 AI layers · each response gets its own mixer strip.</p><section class="qa-box" aria-label="Generation QA"><div class="bar"><h3>AI LISTENING / QA</h3><label class="toggle"><input type="checkbox" id="qaCapture">Capture next renders</label></div><p class="small">Inspect what Magenta actually hears. Keep up to four recent input/output WAV pairs (24 MiB limit) in browser memory only; no audio saved to disk unless you download it.</p><div class="bar"><button id="qaLog" disabled>EXPORT QA JSON</button><button id="qaClear" disabled>CLEAR QA</button><span id="qaCount" class="small" aria-live="polite">No QA captures</span></div><div id="qaHistory"></div></section></section></div></div>
 </div>
 <section id="arrangementView" class="panel arr-panel" hidden aria-label="Arrangement editor">
 <div class="bar"><h2 style="margin:0">ARRANGEMENT</h2><span class="tag">LOCAL / AUDIO</span></div>
@@ -130,6 +131,8 @@ let pianoMode=false,piano=new ToastLooper.VirtualPiano(),pianoButtons=new Map();
 let voiceLayers=[], nextVoiceId=1, cycleFrames=0, anchor=0, voiceTake=null, voiceSession=null, voiceArming=false, voiceChord=0, voicePadButtons=[], voiceModules=null;
 let mixerControls=new Map(),aiControls=new Map();
 let aiTakes=[], nextAIId=1;
+let qaHistory=[],qaSequence=0;
+const QA_LIMIT=4,QA_BYTES=24*1024*1024;
 let ctx, source=null, sourceOriginal=null, sourceTranspose=0, sourcePeak=0, ready=false, busy=false, recording=false, startTime, timer, nodes=[], gains=[], solo=new Set(), transport=0, action=0;
 let arrActive=false,arrClips=[],arrCycles=8,arrNextId=1,arrSelected=null,arrNode=null,arrTimer=null,arrEpoch=0,arrPlaying=false,arrAnchor=0,arrSeek=0,arrDrag=null,arrRulerButtons=[];
 function message(s,error=false){$("status").textContent=s;$("status").classList.toggle("alert",error);}
@@ -208,20 +211,108 @@ function refreshAIInputs(){
  field.replaceChildren();for(const [value,label] of options)field.add(new Option(label,value));
  field.value=options.some(([value])=>value===previous)?previous:"human";
 }
-function renderInput(kind){
- if(kind.startsWith("track:")){
-  const t=arrangementTracks().get(kind.slice(6));
-  if(!t)throw Error("That listening take was removed. Choose another phrase.");
-  return pad(t.buffer,durationFrames());
+// Build the actual input route once. QA observes these exact buffers and
+// weights, rather than reconstructing a possibly different mixer snapshot.
+function inputPlan(kind){
+ const tracks=arrangementTracks(),mixLevels=levels(),latest=voiceLayers.at(-1);
+ const selected=kind.startsWith("track:")?kind.slice(6):kind==="latest"?(latest?"V"+latest.id:source?"A":null):null;
+ const single=kind==="latest"||kind.startsWith("track:");
+ if(single&&!tracks.has(selected))throw Error(kind==="latest"?"Record a human take first.":"That listening take was removed. Choose another phrase.");
+ const rows=[...tracks].map(([id,t])=>{
+  const index=id==="A"?0:id.startsWith("V")?1+voiceLayers.findIndex(v=>"V"+v.id===id):1+voiceLayers.length+aiTakes.findIndex(v=>"M"+v.id===id);
+  const group=id.startsWith("M")?"ai":"human";
+  const weight=single?(id===selected?1:0):kind==="mix"?mixLevels[index]:group==="human"&&!t.muted?t.gain:0;
+  const reason=weight>0?"included":single||kind!=="mix"&&group==="ai"?"not selected":t.muted?"muted":kind==="mix"&&solo.size&&!solo.has(id)?"not soloed":"zero gain";
+  return {id,name:t.name,group,buffer:t.buffer,weight,gain:t.gain,muted:t.muted,solo:solo.has(id),transpose:t.transpose||0,reason};
+ });
+ return {kind,single,selected,rows,frames:durationFrames(),master:amount("masterGain")};
+}
+function renderInput(kind,plan=inputPlan(kind)){
+ if(plan.single)return pad(plan.rows.find(t=>t.id===plan.selected).buffer,plan.frames);
+ return mixBuffers(plan.rows.map(t=>t.buffer),plan.rows.map(t=>t.weight));
+}
+// Peak/RMS metrics in dBFS; null is digital silence. Per-track and group
+// values describe contributions before the final linked peak limiter.
+function qaLevel(energy,peak,count){
+ const db=x=>x>0?Math.round(200*Math.log10(x))/10:null;
+ return {rms_dbfs:db(Math.sqrt(energy/Math.max(1,count))),peak_dbfs:db(peak)};
+}
+function qaAudioLevel(buffer){
+ let energy=0,peak=0;
+ for(let c=0;c<buffer.numberOfChannels;c++)for(const x of buffer.getChannelData(c)){energy+=x*x;peak=Math.max(peak,Math.abs(x));}
+ return qaLevel(energy,peak,buffer.numberOfChannels*buffer.length);
+}
+function qaPCMLevel(bytes){
+ const pcm=new DataView(bytes);let peak=0,energy=0,count=0;
+ for(let i=44;i+1<pcm.byteLength;i+=2){const x=pcm.getInt16(i,true)/32768;peak=Math.max(peak,Math.abs(x));energy+=x*x;count++;}
+ return qaLevel(energy,peak,count);
+}
+function qaTrackLevel(t,frames){
+ let energy=0,peak=0;
+ for(let c=0;c<2;c++){
+  const samples=t.buffer.getChannelData(Math.min(c,t.buffer.numberOfChannels-1)),n=Math.min(frames,samples.length),fade=ToastLooper.cycleFadeFrames(n,frames,rate);
+  if(t.weight)for(let i=0;i<n;i++){const x=samples[i]*t.weight*ToastLooper.cycleEdge(i,n,fade);energy+=x*x;peak=Math.max(peak,Math.abs(x));}
  }
- if(kind==="latest"){
-  const b=voiceLayers.at(-1)?.buffer||source;
-  if(!b)throw Error("Record a human take first.");
-  return pad(b,durationFrames());
+ return qaLevel(energy,peak,2*frames);
+}
+function qaGroupLevel(rows,frames){
+ let energy=0,peak=0;
+ for(let c=0;c<2;c++){
+  const a=ToastLooper.sumChannels(rows.map(t=>t.buffer.getChannelData(Math.min(c,t.buffer.numberOfChannels-1))),rows.map(t=>t.weight),frames,rate);
+  for(const x of a){energy+=x*x;peak=Math.max(peak,Math.abs(x));}
  }
- if(kind==="mix")return mix();
- const human=[source,...voiceLayers.map(v=>v.buffer)],weights=[source&&!$("muteA").checked?amount("gainA"):0,...voiceLayers.map(v=>v.muted?0:v.gain)];
- return mixBuffers(human,weights);
+ return qaLevel(energy,peak,2*frames);
+}
+async function qaHash(bytes){
+ try{
+  const digest=await globalThis.crypto.subtle.digest("SHA-256",bytes);
+  return Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,"0")).join("");
+ }catch(e){return null;}
+}
+function qaBegin(plan,bytes,profile,role,prompt){
+ const id=globalThis.crypto?.randomUUID?.()||"qa-"+Date.now()+"-"+(++qaSequence);
+ const tracks=plan.rows.map(t=>({id:t.id,name:t.name,group:t.group,reason:t.reason,weight:t.weight,fader:t.gain,muted:t.muted,solo:t.solo,transpose:t.transpose,...qaTrackLevel(t,plan.frames)}));
+ const human=qaGroupLevel(plan.rows.filter(t=>t.group==="human"),plan.frames),ai=qaGroupLevel(plan.rows.filter(t=>t.group==="ai"),plan.frames);
+ const record={schema:1,id,time:new Date().toISOString(),status:"rendering",mode:plan.kind,profile,role,prompt,seconds:plan.frames/rate,sample_rate:rate,master:plan.master,tracks,human,ai,input:{bytes:bytes.byteLength,...qaPCMLevel(bytes)},server:{},output:null};
+ const q={record,inputWav:bytes,outputWav:null};
+ qaHistory.unshift(q);qaTrim();drawQA();return q;
+}
+function qaTrim(){
+ while(qaHistory.length>QA_LIMIT||qaHistory.reduce((n,q)=>n+q.inputWav.byteLength+(q.outputWav?.byteLength||0),0)>QA_BYTES)qaHistory.pop();
+}
+function qaDb(x){return x===null?"silent":x.toFixed(1)+" dBFS";}
+function qaText(tag,value,cls){const el=document.createElement(tag);el.textContent=value;if(cls)el.className=cls;return el;}
+function qaSave(bytes,name,mime){
+ const url=URL.createObjectURL(new Blob([bytes],{type:mime})),a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+}
+function qaButton(text,action,disabled=false){const b=qaText("button",text);b.type="button";b.onclick=action;b.disabled=disabled;return b;}
+function drawQA(){
+ const host=$("qaHistory");host.replaceChildren();
+ $("qaLog").disabled=!qaHistory.length;$("qaClear").disabled=busy||!qaHistory.length;
+ $("qaCount").textContent=qaHistory.length?qaHistory.length+" recent captures":"No QA captures";
+ qaHistory.forEach((q,i)=>{
+  const r=q.record,detail=document.createElement("details");detail.open=i===0;
+  detail.append(qaText("summary",r.status.toUpperCase()+" · "+r.profile+" · "+r.mode+" · "+r.id.slice(0,8)+(r.elapsed_seconds===undefined?"":" · "+r.elapsed_seconds.toFixed(1)+"s")));
+  detail.append(qaText("p","Human/import "+qaDb(r.human.rms_dbfs)+" · AI "+qaDb(r.ai.rms_dbfs)+" (pre-limit) · sent RMS "+qaDb(r.input.rms_dbfs),"small"));
+  if(r.mode==="mix"){
+   const delta=r.human.rms_dbfs!==null&&r.ai.rms_dbfs!==null?r.ai.rms_dbfs-r.human.rms_dbfs:null;
+   if(r.human.rms_dbfs===null)detail.append(qaText("p","No audible human contribution in this snapshot.","qa-warning small"));
+   else if(delta!==null)detail.append(qaText("p","AI group vs human/import: "+(delta>=0?"+":"")+delta.toFixed(1)+" dB"+(delta>=6?" · try lowering AI faders.":""),delta>=6?"qa-warning small":"small"));
+  }
+  const tableWrap=document.createElement("div"),table=document.createElement("table");tableWrap.className="qa-table";
+  const head=document.createElement("tr");for(const label of ["Track / routing","Input weight","Pre-limit RMS"])head.append(qaText("th",label));table.append(head);
+  for(const t of r.tracks){const row=document.createElement("tr");row.append(qaText("td",t.name+" · "+t.reason),qaText("td",(100*t.weight).toFixed(1)+"%"),qaText("td",qaDb(t.rms_dbfs)));table.append(row);}
+  tableWrap.append(table);detail.append(tableWrap);
+  if(r.output)detail.append(qaText("p","Decoded output RMS "+qaDb(r.output.decoded_rms_dbfs)+" · "+(r.output.take_id?"AI take "+r.output.take_id:"not added")+" · "+(r.output.clicks??0)+" de-click repairs","small"));
+  const matched=(local,server)=>local&&server?local===server?"MATCH":"MISMATCH":"not verified";
+  detail.append(qaText("p","SHA-256 · input "+matched(r.input.sha256,r.server.input_sha256)+" · output "+matched(r.output?.sha256,r.server.output_sha256),"small"));
+  if(r.server.id&&r.server.id!==r.id)detail.append(qaText("p","Server request ID mismatch.","qa-warning small"));
+  if(r.input.sha256&&r.input.sha256===r.output?.sha256)detail.append(qaText("p","Returned WAV is byte-for-byte identical to the input.","qa-warning small"));
+  if(r.error)detail.append(qaText("p",r.error,"qa-warning small"));
+  const actions=document.createElement("div");actions.className="bar";
+  actions.append(qaButton("INPUT WAV",()=>qaSave(q.inputWav,"TOAST-QA-"+r.id+"-input.wav","audio/wav")),qaButton("RAW OUTPUT WAV",()=>qaSave(q.outputWav,"TOAST-QA-"+r.id+"-output.wav","audio/wav"),!q.outputWav),qaButton("JSON",()=>qaSave(JSON.stringify(r,null,2),"TOAST-QA-"+r.id+".json","application/json")));
+  detail.append(actions);host.append(detail);
+ });
 }
 const INSTRUMENTS={
  strings:{role:"other",label:"Chamber strings",prompt:"Expressive small string orchestra, lyrical violin and viola counterpoint, resonant cello, slow bow swells, chamber intimacy and spacious pauses. Strings only, no drums or vocals."},
@@ -257,16 +348,23 @@ function chooseRole(profile,preset=null){
 }
 async function generate(){
  if(busy||!hasHuman()||!ready||voiceTake||voiceArming||!$("ack").checked||aiTakes.length>=8)return;
- let input;const kind=$("aiInput").value,profile=$("role").value,instrument=INSTRUMENTS[profile],role=instrument?.role,prompt=$("prompt").value;
+ let input,plan,bytes,q=null,inputHash=null;const kind=$("aiInput").value,profile=$("role").value,instrument=INSTRUMENTS[profile],role=instrument?.role,prompt=$("prompt").value;
  if(!instrument){message("Choose an instrument direction.",true);return;}
- try{input=renderInput(kind);if(peak(input)<.001)throw Error("The selected listening phrase is silent. Unmute or record a layer.");}catch(e){message(e.message,true);return;}
+ try{plan=inputPlan(kind);input=renderInput(kind,plan);bytes=wav(input);}catch(e){message(e.message,true);return;}
  busy=true;const mine=++action;startTime=Date.now();timer=setInterval(()=>$("elapsed").textContent=Math.floor((Date.now()-startTime)/1000)+" sec",250);refresh();message("Listening to your snapshot… rendering locally. You can keep looping; watch memory pressure.");
- try{const r=await fetch("/api/render",{method:"POST",headers:{...headers,"Content-Type":"application/json"},body:JSON.stringify({wav:b64(wav(input)),role,prompt,ack:true})});if(!r.ok){const e=await r.json();throw Error(e.error||"Generation failed.");}
- const b=await decode(await r.arrayBuffer());if(mine!==action)return;
+ try{
+ if($("qaCapture").checked){q=qaBegin(plan,bytes,profile,role,prompt);inputHash=qaHash(bytes);}
+ if(peak(input)<.001)throw Error("The selected listening phrase is silent. Unmute or record a layer.");
+ const r=await fetch("/api/render",{method:"POST",headers:{...headers,"Content-Type":"application/json",...(q?{"X-Toast-QA":q.record.id}:{})},body:JSON.stringify({wav:b64(bytes),role,prompt,ack:true})});if(!r.ok){const e=await r.json();throw Error(e.error||"Generation failed.");}
+ const raw=await r.arrayBuffer();
+ if(q){q.outputWav=raw;q.record.server={id:r.headers?.get("X-Toast-QA"),input_sha256:r.headers?.get("X-Toast-QA-Input-SHA256"),output_sha256:r.headers?.get("X-Toast-QA-Output-SHA256")};q.record.output={bytes:raw.byteLength,sha256:await qaHash(raw),decoded_rms_dbfs:null};qaTrim();}
+ const b=await decode(raw);if(mine!==action){if(q)q.record.status="discarded";return;}
+ if(q){const m=qaAudioLevel(b);Object.assign(q.record.output,{decoded_rms_dbfs:m.rms_dbfs,decoded_peak_dbfs:m.peak_dbfs,decoded_seconds:b.duration});}
  const take=appendAI(b,role,prompt,kind,profile);
+ if(q){q.record.status="complete";Object.assign(q.record.output,{take_id:take.id,clicks:take.clicks,near_full_scale:take.nearFullScale,clean:qaAudioLevel(take.buffer)});}
  message("AI take "+take.id+" ready · "+((Date.now()-startTime)/1000).toFixed(1)+" sec elapsed · added as a new mixer track. Earlier tracks keep playing."+(take.clicks?" De-click repaired "+take.clicks+" isolated impulses.":"")+(take.nearFullScale?" Original contains near-full-scale samples; compare RAW if needed.":""));
  }
- catch(e){message(e.message,true);}finally{clearInterval(timer);busy=false;refresh();}
+ catch(e){if(q){q.record.status="failed";q.record.error=e.message;}message(e.message,true);}finally{clearInterval(timer);if(q){q.record.input.sha256=await inputHash;q.record.elapsed_seconds=(Date.now()-startTime)/1000;}busy=false;if(q)drawQA();refresh();}
 }
 function amount(id){return Number($(id).value)/100;}
 function levels(){
@@ -794,6 +892,9 @@ window.addEventListener("pagehide",()=>{releaseAllPiano();disableMidi();stopArra
 populateHarmonyKeys();$("harmonyKey").onchange=changeHarmonyKey;drawChordPads();populatePitch($("pitchA"));$("pitchA").onchange=()=>{try{transposeSource(Number($("pitchA").value));}catch(e){$("pitchA").value=String(sourceTranspose);message(e.message,true);}};
 $("pick").onclick=()=>$("file").click();$("file").onchange=async()=>{const f=$("file").files[0];if(!f)return;try{if(f.size>16*1024*1024)throw Error("Select a short audio file under 16 MiB.");setSource(await decode(await f.arrayBuffer()),f.name);}catch(e){message(e.message,true);}finally{$("file").value="";}};
 $("resetJam").onclick=resetJam;
+$("qaLog").onclick=()=>qaSave(JSON.stringify(qaHistory.map(q=>q.record),null,2),"TOAST-QA-log.json","application/json");
+$("qaClear").onclick=()=>{if(!busy&&window.confirm("Clear QA captures? Download any WAVs or JSON you want first.")){qaHistory=[];drawQA();}};
+drawQA();
 $("demo").onclick=demo;$("record").onclick=record;$("generate").onclick=generate;$("ack").onchange=refresh;$("cancel").onclick=async()=>{try{const r=await fetch("/api/cancel",{method:"POST",headers});if(!r.ok)throw Error("Cancel failed.");message("Cancellation requested…");}catch(e){message(e.message,true);}};
 $("play").onclick=()=>play().catch(e=>message(e.message,true));$("stop").onclick=stop;$("loop").onchange=()=>{if(nodes.length){stop();}refresh();};for(const id of ["gainA","muteA","masterGain"])$(id).oninput=updateGain;
 $("soloA").onclick=()=>toggleSolo("A");$("clearSolo").onclick=()=>{solo.clear();updateGain();};

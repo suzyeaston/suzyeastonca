@@ -336,3 +336,55 @@ PAD restores the selected pad voicing without leaving the piano view.
 Shortcuts are suspended while typing or using menus; held-key state clears
 on focus loss, octave changes or switching modes. Test keyboard rollover,
 touch and audible harmony in Chrome on the actual Mac.
+
+## AI listening QA / feedback diagnosis
+
+Enable **AI LISTENING / QA → Capture next renders** under AI BANDMATE.
+For each generation, the console retains the exact 48 kHz, 16-bit PCM
+conditioning WAV and the raw WAV returned by MRT3 (before browser decoding,
+resampling, de-click repair, pitch adjustment or mixer processing). Download
+INPUT WAV and RAW OUTPUT WAV to compare them by ear. Export the per-render
+JSON or EXPORT QA JSON for the recent trace list.
+
+The trace includes the input mode, request ID, instrument and prompt, cycle
+duration, per-track fader, effective input weight, mute/solo, transposition,
+and peak/RMS dBFS. The human/import and AI group RMS measurements are their
+separately summed cycle contributions before final peak limiting, not
+percentages of the final waveform. The input RMS/peak measure the actual
+quantized PCM sent. Returned audio metrics are measured after browser decode;
+the raw returned WAV is preserved separately. Silent values are null in JSON.
+The audible mix uses live mixer weights (including master, solo, mute and
+headroom). Human-only excludes AI, uses unmuted human/import faders and ignores
+solo/master. Latest and named-take inputs bypass fader/mute/solo/master.
+The microphone monitor is not included; finish the vocal take first.
+
+With capture enabled, the local server prints TOAST_QA JSON lines containing
+the same request ID, validated input WAV SHA-256, output SHA-256, lengths,
+role, status and elapsed time. The browser hashes both captured WAVs and
+checks them against the server receipts. MATCH verifies byte integrity at the
+CLI file boundary, not that the neural network attended to every instrument.
+No server-side audio files persist beyond the existing temporary render
+directory; terminal metadata contains no audio or prompt. Browser capture is
+opt-in, keeps at most four recent records and 24 MiB of WAV bytes, and clears
+on reload or explicit CLEAR QA. Export before leaving; diagnostic JSON contains
+track names and prompt text, WAVs contain your music.
+
+### Controlled listening test on the 8 GB Mac
+
+1. Record a clear choir loop, create one chamber-string take, and clear solo.
+   Enable QA, leave the choir audible and lower the AI fader (e.g. 20–30%).
+2. Select Current audible mix (including AI) and generate a solo cello
+   response. Inspect the per-track weights, RMS and both SHA-256 receipts.
+   Download input/output WAVs and the JSON. A warning appears if the AI group
+   is at least 6 dB above the human/import group or the latter is silent.
+3. Mute the newly generated cello, keep the same prompt and role, select
+   Human layers (unmuted), and generate again. Compare inputs and outputs.
+   Models can vary between requests; do not infer causality from one result.
+4. Repeat with only an AI take soloed in audible-mix mode, then clear solo.
+   The trace should show zero human weight and a silent human group.
+   Use the downloaded WAVs and log to distinguish routing problems, relative
+   loudness, and the model's musical response. No additional model is loaded.
+
+Automated tests exercise actual request PCM and fake CLI boundary hashes;
+physical Mac microphone, Chrome audio and MRT3 musical behavior remain
+on-device QA.
