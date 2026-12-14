@@ -22,12 +22,13 @@ to start inference while the standard native TOAST port 7345 is occupied.
 This is not a complete process scan; the user must close other models.
 Keep Activity Monitor open and cancel if memory pressure remains high.
 
-1. Enable voice, use headphones, and choose a first loop length (4 or 8 seconds).
+1. Enable voice, use headphones, and choose a first loop length (2, 3, 4, 6 or 8 seconds).
    RECORD FIRST LOOP captures your processed voice and establishes the clock.
    TRY BASS RIFF, LOAD AUDIO and RECORD DRY PHRASE are optional alternatives.
 2. Overdub more human layers; change voice sound, harmony and chords freely.
 3. Choose what MRT3 listens to: unmuted human layers, the audible mix, or
-   the latest human take. Pick a role and direction, acknowledge memory risk,
+   the latest human take, or a named recorded take. Pick an instrument and
+   direction, acknowledge memory risk,
    and generate.
 4. Keep looping while it renders. Every AI response becomes an independent
    mixer channel, layered with earlier takes. Mute or solo tracks to change
@@ -84,7 +85,7 @@ routing and actual overdub alignment still need actual Mac listening tests.
 ## Stage console and monitor diagnosis
 
 Transport and voice instrument are at the top; OPTIONAL AUDIO makes a raw dry
-phrase (four or eight seconds), and RECORD FIRST LOOP / OVERDUB VOICE captures
+phrase (two, three, four, six or eight seconds), and RECORD FIRST LOOP / OVERDUB VOICE captures
 processed vocal layers. Only the latter uses the choir.
 The selected mic/interface applies to both paths; enabling voice reveals
 available input labels. Switching input releases the previous stream and
@@ -103,8 +104,9 @@ what the vocal loop captures. No new inference model is involved.
 ## Vocal space / reverb
 
 The voice instrument has an independent 0–70% reverb amount (default 28%)
-and three original mono impulse-response spaces: intimate room, dream plate
-and cathedral. They are created locally in memory using a single Web Audio
+and eight original mono impulse-response spaces, from close booth to
+a 5.2-second frozen vault. Adjustable pre-delay is available (preset, 0,
+20, 50 or 90 ms). They are created locally in memory using a single Web Audio
 convolver; no model or downloaded impulse response is involved. The reverb
 blends with the choir/dry voice before compression and the FX meter,
 so both headphone FX monitoring and new vocal takes hear the same space.
@@ -168,8 +170,8 @@ working with the mixer. All channel gains update without restarting the clock.
 ### Count-in
 
 The voice recorder schedules four short clicks at audio-clock times leading
-into the first capture or a later loop boundary. Four- and eight-second
-loops imply a 120 BPM beat grid; imported phrases use a beat grid fitted
+into the first capture or a later loop boundary. The 2-, 3-, 4-, 6- and 8-second
+loop choices use a 120 BPM beat grid; imported phrases use a beat grid fitted
 to their actual duration (not automatic beat detection). The top dock
 shows WAIT, 1/4 through 4/4, then REC. Count-in clicks are on by default
 and can be disabled independently of the visual cue. They bypass the
@@ -251,3 +253,60 @@ relative track gains. This is sample-peak protection, not true-peak mastering.
 Capture and original AI sample buffers are not overwritten. To isolate a
 remaining defect, solo the generated take, compare CLEAN and RAW at zero
 pitch, export its individual WAV, and compare with the arrangement WAV.
+
+
+## Chamber orchestra / electronic score
+
+The single-instrument menu now defaults to chamber strings and offers solo
+violin, viola, cello, contrabass, woodwinds, horn, harp/celesta, felt piano,
+harmonic synthesizer, orchestral timpani, cinematic percussion and industrial
+pulse. These are editable prompt profiles, **not new model roles or guaranteed
+isolated stems**. The network request still uses one of MRT3's seven supported
+role strings. Each profile remembers its own draft and labels its resulting
+AI take independently in the mixer and arrangement. Mixed ensembles remain
+available for deliberate experimentation, not as the default.
+
+For counterpoint, select a particular recorded take under Listen to which
+phrase. This feeds its current audio (including pitch and AI de-click settings)
+directly to MRT3 at its recorded level, independently of solo/mute/fader
+audition settings. The human-only and current audible mix modes remain.
+Single-instrument prompts ask for clear instrumentation and dynamic contrast;
+MRT3 can still produce unexpected instrumentation or a soft drum response.
+
+Try a score starting with sustained human choir and low cello, introducing
+solo violin, bell-like harp and sparse triadic piano, and reserving timpani or
+industrial impacts for the climax. LAKE OF GLASS, BELL & SILENCE, and EARTH
+PULSE are original prompt recipes for those directions. Use arrangement clips
+to let instruments enter and leave; individual 2/3/4/6/8-second cycles remain
+within the existing eight-second MRT3 input bound. Longer music is structured
+in Arrangement (up to 120 seconds), not by lifting the model input limit.
+
+## MIDI notes harmonizer
+
+The live four-voice choir is a pitch-following granular harmonizer, not the
+16-band synth-carrier vocoder. It uses the actual microphone signal and chord
+pitch targets; no voice model or additional synth audio is needed. Imogen
+Heap described using a keyboard-connected MIDI harmonizer for the voice
+harmonies in her 2005 Aurgasm interview
+(https://aurgasm.us/2005/10/aurgasm-interview-imogen-heap/).
+This is an original implementation of that performance concept, not the same
+commercial device, formant algorithm or exact recorded sound.
+
+Connect a USB MIDI keyboard (such as a Keystation), enable Voice with
+headphones, click ENABLE MIDI KEYS and allow normal MIDI access in Chrome
+on localhost. Select the keyboard in the menu. Play up to four in-range
+notes (MIDI 36–96); the four most recently pressed held notes are sent in
+their actual played register. Key releases latch the last played chord until
+a new note-on, a pad, USE PADS, or MIDI panic. Pad register separately offers
+near-sung-pitch or exact-pad voicing. Existing pads and computer keys still
+work. Note-on velocity-zero acts as note-off; all-notes-off resets to pads.
+No SysEx, MIDI output, or cloud service. Actual hardware and browser permission
+behaviour still require Mac QA; supported pitch ratios may omit far-out notes.
+
+For the musical direction, the composer Felix Rösch describes his original
+work *On an Evening, At the Lake* as a piece for strings and synthesizer
+(https://www.youtube.com/watch?v=Eq7tYKTJkhI). The Arvo Pärt Centre describes
+tintinnabuli as a relationship between a melodic line and triadic line,
+with economical material and silence
+(https://www.arvopart.ee/en/arvo-part/biography/). These are compositional
+principles for original music, not a request to reproduce either piece.
