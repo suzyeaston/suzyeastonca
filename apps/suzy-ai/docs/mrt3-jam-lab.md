@@ -54,7 +54,7 @@ device; don't use this lab during a live set.
 ## Vocal loop station
 
 ENABLE VOICE and allow microphone access. Headphone monitor is off by default;
-turn it on at low volume only with headphones. Select dry or four-voice choir. Twelve latched chord voicings are always
+turn it on at low volume only with headphones. Select dry or four-voice choir. In CHORD PADS mode, twelve latched chord voicings are
 available on Z/X/C/V, A/S/D/F and Q/W/E/R or the clickable pads.
 Adjust wet mix and natural lead while singing.
 
@@ -298,8 +298,7 @@ on localhost. Select the keyboard in the menu. Play up to four in-range
 notes (MIDI 36–96); the four most recently pressed held notes are sent in
 their actual played register. Key releases latch the last played chord until
 a new note-on, a pad, USE PADS, or MIDI panic. Pad register separately offers
-near-sung-pitch or exact-pad voicing. Existing pads and computer keys still
-work. Note-on velocity-zero acts as note-off; all-notes-off resets to pads.
+near-sung-pitch or exact-pad voicing. Existing chord pads and their shortcuts still work in CHORD PADS mode. Note-on velocity-zero acts as note-off; all-notes-off resets to pads.
 No SysEx, MIDI output, or cloud service. Actual hardware and browser permission
 behaviour still require Mac QA; supported pitch ratios may omit far-out notes.
 
@@ -310,3 +309,30 @@ tintinnabuli as a relationship between a melodic line and triadic line,
 with economical material and silence
 (https://www.arvopart.ee/en/arvo-part/biography/). These are compositional
 principles for original music, not a request to reproduce either piece.
+
+## Built-in performance piano
+
+Select PLAYABLE PIANO in the voice instrument. This is an alternative to
+USB MIDI input, requiring neither an external keyboard nor MIDI permission.
+In four-voice choir mode, enable voice and (with headphones) monitor the
+processed effect, then sing while playing the keys:
+
+| White notes | C | D | E | F | G | A | B | C | D | E |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Computer keys | A | S | D | F | G | H | J | K | L | ; |
+| Black notes | C# (W) | D# (E) | | F# (T) | G# (Y) | A# (U) | | C# (O) | D# (P) | |
+
+The default range is C4–E5; octave buttons move the 17-note range down or up
+(C2 through E6 overall). For example, hold A+D+G+J for Cmaj7 at the default
+octave, or A+E+G for C minor. Click or touch the piano keys too. Up to four
+distinct notes feed the exact-pitch harmonizer, prioritizing the most
+recently played notes, with the last chord latched after release (green).
+Pink indicates physically held notes. Some computer keyboards may limit
+simultaneous key presses; try a smaller chord or a USB MIDI controller.
+The piano controls the live sung harmony, not a separate piano synth.
+Recorded layers and the master clock are not changed by playing new chords.
+Switch back to CHORD PADS to restore the original chord shortcuts; RESET TO
+PAD restores the selected pad voicing without leaving the piano view.
+Shortcuts are suspended while typing or using menus; held-key state clears
+on focus loss, octave changes or switching modes. Test keyboard rollover,
+touch and audible harmony in Chrome on the actual Mac.
