@@ -12,15 +12,15 @@ media_archive: the-lights-came-back-on.zip
 
 *Meanwhile / Sunday, December 13, 2026*
 
-I've been thinking a lot lately about the distinction between being social and being available.
+Being social and being available are two very different things.
 
 Uninstalled WhatsApp this week. A small thing that represents a pretty significant shift in my life.
 
 I love Instagram and Facebook as creative outlets. I get to share music, weird ideas, stupid jokes, what I'm building and photographs of this city, and then go off and make something else. Messaging apps are a different experience. I've never been particularly good at being available all the time (my family made peace with this a long time ago lol).
 
-I'm coming to my own terms with a lot more than social media right now. I'm grateful for so much of what's happened this year, even the things that didn't turn out the way I'd imagined. Suddenly a lot of other possibilities are coming into focus. Not everything needs to be documented on the internet.
+A lot more than my relationship with social media is changing right now. This year took me in directions I never would have anticipated. Some things didn't turn out the way I'd imagined, and suddenly a whole new set of possibilities is coming into focus. Not everything needs to be documented on the internet.
 
-I'm on my own in a way I haven't been in a while, but I don't feel alone. I'm so grateful for the people in my life and the little ways in which they show up. I've been making a little more space for myself lately. It's a strange combination of feelings. A bit of sadness, a lot of gratitude and a ridiculous amount of excitement about what I want to make next.
+On my own in a way I haven't been in a while, but far from alone. The people in my life and the little ways they show up mean so much to me. Making a little more space for myself brings a strange combination of feelings. A bit of sadness, a lot of gratitude and a ridiculous amount of excitement about what I want to make next.
 
 <!-- PHOTO: 2026-12-false-creek-sun.webp | Low winter sun reflected in False Creek beside the Vancouver skyline and Science World. | Vancouver, December 2026. -->
 
@@ -34,7 +34,7 @@ Meanwhile, I'm three weeks into being a platform engineer and I still fucking lo
 
 Had a cold the first week of December. Worked from home and went on a [little lunchtime wander with Wu-Tang](https://www.threads.com/@officialsuzyeaston/post/Dga028OkjAl). Damn I love wandering around the Downtown Eastside, Chinatown and Gastown. So much history here.
 
-Remember the [Mexican Barrio](https://gastown.org/mexicobarrio/) that was [getting all that attention around the World Cup](https://globalnews.ca/news/11893049/world-cup-gastown-dtes-canada-first-mexican-barrio/) this summer? I got such a kick out of that name lol. It's an initiative celebrating Mexican-owned businesses across Gastown and the Downtown Eastside. I've been making friends with people from Mexico and a lot of my neighbours speak Spanish. I'm loving this little corner of the world. ♡
+Remember the [Mexican Barrio](https://gastown.org/mexicobarrio/) that was [getting all that attention around the World Cup](https://globalnews.ca/news/11893049/world-cup-gastown-dtes-canada-first-mexican-barrio/) this summer? I got such a kick out of that name lol. It's an initiative celebrating Mexican-owned businesses across Gastown and the Downtown Eastside. I've been making friends with people from Mexico and a lot of my neighbours speak Spanish.
 
 Also, is it just me or is [Leonard Cohen season](https://www.threads.com/@officialsuzyeaston/post/DgdEFqXloic) in full effect?
 
@@ -88,9 +88,9 @@ I was supposed to make a film for the [BC+AI Film Club](https://luma.com/finalfr
 
 My great-grandfather immigrated from Glasgow in the late 1890s and was a bricklayer who helped build Woodward's.
 
-There's something quite extraordinary about having a physical connection to a city through somebody who lived here more than a century before you. He worked with bricks. I've been building my own little [simulation of Gastown](https://www.suzyeaston.ca/gastown-sim/) in code. I'm excited to dive a lot further into the history of this part of Vancouver and explore it through the simulator.
+Knowing that someone in my family helped build a little piece of the Vancouver I know today feels pretty extraordinary. He worked with bricks. I've been building my own little [simulation of Gastown](https://www.suzyeaston.ca/gastown-sim/) in code. I'm excited to dive a lot further into the history of this part of Vancouver and explore it through the simulator.
 
-I'm not abandoning that film idea.
+Might turn this into a whole series on Vancouver history.
 
 On Friday I took a [selfie at the Dollarama self-checkout](https://www.instagram.com/p/Dg1TgIGBMMA/). My most affordable collaboration with technology to date.
 
@@ -109,8 +109,6 @@ There's a pretty bizarre intersection of things in my brain: classical music, ja
 I've been back in the guts of [SUZY//TOAST, the instrument I performed with at Futureproof](https://www.suzyeaston.ca/2026/11/02/an-orchestra-in-8gb/). The new model allows me to work with audio-to-audio accompaniment. I'm experimenting with short, locally generated takes rather than trying to run the whole thing as a continuous real-time stream.
 
 I've been singing into a microphone, harmonizing and looping my own voice, and generating accompaniment in response to what I've recorded. Sometimes it sounds like I've wandered into a recording session somewhere between Tom Waits and Radiohead. It's fucking wild.
-
-I've been building a little chamber orchestra into the instrument, with vocal harmonization, MIDI control, different acoustic spaces, independent loops and an arrangement timeline.
 
 And, inevitably, doing QA.
 
