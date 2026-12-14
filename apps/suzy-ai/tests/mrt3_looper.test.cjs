@@ -586,3 +586,104 @@ test("QA explains silent selected mixes without dispatching inference",async()=>
  assert.equal(run("qaHistory[0].record.human.rms_dbfs"),null);
  assert.equal(run("qaHistory[0].record.tracks[0].reason"),"zero gain");
 });
+
+test("score ledger preserves immutable request dependencies and marks bounded history honestly",()=>{
+ const {ScoreLedger,scoreNotation}=require("../suzy_ai/music/mrt3_looper.js");
+ const s=new ScoreLedger({id:"session-a",now:()=>"2026-12-13T20:00:00Z",clock:()=>({context_frame:100}),limits:{events:5,takes:2,renders:1}});
+ const uid=s.createTake("V1",{name:"Choir",kind:"human",frames:4,current:{transpose:0}});
+ const r={id:"r1",mode:"mix",profile:"strings",status:"rendering",tracks:[{id:"V1",...s.takeRef("V1"),weight:.7,rms_dbfs:-20}]};
+ s.beginRender(r);s.reviseTake("V1",{transpose:2});s.removeTake("V1");
+ r.status="complete";r.output={take_uid:s.uid("M1")};s.finishRender(r);
+ s.createTake("M1",{name:"Strings",kind:"ai",generation_id:"r1"});s.createTake("M2",{name:"Other",kind:"ai"});
+ s.beginRender({id:"r2",status:"rendering"});
+ const data=s.snapshot({cycle_frames:192000,sample_rate:48000});
+ assert.equal(data.schema,"toast-score-v1");assert.equal(uid,"session-a:V1");assert.equal(data.takes[0].revision,2);
+ assert.equal(data.takes[0].active,false);assert.equal(data.renders[0].tracks[0].revision,1);
+ assert.equal(data.events.length,5);assert.equal(data.complete,false);assert.ok(data.dropped.events>0);assert.equal(data.dropped.takes,1);assert.equal(data.dropped.renders,1);
+ assert.match(scoreNotation(data),/LISTEN  V1@r1/);assert.match(scoreNotation(data),/incomplete/);
+ data.takes[0].name="changed export";assert.equal(s.snapshot().takes[0].name,"Choir");
+ const bytes=new ScoreLedger({id:"tiny",limits:{event_bytes:1}});assert.equal(bytes.snapshot().events.length,0);assert.equal(bytes.snapshot().complete,false);
+});
+
+test("score records actual model lineage, gain stages, receipts and revisions even with QA audio off",async()=>{
+ const {run,sand}=stageHarness(),crypto=require("node:crypto");sand.crypto=crypto.webcrypto;
+ const hash=b=>crypto.createHash("sha256").update(Buffer.from(b)).digest("hex");
+ run('cycleFrames=4;const h=allocate(1,4),a=allocate(1,4);h.getChannelData(0).set([.2,-.2,.2,-.2]);a.getChannelData(0).fill(.1);appendHuman(h,"Choir");chooseRole("strings");$("aiInput").value="human";const raw=wav(a);decode=async()=>a;');
+ const requests=[];
+ sand.fetch=async(url,opts)=>{
+  const bytes=Buffer.from(JSON.parse(opts.body).wav,"base64"),id=opts.headers["X-Toast-QA"],raw=run("raw");
+  requests.push({bytes,id});
+  const headers={"X-Toast-QA":id,"X-Toast-QA-Input-SHA256":hash(bytes),"X-Toast-QA-Output-SHA256":hash(raw)};
+  return {ok:true,headers:{get:k=>headers[k]},arrayBuffer:async()=>raw};
+ };
+ await run("generate()");
+ run('toggleAIClean(aiTakes[0]);$("aiInput").value="mix";chooseRole("violin");');
+ await run("generate()");
+ assert.equal(run("qaHistory.length"),0);
+ let data=run("scoreSnapshot()");
+ assert.equal(data.renders.length,2);assert.equal(data.takes.length,3);
+ const first=data.renders[0],second=data.renders[1];
+ assert.deepEqual([...first.tracks.filter(t=>t.weight>0).map(t=>t.id)],["V1"]);
+ assert.deepEqual([...second.tracks.filter(t=>t.weight>0).map(t=>t.id)],["V1","M1"]);
+ assert.equal(second.tracks[1].revision,2);
+ assert.equal(second.tracks[1].uid,data.takes[1].uid);assert.equal(data.takes[2].generation_id,second.id);
+ assert.equal(second.input.sha256,hash(requests[1].bytes));assert.equal(second.output.sha256,hash(run("raw")));
+ assert.equal(second.verification.request,"match");assert.equal(second.verification.input,"match");assert.equal(second.verification.output,"match");
+ assert.equal(first.gain_staging.live_headroom_applied,false);assert.equal(second.gain_staging.live_headroom_applied,true);
+ assert.equal(second.gain_staging.final_limiter_gain,1);assert.equal(second.input.full_scale_samples,0);
+ run('removeLayer(aiTakes[0],true);placeClip("M2",1,2);$("scoreTitle").value="Latent score";$("scoreNotes").value="A quiet counterpoint";');
+ data=run("scoreSnapshot()");
+ assert.equal(data.takes[1].active,false);assert.equal(data.renders[1].tracks[1].revision,2);
+ assert.equal(data.state.arrangement.clips[0].startFrame,4);assert.equal(data.state.arrangement.clips[0].durationFrames,8);
+ assert.equal(data.state.arrangement.clips[0].uid,data.takes[2].uid);
+ assert.match(run("ToastLooper.scoreNotation(scoreSnapshot())"),/LISTEN  V1@r1 \+ M1@r2/);
+ assert.match(run("ToastLooper.scoreNotation(scoreSnapshot())"),/M2 @ frame 4 × 2 cycles/);
+ assert.match(run("ToastLooper.scoreNotation(scoreSnapshot())"),/COMPOSER NOTES \(manual\)/);
+ const json=JSON.stringify(data);assert.ok(!json.includes('"inputWav"')&&!json.includes('"rawBuffer"')&&!json.includes('"buffer"'));
+});
+
+test("score capture logs scheduled frames, observed chord controls and worklet measurements",async()=>{
+ const {run}=stageHarness();
+ run('voiceSession.fx=mockFX;$("loopSeconds").value="2";');
+ await run("overdub()");
+ run('const start=voiceTake.plan.start;ctx.currentTime=start+.2;selectVoicePad(1);const frames=voiceTake.frames;ctx.currentTime=start+2;voiceTake.node.port.onmessage({data:{type:"complete",frames,data:new Float32Array(frames).fill(.1),peak:.1,hot:0,missing:0}})');
+ await new Promise(resolve=>setImmediate(resolve));
+ const data=run("scoreSnapshot()"),take=data.takes[0];
+ assert.equal(take.kind,"human");assert.equal(take.frames,96000);
+ assert.equal(take.capture.start_frame,Math.round(run("start")*48000));
+ assert.equal(take.capture.count_in_frames.length,4);assert.equal(take.capture.near_full_scale_samples,0);
+ assert.ok(data.events.some(e=>e.type==="clock.established"));
+ assert.ok(data.events.some(e=>e.type==="voice.control"&&e.context_frame===Math.round((run("start")+.2)*48000)));
+ assert.match(run("ToastLooper.scoreNotation(scoreSnapshot())"),/CONTROL \+0\.200s/);
+ assert.match(run("ToastLooper.scoreNotation(scoreSnapshot())"),/TARGETS at start \(control intent\)/);
+});
+
+test("score inspection and export preserve live playback and new jam IDs cannot collide",async()=>{
+ const {run,sand,get}=stageHarness();
+ run('cycleFrames=4;const h=allocate(1,4);h.getChannelData(0).fill(.2);appendHuman(h,"Choir");');
+ await run("play()");
+ const old=run('scoreSnapshot().takes[0].uid'),node=run("nodes[1]"),anchor=run("anchor");
+ run('setScoreView(true)');
+ assert.equal(run("nodes[1]"),node);assert.equal(run("anchor"),anchor);assert.equal(get("scoreView").hidden,false);assert.equal(get("liveView").hidden,true);
+ assert.match(get("scoreText").textContent,/V1  HUMAN \/ Choir/);
+ sand.saved=[];run('qaSave=(data,name,mime)=>saved.push({data,name,mime});exportScore("json");exportScore("text");exportScore("events");');
+ assert.equal(JSON.parse(sand.saved[0].data).takes[0].uid,old);
+ assert.match(sand.saved[1].data,/TOAST\/\/SCORE/);
+ for(const line of sand.saved[2].data.trim().split("\n"))assert.equal(JSON.parse(line).session_id,run("scoreLedger.id"));
+ run('setScoreView(false);resetJam();cycleFrames=4;appendHuman(h,"Choir again");');
+ assert.notEqual(run('scoreSnapshot().takes[0].uid'),old);assert.equal(run("scoreSnapshot().takes.length"),1);
+});
+
+test("score records failed and silent requests without creating phantom model takes",async()=>{
+ const {run,sand}=stageHarness();
+ run('cycleFrames=4;const h=allocate(1,4);h.getChannelData(0).fill(.2);appendHuman(h,"Choir");chooseRole("strings");$("aiInput").value="mix";');
+ let count=0;sand.fetch=async()=>{count++;return {ok:false,json:async()=>({error:"Render cancelled."})};};
+ await run("generate()");
+ run('$("masterGain").value=0;');await run("generate()");
+ const data=run("scoreSnapshot()");
+ assert.equal(count,1);assert.equal(data.renders.length,2);assert.equal(data.takes.length,1);
+ assert.equal(data.renders[0].status,"failed");assert.equal(data.renders[0].dispatched,true);
+ assert.equal(data.renders[1].status,"failed");assert.equal(data.renders[1].dispatched,false);
+ assert.equal(data.renders[1].input.rms_dbfs,null);
+ assert.match(run("ToastLooper.scoreNotation(scoreSnapshot())"),/Render cancelled/);
+});
