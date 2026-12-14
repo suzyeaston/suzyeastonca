@@ -122,7 +122,7 @@ class StageTests(unittest.TestCase):
             self.assertIn('id="'+control+'"', page)
         for label in ("Chamber strings", "Solo violin", "Timpani / orchestral drums", "LAKE OF GLASS", "EARTH PULSE", "Frozen vault"):
             self.assertIn(label, page)
-        for control in ("qaCapture", "qaLog", "qaClear", "qaHistory", "pianoInputTab", "padInputTab", "pianoPanel", "pianoKeys", "pianoOctDown", "pianoOctUp", "pianoClear"):
+        for control in ("scoreTab", "scoreView", "scoreTitle", "scoreNotes", "scoreJson", "scoreTxt", "scoreEvents", "scoreText", "qaCapture", "qaLog", "qaClear", "qaHistory", "pianoInputTab", "padInputTab", "pianoPanel", "pianoKeys", "pianoOctDown", "pianoOctUp", "pianoClear"):
             self.assertIn('id="'+control+'"', page)
         self.assertIn("performanceKeyUp", page)
         self.assertIn("Dry input test", page)
@@ -166,6 +166,7 @@ class StageTests(unittest.TestCase):
                 self.assertEqual(r.getheader("X-Toast-QA"), "qa-test-1")
                 self.assertEqual(r.getheader("X-Toast-QA-Input-SHA256"), hashlib.sha256(original).hexdigest())
                 self.assertEqual(r.getheader("X-Toast-QA-Output-SHA256"), hashlib.sha256(generated).hexdigest())
+                self.assertGreaterEqual(int(r.getheader("X-Toast-QA-Server-Ms")), 0)
                 self.assertEqual(r.read(), generated)
             finally:
                 conn.close()

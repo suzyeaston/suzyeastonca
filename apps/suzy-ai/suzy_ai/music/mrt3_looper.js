@@ -276,6 +276,114 @@
    this.base=Math.max(36,Math.min(72,this.base+12*step));this.clear();
   }
  }
- const api={VirtualPiano,pianoKeyIndex,MidiChord,declickChannels,cycleFadeFrames,cycleEdge,MIX_CEILING,limitMix,ARR_MAX_SECONDS,ARR_MAX_CLIPS,arrangementLimit,validateArrangement,renderArrangement,arrangementManifest,pitchName,transposedChords,pitchShiftChannels,reverbImpulse,reverbGains,sumChannels,BANKS,CHORD_KEYS,CHORD_ROWS,nextBoundary,countInPlan,phaseOffset,fadeEdges,gainFromDb,rmsDb,chordKeyIndex};
+ // A local, bounded metadata ledger. AudioBuffers and WAV byte arrays are
+ // deliberately never retained here; the optional QA ring owns audio captures.
+ const SCORE_SCHEMA="toast-score-v1";
+ const SCORE_LIMITS=Object.freeze({events:4096,event_bytes:3*1024*1024,takes:256,renders:256});
+ const scoreCopy=value=>JSON.parse(JSON.stringify(value));
+ class ScoreLedger {
+  constructor({id,clock=()=>({}),now=()=>new Date().toISOString(),limits=SCORE_LIMITS}={}){
+   this.id=id||("score-"+Date.now()+"-"+Math.random().toString(36).slice(2,10));
+   this.clock=clock;this.now=now;this.limits={...SCORE_LIMITS,...limits};
+   this.started=now();this.sequence=0;this.eventBytes=0;this.events=[];this.takes=new Map();this.renders=new Map();
+   this.dropped={events:0,takes:0,renders:0};this.last=new Map();
+   this.event("session.started",{schema:SCORE_SCHEMA});
+  }
+  uid(key){return this.id+":"+key;}
+  event(type,data={}){
+   const seq=++this.sequence;
+   if(this.events.length>=this.limits.events){this.dropped.events++;return seq;}
+   const encoded=JSON.stringify({seq,type,time:this.now(),...this.clock(),data});
+   // Use a conservative three bytes per UTF-16 code unit for the JSON budget.
+   const cost=encoded.length*3;
+   if(this.eventBytes+cost>this.limits.event_bytes){this.dropped.events++;return seq;}
+   this.eventBytes+=cost;this.events.push(JSON.parse(encoded));return seq;
+  }
+  observe(key,type,data){
+   const encoded=JSON.stringify(data);
+   if(this.last.get(key)===encoded)return false;
+   this.last.set(key,encoded);this.event(type,data);return true;
+  }
+  createTake(key,details){
+   if(this.takes.has(key))throw Error("Take identity already exists: "+key);
+   const uid=this.uid(key),seq=this.event("take.created",{uid,key,...details});
+   if(this.takes.size>=this.limits.takes){this.dropped.takes++;return uid;}
+   this.takes.set(key,scoreCopy({key,uid,created_seq:seq,active:true,revision:1,...details}));return uid;
+  }
+  reviseTake(key,change){
+   const t=this.takes.get(key);if(!t)return;
+   t.revision++;t.current={...(t.current||{}),...scoreCopy(change)};
+   this.event("take.revised",{uid:t.uid,revision:t.revision,...change});
+  }
+  removeTake(key){
+   const t=this.takes.get(key);if(t)t.active=false;
+   this.last.delete("mix:"+key);
+   this.event("take.removed",{uid:this.uid(key),key});
+  }
+  takeRef(key){return {uid:this.uid(key),revision:this.takes.get(key)?.revision??null};}
+  beginRender(record){
+   const {id}=record;
+   this.event("render.requested",{id,mode:record.mode,profile:record.profile});
+   if(this.renders.size>=this.limits.renders){this.dropped.renders++;return;}
+   this.renders.set(id,scoreCopy(record));
+  }
+  dispatchRender(record){
+   if(this.renders.has(record.id))this.renders.set(record.id,scoreCopy(record));
+   this.event("render.dispatched",{id:record.id});
+  }
+  finishRender(record){
+   if(this.renders.has(record.id))this.renders.set(record.id,scoreCopy(record));
+   this.event("render."+record.status,{id:record.id,output_uid:record.output?.take_uid??null,input_sha256:record.input?.sha256??null,output_sha256:record.output?.sha256??null,error:record.error??null});
+  }
+  snapshot(state={}){
+   return scoreCopy({schema:SCORE_SCHEMA,session_id:this.id,started_at:this.started,exported_at:this.now(),
+    limits:this.limits,event_bytes_budget_used:this.eventBytes,complete:!Object.values(this.dropped).some(Boolean),dropped:this.dropped,
+    observations:"Control events are observed on the browser main thread; capture and arrangement frames are scheduled/sample-based. Hashes identify bytes, not neural attention. No audio is embedded.",
+    takes:[...this.takes.values()],renders:[...this.renders.values()],events:this.events,state});
+  }
+ }
+ function scoreNotation(score){
+  const d=score.state||{},takes=score.takes||[],renders=score.renders||[],byRender=new Map(renders.map(r=>[r.id,r]));
+  const safe=value=>String(value??"").replace(/[\r\n\t\x00-\x1f]/g," ").trim();
+  const db=value=>typeof value==="number"?value.toFixed(1)+" dBFS":"silent / unknown";
+  const lines=["TOAST//SCORE · v1","TITLE    "+safe(d.title||"Untitled jam"),"SESSION  "+score.session_id,"CLOCK    "+(d.cycle_frames?d.cycle_frames+" frames / "+d.sample_rate+" Hz / "+(d.cycle_frames/d.sample_rate).toFixed(3)+" s":"not established"),""];
+  for(const t of takes){
+   lines.push(t.key+"  "+safe(t.kind).toUpperCase()+" / "+safe(t.name)+"  [r"+t.revision+(t.active?"":", removed")+"]");
+   if(t.generation_id){
+    const r=byRender.get(t.generation_id);
+    if(r){
+     const deps=(r.tracks||[]).filter(x=>x.weight>0).map(x=>x.id+(x.revision==null?"":"@r"+x.revision)+(x.rms_dbfs===null?" [silent]":""));
+     lines.push("    LISTEN  "+(deps.join(" + ")||"(no audible input)"));
+     lines.push("    RENDER  "+safe(r.profile)+" / "+safe(r.role)+" / "+safe(r.status));
+     lines.push("    INPUT   "+db(r.input?.rms_dbfs)+" RMS · "+db(r.input?.peak_dbfs)+" peak");
+     if(r.gain_staging){const g=r.gain_staging,gain=x=>x>0?(20*Math.log10(x)).toFixed(1)+" dB":"silent";
+      lines.push("    GAIN    headroom "+(g.live_headroom_applied?gain(g.live_headroom_scale):"bypassed")+" / limiter "+gain(g.final_limiter_gain));}
+     if(r.verification)lines.push("    RECEIPT input "+safe(r.verification.input)+" / output "+safe(r.verification.output));
+     if(r.prompt)lines.push("    DIRECT  "+safe(r.prompt));
+    }else lines.push("    RENDER  "+safe(t.generation_id)+" · metadata unavailable");
+   }
+   if(t.capture?.start_frame!=null){
+    const c=t.capture,start=c.start_frame,end=start+c.frames;
+    lines.push("    CAPTURE frame "+start+" / "+t.frames+" frames");
+    const changes=(score.events||[]).filter(e=>e.type==="voice.control"&&e.seq>(c.armed_seq||0)&&e.context_frame!==null&&e.context_frame<end);
+    const initial=changes.filter(e=>e.context_frame<start).at(-1)?.data||c.initial_voice_at_arm;
+    const targets=v=>v?.notes? v.notes.map(n=>pitchName(n)+(Math.floor(n/12)-1)).join(" ")+" ("+safe(v.register)+")":"unknown";
+    lines.push("    TARGETS at start (control intent) "+targets(initial));
+    for(const e of changes.filter(e=>e.context_frame>=start))lines.push("    CONTROL +"+((e.context_frame-start)/d.sample_rate).toFixed(3)+"s "+targets(e.data));
+   }
+   if(t.current?.transpose)lines.push("    PITCH   "+(t.current.transpose>0?"+":"")+t.current.transpose+" semitones");
+  }
+  for(const r of renders)if(r.status!=="complete")lines.push("RENDER "+r.id.slice(0,8)+" / "+safe(r.profile)+" / "+safe(r.status)+(r.error?" / "+safe(r.error):""));
+  if(d.arrangement?.clips?.length){
+   lines.push("","ARRANGEMENT");
+   for(const c of d.arrangement.clips)lines.push("    "+c.track+" @ frame "+c.startFrame+" × "+c.repeats+" cycle"+(c.repeats===1?"":"s"));
+  }
+  if(d.composer_notes)lines.push("","COMPOSER NOTES (manual)","    "+safe(d.composer_notes));
+  if(!takes.length)lines.push("No takes yet — start with your voice or import a phrase.");
+  lines.push("","EVENTS    "+score.events.length,"RENDERS   "+renders.length);
+  if(!score.complete)lines.push("WARNING   Metadata retention limit reached; this score is incomplete.");
+  return lines.join("\n");
+ }
+ const api={ScoreLedger,scoreNotation,SCORE_SCHEMA,SCORE_LIMITS,VirtualPiano,pianoKeyIndex,MidiChord,declickChannels,cycleFadeFrames,cycleEdge,MIX_CEILING,limitMix,ARR_MAX_SECONDS,ARR_MAX_CLIPS,arrangementLimit,validateArrangement,renderArrangement,arrangementManifest,pitchName,transposedChords,pitchShiftChannels,reverbImpulse,reverbGains,sumChannels,BANKS,CHORD_KEYS,CHORD_ROWS,nextBoundary,countInPlan,phaseOffset,fadeEdges,gainFromDb,rmsDb,chordKeyIndex};
  if(typeof module==="object"&&module.exports)module.exports=api;else root.ToastLooper=api;
 })(typeof globalThis!=="undefined"?globalThis:this);

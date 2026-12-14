@@ -197,6 +197,7 @@ class Handler(BaseHTTPRequestHandler):
                 extra["X-Toast-QA"] = qa_id
                 extra["X-Toast-QA-Input-SHA256"] = trace.get("input_sha256", "")
                 extra["X-Toast-QA-Output-SHA256"] = trace.get("output_sha256", "")
+                extra["X-Toast-QA-Server-Ms"] = str(round((time.monotonic() - started) * 1000))
             return self.reply(200, result, "audio/wav", extra)
         except RenderBusy as exc:
             status = "busy"
