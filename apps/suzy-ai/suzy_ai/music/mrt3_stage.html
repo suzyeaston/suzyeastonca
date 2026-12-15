@@ -37,7 +37,7 @@
 .mixer-empty[hidden]{display:none}
 @media(max-width:950px),(max-height:670px){.performance-dock{position:static}}
 [hidden]{display:none!important}
-.deck-tabs{display:flex;gap:8px;margin:10px 0}.deck-tabs button{flex:0 1 185px;text-align:left}.deck-tabs button[aria-pressed=true]{background:var(--mint);color:#182921;border-color:var(--mint)}
+.deck-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.deck-tabs button{flex:0 1 185px;text-align:left}.deck-tabs button[aria-pressed=true]{background:var(--mint);color:#182921;border-color:var(--mint)}
 .arr-panel{background:linear-gradient(145deg,#202632,#171923);border-color:#45545e;padding:16px}
 .arr-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0}.arr-toolbar label,.arr-inspector label{display:flex;align-items:center;gap:6px}.arr-toolbar input,.arr-inspector input{width:76px;padding:6px;background:#151721;color:var(--cream);border:1px solid var(--line);border-radius:4px}.arr-time{font:14px monospace;color:var(--mint);margin-left:auto}
 .arr-scroll{overflow:auto;border:1px solid #3f4a56;border-radius:8px;background:#11141d;max-height:65vh;scrollbar-width:thin}
@@ -73,10 +73,11 @@
 .qa-box{margin-top:12px;border:1px solid #535263;border-radius:9px;padding:10px;background:#141620}.qa-box h3{font-size:14px;margin:0;color:var(--mint)}.qa-box details{border-top:1px solid #484656;padding:8px 0}.qa-box summary{cursor:pointer;color:var(--mint);font:12px monospace}.qa-box .qa-table{overflow:auto;margin:8px 0}.qa-box table{width:100%;border-collapse:collapse;font-size:11px;white-space:nowrap}.qa-box th,.qa-box td{text-align:left;padding:4px;border-bottom:1px solid #484656}.qa-box td:first-child{white-space:normal;min-width:92px}.qa-box .qa-warning{color:var(--pink)}.qa-box button{font-size:11px;padding:5px 8px}
 .score-header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.score-summary{color:var(--mint);font:12px monospace}.score-paper{background:#10151c;border:1px solid #47545d;border-radius:9px;color:#c4f1d6;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.6 ui-monospace,monospace;padding:16px;max-height:65vh;overflow:auto}.score-note{color:var(--muted);font-size:12px}
 .bank-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#141620;border:1px solid #535263;border-radius:9px;padding:12px;margin-top:8px}.bank-row p{margin:4px 0}.bank-row button{font-size:11px;padding:7px 9px}.bank-path{overflow-wrap:anywhere;font-family:monospace}
+.visual-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,330px);gap:14px;align-items:start;margin-top:12px}.visual-stage{background:#070810;border:1px solid #555064;border-radius:12px;padding:14px;display:flex;justify-content:center;align-items:center;min-height:230px} .visual-stage canvas{width:100%;height:auto;max-height:69vh;max-width:100%;object-fit:contain;image-rendering:pixelated;image-rendering:crisp-edges}.visual-controls{border:1px solid #535263;border-radius:10px;padding:12px;background:#141620}.visual-controls label{display:block;margin:8px 0}.visual-controls input,.visual-controls select{width:100%}.visual-motif{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #484656;font-size:11px}.visual-motif span{color:var(--muted);text-align:right}.visual-motifs{max-height:220px;overflow:auto;margin-top:8px}@media(max-width:780px){.visual-layout{grid-template-columns:1fr}.visual-stage canvas{max-height:65vh}}
 </style></head><body><main>
 <header><div><div class="eyebrow">SUZY//TOAST · APPLIANCE LATENT SPACE</div><h1>JAM LAB 🍞</h1></div><span class="tag">MRT3 BASE / LOCAL MLX</span></header>
 <p class="sub">HUMAN + MACHINE / LOCAL LOOP STATION <span class="small">· live voice DSP · offline MRT3 accompaniment</span></p>
-<nav class="deck-tabs" aria-label="JAM LAB workspace"><button id="liveTab" aria-pressed="true">LIVE JAM</button><button id="arrTab" aria-pressed="false">ARRANGEMENT</button><button id="scoreTab" aria-pressed="false">TOAST//SCORE</button><button id="bankTab" aria-pressed="false">TOAST//SOUNDBANK</button></nav>
+<nav class="deck-tabs" aria-label="JAM LAB workspace"><button id="liveTab" aria-pressed="true">LIVE JAM</button><button id="arrTab" aria-pressed="false">ARRANGEMENT</button><button id="scoreTab" aria-pressed="false">TOAST//SCORE</button><button id="bankTab" aria-pressed="false">TOAST//SOUNDBANK</button><button id="visualTab" aria-pressed="false">TOAST//VISUALS</button></nav>
 <div id="liveView"><div class="performance-dock"><section class="panel transport"><div class="bar"><span class="eyebrow">TRANSPORT / JAM</span><span class="tag" id="transportState">STOPPED</span><span class="small" id="sessionSummary">No loop yet</span></div><div class="bar"><button id="play" class="mint" disabled>▶ PLAY MIX</button><button id="stop" disabled>■ STOP</button><label class="toggle"><input type="checkbox" id="loop" checked>Loop</label><button id="saveMix" disabled>EXPORT MIX WAV</button><button id="resetJam" disabled>NEW JAM</button></div><span class="small">Loop playback and export · source, AI and vocal layers</span></section>
 <section class="panel mixer-dock" id="mixerPanel" aria-label="Loop mixer">
 <div class="mixer-head"><div class="bar"><span class="eyebrow">LOOP MIXER / LIVE</span><button id="quickOverdub" class="primary" disabled>● FIRST LOOP</button><button id="quickCancel" disabled>CANCEL TAKE</button><label class="toggle"><input id="countClicks" type="checkbox" checked>Count-in clicks</label><span id="mixerTakeStatus" class="small"></span><span id="countBeat" class="tag" hidden></span><button id="clearSolo" disabled>CLEAR SOLO</button><button id="bankSaveAll" disabled>SAVE ALL TO BANK</button><button id="bankNamedShortcut">NAMED BANK</button><label class="toggle"><input id="bankAuto" type="checkbox">Auto-archive new voice / AI</label><span id="bankPending" class="small"></span><span id="bankMixerStatus" class="small" role="status"></span><span id="mixerStatus" class="small">Record a loop to add a channel.</span></div>
@@ -136,9 +137,21 @@
 <div class="bar"><label>Search<input id="bankSearch" type="text" maxlength="160" placeholder="Name, prompt, composition…"></label><label>Origin<select id="bankKind"><option value="">All</option><option value="human">Voice</option><option value="ai">AI</option><option value="import">Imported</option><option value="dry-voice">Dry capture</option><option value="soundbank">Reused</option><option value="synthetic">Demo</option></select></label><label class="toggle"><input id="bankFavorites" type="checkbox">Favourites only</label><button id="bankFind">SEARCH</button></div>
 <p id="bankStatus" class="status" role="status">Save a mixer take to begin your library.</p><div id="bankList"></div><div class="bar" style="margin-top:12px"><button id="bankPrev" disabled>PREVIOUS</button><button id="bankNext" disabled>NEXT</button></div>
 </section>
+<section id="visualView" class="panel" hidden aria-label="Generative pixel art">
+<div class="score-header"><div><h2>TOAST//VISUALS</h2><span id="visualInfo" class="score-summary">Audio-driven pixel landscape</span></div><div class="bar"><button class="mint" id="visualPNG">EXPORT PNG</button><button id="visualJSON">EXPORT VISUAL SCORE</button><button id="visualStop">STOP MIX</button></div></div>
+<div class="visual-layout"><div class="visual-stage"><canvas id="visualCanvas" width="180" height="320" aria-label="Procedural pixel landscape representing the selected samples"></canvas></div>
+<div class="visual-controls"><div class="bar"><span class="eyebrow">SCENE / PIXEL WORLD</span><span class="small" id="visualSize"></span></div>
+<label>Represent<select id="visualMode"><option value="layers">All loaded layers</option><option value="mix">Current audible mix</option><option value="arrangement">Arrangement cycle</option></select></label>
+<div class="bar"><button id="visualPrevious" disabled>←</button><label>Cycle<input id="visualCycle" type="number" value="1" min="1" max="1" disabled></label><button id="visualNext" disabled>→</button></div>
+<label>Palette<select id="visualPalette"><option value="afterimage">Afterimage · ember / ocean</option><option value="glacial">Glacial · blue / ice</option><option value="violet">Violet signal · plum / rose</option></select></label>
+<label>Frame shape<select id="visualFormat"><option value="portrait">Portrait · 1080 × 1920</option><option value="landscape">Landscape · 1920 × 1080</option><option value="square">Square · 1080 × 1080</option></select></label>
+<label>World seed<input id="visualSeed" type="text" value="Appliance Latent Space" maxlength="80"></label><button id="visualVariation">NEW WORLD</button>
+<label>Optional words<input id="visualCaption" type="text" maxlength="96" placeholder="Your own words"></label>
+<p class="small">Original pixel art generated locally from sample identities and approximate measured amplitude, texture and motion. Choir → travellers; strings → towers; bass → tides; percussion → signals.</p><div class="visual-motifs" id="visualMotifs"></div><p id="visualStatus" role="status" class="small">PNG stills · visual score for future video timing.</p></div></div></section>
 <footer class="small">Audio stays on this computer. Saved soundbank WAVs and provenance live on local disk, never in GitHub or a cloud API. Unsaved session audio is held in memory only; export the score separately.</footer>
 </main>
 <script src="/toaster/mrt3-looper.js"></script>
+<script src="/toaster/mrt3-visuals.js"></script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id), token="__TOAST_MRT3_TOKEN__";
@@ -191,7 +204,7 @@ function scoreState(){
  const tracks=[...controls].map(([key,t])=>({key,...scoreLedger.takeRef(key),name:t.name,fader:t.gain,muted:t.muted,solo:solo.has(key),transpose:t.transpose||0,effective_gain:weights[scoreIndex(key)]}));
  const arrangement=durationFrames()?arrangementTiming():null;
  if(arrangement)arrangement.clips=arrangement.clips.map(c=>({...c,...scoreLedger.takeRef(c.track)}));
- return {title:$("scoreTitle").value||"Untitled jam",composer_notes:$("scoreNotes").value||"",sample_rate:rate,cycle_frames:durationFrames(),master_gain:amount("masterGain"),tracks,arrangement,engine:{...scoreEngine}};
+ return {title:$("scoreTitle").value||"Untitled jam",composer_notes:$("scoreNotes").value||"",sample_rate:rate,cycle_frames:durationFrames(),master_gain:amount("masterGain"),tracks,arrangement,visuals_last_rendered:visualLast,engine:{...scoreEngine}};
 }
 function scoreIndex(id){return id==="A"?0:id.startsWith("V")?1+voiceLayers.findIndex(v=>"V"+v.id===id):1+voiceLayers.length+aiTakes.findIndex(v=>"M"+v.id===id);}
 function scoreSnapshot(){return scoreLedger.snapshot(scoreState());}
@@ -343,6 +356,79 @@ function collectionShortcut(){
  if(!collectionId&&!$("collectionName").value&&$("scoreTitle").value!=="Untitled jam")$("collectionName").value=$("scoreTitle").value;
 }
 
+let visualActive=false,visualLast=null,visualFrame=null,visualSignature="",visualFeatureCache=new WeakMap();
+function visualSettings(){
+ return {schema:ToastVisuals.SCHEMA,format:Object.hasOwn(ToastVisuals.FORMATS,$("visualFormat").value)?$("visualFormat").value:"portrait",palette:Object.hasOwn(ToastVisuals.PALETTES,$("visualPalette").value)?$("visualPalette").value:"afterimage",seed:String($("visualSeed").value||"Appliance Latent Space").slice(0,80),caption:String($("visualCaption").value||"").slice(0,96),mode:["layers","mix","arrangement"].includes($("visualMode").value)?$("visualMode").value:"layers",cycle:Math.max(0,Math.min(Math.max(0,arrangementCycles()-1),Math.floor(Number($("visualCycle").value)||1)-1))};
+}
+function visualCatalogue(){
+ return [...arrangementTracks()].map(([key,t])=>{
+  const take=scoreLedger.takes.get(key),layer=key.startsWith("M")?aiTakes.find(a=>"M"+a.id===key):null,b=t.buffer;
+  let f=visualFeatureCache.get(b);if(!f){f=ToastVisuals.features(b);visualFeatureCache.set(b,f);}
+  const uid=take?.origin_take_uid||take?.uid||scoreLedger.uid(key),revision=(take?.origin_revision||1)+(take?.revision||1)-1;
+  return {key,id:uid+"@"+revision+"|"+key,uid:take?.uid||scoreLedger.uid(key),revision:take?.revision??null,origin_uid:uid,origin_revision:revision,name:t.name,group:key.startsWith("M")?"ai":"human",origin_kind:take?.origin_kind||take?.kind||"import",profile:layer?.profile||take?.profile||"",role:layer?.role||take?.role||"",gain:t.gain,muted:t.muted,solo:solo.has(key),features:f};
+ });
+}
+function visualTracks(settings,catalogue=visualCatalogue(),cycle=settings.cycle){
+ if(settings.mode==="arrangement"){
+  const active=new Set(arrClips.filter(c=>cycle>=c.start&&cycle<c.start+c.repeats).map(c=>c.track));
+  return catalogue.filter(t=>active.has(t.key)&&!t.muted&&t.gain>0).map(t=>({...t,weight:t.gain*amount("masterGain")}));
+ }
+ if(settings.mode==="mix"){
+  const weights=levels();return catalogue.map(t=>({...t,weight:weights[scoreIndex(t.key)]||0})).filter(t=>t.weight>0);
+ }
+ return catalogue.map(t=>({...t,weight:t.muted?0:t.gain}));
+}
+function visualSpec(settings=visualSettings(),catalogue=visualCatalogue(),cycle=settings.cycle){
+ return {schema:ToastVisuals.SCHEMA,format:settings.format,palette:settings.palette,seed:settings.seed,caption:settings.caption,mode:settings.mode,moment:settings.mode==="arrangement"?cycle:0,tracks:visualTracks(settings,catalogue,cycle)};
+}
+function visualPaint(frame){
+ const canvas=$("visualCanvas");canvas.width=frame.width;canvas.height=frame.height;
+ const context=canvas.getContext("2d"),data=context.createImageData(frame.width,frame.height);data.data.set(frame.rgba);context.putImageData(data,0,0);
+}
+function drawVisuals(force=false){
+ if(!visualActive&&!force)return;
+ const settings=visualSettings(),spec=visualSpec(settings),signature=JSON.stringify(spec);
+ $("visualStop").disabled=!nodes.length&&!voiceTake;
+ $("visualCycle").max=String(Math.max(1,arrangementCycles()));$("visualCycle").value=String(settings.cycle+1);$("visualCycle").disabled=settings.mode!=="arrangement";
+ $("visualPrevious").disabled=settings.mode!=="arrangement"||settings.cycle<=0;$("visualNext").disabled=settings.mode!=="arrangement"||settings.cycle>=arrangementCycles()-1;
+ $("visualInfo").textContent=spec.tracks.length+" represented layers · "+(settings.mode==="arrangement"?"arrangement cycle "+(settings.cycle+1):settings.mode==="mix"?"audible mix":"all loaded samples");
+ if(signature===visualSignature&&visualFrame&&!force)return;
+ visualFrame=ToastVisuals.makeScene(spec);visualPaint(visualFrame);visualSignature=signature;
+ visualLast={schema:ToastVisuals.SCHEMA,settings:{...settings},represented:spec.tracks.map(t=>({key:t.key,uid:t.uid,revision:t.revision,origin_uid:t.origin_uid,origin_revision:t.origin_revision,motif:ToastVisuals.motif(t),features:t.features})),export_pixels:[visualFrame.width*visualFrame.scale,visualFrame.height*visualFrame.scale]};
+ $("visualSize").textContent=visualLast.export_pixels.join(" × ")+" PNG";
+ const list=$("visualMotifs");list.replaceChildren();
+ if(!spec.tracks.length)list.append(qaText("p","No represented samples yet. Add a take or choose a populated arrangement cycle.","small"));
+ for(const t of spec.tracks){const row=document.createElement("div");row.className="visual-motif";row.append(qaText("strong",t.name),qaText("span",ToastVisuals.motif(t)+" · "+Math.round(t.features.rms*100)+"% measured amplitude"+(t.muted?" · muted":"")));list.append(row);}
+}
+function visualManifest(){
+ const settings=visualSettings(),catalogue=visualCatalogue(),arr=settings.mode==="arrangement",cycles=arr?arrangementCycles():1,frames=durationFrames();
+ const sceneFrames=[];
+ for(let i=0;i<cycles;i++){
+  const spec=visualSpec(settings,catalogue,arr?i:settings.cycle);
+  sceneFrames.push({cycle:i+1,start_frame:i*frames,duration_frames:frames,moment:spec.moment,tracks:spec.tracks.map(t=>({id:t.id,key:t.key,uid:t.uid,revision:t.revision,weight:t.weight,motif:ToastVisuals.motif(t)}))});
+ }
+ return {schema:ToastVisuals.SCHEMA,renderer:"toast-pixel-landscape-v1",session_id:scoreLedger.id,settings,source_sample_rate:rate,cycle_frames:frames,output_pixels:ToastVisuals.FORMATS[settings.format].slice(0,2).map(x=>x*ToastVisuals.FORMATS[settings.format][2]),catalogue,frames:sceneFrames};
+}
+function exportVisualPNG(){
+ drawVisuals(true);const frame=visualFrame;if(!frame)return;
+ const canvas=document.createElement("canvas");canvas.width=frame.width*frame.scale;canvas.height=frame.height*frame.scale;
+ const c=canvas.getContext("2d");c.imageSmoothingEnabled=false;c.drawImage($("visualCanvas"),0,0,canvas.width,canvas.height);
+ const ledger=scoreLedger,settings=visualSettings(),suffix=settings.mode==="arrangement"?"-cycle-"+(settings.cycle+1):"";
+ canvas.toBlob(blob=>{if(!blob){$("visualStatus").textContent="PNG export failed.";return;}qaSave(blob,"TOAST-visual"+suffix+".png","image/png");$("visualStatus").textContent="PNG export requested.";if(scoreLedger===ledger)scoreEvent("visuals.png_exported",{settings,width:canvas.width,height:canvas.height});},"image/png");
+}
+function exportVisualManifest(){
+ const manifest=visualManifest();qaSave(JSON.stringify(manifest,null,2),"TOAST-visual-score.json","application/json");scoreEvent("visuals.manifest_exported",{mode:manifest.settings.mode,frames:manifest.frames.length});$("visualStatus").textContent="Visual score export requested.";
+}
+function changeVisualSettings(){
+ scoreLedger.observe("visuals","visuals.settings",visualSettings());drawVisuals();
+}
+function setVisualView(active){
+ if(active){if(arrActive)setArrangementView(false);if(scoreActive)setScoreView(false);if(bankActive)setBankView(false);releaseAllPiano();}
+ visualActive=active;$("visualView").hidden=!active;$("liveView").hidden=active||arrActive||scoreActive||bankActive;
+ $("visualTab").setAttribute("aria-pressed",String(active));$("liveTab").setAttribute("aria-pressed",String(!active&&!arrActive&&!scoreActive&&!bankActive));
+ if(active)drawVisuals();
+}
+
 function bankMessage(s,error=false){
  for(const id of ["bankStatus","bankMixerStatus"]){$(id).textContent=s;$(id).classList.toggle("alert",error);}
 }
@@ -492,7 +578,7 @@ function refresh(){
  $("transportState").textContent=nodes.length?"PLAYING":voiceTake?"CAPTURING":busy?"RENDERING":"STOPPED";
  $("sessionSummary").textContent=durationFrames()?(durationFrames()/rate).toFixed(2)+"s · "+voiceLayers.length+" human layers · "+aiTakes.length+" AI layers":"No loop yet · start with voice";
  $("saveA").disabled=!source;$("saveMix").disabled=!durationFrames();
- syncMixer();voiceRefresh();refreshAIInputs();scoreMix();$("arrTab").disabled=recording||voiceArming||!!voiceTake||busy;if(arrActive)drawArrangement();if(scoreActive)drawScore();refreshBankControls();
+ syncMixer();voiceRefresh();refreshAIInputs();scoreMix();$("arrTab").disabled=recording||voiceArming||!!voiceTake||busy;if(arrActive)drawArrangement();if(scoreActive)drawScore();refreshBankControls();if(visualActive)drawVisuals();
 }
 async function check(){try{const r=await fetch("/api/status",{headers});if(!r.ok)throw Error("Local engine unavailable.");const s=await r.json();scoreEngine.package_version=s.package_version??null;scoreLedger.observe("engine","engine.preflight",{...scoreEngine,ready:s.ready_for_offline_attempt});ready=s.ready_for_offline_attempt&&!s.native_stage_running&&!s.rendering;
  message(s.native_stage_running?"Stop the native TOAST server on port 7345, then reload this page.":s.rendering?"Another generation is running; wait and reload.":s.ready_for_offline_attempt?"MRT3 ready · offline local generation · one render at a time":"MRT3 setup incomplete. See docs/mrt3-local-lab.md.",!ready);
@@ -527,7 +613,7 @@ function resetJam(){
  clearJam();
 }
 function clearJam(){
- stop();clearArrangement();source=null;sourceOriginal=null;sourceTranspose=0;voiceLayers=[];aiTakes=[];cycleFrames=0;sourcePeak=0;solo.clear();nextVoiceId=1;nextAIId=1;scoreLedger=newScore();scoreClipState=new Map();bankSaved.clear();stopBankPreview();$("scoreTitle").value="Untitled jam";$("scoreNotes").value="";scoreVoice();
+ stop();clearArrangement();source=null;sourceOriginal=null;sourceTranspose=0;voiceLayers=[];aiTakes=[];cycleFrames=0;sourcePeak=0;solo.clear();nextVoiceId=1;nextAIId=1;scoreLedger=newScore();scoreClipState=new Map();visualLast=null;visualSignature="";visualFrame=null;bankSaved.clear();stopBankPreview();$("scoreTitle").value="Untitled jam";$("scoreNotes").value="";scoreVoice();
  $("sourceInfo").textContent="No imported audio (optional)";wave("waveA",null,"#ff9ebc");drawLayers();updateGain();refresh();message("New jam · record voice or add optional audio.");
 }
 function demo(){const b=allocate(1,4*rate),a=b.getChannelData(0),notes=[55,65.41,73.42,82.41,55,73.42,65.41,41.20];for(let i=0;i<a.length;i++){const t=i/rate%0.5,f=notes[Math.floor(i/(rate/2))];a[i]=(Math.sin(2*Math.PI*f*t)+.3*Math.sin(4*Math.PI*f*t))*Math.min(t*200,1)*Math.exp(-5*t)*.48;}setSource(b,"Original test bass","synthetic");}
@@ -742,7 +828,7 @@ function syncMixer(){
  }
  $("mixerStatus").textContent=solo.size?solo.size+" SOLOED · mute still applies":voiceTake?"CAPTURING · mix while recording":durationFrames()?"Faders live · affects playback & mix export":"Record a loop to add a channel.";
 }
-function updateGain(){const l=levels();gains.forEach((g,i)=>g.gain.setTargetAtTime(l[i],ctx.currentTime,.02));syncMixer();scoreMix();if(scoreActive)drawScore();}
+function updateGain(){const l=levels();gains.forEach((g,i)=>g.gain.setTargetAtTime(l[i],ctx.currentTime,.02));syncMixer();scoreMix();if(scoreActive)drawScore();if(visualActive)drawVisuals();}
 function populatePitch(field){
  field.replaceChildren();
  for(let st=-12;st<=12;st++)field.add(new Option((st>0?"+":"")+st+" st",String(st)));
@@ -881,7 +967,7 @@ function drawPianoKeys(){
 }
 function changePianoOctave(delta){piano.octave(delta);drawPianoKeys();}
 function performanceKeyDown(e){
- if(arrActive||scoreActive||bankActive)return;
+ if(arrActive||scoreActive||bankActive||visualActive)return;
  if(pianoMode){
   const i=ToastLooper.pianoKeyIndex(e);if(i>=0){e.preventDefault();if(!e.repeat)pianoPress("key:"+i,i);}
   return;
@@ -1250,7 +1336,11 @@ $("play").onclick=()=>play().catch(e=>message(e.message,true));$("stop").onclick
 $("soloA").onclick=()=>toggleSolo("A");$("clearSolo").onclick=()=>{solo.clear();updateGain();};
 $("saveA").onclick=()=>download(source,"TOAST-original.wav");$("saveMix").onclick=()=>download(mix(),"TOAST-jam.wav");
 $("role").onchange=()=>chooseRole($("role").value);for(const el of document.querySelectorAll(".preset"))el.onclick=()=>chooseRole(el.dataset.role,el.dataset.prompt);chooseRole("strings");
-$("liveTab").onclick=()=>{setBankView(false);setScoreView(false);setArrangementView(false);};$("arrTab").onclick=()=>{setBankView(false);setScoreView(false);setArrangementView(true);};$("scoreTab").onclick=()=>{setBankView(false);setScoreView(true);};$("bankTab").onclick=()=>setBankView(true);
+$("liveTab").onclick=()=>{setVisualView(false);setBankView(false);setScoreView(false);setArrangementView(false);};$("arrTab").onclick=()=>{setVisualView(false);setBankView(false);setScoreView(false);setArrangementView(true);};$("scoreTab").onclick=()=>{setVisualView(false);setBankView(false);setScoreView(true);};$("bankTab").onclick=()=>{setVisualView(false);setBankView(true);};$("visualTab").onclick=()=>setVisualView(true);
+$("visualPNG").onclick=exportVisualPNG;$("visualJSON").onclick=exportVisualManifest;$("visualStop").onclick=stop;
+for(const id of ["visualMode","visualFormat","visualPalette","visualSeed","visualCaption","visualCycle"])$(id).onchange=changeVisualSettings;
+$("visualPrevious").onclick=()=>{$("visualCycle").value=String(Math.max(1,visualSettings().cycle));changeVisualSettings();};$("visualNext").onclick=()=>{$("visualCycle").value=String(visualSettings().cycle+2);changeVisualSettings();};
+$("visualVariation").onclick=()=>{$("visualSeed").value="World "+scoreId("visual").slice(0,12);changeVisualSettings();};
 $("bankNamedShortcut").onclick=$("scoreNamedBank").onclick=collectionShortcut;
 $("collectionFind").onclick=()=>collectionList(0);$("collectionSearch").onkeydown=e=>{if(e.key==="Enter")collectionList(0);};
 $("collectionPrev").onclick=()=>collectionList(Math.max(0,collectionPage-40));$("collectionNext").onclick=()=>{if(collectionNext!==null)collectionList(collectionNext);};
