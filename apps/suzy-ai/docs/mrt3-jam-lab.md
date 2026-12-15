@@ -528,3 +528,38 @@ The live mixer still supports at most eight human/import tracks, eight AI
 tracks and the optional source. The 100-sample bank is storage, not 100
 simultaneously decoded buffers. Existing single-sample libraries are migrated
 additively when opened; no WAVs or existing catalogue rows are removed.
+
+### TOAST//VISUALS — a world built out of samples
+
+Open **TOAST//VISUALS** to compose an original pixel-art landscape driven by
+the current jam. Rendering is entirely local in the browser, with no image
+model, remote image calls, extra inference process or additional audio
+playback. The scene starts with a sky, moon and waterfront; samples contribute
+motifs such as travellers (human/import), towers (strings and orchestral
+voices), tides (bass), signals (percussion), and constellations (keys/harp).
+A bounded analysis of the actual audio buffers measures approximate RMS,
+peak, local waveform variation and envelope movement. These are visual
+parameters, not pitch detection, instrument recognition or musical semantics.
+Stable sample lineage and the world seed make motif placement reproducible
+without moving existing motifs when another layer is added.
+
+- **All layers** represents loaded samples, including muted samples.
+  **Audible mix** respects current mixer mute/solo and effective gains.
+  **Arrangement** selects the layers active in a particular arrangement cycle;
+  previous/next controls let you preview successive scenes.
+- Choose a limited palette, portrait/square/landscape format and world seed.
+  An optional caption is drawn in a small uppercase bitmap typeface.
+- **Export PNG** produces a nearest-neighbour, full-resolution still:
+  1080 × 1920 portrait, 1080 × 1080 square, or 1920 × 1080 landscape.
+- **Export visual score** saves renderer version, settings, feature catalogue
+  and the scene track references, cycle start and duration in audio frames.
+  The score also records the latest rendered visual and visual export/settings
+  events. Arrangement mode provides the timing foundation for future video.
+  The same feature data and settings reproduce the same render; re-decoding
+  a saved WAV may slightly change the measured features.
+
+This is a static first version, not an animation or video exporter. Visual
+settings and PNGs are not yet automatically archived with named soundbanks,
+and there is no visual-score import/restore UI. Export the score and stills
+before refreshing, and save your jam to a named bank if you want its audio
+back later. The renderer does not change the musical mixer or model inputs.
