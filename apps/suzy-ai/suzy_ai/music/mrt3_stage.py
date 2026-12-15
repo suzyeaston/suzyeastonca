@@ -11,14 +11,16 @@ import json
 from pathlib import Path
 import re
 import secrets
+import sqlite3
 import socket
 import subprocess
 import tempfile
 import threading
 import time
 import wave
+from urllib.parse import urlsplit, parse_qs
 
-from . import mrt3_lab
+from . import mrt3_lab, mrt3_soundbank
 
 PAGE = Path(__file__).with_name("mrt3_stage.html")
 MAX_BODY = 3 * 1024 * 1024
@@ -163,6 +165,10 @@ class Handler(BaseHTTPRequestHandler):
                   "/toaster/vocal-capture.js": "toaster_vocal_capture.js"}
         if self.path in assets:
             return self.reply(200, PAGE.with_name(assets[self.path]).read_bytes(), "text/javascript; charset=utf-8")
+        if self.path.startswith("/api/soundbank"):
+            if not self.authorized():
+                return self.reply(403, {"error": "Local session authorization required."})
+            return self.soundbank_get()
         if self.path == "/api/status" and self.authorized():
             status = mrt3_lab.inspect()
             status["native_stage_running"] = live_stage_running()
@@ -175,6 +181,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(403, {"error": "Local session authorization required."})
         if self.path == "/api/cancel":
             return self.reply(200, {"cancelled": self.server.engine.cancel()})
+        if self.path.startswith("/api/soundbank"):
+            return self.soundbank_post()
         if self.path != "/api/render":
             return self.reply(404, {"error": "Unknown action."})
         qa_id = self.headers.get("X-Toast-QA", "")
@@ -212,22 +220,69 @@ class Handler(BaseHTTPRequestHandler):
                 print("TOAST_QA " + json.dumps({**trace, "event": status,
                                               "elapsed_seconds": round(time.monotonic() - started, 3)}), flush=True)
 
+    def soundbank_error(self, exc):
+        if isinstance(exc, FileNotFoundError):
+            return self.reply(404, {"error": str(exc)[:240]})
+        if isinstance(exc, (ValueError, TypeError, EOFError, wave.Error, UnicodeError)):
+            return self.reply(400, {"error": str(exc)[:240]})
+        return self.reply(503, {"error": "Soundbank storage unavailable: " + str(exc)[:180]})
 
-def make_server(port=7346, engine=None):
+    def soundbank_get(self):
+        try:
+            url = urlsplit(self.path)
+            if url.path == "/api/soundbank":
+                q = parse_qs(url.query, max_num_fields=8)
+                return self.reply(200, self.server.soundbank.list(
+                    q.get("q", [""])[0], q.get("favorites", ["0"])[0] == "1",
+                    q.get("kind", [""])[0], int(q.get("offset", ["0"])[0])))
+            match = re.fullmatch(r"/api/soundbank/([0-9a-f]{64})(/wav)?", url.path)
+            if match:
+                sid, audio = match.groups()
+                if audio:
+                    return self.reply(200, self.server.soundbank.read(sid), "audio/wav")
+                return self.reply(200, self.server.soundbank.details(sid))
+            return self.reply(404, {"error": "Unknown soundbank route."})
+        except (ValueError, TypeError, EOFError, wave.Error, UnicodeError, OSError, sqlite3.Error) as exc:
+            return self.soundbank_error(exc)
+
+    def soundbank_post(self):
+        try:
+            size = int(self.headers.get("Content-Length", "0"))
+            if not 0 < size <= MAX_BODY or self.headers.get_content_type() != "application/json":
+                return self.reply(413, {"error": "Use short WAV audio under 3 MiB encoded."})
+            self.connection.settimeout(20)
+            data = json.loads(self.rfile.read(size))
+            if self.path == "/api/soundbank" and isinstance(data, dict) and set(data) == {"wav", "metadata"}:
+                raw = base64.b64decode(data["wav"], validate=True)
+                return self.reply(200, self.server.soundbank.save(raw, data["metadata"]))
+            match = re.fullmatch(r"/api/soundbank/([0-9a-f]{64})/favorite", self.path)
+            if match and isinstance(data, dict) and set(data) == {"favorite"}:
+                return self.reply(200, self.server.soundbank.favorite(match[1], data["favorite"]))
+            return self.reply(400, {"error": "Invalid soundbank action."})
+        except (ValueError, TypeError, EOFError, wave.Error, UnicodeError, OSError, sqlite3.Error) as exc:
+            return self.soundbank_error(exc)
+        finally:
+            self.connection.settimeout(None)
+
+
+def make_server(port=7346, engine=None, soundbank_root=None):
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     server.token = secrets.token_urlsafe(32)
     server.engine = Accompaniment() if engine is None else engine
+    server.soundbank = mrt3_soundbank.Soundbank(soundbank_root)
     return server
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=7346)
+    parser.add_argument("--soundbank-root", type=Path, default=mrt3_soundbank.DEFAULT_ROOT, help="Local folder for soundbank WAVs and catalogue")
     args = parser.parse_args(argv)
     if not 1024 <= args.port <= 65535 or args.port == 7345:
         parser.error("Choose a high localhost port other than native TOAST's 7345.")
-    with make_server(args.port) as server:
+    with make_server(args.port, soundbank_root=args.soundbank_root) as server:
         print(f"SUZY//TOAST · JAM LAB http://127.0.0.1:{args.port}/toaster/mrt3", flush=True)
+        print(f"Soundbank: {server.soundbank.root}", flush=True)
         print("Offline MRT3, one render at a time. Close other model hosts first.", flush=True)
         try:
             server.serve_forever()
