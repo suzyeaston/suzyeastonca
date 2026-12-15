@@ -437,3 +437,55 @@ the audible mix with both tracks active. Check the score's dependencies, input
 weights, timing and receipts. Transpose a take, remove one, and arrange the
 remaining clips; verify the score preserves their lineage and final arrangement.
 Export the three score formats before starting a new session.
+
+
+## TOAST//SOUNDBANK v1 — keep the samples
+
+Use **BANK** on any mixer strip (including imported/dry audio), or **SAVE ALL
+TO BANK** to archive the current revisions of all live tracks. Wait for the
+saved-to-disk receipt and pending counter to clear before closing the page.
+An unchanged take saved again is idempotent; transposed or de-clicked revisions
+are distinct. These are individual 48 kHz PCM16 WAVs of the current take buffer,
+before mixer faders, master or timeline processing. They are not the exact
+raw model-response or conditioning WAVs (those remain in opt-in QA capture).
+
+The default local storage is:
+
+```
+~/Documents/TOAST/
+  Soundbank/           # independently readable WAV files
+  soundbank.sqlite3    # catalogue and selective score provenance
+```
+
+The server prints this path, and the SOUNDBANK tab displays it. Use
+`python3 -m suzy_ai.music.mrt3_stage --soundbank-root ~/Music/TOAST` to choose
+another local directory. TOAST has no cloud service or WordPress dependency.
+If macOS Documents is configured for iCloud syncing, choose a non-synced
+directory if desired. Keep the entire directory together for backups; stop
+the server before copying it. Nothing is written into the Git repository.
+
+Open **TOAST//SOUNDBANK** to search names, prompts or provenance; filter by origin
+or favourites; audition one WAV at a time (stops live mix); download a WAV or
+its provenance JSON; or **ADD TO JAM**. A sample establishes the cycle if the
+jam is empty and otherwise becomes another imported audio layer with the
+existing trim/pad behaviour and eight-human-layer limit. In listening modes
+it belongs to the human/import group even if originally AI-made: original
+origin, source sample ID, SHA and parent take identity remain in the score
+and render trace, so that it isn't mistaken for a fresh model response.
+
+**Auto-archive new voice / AI** is opt-in, remembered by the browser for this
+localhost origin. When enabled, new successful voice/dry captures and
+completed AI responses queue a local save; it does not archive rejected or
+failed renders or recursively copy imported samples. Manual BANK saves remain
+available for imported samples and edited revisions. Saves are serialized and
+the queue is bounded. If storage fails or the queue is full, keep the take in
+the jam and retry; the mixer reports the failure and score records failed save
+attempts. Closing a page while saves are pending may interrupt them.
+
+The app stores one WAV per identity/revision/content hash and validates PCM
+size, sample rate, channels and checksums. Listing is paginated (40 items);
+audio is loaded only when requested. At 4 seconds stereo/48 kHz/PCM16 each
+sample is roughly 750 KiB; disk usage grows with saves. Version 1 intentionally
+does not delete or overwrite saved samples, restore full sessions, or include
+a standalone sampler editor. The score must still be exported separately.
+Test actual Chrome/macOS playback, microphone and performance on the 8 GB Mac.
