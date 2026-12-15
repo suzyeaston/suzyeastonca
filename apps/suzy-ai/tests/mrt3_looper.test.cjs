@@ -59,7 +59,7 @@ function stageHarness(){
  const get=id=>{if(!elements.has(id))elements.set(id,make());return elements.get(id)};
  const signal=()=>({connect(n){return n},disconnect(){},start(t,offset){this.startedAt=t;this.offset=offset},stop(t){this.stoppedAt=t;this.stopped=true},frequency:{value:0},gain:{value:0,setTargetAtTime(v){this.value=v},setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}},port:{postMessage(){},close(){}},});
  const ctx={currentTime:1,resume:async()=>{},createGain:signal,createOscillator:signal,createBufferSource:signal,createBuffer(ch,n,sr){const streams=Array.from({length:ch},()=>new Float32Array(n));return {numberOfChannels:ch,length:n,duration:n/sr,sampleRate:sr,getChannelData:c=>streams[c],copyToChannel:(a,c)=>streams[c].set(a)}}};
- const sand={document:{getElementById:get,querySelectorAll:()=>[],createElement:make},window:{confirm:()=>true},Option:class{},ToastLooper:require("../suzy_ai/music/mrt3_looper.js"),Float32Array,ArrayBuffer,DataView,AudioWorkletNode:class{constructor(c,name,opts){Object.assign(this,signal());this.opts=opts;}},setInterval:()=>0,clearInterval(){},setTimeout:()=>0,clearTimeout(){},btoa:s=>Buffer.from(s,"binary").toString("base64"),mockCtx:ctx,mockFX:signal()};
+ const sand={document:{getElementById:get,querySelectorAll:()=>[],createElement:make},window:{confirm:()=>true},Option:class{},ToastLooper:require("../suzy_ai/music/mrt3_looper.js"),ToastVisuals:require("../suzy_ai/music/mrt3_visuals.js"),Float32Array,ArrayBuffer,DataView,AudioWorkletNode:class{constructor(c,name,opts){Object.assign(this,signal());this.opts=opts;}},setInterval:()=>0,clearInterval(){},setTimeout:()=>0,clearTimeout(){},btoa:s=>Buffer.from(s,"binary").toString("base64"),mockCtx:ctx,mockFX:signal()};
  vm.createContext(sand);
  const html=fs.readFileSync(require.resolve("../suzy_ai/music/mrt3_stage.html"),"utf8");
  const script=html.match(/<script>([\s\S]*?)<\/script>/)[1].split('$("voiceEnable").onclick=')[0];
@@ -807,4 +807,23 @@ test("old saved AI samples can be added as AI mixer layers without a new model r
  assert.equal(run("aiTakes.length"),1);assert.equal(run("voiceLayers.length"),0);assert.equal(run("durationFrames()"),480);
  assert.equal(run('scoreLedger.takes.get("M1").origin_kind'),"ai");assert.equal(run('aiTakes[0].profile'),"cello");
  assert.equal(run('inputPlan("mix").rows[0].group'),"ai");
+});
+
+test("visual art follows real mixer origin and arrangement timing without interrupting playback",async()=>{
+ const {run,get}=stageHarness();
+ run('cycleFrames=480;const clip=allocate(1,480);clip.getChannelData(0).fill(.25);appendHuman(clip,"Choir");appendAI(clip,"other","Chamber strings","mix","strings");visualPaint=()=>{};$( "visualMode").value="layers";$( "visualFormat").value="portrait";$( "visualPalette").value="afterimage";$( "visualSeed").value="QA world";');
+ await run("play()");const node=run("nodes[1]");
+ run("setVisualView(true)");
+ assert.equal(run("nodes[1]"),node);assert.equal(run("visualFrame.descriptors.length"),2);
+ assert.equal(run('visualFrame.descriptors.find(d=>d.id.includes(":V1")).type'),"traveller");
+ assert.equal(run('visualFrame.descriptors.find(d=>d.id.includes(":M1")).type'),"tower");
+ run('aiTakes[0].muted=true;$( "visualMode").value="mix";drawVisuals()');
+ assert.equal(run("visualFrame.descriptors.length"),1);assert.equal(run("nodes[1]"),node);
+ run('stop();aiTakes[0].muted=false;arrCycles=3;arrClips=[{id:1,track:"V1",start:0,repeats:2},{id:2,track:"M1",start:1,repeats:2}];$( "visualMode").value="arrangement";$( "visualCycle").value="2";drawVisuals();');
+ assert.equal(run("visualFrame.descriptors.length"),2);
+ const manifest=run("visualManifest()");
+ assert.equal(manifest.frames.length,3);assert.equal(manifest.frames[1].start_frame,480);
+ assert.equal(manifest.frames[0].tracks.length,1);assert.equal(manifest.frames[1].tracks.length,2);assert.equal(manifest.frames[2].tracks.length,1);
+ assert.equal(run("scoreSnapshot().state.visuals_last_rendered.represented.length"),2);
+ run("setVisualView(false)");assert.equal(get("liveView").hidden,false);
 });
