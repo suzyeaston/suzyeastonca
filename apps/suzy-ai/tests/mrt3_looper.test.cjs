@@ -687,3 +687,68 @@ test("score records failed and silent requests without creating phantom model ta
  assert.equal(data.renders[1].input.rms_dbfs,null);
  assert.match(run("ToastLooper.scoreNotation(scoreSnapshot())"),/Render cancelled/);
 });
+
+test("soundbank saves immutable take revisions, includes generation provenance, and does not stop the jam",async()=>{
+ const {run,sand,get}=stageHarness();
+ const requests=[];
+ sand.fetch=async(url,opts)=>{
+  assert.equal(url,"/api/soundbank");
+  const body=JSON.parse(opts.body);requests.push(body);
+  return {ok:true,json:async()=>({id:"sample-"+requests.length,sha256:"receipt",name:body.metadata.name})};
+ };
+ run('cycleFrames=480;const clip=allocate(1,480);clip.getChannelData(0).fill(.25);appendHuman(clip,"Choir");appendAI(clip,"other","Strings","human","strings","render-1");scoreLedger.beginRender({id:"render-1",status:"rendering",tracks:[{uid:scoreLedger.uid("V1"),revision:1}]});scoreLedger.finishRender({id:"render-1",status:"complete",tracks:[{uid:scoreLedger.uid("V1"),revision:1}]});');
+ await run("play()");
+ const node=run("nodes[1]");await run("bankSaveAll()");
+ assert.equal(requests.length,2);assert.equal(requests[0].metadata.kind,"human");assert.equal(requests[1].metadata.provenance.render.status,"complete");
+ assert.equal(requests[1].metadata.provenance.render.tracks[0].uid,requests[0].metadata.take_uid);
+ const bytes=Buffer.from(requests[0].wav,"base64");assert.equal(bytes.toString("ascii",0,4),"RIFF");assert.equal(bytes.readInt16LE(44),8191);
+ assert.equal(run("nodes[1]"),node);assert.equal(run("bankPending"),0);
+ assert.equal(run("scoreLedger.events.filter(e=>e.type==='soundbank.saved').length"),2);
+ run('scoreRevise("M1",clip,{transpose:2})');await run('bankSave("M1")');
+ assert.equal(requests[2].metadata.revision,2);
+ assert.equal(get("bankMixerStatus").textContent,"Saved to disk · AI 1 · Chamber strings");
+});
+
+test("soundbank import preserves source identity, clock and conditioning classification",async()=>{
+ const {run,sand}=stageHarness();
+ run('const clip=allocate(1,192000);clip.getChannelData(0).fill(.2);decode=async()=>clip;bankActive=true;');
+ const sample={id:"sample-id",name:"Old strings"};
+ sand.sample=sample;
+ sand.fetch=async url=>{
+  if(url.endsWith("/wav"))return {ok:true,arrayBuffer:async()=>new ArrayBuffer(10)};
+  return {ok:true,json:async()=>({id:"sample-id",sha256:"verified",kind:"ai",metadata:{take_uid:"old:M1",revision:3}})};
+ };
+ await run("bankImport(sample)");
+ assert.equal(run("durationFrames()"),192000);assert.equal(run('scoreLedger.takes.get("A").kind'),"soundbank");
+ assert.equal(run('scoreLedger.takes.get("A").origin_take_uid'),"old:M1");
+ const rows=run('inputPlan("human").rows');assert.equal(rows[0].group,"human");assert.equal(rows[0].origin_kind,"ai");assert.equal(rows[0].soundbank_sample_id,"sample-id");
+ run("bankActive=true;");await run("bankImport(sample)");
+ assert.equal(run("voiceLayers.length"),1);assert.equal(run("durationFrames()"),192000);
+ assert.equal(run('scoreLedger.takes.get("V1").origin_revision'),3);
+});
+
+test("auto-archive is opt-in and stores AI only once final render provenance exists",async()=>{
+ const {run,sand,get}=stageHarness();let saves=[];
+ sand.fetch=async(url,opts)=>{
+  if(url==="/api/soundbank"){const body=JSON.parse(opts.body);saves.push(body);return {ok:true,json:async()=>({id:"saved",sha256:"hash",name:body.metadata.name})};}
+  return {ok:true,arrayBuffer:async()=>new ArrayBuffer(1),headers:{get:()=>null}};
+ };
+ run('cycleFrames=4;const clip=allocate(1,4);clip.getChannelData(0).fill(.25);appendHuman(clip,"Choir");');
+ assert.equal(saves.length,0);
+ get("bankAuto").checked=true;
+ run('appendHuman(clip,"Choir 2");decode=async()=>clip;$( "aiInput").value="human";$( "role").value="strings";$( "prompt").value="Strings";');
+ await run("generate()");await run("bankQueue");
+ assert.equal(saves.length,2);assert.equal(saves[0].metadata.kind,"human");
+ assert.equal(saves[1].metadata.kind,"ai");assert.equal(saves[1].metadata.provenance.render.status,"complete");
+ assert.ok(saves[1].metadata.provenance.render.verification);
+});
+
+test("failed soundbank save is visible and does not create a false score receipt",async()=>{
+ const {run,sand,get}=stageHarness();
+ run('cycleFrames=4;const clip=allocate(1,4);appendHuman(clip,"Choir");');
+ sand.fetch=async()=>({ok:false,status:503,json:async()=>({error:"disk full"})});
+ assert.equal(await run('bankSave("V1")'),null);
+ assert.match(get("bankMixerStatus").textContent,/disk full/);
+ assert.equal(run('scoreLedger.events.filter(e=>e.type==="soundbank.saved").length'),0);
+ assert.equal(run("voiceLayers.length"),1);assert.equal(run("bankPending"),0);
+});
