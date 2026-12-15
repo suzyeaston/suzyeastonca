@@ -123,7 +123,7 @@ class StageTests(unittest.TestCase):
             self.assertIn('id="'+control+'"', page)
         for label in ("Chamber strings", "Solo violin", "Timpani / orchestral drums", "LAKE OF GLASS", "EARTH PULSE", "Frozen vault"):
             self.assertIn(label, page)
-        for control in ("visualTab", "visualView", "visualCanvas", "visualPNG", "visualJSON", "visualMode", "visualCycle", "collectionName", "collectionSelect", "collectionSave", "collectionRestore", "collectionAddPage", "scoreNamedBank", "bankTab", "bankView", "bankA", "bankAuto", "bankSaveAll", "bankSearch", "bankFavorites", "bankList", "scoreTab", "scoreView", "scoreTitle", "scoreNotes", "scoreJson", "scoreTxt", "scoreEvents", "scoreText", "qaCapture", "qaLog", "qaClear", "qaHistory", "pianoInputTab", "padInputTab", "pianoPanel", "pianoKeys", "pianoOctDown", "pianoOctUp", "pianoClear"):
+        for control in ("visualTab", "visualView", "visualCanvas", "visualPNG", "visualJSON", "visualAnimate", "visualPlay", "visualVideo", "visualCancelVideo", "visualMode", "visualCycle", "collectionName", "collectionSelect", "collectionSave", "collectionRestore", "collectionAddPage", "scoreNamedBank", "bankTab", "bankView", "bankA", "bankAuto", "bankSaveAll", "bankSearch", "bankFavorites", "bankList", "scoreTab", "scoreView", "scoreTitle", "scoreNotes", "scoreJson", "scoreTxt", "scoreEvents", "scoreText", "qaCapture", "qaLog", "qaClear", "qaHistory", "pianoInputTab", "padInputTab", "pianoPanel", "pianoKeys", "pianoOctDown", "pianoOctUp", "pianoClear"):
             self.assertIn('id="'+control+'"', page)
         self.assertIn("performanceKeyUp", page)
         self.assertIn("Dry input test", page)
