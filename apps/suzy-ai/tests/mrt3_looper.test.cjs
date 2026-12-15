@@ -752,3 +752,59 @@ test("failed soundbank save is visible and does not create a false score receipt
  assert.equal(run('scoreLedger.events.filter(e=>e.type==="soundbank.saved").length'),0);
  assert.equal(run("voiceLayers.length"),1);assert.equal(run("bankPending"),0);
 });
+
+test("named bank saves ten current tracks and reopens the mixer without regenerating",async()=>{
+ const {run,sand,get}=stageHarness();
+ run('cycleFrames=480;const clip=allocate(1,480);clip.getChannelData(0).fill(.25);for(let i=0;i<4;i++)appendHuman(clip,"Choir");for(let i=0;i<6;i++)appendAI(clip,"other","Strings","mix","strings");voiceLayers[0].gain=.47;aiTakes[0].muted=true;solo.add("V2");$( "masterGain").value=75;$( "scoreTitle").value="Chamber experiment";$( "collectionName").value="Chamber experiment";bankActive=true;');
+ const samples=new Map(),requests=[];let snapshot=null;
+ let collection={id:"bank-one",name:"Chamber experiment",count:0,capacity:100,has_snapshot:false,sample_ids:[]};
+ sand.fetch=async(url,opts={})=>{
+  requests.push(url);const data=opts.body?JSON.parse(opts.body):null;let value;
+  if(url==="/api/soundbank/collections"&&opts.method==="POST")value=collection;
+  else if(url==="/api/soundbank"&&opts.method==="POST"){
+   const id="sample-"+(samples.size+1);
+   value={id,name:data.metadata.name,kind:data.metadata.kind,metadata:data.metadata,sha256:"hash-"+id,frames:480,channels:1,sample_rate:48000,created_at:"2026-12-14",filename:id+".wav",favorite:false};samples.set(id,value);
+  }else if(url==="/api/soundbank/collections/bank-one/add"){
+   snapshot=data.snapshot;collection={...collection,count:data.sample_ids.length,has_snapshot:true,sample_ids:data.sample_ids};value=collection;
+  }else if(url==="/api/soundbank/collections/bank-one")value={...collection,snapshot};
+  else if(url.startsWith("/api/soundbank/collections?"))value={collections:[collection],next_offset:null};
+  else if(url.startsWith("/api/soundbank?"))value={samples:[...samples.values()],count:samples.size,next_offset:null,root:"/test"};
+  else if(url.endsWith("/wav"))return {ok:true,arrayBuffer:async()=>new ArrayBuffer(1)};
+  else if(url.startsWith("/api/soundbank/sample-"))value=samples.get(url.split("/").at(-1));
+  else throw Error("unexpected request "+url);
+  return {ok:true,json:async()=>value};
+ };
+ await run("collectionSaveJam()");
+ assert.equal(samples.size,10);assert.equal(snapshot.tracks.length,10);assert.equal(snapshot.master_gain,.75);
+ assert.equal(snapshot.tracks[0].gain,.47);assert.equal(snapshot.tracks[1].solo,true);assert.equal(snapshot.tracks[4].muted,true);
+ assert.equal(run("collectionId"),"bank-one");assert.match(get("bankMixerStatus").textContent,/10\/100/);
+ run('decode=async()=>clip;');
+ const old=run("scoreLedger.id");await run("collectionRestore()");
+ assert.notEqual(run("scoreLedger.id"),old);
+ assert.equal(run("voiceLayers.length"),4);assert.equal(run("aiTakes.length"),6);assert.equal(run("durationFrames()"),480);
+ assert.equal(run("voiceLayers[0].gain"),.47);assert.equal(run("aiTakes[0].muted"),true);assert.equal(run('solo.has("V2")'),true);
+ assert.equal(run('scoreLedger.takes.get("M1").kind'),"soundbank");assert.match(run('scoreLedger.takes.get("M1").origin_take_uid'),/:M1$/);
+ assert.equal(run('inputPlan("mix").rows.filter(t=>t.group==="ai").length'),6);
+ assert.equal(run("nodes.length"),0);assert.equal(requests.filter(x=>x==="/api/render").length,0);
+ assert.equal(run("bankActive"),false);
+});
+
+test("failed snapshot audio load preserves the current jam and makes no partial restore",async()=>{
+ const {run,sand}=stageHarness();
+ run('cycleFrames=480;const clip=allocate(1,480);clip.getChannelData(0).fill(.25);appendHuman(clip,"Original");bankActive=true;collectionId="broken";collectionDetail={has_snapshot:true};');
+ const old=run("scoreLedger.id");
+ sand.fetch=async url=>url.endsWith("/broken")?{ok:true,json:async()=>({snapshot:{tracks:[{sample_id:"missing"}]}})}:{ok:false,status:404,json:async()=>({error:"Missing sample"})};
+ await assert.rejects(run("collectionRestore()"),/Missing sample/);
+ assert.equal(run("scoreLedger.id"),old);assert.equal(run("voiceLayers.length"),1);assert.equal(run("bankLoading"),false);
+});
+
+test("old saved AI samples can be added as AI mixer layers without a new model render",async()=>{
+ const {run,sand}=stageHarness();
+ run('const clip=allocate(1,480);clip.getChannelData(0).fill(.25);decode=async()=>clip;bankActive=true;');
+ sand.sample={id:"historical-ai",name:"Old cello"};
+ sand.fetch=async url=>url.endsWith("/wav")?{ok:true,arrayBuffer:async()=>new ArrayBuffer(1)}:{ok:true,json:async()=>({id:"historical-ai",sha256:"hash",kind:"ai",metadata:{take_uid:"old:M1",revision:1,provenance:{render:{profile:"cello",prompt:"cello",mode:"mix"}}}})};
+ await run("bankImport(sample,true)");
+ assert.equal(run("aiTakes.length"),1);assert.equal(run("voiceLayers.length"),0);assert.equal(run("durationFrames()"),480);
+ assert.equal(run('scoreLedger.takes.get("M1").origin_kind'),"ai");assert.equal(run('aiTakes[0].profile'),"cello");
+ assert.equal(run('inputPlan("mix").rows[0].group'),"ai");
+});

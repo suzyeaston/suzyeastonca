@@ -133,3 +133,75 @@ class SoundbankHTTPTests(unittest.TestCase):
         self.assertEqual(json.loads(self.request("GET", path+"?favorites=1&q=cello")[1])["count"], 1)
         self.assertEqual(self.request("GET", path+"/../soundbank.sqlite3")[0], 404)
         self.assertEqual(self.request("GET", path+"?offset=-1")[0], 400)
+
+
+    def test_named_bank_api_authorization_and_membership(self):
+        path="/api/soundbank"
+        self.assertEqual(self.request("GET",path+"/collections",token=False)[0],403)
+        self.assertEqual(self.request("POST",path+"/collections",{"name":"Choir"},origin=False)[0],403)
+        code,raw=self.request("POST",path+"/collections",{"name":"Choir"})
+        self.assertEqual(code,200)
+        cid=json.loads(raw)["id"]
+        code,raw=self.request("POST",path,{"wav":base64.b64encode(wav()).decode(),"metadata":metadata()})
+        self.assertEqual(code,200)
+        sid=json.loads(raw)["id"]
+        url=path+"/collections/"+cid
+        self.assertEqual(self.request("POST",url+"/add",{"sample_ids":[sid]})[0],200)
+        self.assertEqual(json.loads(self.request("GET",url)[1])["count"],1)
+        self.assertEqual(json.loads(self.request("GET",path+"?collection="+cid)[1])["count"],1)
+        self.assertEqual(self.request("POST",url+"/remove",{"sample_id":sid})[0],200)
+        self.assertEqual(json.loads(self.request("GET",path+"?collection="+cid)[1])["count"],0)
+        self.assertEqual(self.request("GET",path+"/"+sid+"/wav")[0],200)
+
+
+class NamedSoundbankTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name) / "TOAST"
+        self.bank = mrt3_soundbank.Soundbank(self.root)
+
+    def test_one_hundred_members_then_reject_and_reopen(self):
+        first = self.bank.create_collection("Chamber Sketches")
+        other = self.bank.create_collection("Electro")
+        with self.assertRaises(ValueError):
+            self.bank.create_collection("chamber sketches")
+        ids = [self.bank.save(wav(frames=2), metadata(revision=i+1))["id"] for i in range(101)]
+        saved = self.bank.add_to_collection(first["id"], ids[:100])
+        self.assertEqual(saved["count"], 100)
+        self.assertEqual(self.bank.add_to_collection(first["id"], ids[:4])["count"], 100)
+        with self.assertRaises(ValueError):
+            self.bank.add_to_collection(first["id"], [ids[100]])
+        self.bank.add_to_collection(other["id"], [ids[0], ids[100]])
+        reopened = mrt3_soundbank.Soundbank(self.root)
+        self.assertEqual(reopened.collection(first["id"])["count"], 100)
+        self.assertEqual(reopened.collections("chamber")["count"], 1)
+        self.assertEqual(reopened.list(collection_id=first["id"])["count"], 100)
+        self.assertEqual(len(reopened.list(offset=80,collection_id=first["id"])["samples"]),20)
+        self.assertEqual(reopened.list()["count"],101)
+        self.assertEqual(len(list((self.root/"Soundbank").glob("*.wav"))),101)
+        reopened.remove_from_collection(first["id"], ids[0])
+        self.assertEqual(reopened.collection(first["id"])["count"],99)
+        self.assertEqual(reopened.collection(other["id"])["count"],2)
+        self.assertEqual(reopened.read(ids[0]),wav(frames=2))
+        reopened.add_to_collection(first["id"],[ids[100]])
+        self.assertEqual(reopened.collection(first["id"])["count"],100)
+
+    def test_snapshot_is_atomic_preserves_previous_on_invalid_update(self):
+        c=self.bank.create_collection("New score")
+        v=self.bank.save(wav(),metadata(revision=1))["id"]
+        m=self.bank.save(wav(),metadata(revision=2))["id"]
+        def track(key,sid):
+            return {"key":key,"sample_id":sid,"name":"Choir" if key=="V1" else "Strings","gain":.7,"muted":False,"solo":False,"profile":"strings","role":"other","prompt":"counterpoint","input":"human","transpose":2}
+        snap={"schema":1,"cycle_frames":192000,"title":"New score","notes":"Test","master_gain":.8,"loop":True,"session_id":"session-1","tracks":[track("V1",v),track("M1",m)]}
+        self.bank.add_to_collection(c["id"],[v,m],snap)
+        self.assertEqual(self.bank.collection(c["id"])["snapshot"],snap)
+        with self.assertRaises(ValueError):
+            self.bank.remove_from_collection(c["id"],v)
+        with self.assertRaises(ValueError):
+            self.bank.add_to_collection(c["id"],[v,m],{**snap,"cycle_frames":0})
+        with self.assertRaises(FileNotFoundError):
+            self.bank.add_to_collection(c["id"],[v,"0"*64])
+        self.assertEqual(self.bank.collection(c["id"])["snapshot"],snap)
+        self.assertEqual(self.bank.collection(c["id"])["count"],2)
+        self.assertEqual(mrt3_soundbank.Soundbank(self.root).collection(c["id"])["snapshot"],snap)

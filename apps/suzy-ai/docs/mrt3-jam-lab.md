@@ -489,3 +489,42 @@ sample is roughly 750 KiB; disk usage grows with saves. Version 1 intentionally
 does not delete or overwrite saved samples, restore full sessions, or include
 a standalone sampler editor. The score must still be exported separately.
 Test actual Chrome/macOS playback, microphone and performance on the 8 GB Mac.
+
+## Named soundbanks — 100 samples each
+
+The library and live mixer are separate. Create as many named banks as needed,
+each with up to **100 unique sample references**. Existing WAVs are not copied
+when they belong to multiple banks. The global library remains paginated and
+has no 100-sample cap.
+
+- From the mixer choose **NAMED BANK**, or from TOAST//SCORE choose **SAVE NAMED
+  BANK**. Type a name and press **SAVE CURRENT JAM**. This saves current track
+  WAV revisions, adds them to the named bank and saves its current mixer
+  snapshot in SQLite. If the name is already in use, select that bank instead.
+- To add earlier samples, select the bank in **Open bank**, enable **Browse all
+  samples to add to bank**, then use **ADD TO BANK** or **ADD VISIBLE PAGE**.
+  A full bank rejects an over-capacity addition atomically. Remove memberships
+  to free space; the global WAV is never deleted. Samples in the saved mixer
+  snapshot are protected from membership removal until a new snapshot is saved.
+- Reopen a bank by name after restarting the local server. Browse, favourite,
+  audition or import selected samples. Direct AI samples also offer **ADD AS AI
+  LAYER** to retain AI grouping instead of importing them as human/import audio.
+- **OPEN SAVED MIXER** restores the last explicitly saved mixer snapshot:
+  loop clock, source/voice/AI tracks, gains, mutes, solos, master, loop switch,
+  title and notes. It fetches and validates each WAV before replacing the
+  current jam, asks before replacing existing live tracks, and never starts
+  inference or playback automatically. A missing or damaged sample leaves
+  the existing jam intact. The original sample lineage is retained in the
+  new score session. Saved WAVs have pitch/cleanup baked in; pitch controls
+  restart at zero relative to the archived audio. Raw and cleaned variants
+  are not reconstructible unless separately saved.
+- Save again into an existing bank to update the saved mixer snapshot while
+  preserving its existing members. The app does not restore the old full
+  score event ledger, arrangement or live microphone configuration; export
+  those separately. Individual/automatic saves still go to the global
+  library until added to a named bank.
+
+The live mixer still supports at most eight human/import tracks, eight AI
+tracks and the optional source. The 100-sample bank is storage, not 100
+simultaneously decoded buffers. Existing single-sample libraries are migrated
+additively when opened; no WAVs or existing catalogue rows are removed.

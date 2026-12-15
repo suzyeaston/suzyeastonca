@@ -79,7 +79,7 @@
 <nav class="deck-tabs" aria-label="JAM LAB workspace"><button id="liveTab" aria-pressed="true">LIVE JAM</button><button id="arrTab" aria-pressed="false">ARRANGEMENT</button><button id="scoreTab" aria-pressed="false">TOAST//SCORE</button><button id="bankTab" aria-pressed="false">TOAST//SOUNDBANK</button></nav>
 <div id="liveView"><div class="performance-dock"><section class="panel transport"><div class="bar"><span class="eyebrow">TRANSPORT / JAM</span><span class="tag" id="transportState">STOPPED</span><span class="small" id="sessionSummary">No loop yet</span></div><div class="bar"><button id="play" class="mint" disabled>▶ PLAY MIX</button><button id="stop" disabled>■ STOP</button><label class="toggle"><input type="checkbox" id="loop" checked>Loop</label><button id="saveMix" disabled>EXPORT MIX WAV</button><button id="resetJam" disabled>NEW JAM</button></div><span class="small">Loop playback and export · source, AI and vocal layers</span></section>
 <section class="panel mixer-dock" id="mixerPanel" aria-label="Loop mixer">
-<div class="mixer-head"><div class="bar"><span class="eyebrow">LOOP MIXER / LIVE</span><button id="quickOverdub" class="primary" disabled>● FIRST LOOP</button><button id="quickCancel" disabled>CANCEL TAKE</button><label class="toggle"><input id="countClicks" type="checkbox" checked>Count-in clicks</label><span id="mixerTakeStatus" class="small"></span><span id="countBeat" class="tag" hidden></span><button id="clearSolo" disabled>CLEAR SOLO</button><button id="bankSaveAll" disabled>SAVE ALL TO BANK</button><label class="toggle"><input id="bankAuto" type="checkbox">Auto-archive new voice / AI</label><span id="bankPending" class="small"></span><span id="bankMixerStatus" class="small" role="status"></span><span id="mixerStatus" class="small">Record a loop to add a channel.</span></div>
+<div class="mixer-head"><div class="bar"><span class="eyebrow">LOOP MIXER / LIVE</span><button id="quickOverdub" class="primary" disabled>● FIRST LOOP</button><button id="quickCancel" disabled>CANCEL TAKE</button><label class="toggle"><input id="countClicks" type="checkbox" checked>Count-in clicks</label><span id="mixerTakeStatus" class="small"></span><span id="countBeat" class="tag" hidden></span><button id="clearSolo" disabled>CLEAR SOLO</button><button id="bankSaveAll" disabled>SAVE ALL TO BANK</button><button id="bankNamedShortcut">NAMED BANK</button><label class="toggle"><input id="bankAuto" type="checkbox">Auto-archive new voice / AI</label><span id="bankPending" class="small"></span><span id="bankMixerStatus" class="small" role="status"></span><span id="mixerStatus" class="small">Record a loop to add a channel.</span></div>
 <label for="masterGain">Master <input id="masterGain" type="range" min="0" max="100" value="100"><output id="masterVal">100%</output></label></div>
 <div class="mixer-strips" id="mixerStrips"><div id="voiceLayers"></div><div id="mixerEmpty" class="mixer-empty">🎙 First voice loop appears here. Overdub to add another channel.</div>
 <div id="aiLayers"></div><div id="aiEmpty" class="mixer-empty">✦ AI responses become independent tracks here.</div>
@@ -122,7 +122,7 @@
 <p class="arr-help">Grid = master loop duration. Arrange up to 120 seconds (64 cycles max). Preview and export follow the mixer’s pitch, volume and mute, but ignore live Solo. Timing JSON includes sample-accurate clip positions for future video sync. Arrangement and takes are in memory until exported.</p>
 </section>
 <section id="scoreView" class="panel" hidden aria-label="Composition score">
- <div class="score-header"><div><h2>TOAST//SCORE</h2><span id="scoreSummary" class="score-summary" role="status">New session</span></div><div class="bar"><button id="scoreJson" class="mint">EXPORT SCORE JSON</button><button id="scoreTxt">EXPORT NOTATION</button><button id="scoreEvents">EVENTS JSONL</button><button id="scoreStop">STOP MIX</button></div></div>
+ <div class="score-header"><div><h2>TOAST//SCORE</h2><span id="scoreSummary" class="score-summary" role="status">New session</span></div><div class="bar"><button id="scoreJson" class="mint">EXPORT SCORE JSON</button><button id="scoreTxt">EXPORT NOTATION</button><button id="scoreEvents">EVENTS JSONL</button><button id="scoreStop">STOP MIX</button><button id="scoreNamedBank">SAVE NAMED BANK</button></div></div>
  <p class="score-note">The composition's recorded history: human takes, model requests, revisions and arrangement. Live audio can continue while viewing this tab. No audio is embedded in the score. Export before starting a new jam or refreshing.</p>
  <div class="two"><label>Composition title<input id="scoreTitle" type="text" maxlength="80" value="Untitled jam"></label><label>Composer notes<textarea id="scoreNotes" maxlength="1000" rows="2" placeholder="Your intentions, motifs or observations"></textarea></label></div>
  <pre id="scoreText" class="score-paper" aria-label="Readable composition notation"></pre>
@@ -130,6 +130,9 @@
 <section id="bankView" hidden class="panel" aria-label="Local soundbank">
 <div class="score-header"><div><h2>TOAST//SOUNDBANK</h2><span id="bankCount" class="score-summary">Local samples</span></div><div class="bar"><button id="bankReload">REFRESH</button><button id="bankStop">STOP AUDITION</button></div></div>
 <p class="small">Saved loops survive new jams and restarts. Audition stops the live mix; add a sample as imported audio, preserving its original provenance. Existing session clock stays unchanged.</p><p id="bankRoot" class="small bank-path">Local soundbank directory</p>
+<div class="bank-row" style="display:block"><h3 style="margin:0 0 8px">NAMED SOUNDBANKS · 100 SAMPLES EACH</h3>
+<div class="bar"><label>Find bank<input id="collectionSearch" maxlength="80" type="text" placeholder="Bank name"></label><button id="collectionFind">FIND</button><label>Open bank<select id="collectionSelect"><option value="">All library samples</option></select></label><button id="collectionPrev" disabled>PREV BANKS</button><button id="collectionNext" disabled>NEXT BANKS</button></div>
+<div class="bar" style="margin-top:8px"><label>New bank name<input id="collectionName" maxlength="80" type="text" placeholder="e.g. Chamber sketches"></label><button id="collectionCreate">CREATE BANK</button><button class="mint" id="collectionSave">SAVE CURRENT JAM</button><button id="collectionRestore" disabled>OPEN SAVED MIXER</button><label class="toggle"><input type="checkbox" id="collectionAll">Browse all samples to add to bank</label><button id="collectionAddPage" disabled>ADD VISIBLE PAGE</button></div><p id="collectionInfo" class="small" role="status">Choose or create a named soundbank.</p></div>
 <div class="bar"><label>Search<input id="bankSearch" type="text" maxlength="160" placeholder="Name, prompt, composition…"></label><label>Origin<select id="bankKind"><option value="">All</option><option value="human">Voice</option><option value="ai">AI</option><option value="import">Imported</option><option value="dry-voice">Dry capture</option><option value="soundbank">Reused</option><option value="synthetic">Demo</option></select></label><label class="toggle"><input id="bankFavorites" type="checkbox">Favourites only</label><button id="bankFind">SEARCH</button></div>
 <p id="bankStatus" class="status" role="status">Save a mixer take to begin your library.</p><div id="bankList"></div><div class="bar" style="margin-top:12px"><button id="bankPrev" disabled>PREVIOUS</button><button id="bankNext" disabled>NEXT</button></div>
 </section>
@@ -211,6 +214,135 @@ function exportScore(kind){
 
 let bankActive=false,bankPreview=null,bankPreviewEpoch=0,bankLoading=false,bankOffset=0,bankRequest=0,bankRows=[],bankNext=null;
 let bankQueue=Promise.resolve(),bankPending=0,bankSaved=new Map();
+let collectionId="",collectionDetail=null,collectionPage=0,collectionNext=null,collectionEpoch=0,collectionSaving=false;
+async function collectionPost(path,data){
+ return (await bankFetch("/collections"+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)})).json();
+}
+async function collectionList(offset=collectionPage){
+ const epoch=++collectionEpoch;
+ try{
+  const q=encodeURIComponent($("collectionSearch").value||"");
+  const data=await (await bankFetch("/collections?q="+q+"&offset="+offset)).json();
+  if(epoch!==collectionEpoch)return;
+  collectionPage=offset;collectionNext=data.next_offset;
+  const field=$("collectionSelect");field.replaceChildren();field.add(new Option("All library samples",""));
+  const entries=data.collections||[];
+  for(const c of entries)field.add(new Option(c.name+" · "+c.count+"/100",c.id));
+  if(collectionId&&!entries.some(c=>c.id===collectionId)&&collectionDetail)field.add(new Option(collectionDetail.name+" · "+collectionDetail.count+"/100",collectionId));
+  field.value=collectionId;$("collectionPrev").disabled=offset<=0;$("collectionNext").disabled=collectionNext===null;
+ }catch(e){if(epoch===collectionEpoch)bankMessage(e.message,true);}
+}
+async function collectionOpen(id){
+ const epoch=++collectionEpoch;
+ const details=id?await (await bankFetch("/collections/"+id)).json():null;
+ if(epoch!==collectionEpoch)return;
+ collectionId=id;collectionDetail=details;$("collectionSelect").value=id;
+ $("collectionAll").checked=false;
+ collectionSummary();await bankRefresh(0);
+}
+function collectionSummary(){
+ $("collectionInfo").textContent=collectionDetail?collectionDetail.name+" · "+collectionDetail.count+" / "+collectionDetail.capacity+" samples"+(collectionDetail.has_snapshot?" · saved mixer available":""):"All library samples · select or create a named bank";
+ $("collectionRestore").disabled=!collectionDetail?.has_snapshot||collectionSaving||bankLoading||busy||recording||!!voiceTake||voiceArming||bankPending>0;
+ $("collectionSave").disabled=collectionSaving||bankLoading||busy||recording||!!voiceTake||voiceArming||!durationFrames()||bankPending>0;
+ $("collectionCreate").disabled=collectionSaving||bankLoading;
+ $("collectionSelect").disabled=collectionSaving||bankLoading;
+ $("collectionAll").disabled=!collectionId||collectionSaving||bankLoading;
+ $("collectionAddPage").disabled=!collectionId||!$("collectionAll").checked||!bankRows.length||collectionSaving||bankLoading;
+}
+async function collectionCreate(){
+ const name=$("collectionName").value.trim();if(!name)throw Error("Enter your soundbank name.");
+ const c=await collectionPost("",{name});$("collectionName").value="";
+ await collectionOpen(c.id);await collectionList(0);bankMessage("Created soundbank · "+c.name);return c;
+}
+function collectionTrackSnapshot(key){
+ const t=arrangementTracks().get(key),layer=key==="A"?null:(key.startsWith("M")?aiTakes:voiceLayers).find(v=>key.slice(1)===String(v.id));
+ return {key,name:String(layer?.name||t.name).slice(0,160),gain:t.gain,muted:!!t.muted,solo:solo.has(key),profile:layer?.profile||"",role:layer?.role||"",prompt:layer?.prompt||"",input:layer?.input||"",transpose:t.transpose||0};
+}
+async function collectionSaveJam(){
+ if(collectionSaving||bankLoading||busy||recording||voiceTake||voiceArming||bankPending)throw Error("Finish the current action or pending saves first.");
+ const keys=[...arrangementTracks().keys()];if(!keys.length)throw Error("Record a take before saving a named bank.");
+ const ledger=scoreLedger, jobs=keys.map(bankSnapshot);
+ const snapshot={schema:1,session_id:ledger.id,cycle_frames:durationFrames(),title:String($("scoreTitle").value||"Untitled jam").slice(0,80),notes:String($("scoreNotes").value||"").slice(0,1000),master_gain:amount("masterGain"),loop:$("loop").checked,tracks:keys.map(collectionTrackSnapshot)};
+ // No existing bank is overwritten automatically. A typed name creates a new collection.
+ const name=$("collectionName").value.trim();
+ if(!name&&!collectionId)throw Error("Enter a new soundbank name or open an existing bank.");
+ const target=collectionId;
+ if(!name&&collectionDetail?.has_snapshot&&!window.confirm("Save a new mixer snapshot in "+collectionDetail.name+"? Existing bank samples remain saved."))return;
+ collectionSaving=true;collectionSummary();
+ try{
+  const c=name?await collectionPost("",{name}):{id:target,name:collectionDetail?.name||"Soundbank"};
+  $("collectionName").value="";
+  const results=await Promise.allSettled(jobs.map(bankSaveJob));
+  if(results.some(r=>r.status!=="fulfilled"))throw Error("Some WAV saves failed. Successful WAVs remain in the library; retry before saving the named bank.");
+  const sampleIds=results.map(r=>r.value.id);snapshot.tracks.forEach((t,i)=>t.sample_id=sampleIds[i]);
+  const saved=await collectionPost("/"+c.id+"/add",{sample_ids:sampleIds,snapshot});
+  if(ledger===scoreLedger){scoreEvent("soundbank.collection_saved",{collection_id:c.id,name:saved.name,samples:sampleIds});if(scoreActive)drawScore();}
+  await collectionOpen(c.id);await collectionList(0);bankMessage("Saved "+keys.length+" mixer tracks · "+saved.name+" · "+saved.count+"/100 samples");
+ }finally{collectionSaving=false;collectionSummary();}
+}
+async function collectionMembership(sample,remove=false){
+ if(collectionSaving||bankLoading)throw Error("Wait for the current soundbank action.");
+ const id=collectionId;if(!id)throw Error("Open a named soundbank first.");
+ await collectionPost("/"+id+(remove?"/remove":"/add"),remove?{sample_id:sample.id}:{sample_ids:[sample.id]});
+ if(collectionId!==id)return;
+ const details=await (await bankFetch("/collections/"+id)).json();if(collectionId!==id)return;
+ collectionDetail=details;collectionSummary();await bankRefresh();await collectionList();bankMessage(remove?"Removed from bank · WAV remains in library":"Added to "+details.name+" · "+details.count+"/100");
+}
+async function collectionAddPage(){
+ if(!collectionId||!$("collectionAll").checked||!bankRows.length||collectionSaving||bankLoading)return;
+ const id=collectionId,ids=bankRows.map(s=>s.id);
+ await collectionPost("/"+id+"/add",{sample_ids:ids});
+ if(collectionId!==id)return;
+ const details=await (await bankFetch("/collections/"+id)).json();if(collectionId!==id)return;
+ collectionDetail=details;collectionSummary();await bankRefresh();await collectionList();bankMessage("Added visible page · "+details.count+"/100 samples");
+}
+function collectionRestoreTrack(t,b,detail){
+ const meta=detail.metadata,origin=meta.provenance?.take;
+ const provenance={kind:"soundbank",soundbank_sample_id:detail.id,soundbank_sha256:detail.sha256,origin_kind:origin?.origin_kind||detail.kind,origin_take_uid:meta.take_uid,origin_revision:meta.revision,origin_transpose:t.transpose};
+ if(t.key==="A"){
+  source=b;sourceOriginal=b;sourcePeak=peak(b);sourceTranspose=0;scoreRegister("A",b,t.name,provenance);
+  $("gainA").value=String(Math.round(t.gain*100));$("muteA").checked=t.muted;$("sourceInfo").textContent=t.name+" · "+b.duration.toFixed(2)+" sec";wave("waveA",b,"#ff9ebc");
+ }else{
+  const isAI=t.key.startsWith("M"),id=Number(t.key.slice(1)),profile=Object.hasOwn(INSTRUMENTS,t.profile)?t.profile:"other";
+  const layer={id,buffer:b,original:b,transpose:0,gain:t.gain,muted:t.muted,peak:peak(b),name:t.name};
+  if(isAI){
+   Object.assign(layer,{rawBuffer:b,cleanBuffer:b,clicks:0,nearFullScale:0,declick:true,restored:true,profile,role:INSTRUMENTS[profile].role,prompt:t.prompt,input:t.input});
+   aiTakes.push(layer);nextAIId=Math.max(nextAIId,id+1);
+  }else{voiceLayers.push(layer);nextVoiceId=Math.max(nextVoiceId,id+1);}
+  scoreRegister(t.key,b,t.name,isAI?{...provenance,role:layer.role,profile:layer.profile,prompt:layer.prompt,input:layer.input}:provenance);
+ }
+ if(t.solo)solo.add(t.key);
+
+}
+async function collectionRestore(){
+ if(collectionSaving||bankLoading||busy||recording||voiceArming||voiceTake||bankPending||!collectionDetail?.has_snapshot)throw Error("Finish the current action before opening a saved mixer.");
+ if(durationFrames()&&!window.confirm("Open saved mixer? Unsaved live tracks and arrangement will be replaced. Export your existing score and takes first."))return;
+ const original=scoreLedger,originalSequence=original.sequence,id=collectionId;bankLoading=true;stopBankPreview();collectionSummary();
+ try{
+  const details=await (await bankFetch("/collections/"+id)).json(),s=details.snapshot;
+  if(!s||!Array.isArray(s.tracks)||s.tracks.length>17||!s.tracks.length)throw Error("No valid saved mixer snapshot.");
+  const loaded=[];
+  for(const t of s.tracks){
+   const detail=await (await bankFetch("/"+t.sample_id)).json();
+   const bytes=await (await bankFetch("/"+t.sample_id+"/wav")).arrayBuffer(),b=await decode(bytes);
+   if(detail.id!==t.sample_id||!detail.metadata?.take_uid||!Number.isInteger(detail.metadata?.revision)||b.length!==detail.frames||b.numberOfChannels!==detail.channels||b.sampleRate!==rate)throw Error("Sample could not be restored at its saved dimensions or identity.");
+   loaded.push({t,b,detail});
+  }
+  if(scoreLedger!==original||original.sequence!==originalSequence||!bankActive||collectionId!==id||busy||recording||voiceTake||voiceArming||bankPending)throw Error("Jam or bank changed while loading. Original jam kept.");
+  // All WAVs are validated before the current jam is touched. Restored samples
+  // are baked revisions, not freshly generated or pitch-shifted again.
+  clearJam();cycleFrames=s.cycle_frames;scoreClockEstablished();$("scoreTitle").value=s.title==="Untitled jam"?details.name:s.title;$("scoreNotes").value=s.notes;$("masterGain").value=String(Math.round(s.master_gain*100));$("loop").checked=s.loop;
+  $("gainA").value="80";$("muteA").checked=false;$("pitchA").value="0";
+  for(const {t,b,detail} of loaded)collectionRestoreTrack(t,b,detail);
+  scoreEvent("soundbank.collection_opened",{collection_id:id,name:details.name,source_session_id:s.session_id,sample_ids:loaded.map(x=>x.detail.id)});
+  drawLayers();updateGain();refresh();setBankView(false);bankMessage("Opened "+details.name+" · "+loaded.length+" restored tracks · press PLAY");
+ }finally{bankLoading=false;refreshBankControls();}
+}
+function collectionShortcut(){
+ setBankView(true);
+ if(!collectionId&&!$("collectionName").value&&$("scoreTitle").value!=="Untitled jam")$("collectionName").value=$("scoreTitle").value;
+}
+
 function bankMessage(s,error=false){
  for(const id of ["bankStatus","bankMixerStatus"]){$(id).textContent=s;$(id).classList.toggle("alert",error);}
 }
@@ -243,7 +375,7 @@ function bankSaveJob(job){
   return saved;
  });
  bankQueue=task.catch(()=>{});
- return task.catch(e=>{bankMessage("Save failed · "+e.message,true);if(scoreLedger===job.ledger){scoreEvent("soundbank.save_failed",{take_uid:job.metadata.take_uid,revision:job.metadata.revision,error:e.message});if(scoreActive)drawScore();}throw e;}).finally(()=>{bankPending--;refreshBankControls();if(bankActive)bankRefresh();});
+ return task.catch(e=>{bankMessage("Save failed · "+e.message,true);if(scoreLedger===job.ledger){scoreEvent("soundbank.save_failed",{take_uid:job.metadata.take_uid,revision:job.metadata.revision,error:e.message});if(scoreActive)drawScore();}throw e;}).finally(()=>{bankPending--;refreshBankControls();if(bankActive&&!collectionSaving)bankRefresh();});
 }
 function bankSave(key){
  try{return bankSaveJob(bankSnapshot(key)).catch(()=>null);}catch(e){bankMessage(e.message,true);return Promise.resolve(null);}
@@ -261,7 +393,7 @@ async function bankSaveAll(){
 function bankAutoSave(key){if($("bankAuto").checked)bankSave(key);}
 function refreshBankControls(){
  const bankBusy=busy||recording||voiceArming||!!voiceTake||bankLoading;
- $("bankSaveAll").disabled=!durationFrames()||bankPending>=24||bankBusy;
+ $("bankSaveAll").disabled=!durationFrames()||bankPending>=24||bankBusy||collectionSaving;collectionSummary();
  $("bankPending").textContent=bankPending?bankPending+" pending save"+(bankPending===1?"":"s"):"";
  $("bankA").disabled=!source||bankPending>=24||recording||!!voiceTake;
  $("bankA").textContent=bankSaved.has("A@"+scoreLedger.takes.get("A")?.revision)?"SAVED ✓":"BANK";
@@ -274,12 +406,12 @@ async function bankRefresh(offset=bankOffset){
  const mine=++bankRequest;
  try{
   const q=encodeURIComponent($("bankSearch").value||""),kind=encodeURIComponent($("bankKind").value||"");
-  const r=await bankFetch("?q="+q+"&kind="+kind+"&favorites="+($("bankFavorites").checked?1:0)+"&offset="+offset);
+  const r=await bankFetch("?q="+q+"&kind="+kind+"&favorites="+($("bankFavorites").checked?1:0)+"&offset="+offset+"&collection="+encodeURIComponent($("collectionAll").checked?"":collectionId));
   const data=await r.json();if(mine!==bankRequest)return;
   bankRows=data.samples;bankNext=data.next_offset;bankOffset=offset;$("bankRoot").textContent=data.root;
   $("bankCount").textContent=data.count+" sample"+(data.count===1?"":"s");
   $("bankPrev").disabled=offset<=0;$("bankNext").disabled=bankNext===null;
-  drawBank();
+  drawBank();collectionSummary();
  }catch(e){if(mine===bankRequest)bankMessage("Soundbank unavailable · "+e.message,true);}
 }
 function stopBankPreview(){
@@ -298,15 +430,23 @@ async function bankAudition(sample){
  bankPreview={node,gain};node.onended=()=>{if(bankPreview?.node===node){node.disconnect();gain.disconnect();bankPreview=null;}};
  node.start();bankMessage("Auditioning · "+sample.name+" · live mix stopped");
 }
-async function bankImport(sample){
- if(bankLoading||busy||recording||voiceTake||voiceArming||voiceLayers.length>=8)throw Error("Finish the current action or free a mixer layer first.");
+async function bankImport(sample,asAI=false){
+ if(bankLoading||busy||recording||voiceTake||voiceArming||(asAI?aiTakes.length>=8:voiceLayers.length>=8))throw Error("Finish the current action or free a mixer layer first.");
  const ledger=scoreLedger;bankLoading=true;stopBankPreview();refreshBankControls();
  try{
   const details=await (await bankFetch("/"+sample.id)).json();
   const bytes=await (await bankFetch("/"+sample.id+"/wav")).arrayBuffer(),b=await decode(bytes);
-  if(ledger!==scoreLedger||!bankActive||busy||recording||voiceTake||voiceArming||voiceLayers.length>=8)throw Error("Jam changed during import; try again.");
+  if(ledger!==scoreLedger||!bankActive||busy||recording||voiceTake||voiceArming||(asAI?aiTakes.length>=8:voiceLayers.length>=8))throw Error("Jam changed during import; try again.");
   const origin=details.metadata;
-  setSource(b,sample.name,"soundbank",{soundbank_sample_id:details.id,soundbank_sha256:details.sha256,origin_kind:origin.provenance?.take?.origin_kind||details.kind,origin_take_uid:origin.take_uid,origin_revision:origin.revision});
+  if(asAI){
+   if(details.kind!=="ai"&&origin.provenance?.take?.origin_kind!=="ai")throw Error("This is not a saved AI sample.");
+   const render=origin.provenance?.render,previous=origin.provenance?.take;
+   if(!durationFrames()){cycleFrames=b.length;scoreClockEstablished();}
+   const key="M"+nextAIId;
+   collectionRestoreTrack({key,name:sample.name,gain:.6,muted:false,solo:false,profile:render?.profile||previous?.profile||"other",prompt:render?.prompt||previous?.prompt||"",input:render?.mode||previous?.input||"bank",transpose:previous?.current?.transpose||0},b,details);
+   if(nodes.length&&anchor){const at=Math.max(anchor,ctx.currentTime+.04);addPlayback(b,at,ToastLooper.phaseOffset(anchor,durationFrames()/rate,at));}
+   drawLayers();updateGain();refresh();
+  }else setSource(b,sample.name,"soundbank",{soundbank_sample_id:details.id,soundbank_sha256:details.sha256,origin_kind:origin.provenance?.take?.origin_kind||details.kind,origin_take_uid:origin.take_uid,origin_revision:origin.revision});
   scoreEvent("soundbank.imported",{sample_id:details.id,sha256:details.sha256,origin_take_uid:origin.take_uid,origin_revision:origin.revision});
   setBankView(false);bankMessage("Added from soundbank · "+sample.name);
  }finally{bankLoading=false;refreshBankControls();}
@@ -320,6 +460,11 @@ function drawBank(){
   const desc=document.createElement("div");desc.append(qaText("strong",s.name),qaText("p",s.kind.toUpperCase()+" · "+(s.frames/s.sample_rate).toFixed(2)+"s · "+(s.channels===2?"stereo":"mono")+" · "+s.created_at.slice(0,10),"small"));
   const actions=document.createElement("div");actions.className="bar";
   actions.append(qaButton("▶ AUDITION",()=>bankAction(()=>bankAudition(s))),qaButton("ADD TO JAM",()=>bankAction(()=>bankImport(s))),qaButton(s.favorite?"★ FAVOURITE":"☆ FAVOURITE",()=>bankAction(async()=>{await bankFetch("/"+s.id+"/favorite",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({favorite:!s.favorite})});await bankRefresh();})),qaButton("WAV",()=>bankAction(async()=>{const bytes=await (await bankFetch("/"+s.id+"/wav")).arrayBuffer();qaSave(bytes,s.filename,"audio/wav");})),qaButton("PROVENANCE",()=>bankAction(async()=>{const detail=await (await bankFetch("/"+s.id)).json();qaSave(JSON.stringify(detail,null,2),"TOAST-sample-"+s.id.slice(0,12)+".json","application/json");})));
+  if(s.kind==="ai")actions.append(qaButton("ADD AS AI LAYER",()=>bankAction(()=>bankImport(s,true))));
+  if(collectionId){
+   const member=collectionDetail?.sample_ids?.includes(s.id);
+   actions.append(qaButton(member?"REMOVE FROM BANK":"ADD TO BANK",()=>bankAction(()=>collectionMembership(s,member))));
+  }
   row.append(desc,actions);host.append(row);
  }
 }
@@ -328,7 +473,7 @@ function setBankView(active){
  else stopBankPreview();
  bankActive=active;$("bankView").hidden=!active;$("liveView").hidden=active||arrActive||scoreActive;
  $("bankTab").setAttribute("aria-pressed",String(active));$("liveTab").setAttribute("aria-pressed",String(!active&&!arrActive&&!scoreActive));
- if(active)bankRefresh(0);
+ if(active){bankRefresh(0);collectionList(0);collectionSummary();}
 }
 
 function message(s,error=false){$("status").textContent=s;$("status").classList.toggle("alert",error);}
@@ -378,7 +523,10 @@ function setSource(b,name,kind="import",extra={}){
  $("sourceInfo").textContent=name+" · "+b.duration.toFixed(2)+" sec";wave("waveA",b,"#ff9ebc");updateGain();refresh();message("Phrase loaded. Add voice or invite a musician.");if(kind==="dry"||kind==="dry-voice")bankAutoSave("A");
 }
 function resetJam(){
- if(busy||recording||voiceArming||!window.confirm("Start a new jam? Export your score and favourite takes first. Unsaved session metadata and audio will be cleared. Saved soundbank samples stay on disk."))return;
+ if(bankLoading||collectionSaving||busy||recording||voiceArming||!window.confirm("Start a new jam? Export your score and favourite takes first. Unsaved session metadata and audio will be cleared. Saved soundbank samples stay on disk."))return;
+ clearJam();
+}
+function clearJam(){
  stop();clearArrangement();source=null;sourceOriginal=null;sourceTranspose=0;voiceLayers=[];aiTakes=[];cycleFrames=0;sourcePeak=0;solo.clear();nextVoiceId=1;nextAIId=1;scoreLedger=newScore();scoreClipState=new Map();bankSaved.clear();stopBankPreview();$("scoreTitle").value="Untitled jam";$("scoreNotes").value="";scoreVoice();
  $("sourceInfo").textContent="No imported audio (optional)";wave("waveA",null,"#ff9ebc");drawLayers();updateGain();refresh();message("New jam · record voice or add optional audio.");
 }
@@ -931,9 +1079,9 @@ function drawLayers(){
    const soloButton=button("SOLO",()=>toggleSolo(prefix+layer.id));
    button("WAV",()=>download(layer.buffer,"TOAST-"+(isAI?"ai":"voice")+"-"+layer.id+".wav"));
    const bank=button("BANK",()=>bankSave(prefix+layer.id));
-   const clean=isAI?button("CLEAN ON",()=>{try{toggleAIClean(layer);}catch(e){message(e.message,true);}}):null;
+   const clean=isAI&&!layer.restored?button("CLEAN ON",()=>{try{toggleAIClean(layer);}catch(e){message(e.message,true);}}):null;
    const remove=button("×",()=>{if(window.confirm("Remove this "+(isAI?"AI":"human")+" loop and any clips using it in Arrangement?"))removeLayer(layer,isAI);});remove.setAttribute("aria-label","Remove "+name.textContent);
-   const caption=document.createElement("span");caption.className="mix-caption";caption.textContent=(isAI?"AI LOOP ":"LOOP ")+String(layer.id).padStart(2,"0")+" · "+layer.buffer.duration.toFixed(1)+"s";if(isAI)caption.title=layer.prompt+" · input: "+layer.input;
+   const caption=document.createElement("span");caption.className="mix-caption";caption.textContent=(isAI?"AI LOOP ":"LOOP ")+String(layer.id).padStart(2,"0")+" · "+layer.buffer.duration.toFixed(1)+"s";if(isAI)caption.title=layer.prompt+" · input: "+layer.input;if(layer.restored)caption.textContent+=" · BANK";
    row.append(head,canvas,gain,pitchLabel,actions,caption);h.append(row);controls.set(layer.id,{row,gain,value,mute,solo:soloButton,remove,pitch,canvas,clean,caption,bank});
   }
  }
@@ -1103,12 +1251,17 @@ $("soloA").onclick=()=>toggleSolo("A");$("clearSolo").onclick=()=>{solo.clear();
 $("saveA").onclick=()=>download(source,"TOAST-original.wav");$("saveMix").onclick=()=>download(mix(),"TOAST-jam.wav");
 $("role").onchange=()=>chooseRole($("role").value);for(const el of document.querySelectorAll(".preset"))el.onclick=()=>chooseRole(el.dataset.role,el.dataset.prompt);chooseRole("strings");
 $("liveTab").onclick=()=>{setBankView(false);setScoreView(false);setArrangementView(false);};$("arrTab").onclick=()=>{setBankView(false);setScoreView(false);setArrangementView(true);};$("scoreTab").onclick=()=>{setBankView(false);setScoreView(true);};$("bankTab").onclick=()=>setBankView(true);
+$("bankNamedShortcut").onclick=$("scoreNamedBank").onclick=collectionShortcut;
+$("collectionFind").onclick=()=>collectionList(0);$("collectionSearch").onkeydown=e=>{if(e.key==="Enter")collectionList(0);};
+$("collectionPrev").onclick=()=>collectionList(Math.max(0,collectionPage-40));$("collectionNext").onclick=()=>{if(collectionNext!==null)collectionList(collectionNext);};
+$("collectionSelect").onchange=()=>bankAction(()=>collectionOpen($("collectionSelect").value));$("collectionAll").onchange=()=>{collectionSummary();bankRefresh(0);};$("collectionAddPage").onclick=()=>bankAction(collectionAddPage);
+$("collectionCreate").onclick=()=>bankAction(collectionCreate);$("collectionSave").onclick=()=>bankAction(collectionSaveJam);$("collectionRestore").onclick=()=>bankAction(collectionRestore);
 $("bankSaveAll").onclick=bankSaveAll;$("bankA").onclick=()=>bankSave("A");$("bankStop").onclick=stopBankPreview;
 $("bankReload").onclick=()=>bankRefresh();$("bankFind").onclick=()=>bankRefresh(0);$("bankSearch").onkeydown=e=>{if(e.key==="Enter")bankRefresh(0);};$("bankKind").onchange=$("bankFavorites").onchange=()=>bankRefresh(0);
 $("bankPrev").onclick=()=>bankRefresh(Math.max(0,bankOffset-40));$("bankNext").onclick=()=>{if(bankNext!==null)bankRefresh(bankNext);};
 try{$("bankAuto").checked=localStorage.getItem("toast-soundbank-auto")==="1";}catch(e){}
 $("bankAuto").onchange=()=>{try{localStorage.setItem("toast-soundbank-auto",$("bankAuto").checked?"1":"0");}catch(e){}bankMessage($("bankAuto").checked?"Auto-archive enabled · new voice and AI takes will be saved locally.":"Auto-archive off · existing saved samples are unchanged.");};
-window.addEventListener("beforeunload",e=>{if(bankPending){e.preventDefault();e.returnValue="";}});
+window.addEventListener("beforeunload",e=>{if(bankPending||collectionSaving){e.preventDefault();e.returnValue="";}});
 for(const id of ["scoreTitle","scoreNotes"])$(id).onchange=()=>{scoreLedger.observe("composer","composer.annotation",{title:$("scoreTitle").value,notes:$("scoreNotes").value});drawScore();};
 $("scoreJson").onclick=()=>exportScore("json");$("scoreTxt").onclick=()=>exportScore("text");$("scoreEvents").onclick=()=>exportScore("events");$("scoreStop").onclick=stop;
 $("arrLength").onchange=()=>arrAction(()=>limitArrangement(Number($("arrLength").value)));

@@ -234,7 +234,13 @@ class Handler(BaseHTTPRequestHandler):
                 q = parse_qs(url.query, max_num_fields=8)
                 return self.reply(200, self.server.soundbank.list(
                     q.get("q", [""])[0], q.get("favorites", ["0"])[0] == "1",
-                    q.get("kind", [""])[0], int(q.get("offset", ["0"])[0])))
+                    q.get("kind", [""])[0], int(q.get("offset", ["0"])[0]), q.get("collection", [""])[0]))
+            if url.path == "/api/soundbank/collections":
+                q = parse_qs(url.query,max_num_fields=4)
+                return self.reply(200,self.server.soundbank.collections(q.get("q",[""])[0],int(q.get("offset",["0"])[0])))
+            collection = re.fullmatch(r"/api/soundbank/collections/([0-9a-f]{64})",url.path)
+            if collection:
+                return self.reply(200,self.server.soundbank.collection(collection[1]))
             match = re.fullmatch(r"/api/soundbank/([0-9a-f]{64})(/wav)?", url.path)
             if match:
                 sid, audio = match.groups()
@@ -255,6 +261,15 @@ class Handler(BaseHTTPRequestHandler):
             if self.path == "/api/soundbank" and isinstance(data, dict) and set(data) == {"wav", "metadata"}:
                 raw = base64.b64decode(data["wav"], validate=True)
                 return self.reply(200, self.server.soundbank.save(raw, data["metadata"]))
+            if self.path == "/api/soundbank/collections" and isinstance(data,dict) and set(data)=={"name"}:
+                return self.reply(200,self.server.soundbank.create_collection(data["name"]))
+            collection = re.fullmatch(r"/api/soundbank/collections/([0-9a-f]{64})/(add|remove)",self.path)
+            if collection and isinstance(data,dict):
+                cid,operation=collection.groups()
+                if operation=="add" and set(data) in ({"sample_ids"},{"sample_ids","snapshot"}):
+                    return self.reply(200,self.server.soundbank.add_to_collection(cid,data["sample_ids"],data.get("snapshot")))
+                if operation=="remove" and set(data)=={"sample_id"}:
+                    return self.reply(200,self.server.soundbank.remove_from_collection(cid,data["sample_id"]))
             match = re.fullmatch(r"/api/soundbank/([0-9a-f]{64})/favorite", self.path)
             if match and isinstance(data, dict) and set(data) == {"favorite"}:
                 return self.reply(200, self.server.soundbank.favorite(match[1], data["favorite"]))
