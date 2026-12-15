@@ -827,3 +827,43 @@ test("visual art follows real mixer origin and arrangement timing without interr
  assert.equal(run("scoreSnapshot().state.visuals_last_rendered.represented.length"),2);
  run("setVisualView(false)");assert.equal(get("liveView").hidden,false);
 });
+
+test("visual playback follows the actual live anchor; animation is scheduled once and stops when leaving",async()=>{
+ const {run,sand,get}=stageHarness();let count=0,cancelled=[],callback;
+ sand.requestAnimationFrame=fn=>{callback=fn;return ++count;};sand.cancelAnimationFrame=id=>cancelled.push(id);
+ run('cycleFrames=192000;const clip=allocate(1,192000);clip.getChannelData(0).fill(.25);appendHuman(clip,"Choir");visualPaint=()=>{};$("visualAnimate").checked=true;$("visualMode").value="mix";');
+ await run("play()");const anchor=run("anchor"),node=run("nodes[1]");
+ run("setVisualView(true);drawVisuals();");assert.equal(count,1);
+ sand.mockCtx.currentTime=anchor+1;
+ callback(1000);assert.equal(run("visualMoment.source"),"LIVE MIX");assert.ok(Math.abs(run("visualMoment.phase")-.25)<1e-9);
+ assert.equal(count,2);assert.equal(run("nodes[1]"),node);assert.equal(get("visualClock").textContent,"LIVE MIX · 1.0s");
+ run("setVisualView(false)");assert.deepEqual(cancelled,[2]);assert.equal(run("nodes[1]"),node);
+});
+test("animated arrangement uses the scheduled audio buffer and changes scene at cycle boundary",async()=>{
+ const {run,sand,get}=stageHarness();let callback;sand.requestAnimationFrame=fn=>{callback=fn;return 1};sand.cancelAnimationFrame=()=>{};
+ run('voiceSession=null;cycleFrames=48000;const clip=allocate(1,48000);clip.getChannelData(0).fill(.2);appendHuman(clip,"Choir");appendAI(clip,"other","Strings","mix","strings");arrCycles=3;arrClips=[{id:1,track:"V1",start:0,repeats:1},{id:2,track:"M1",start:1,repeats:2}];visualPaint=()=>{};$("visualAnimate").checked=true;$("visualMode").value="arrangement";$("visualCycle").value="1";setVisualView(true);');
+ await run("playVisual()");assert.equal(run("arrPlaying"),true);
+ assert.equal(run("arrNode.buffer.length"),144000);
+ sand.mockCtx.currentTime=run("arrAnchor")+1.2;callback(1000);
+ assert.equal(get("visualCycle").value,"2");assert.equal(run("visualFrame.descriptors.length"),1);
+ assert.equal(run("visualFrame.descriptors[0].type"),"tower");
+ assert.ok(Math.abs(run("visualMoment.phase")-.2)<1e-8);
+ run("setVisualView(false)");assert.equal(run("arrPlaying"),false);assert.equal(run("arrNode"),null);
+});
+test("video capture uses a private audio mix, tracks and recorder are cleaned up on success/cancel",async()=>{
+ const {run,sand,get}=stageHarness(),canvasTrack={stop(){this.stopped=true}},audioTrack={stop(){this.stopped=true}};
+ const makeCanvas=()=>({getContext:()=>({createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData(){},drawImage(){}}),captureStream:()=>({getTracks:()=>[canvasTrack],getVideoTracks:()=>[canvasTrack]})});
+ const base=sand.document.createElement;
+ sand.mockCtx.createMediaStreamDestination=()=>({stream:{getTracks:()=>[audioTrack],getAudioTracks:()=>[audioTrack]},disconnect(){}});
+ sand.MediaStream=class{constructor(tracks){this.tracks=tracks}getTracks(){return this.tracks}};
+ sand.MediaRecorder=class{static isTypeSupported(){return true}constructor(stream,opts){this.stream=stream;this.mimeType=opts.mimeType;this.state="inactive"}start(){this.state="recording"}stop(){this.state="inactive";this.ondataavailable({data:new Blob(["video"])});this.onstop()}};
+ sand.Blob=Blob;let ticker;sand.setInterval=fn=>{ticker=fn;return 1};let exported;sand.save=(blob,name,mime)=>{exported={blob,name,mime}};
+ run('voiceSession=null;cycleFrames=48000;const clip=allocate(1,48000);clip.getChannelData(0).fill(.25);appendHuman(clip,"Choir");qaSave=save;visualPaint=()=>{};$("visualMode").value="mix";setVisualView(true);');
+ sand.document.createElement=tag=>tag==="canvas"?makeCanvas():base(tag);
+ await run("exportVisualVideo()");assert.equal(run("visualVideoJob.node.buffer.length"),48000);
+ assert.equal(run("visualVideoJob.stream.getTracks().length"),2);assert.equal(run("nodes.length"),0);
+ sand.mockCtx.currentTime=run("visualVideoJob.node.startedAt")+.25;ticker();assert.ok(Math.abs(run("visualMoment.time")-.25)<1e-8);
+ run("visualVideoJob.node.onended()");assert.equal(run("visualVideoJob"),null);assert.ok(exported.name.endsWith(".mp4"));assert.ok(canvasTrack.stopped&&audioTrack.stopped);
+ assert.equal(get("visualStatus").textContent,"Video exported with audio.");
+ exported=null;await run("exportVisualVideo()");run("cancelVisualVideo()");assert.equal(run("visualVideoJob"),null);assert.equal(exported,null);
+});

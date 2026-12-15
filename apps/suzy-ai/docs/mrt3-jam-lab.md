@@ -533,8 +533,8 @@ additively when opened; no WAVs or existing catalogue rows are removed.
 
 Open **TOAST//VISUALS** to compose an original pixel-art landscape driven by
 the current jam. Rendering is entirely local in the browser, with no image
-model, remote image calls, extra inference process or additional audio
-playback. The scene starts with a sky, moon and waterfront; samples contribute
+model, remote image calls or extra inference process. Opening the tab
+does not stop live mix playback. The scene starts with a sky, moon and waterfront; samples contribute
 motifs such as travellers (human/import), towers (strings and orchestral
 voices), tides (bass), signals (percussion), and constellations (keys/harp).
 A bounded analysis of the actual audio buffers measures approximate RMS,
@@ -554,12 +554,43 @@ without moving existing motifs when another layer is added.
 - **Export visual score** saves renderer version, settings, feature catalogue
   and the scene track references, cycle start and duration in audio frames.
   The score also records the latest rendered visual and visual export/settings
-  events. Arrangement mode provides the timing foundation for future video.
+  events. Arrangement mode provides the timing foundation for video.
   The same feature data and settings reproduce the same render; re-decoding
   a saved WAV may slightly change the measured features.
 
-This is a static first version, not an animation or video exporter. Visual
-settings and PNGs are not yet automatically archived with named soundbanks,
-and there is no visual-score import/restore UI. Export the score and stills
-before refreshing, and save your jam to a named bank if you want its audio
-back later. The renderer does not change the musical mixer or model inputs.
+Animation is on by default. At up to 12 frames per second, the water moves,
+the moon's eclipse drifts, lights and signals respond to the sampled energy of
+each take, and travellers' cloaks and lanterns move. A cached, bounded RMS
+envelope (up to 192 measurements per take) drives motion from the playing
+sample phase, including silent padded tails. When stopped, ambient motion
+continues but the renderer does not fabricate audio pulses. Uncheck **Animate
+world** to freeze the picture; PNG exports capture the current picture.
+Closing the tab stops its animation loop. No new AI model is loaded.
+
+- **Play** starts the existing mix or, in Arrangement mode, the arrangement
+  from the selected cycle. The animation follows the Web Audio clock rather
+  than an independent timer; the arrangement scene changes at cycle
+  boundaries. Stop before switching between live and arrangement playback.
+  Leaving Visuals stops an arrangement started there, not the live mix.
+- **Export video** (with playback stopped) captures local animation plus one
+  cycle of the current audible mix, or the entire arrangement from cycle one.
+  Muted/non-solo tracks are excluded from the film mix just as in the
+  corresponding audio exporter (arrangements use clip placement and mutes,
+  not live solos). Animation and the private audio stream share the playback
+  clock, with a short initial recorder lead-in; dropped encoder frames and exact
+  audiovisual timing still require device QA. Export uses up to 12 fps, pixel-sharp 720 × 1280 portrait, 720 × 720 square
+  or 1280 × 720 landscape, with browser-supported MP4 or WebM encoding.
+  It runs in real time, without speaker playback, and is capped at 120 seconds
+  and 64 MB. Keep the browser tab visible; cancel if audio rendering or video
+  encoding becomes too heavy. No model generation or microphone recording
+  should be running while exporting. Chrome codec availability varies; WebM
+  may need conversion to MP4 before posting to social media. Browser encoder
+  timing and export quality require real-device QA.
+- Visual score schema v2 includes animation settings and the per-take
+  envelope bins. Video and still export events record the format and timing.
+
+Visual settings, PNGs and videos are not yet automatically archived with named
+soundbanks, and there is no visual-score import/restore UI. Export the score
+and media before refreshing, and save your jam to a named bank if you want its
+audio back later. The renderer does not change musical mixer routing or model
+inputs.

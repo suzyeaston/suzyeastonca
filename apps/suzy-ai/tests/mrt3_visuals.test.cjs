@@ -27,3 +27,24 @@ test("original palettes, dimensions and seed variation produce export-size finit
   assert.ok(unique.size<=V.PALETTES.afterimage.length);
  }
 });
+
+test("animation has deterministic motion and reacts to time-local energy without moving sample identities",()=>{
+ const sr=48000,data=new Float32Array(sr);data.fill(.6,sr/2);
+ const envelope=V.envelope({...sample(data),sampleRate:sr});
+ assert.equal(envelope.length,24);assert.equal(envelope[0],0);assert.ok(envelope[18]>.59);
+ const track={id:"M1",group:"ai",profile:"percussion",weight:1,features:V.features(sample(data)),envelope};
+ assert.equal(V.pulseAt(track,.2),0);assert.ok(V.pulseAt(track,.8)>.9);
+ assert.equal(V.pulseAt({...track,muted:true},.8),0);
+ assert.equal(V.pulseAt({...track,length_fraction:.5},.8),0);
+ const opts={seed:"motion",format:"portrait",tracks:[track],time:4,phase:.2};
+ const a=V.makeScene(opts),b=V.makeScene({...opts,time:4.5}),c=V.makeScene({...opts,phase:.8});
+ assert.equal(hash(a.rgba),hash(V.makeScene(opts).rgba));
+ assert.notEqual(hash(a.rgba),hash(b.rgba));assert.notEqual(hash(a.rgba),hash(c.rgba));
+ assert.deepEqual(a.descriptors,b.descriptors);assert.deepEqual(a.descriptors,c.descriptors);
+});
+test("audio clock loops on exact boundaries and arrangement clamps to the last scene",()=>{
+ assert.deepEqual(V.frameClock(4.25,4),{time:4.25,cycle:1,phase:.0625});
+ assert.deepEqual(V.frameClock(8,4,3,true),{time:8,cycle:2,phase:0});
+ assert.equal(V.frameClock(12,4,3,true).cycle,2);
+ assert.equal(V.frameClock(0,0).phase,null);
+});
