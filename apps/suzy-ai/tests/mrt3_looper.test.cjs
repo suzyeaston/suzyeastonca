@@ -55,7 +55,7 @@ test("mixing one cycle pads short clips, trims long clips and honors mute",()=>{
 // Execute the real page functions on a small fake AudioContext/DOM. This
 // exercises session state without requiring microphone or Apple Silicon.
 function stageHarness(){
- const elements=new Map(),make=()=>({value:"",checked:false,children:[],style:{setProperty(){}},classList:{toggle(){}},setAttribute(k,v){this[k]=v},append(...v){this.children.push(...v)},replaceChildren(...v){this.children=v},removeChild(v){this.children=this.children.filter(x=>x!==v)},add(v){this.children.push(v)},getContext(){return {clearRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){}}}});
+ const elements=new Map(),make=()=>({value:"",checked:false,children:[],style:{setProperty(){}},classList:{toggle(){}},setAttribute(k,v){this[k]=v},append(...v){this.children.push(...v)},replaceChildren(...v){this.children=v},removeChild(v){this.children=this.children.filter(x=>x!==v)},add(v){this.children.push(v)},getContext(){return {clearRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},createImageData(w,h){return {width:w,height:h,data:new Uint8ClampedArray(w*h*4)}},putImageData(){}}}});
  const get=id=>{if(!elements.has(id))elements.set(id,make());return elements.get(id)};
  const signal=()=>({connect(n){return n},disconnect(){},start(t,offset){this.startedAt=t;this.offset=offset},stop(t){this.stoppedAt=t;this.stopped=true},frequency:{value:0},gain:{value:0,setTargetAtTime(v){this.value=v},setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}},port:{postMessage(){},close(){}},});
  const ctx={currentTime:1,resume:async()=>{},createGain:signal,createOscillator:signal,createBufferSource:signal,createBuffer(ch,n,sr){const streams=Array.from({length:ch},()=>new Float32Array(n));return {numberOfChannels:ch,length:n,duration:n/sr,sampleRate:sr,getChannelData:c=>streams[c],copyToChannel:(a,c)=>streams[c].set(a)}}};
@@ -330,19 +330,19 @@ test("arrangement preview stops live transport, seeks by cycle, and leaves takes
 test("arrangement grid event handlers support click, drag, repeat selection and movement",()=>{
  const {run,get}=stageHarness();
  run('voiceSession=null;const a=allocate(1,192000);setSource(a,"Import");setArrangementView(true)');
- const grid=get("arrGrid"),row=grid.children[1];
+ const grid=get("arrGrid"),row=grid.children[2];
  // Drag the take label onto the second cycle.
  const event={preventDefault(){},dataTransfer:{setData(){}}};
  row.children[0].ondragstart(event);row.children[2].ondragover(event);row.children[2].ondrop(event);
  assert.equal(run("arrClips[0].start"),1);
  assert.equal(get("arrStart").value,"2");assert.equal(get("arrRepeat").value,"1");
  run('editClip(arrSelected,1,3)');
- const newRow=grid.children[1],clip=newRow.children.at(-1);
+ const newRow=grid.children[2],clip=newRow.children.at(-1);
  clip.ondragstart(event);newRow.children[5].ondragover(event);newRow.children[5].ondrop(event);
  assert.equal(run("arrClips[0].start"),4);assert.equal(run("arrClips[0].repeats"),3);
- grid.children[1].children[1].onclick();
+ grid.children[2].children[1].onclick();
  assert.equal(run("arrClips.length"),2);
- grid.children[1].children[5].onclick();assert.equal(run("arrClips.length"),2);assert.match(get("arrStatus").textContent,/overlap/);
+ grid.children[2].children[5].onclick();assert.equal(run("arrClips.length"),2);assert.match(get("arrStatus").textContent,/overlap/);
 });
 
 test("AI declick repairs short isolated stereo impulses without altering the original or timing",()=>{
@@ -774,7 +774,9 @@ test("named bank saves ten current tracks and reopens the mixer without regenera
   else throw Error("unexpected request "+url);
   return {ok:true,json:async()=>value};
  };
+ run('arrCycles=4;placeClip("V1",0,4);filmAdd({scene:"harbour",palette:"afterimage",seed:"Night",caption:"Rain",start:0,repeats:2});filmAdd({scene:"window",palette:"violet",seed:"Room",caption:"",start:2,repeats:2});$("visualFormat").value="landscape";');
  await run("collectionSaveJam()");
+ assert.equal(snapshot.arrangement.clips[0].repeats,4);assert.equal(snapshot.arrangement.film.clips[1].scene,"window");
  assert.equal(samples.size,10);assert.equal(snapshot.tracks.length,10);assert.equal(snapshot.master_gain,.75);
  assert.equal(snapshot.tracks[0].gain,.47);assert.equal(snapshot.tracks[1].solo,true);assert.equal(snapshot.tracks[4].muted,true);
  assert.equal(run("collectionId"),"bank-one");assert.match(get("bankMixerStatus").textContent,/10\/100/);
@@ -787,6 +789,7 @@ test("named bank saves ten current tracks and reopens the mixer without regenera
  assert.equal(run('inputPlan("mix").rows.filter(t=>t.group==="ai").length'),6);
  assert.equal(run("nodes.length"),0);assert.equal(requests.filter(x=>x==="/api/render").length,0);
  assert.equal(run("bankActive"),false);
+ assert.equal(run("arrClips.length"),1);assert.equal(run("filmClips.length"),2);assert.equal(run("visualSettings().format"),"landscape");assert.equal(run("arrangementTiming().film.frames[2].scene"),"window");
 });
 
 test("failed snapshot audio load preserves the current jam and makes no partial restore",async()=>{
@@ -852,7 +855,7 @@ test("animated arrangement uses the scheduled audio buffer and changes scene at 
 });
 test("video capture uses a private audio mix, tracks and recorder are cleaned up on success/cancel",async()=>{
  const {run,sand,get}=stageHarness(),canvasTrack={stop(){this.stopped=true}},audioTrack={stop(){this.stopped=true}};
- const makeCanvas=()=>({getContext:()=>({createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData(){},drawImage(){}}),captureStream:()=>({getTracks:()=>[canvasTrack],getVideoTracks:()=>[canvasTrack]})});
+ const makeCanvas=()=>({getContext:()=>({createImageData:(w,h)=>({width:w,height:h,data:new Uint8ClampedArray(w*h*4)}),putImageData(){},drawImage(){}}),captureStream:()=>({getTracks:()=>[canvasTrack],getVideoTracks:()=>[canvasTrack]})});
  const base=sand.document.createElement;
  sand.mockCtx.createMediaStreamDestination=()=>({stream:{getTracks:()=>[audioTrack],getAudioTracks:()=>[audioTrack]},disconnect(){}});
  sand.MediaStream=class{constructor(tracks){this.tracks=tracks}getTracks(){return this.tracks}};
@@ -866,6 +869,14 @@ test("video capture uses a private audio mix, tracks and recorder are cleaned up
  run("visualVideoJob.node.onended()");assert.equal(run("visualVideoJob"),null);assert.ok(exported.name.endsWith(".mp4"));assert.ok(canvasTrack.stopped&&audioTrack.stopped);
  assert.equal(get("visualStatus").textContent,"Video exported with audio.");
  exported=null;await run("exportVisualVideo()");run("cancelVisualVideo()");assert.equal(run("visualVideoJob"),null);assert.equal(exported,null);
+ run('arrCycles=2;arrClips=[{id:1,track:"V1",start:0,repeats:2}];filmAdd({start:0,repeats:1,scene:"latent",palette:"afterimage",seed:"Cut",caption:""});filmAdd({start:1,repeats:1,scene:"window",palette:"afterimage",seed:"Cut",caption:"Vinyl"});$("visualMode").value="arrangement";changeVisualSettings();');
+ await run("exportVisualVideo()");assert.equal(run("visualFrame.scene"),"latent");
+ assert.equal(run("visualVideoJob.node.buffer.length"),96000);const nativeWidth=run("visualFrame.width"),outputWidth=run("visualVideoJob.canvas.width");
+ sand.mockCtx.currentTime=run("visualVideoJob.node.startedAt")+1.25;ticker();
+ assert.equal(run("visualFrame.scene"),"window");assert.equal(run("visualFrame.width"),nativeWidth*2);assert.equal(run("visualVideoJob.canvas.width"),outputWidth);
+ assert.equal(run("visualVideoJob.film.frames[1].caption"),"Vinyl");
+ run("visualVideoJob.node.onended()");assert.equal(run("visualVideoJob"),null);assert.ok(exported.name.includes("arrangement"));
+
 });
 
 test("prerecorded arrangement audio splits selected offset into precise independent takes and places consecutively",()=>{
@@ -917,4 +928,31 @@ test("arrangement file import decodes locally after metadata preflight and rejec
  assert.equal(revoked,1);assert.equal(decoded,1);assert.equal(run("voiceLayers.length"),2);assert.equal(run("arrImportBusy"),false);
  const old=run("JSON.stringify(arrClips)");sand.Audio=class{constructor(){this.duration=121}set src(v){this.onloadedmetadata()}removeAttribute(){}load(){}};
  await run("importArrangementFile()");assert.equal(decoded,1);assert.equal(run("JSON.stringify(arrClips)"),old);assert.equal(run("arrImportBusy"),false);
+});
+
+test("film lane edits, seeks, duplicates and drag-moves a scene without changing audio",async()=>{
+ const {run,get}=stageHarness();
+ run('voiceSession=null;cycleFrames=48000;const clip=allocate(1,48000);clip.getChannelData(0).fill(.25);appendHuman(clip,"Voice");arrCycles=5;placeClip("V1",0,5);setArrangementView(true);$("arrFilmScene").value="harbour";$("arrFilmPalette").value="afterimage";$("arrFilmSeed").value="City";$("arrFilmRepeat").value="2";');
+ const audio=run("JSON.stringify(arrangementTiming().clips)");
+ get("arrGrid").children[1].children[1].onclick();
+ assert.equal(run("filmClips[0].scene"),"harbour");assert.equal(run("filmClips[0].repeats"),2);
+ assert.match(get("arrFilmNow").textContent,/Canada Place/);
+ run('filmDuplicate();filmEdit({scene:"window",palette:"violet",caption:"Vinyl"});');
+ assert.equal(run("filmClips[1].start"),2);assert.match(get("arrFilmNow").textContent,/late-night/i);
+ assert.throws(()=>run("filmAdd({...filmForm(1),repeats:1})"),/overlap/);
+ assert.throws(()=>run("limitArrangement(3)"),/fit/);
+ run('filmEdit({repeats:1});');
+ const row=get("arrGrid").children[1],event={preventDefault(){},dataTransfer:{setData(){}}};
+ row.children.at(-1).ondragstart(event);row.children[5].ondrop(event);
+ assert.equal(run("filmClips[1].start"),4);
+ assert.equal(run("JSON.stringify(arrangementTiming().clips)"),audio);
+ assert.deepEqual(JSON.parse(run("JSON.stringify(arrangementTiming().film.frames.map(f=>f.scene))")),["harbour","harbour","latent","latent","window"]);
+ await run("playArrangement()");
+ assert.throws(()=>run('filmUpdate([],null)'),/Stop playback/);
+ run('stopArrangement();openArrangementFilm();');
+ assert.equal(run('visualSettings().mode'),"arrangement");
+ assert.equal(run('visualFrame.scene'),"window");
+ assert.equal(run('visualManifest().frames[4].caption'),"Vinyl");
+ run("clearArrangement()");
+ assert.equal(run("filmClips.length"),0);assert.equal(run("voiceLayers.length"),1);
 });
