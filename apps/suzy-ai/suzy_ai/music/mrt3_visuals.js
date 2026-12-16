@@ -85,16 +85,16 @@ const GLYPHS={
 const SCENES={
  latent:{label:"Appliance Latent Space",landmarks:[]},
  waterfront:{label:"Waterfront Station / Station East",landmarks:["Waterfront Station","The Landing","Station East rail yard"]},
- gastown:{label:"Water Street / Steam Clock",landmarks:["Water Street","Gastown Steam Clock","heritage brick façades"]},
- window:{label:"Gastown / late-night window",landmarks:["Imagined heritage storefront interior","Water Street brickwork"]},
- hastings:{label:"Hastings / Woodward's",landmarks:["Woodward's W43 / W sign","Dominion Building"]},
+ gastown:{label:"Water Street / Steam Clock",landmarks:["Water / Cambie northwest sidewalk corner","Gastown Steam Clock","300-block heritage brick façades"]},
+ window:{label:"Gastown / late-night window",landmarks:["Fictional Gastown vinyl-listening room","Water Street brickwork"]},
+ hastings:{label:"Hastings / Woodward's",landmarks:["Woodward's 1903/08 heritage building and separate W truss","W43 flatiron tower","Dominion Building / Victory Square"]},
  harbour:{label:"Canada Place / Burrard Inlet",landmarks:["Canada Place five sails","North Shore mountains","Burrard Inlet"]},
  route:{label:"Vancouver after dark · film route",landmarks:["Waterfront Station","Steam Clock","imagined night window","Woodward's","Canada Place"]}
 };
 const CITY_ROUTE=["waterfront","gastown","window","hastings","harbour"];
 const CITY_FORMATS={portrait:[360,640,3],landscape:[640,360,3],square:[360,360,3]};
 const CITY_COLORS=["#080c18","#101b2c","#172639","#20354c","#2c4862","#12343d","#1e5663","#3a8490","#679caf","#a9d1d9","#fff2c3","#ffc57d","#e28a49","#a65338","#422731","#673841","#935147","#594b4b","#8d7669","#bea28a","#29243d","#ac4771","#ee7e68","#3a3756","#173d39","#28645a","#599080","#111622","#242f41","#30262d","#d5e4de","#f9e5a5"];
-const SCENE_SOURCE="Gastown Simulator: js/gastown-waterfront-station.js, js/gastown-waterfront-skyline.js, js/gastown-harbour-vista.js, docs/gastown-authoring.md (815fed6ac9d90b7be4afe95c3cbdf493cbf051f1)";
+const SCENE_SOURCE="Gastown Simulator: js/gastown-waterfront-station.js, js/gastown-waterfront-skyline.js, js/gastown-harbour-vista.js, docs/gastown-authoring.md (815fed6ac9d90b7be4afe95c3cbdf493cbf051f1); art reference pass: Vancouver Heritage Site Finder (Dominion), City of Vancouver Heritage By-law 4837 (Woodward’s W), AIBC Gastown walking tour (Water/Cambie NW corner), The Station leasing exterior references";
 function resolveScene(scene,cycle=0){
  if(scene==="route")return CITY_ROUTE[((Math.max(0,Math.floor(Number(cycle)||0)))%CITY_ROUTE.length)];
  return Object.hasOwn(SCENES,scene)?scene:"latent";
@@ -159,6 +159,7 @@ function citySurface(w,h,pixels){
 function buildCityPlate(scene,w,h,seed){
  const pixels=new Uint8Array(w*h),d=citySurface(w,h,pixels),{W,H,dot,rect,line,poly,ellipse,text,glow}=d,r=random(hash(seed+"|city-plate|"+scene));
  const street=H*.68,skyEnd=H*.59,van=W*.51,windows=[],lights=[],steam=[];
+ let record=null,ground=null;
  // Dithered midnight sky, with layered wind-driven rainclouds.
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
   const t=clamp(y/h/.65),cloud=Math.sin(x/w*6+y/h*19)*.12+Math.sin(x/w*13-y/h*31)*.08,threshold=(BAYER[(y&3)*4+(x&3)]+.5)/16;
@@ -200,18 +201,53 @@ function buildCityPlate(scene,w,h,seed){
   for(let xx=x+2;xx<x+bw-1;xx+=dx)line(xx,top+1,xx,base,style==="w43"?16:2);
   rect(x,top,bw,2,4);rect(x+bw*.32,top-4,bw*.35,4,2);
  }
- function streetBase(y=street){
-  poly([[0,y-7],[W,y-7],[W,H],[0,H]],27);
-  poly([[0,y-10],[van-11,y-8],[W*.17,H],[0,H]],28);poly([[van+10,y-8],[W,y-9],[W,H],[W*.86,H]],28);
-  poly([[van-11,y-7],[van+10,y-7],[W*.86,H],[W*.17,H]],2);
-  line(van-11,y-7,W*.17,H,17,1.2);line(van+10,y-7,W*.86,H,17,1.2);
-  for(let i=0;i<260;i++){
-   const z=r(),yy=y+z*z*(H-y),xx=r()*W,len=.7+z*4*r();
-   line(xx,yy,xx+len,yy,r()>.7?4:23,.5);if(r()>.86)dot(xx,yy,8);
+ // An oblique elevation maps architectural detail to the same plane:
+ // window rows, cornices and masonry no longer float on unrelated façades.
+ function elevation(a,b,ta,tb,ba,bb,{floors=4,bays=5,stone=false,shop=true,shade=false}={}){
+  const point=(u,v)=>[a+(b-a)*u,ta+(tb-ta)*u+v*((ba-ta)+(bb-tb-ba+ta)*u)];
+  const panel=(u,v,du,dv,c)=>poly([point(u,v),point(u+du,v),point(u+du,v+dv),point(u,v+dv)],c);
+  const edge=(u,v,u2,v2,c,t=.5)=>line(...point(u,v),...point(u2,v2),c,t);
+  panel(0,0,1,1,stone?17:15);
+  for(let j=0;j<Math.max(10,(ba-ta)/2);j++){
+   const v=j/Math.max(10,(ba-ta)/2);edge(0,v,1,v,stone?29:14);
+   for(let i=0;i<bays*4;i++){const u=(i+(j%2)*.5)/(bays*4);if(u<1)edge(u,v,u,Math.min(1,v+1/Math.max(10,(ba-ta)/2)),stone?29:14);}
   }
-  for(let k=0;k<7;k++){const zz=k/7,yy=y+(H-y)*zz*zz;line(0,yy,W*.17*zz+van*(1-zz)-12,yy,27);line(W*.86*zz+van*(1-zz)+12,yy,W,yy,27);}
-  // Tram/trolley wire silhouettes tied to vanishing point.
-  line(0,y-H*.43,van,y-H*.14,0);line(W,y-H*.38,van,y-H*.14,0);line(0,y-H*.37,W,y-H*.21,0);
+  for(let k=0;k<Math.abs(b-a)*Math.abs(ba-ta)*.17;k++){const [x,y]=point(r(),r());dot(x,y,r()>.7?(stone?18:16):14);}
+  panel(0,0,1,.035,19);panel(0,.035,1,.018,29);
+  const usable=shop?.76:.93,step=(usable-.08)/floors;
+  for(let i=0;i<floors;i++){
+   const y=.08+i*step;panel(0,y+step*.84,1,.013,stone?18:16);
+   for(let j=0;j<bays;j++){
+    const u=(j+.19)/bays,ww=.62/bays,hh=step*.66,lit=r()>(shade?.66:.44);
+    panel(u-.023/bays,y-.008,ww+.046/bays,hh+.020,stone?19:16);
+    panel(u,y,ww,hh,0);panel(u+.04/bays,y+.012,ww-.08/bays,hh-.024,lit?12:3);
+    if(lit){panel(u+ww*.57,y+.012,ww*.30,hh-.024,11);const [x,y1]=point(u+ww*.4,y+hh*.45);windows.push({x,y:y1,w:2,h:2});}
+    edge(u+ww*.5,y,u+ww*.5,y+hh,29);edge(u,y+hh*.5,u+ww,y+hh*.5,29);
+    panel(u-.04/bays,y+hh,ww+.08/bays,.014,19);
+   }
+  }
+  if(shop){panel(0,.76,1,.24,0);for(let j=0;j<bays;j++){const u=(j+.12)/bays,ww=.76/bays;panel(u,.80,ww,.17,3);panel(u+.04/bays,.815,ww-.08/bays,.125,r()>.22?12:4);edge(u+ww/2,.80,u+ww/2,.97,0,1);panel(u-.035/bays,.765,ww+.07/bays,.035,shade?24:13);}panel(0,.75,1,.018,19);}
+  panel(0,.985,1,.015,18);
+  return {point,panel,edge};
+ }
+ // A street runs ACROSS the frame (rather than ending in each building).
+ // The far curb is a line in perspective; pavers beyond it are sidewalk.
+ function pavement(y0,y1,{brickRoad=false,park=false}={}){
+  const y=x=>y0+(y1-y0)*x/W;
+  poly([[0,y0-14],[W,y1-14],[W,H],[0,H]],28);
+  poly([[0,y0],[W,y1],[W,H],[0,H]],27);
+  line(0,y0-1,W,y1-1,19,1);line(0,y0+1,W,y1+1,0,1);
+  for(let j=0;j<17;j++){const f=j/17,offset=(f*f)*(H-Math.min(y0,y1));const yy0=y0+offset,yy1=y1+offset;line(0,yy0,W,yy1,brickRoad?29:28);if(brickRoad)for(let x=(j%2)*3;x<W;x+=7+f*9)line(x,y(x)+offset,x+2,y(x)+offset+Math.max(1,f*5),29);}
+  for(let i=0;i<470;i++){const x=r()*W,yy=y(x)-12+r()*(H-y(x)+12),len=.5+r()*4;line(x,yy,x+len,yy,r()>.82?4:23,.5);}
+  if(park){poly([[0,H*.87],[W*.38,H*.91],[W*.56,H],[0,H]],24);line(0,H*.865,W*.39,H*.90,18,1);}
+  ground={y0,y1,car:!brickRoad};
+ }
+ function globeLamp(x,base,hgt){
+  const y=base-hgt;
+  line(x,base,x,y+3,0,1.7);rect(x-1.3,base-4,2.6,4,0);
+  line(x-5,y+6,x+5,y+6,0,1);
+  for(const [dx,dy] of [[-5,0],[0,-4],[5,0]]){line(x+dx,y+6,x+dx,y+dy,0,1);ellipse(x+dx,y+dy,2.6,2.7,19);ellipse(x+dx,y+dy-.4,2,2,31);glow(x+dx,y+dy,6);}
+  lights.push({x,y,r:5});
  }
  function lamp(x,base,hgt){
   const y=base-hgt;line(x,base,x,y+4,0,1.6);line(x+.5,base,x+.5,y+4,4,.5);
@@ -231,36 +267,63 @@ function buildCityPlate(scene,w,h,seed){
   for(let q=0;q<6;q++)rect(x+q*bw/6,y+3,bw/12,1,11);
  }
  if(scene==="window"){
-  // Intimate fictional night-study in a Gastown heritage brick building.
-  // A single warm bay window, deep indigo masonry, individual wet bricks,
-  // a lamp, a person with a book/record and the reflections on the sill.
-  const y0=H*.13,base=H*.82,wx=W*.17,wy=H*.31,ww=W*.69,wh=H*.38;
-  brick(-8,y0,W+16,base-y0,false);rect(0,y0,W,5,29);rect(0,y0+4,W,1,4);rect(0,base-5,W,5,17);
-  // Blue-shadow grade across masonry and illuminated irregular bricks.
-  for(let y=y0+4;y<base-5;y+=3.5)for(let x=0;x<W;x+=7){const rr=r(),dist=Math.hypot((x-W*.67)/W,(y-H*.49)/H);if(rr<.44+dist*.7)rect(x+1,y+.6,5.5,2.1,rr>.3?14:20);}
-  rect(wx-6,wy-7,ww+12,wh+15,0);rect(wx-3,wy-4,ww+6,wh+8,17);rect(wx,wy,ww,wh,3);
-  poly([[wx,wy],[wx+ww,wy],[wx+ww*.94,wy+wh*.14],[wx+ww*.06,wy+wh*.14]],0);
-  rect(wx+3,wy+3,ww-6,wh-6,29);rect(wx+3,wy+3,ww*.21,wh-6,14);
-  for(let k=0;k<35;k++){const y=wy+5+r()*(wh-10),x=wx+5+r()*(ww-10);line(x,y,x+r()*10,y,13);}
-  // Warm lamp and shaded room: no borrowed character or reference image.
-  const lx=wx+ww*.23,ly=wy+wh*.52;
-  for(let k=0;k<135;k++){const a=r()*Math.PI*2,rr=r()*r()*ww*.42;dot(lx+Math.cos(a)*rr,ly+Math.sin(a)*rr*.78,k%5?12:11);}
-  poly([[lx-7,ly-2],[lx-4,ly-12],[lx+4,ly-12],[lx+7,ly-2]],11);rect(lx-4,ly-11,6,8,31);line(lx,ly-2,lx,ly+14,29,1);rect(lx-4,ly+13,8,1.5,17);glow(lx,ly-4,13);lights.push({x:lx,y:ly-4,r:6});
-  const table=wy+wh*.76;rect(wx+4,table,ww-8,4,13);rect(wx+4,table+4,ww-8,2,29);
-  // A solitary musician in profile, listening beside a little record/book.
-  const ax=wx+ww*.65,ay=wy+wh*.42,sz=Math.min(1.6,W/125);
-  ellipse(ax,ay,5.3*sz,7*sz,0);ellipse(ax-1.8*sz,ay+.8*sz,3.6*sz,5.2*sz,13);poly([[ax-5*sz,ay-2*sz],[ax-4.1*sz,ay-2.8*sz],[ax-4.8*sz,ay-.1*sz],[ax-6*sz,ay+1.2*sz],[ax-4.3*sz,ay+1.8*sz],[ax-4.0*sz,ay+4*sz],[ax-.9*sz,ay+5*sz],[ax-2*sz,ay-3*sz]],12);line(ax-4.5*sz,ay-.8*sz,ax-3.4*sz,ay-.8*sz,29);dot(ax-4.7*sz,ay+2.4*sz,29);ellipse(ax+.5*sz,ay-3*sz,3.8*sz,4.8*sz,0);line(ax+2*sz,ay-6*sz,ax+4*sz,ay-1*sz,4);
-  poly([[ax-4*sz,ay+6*sz],[ax+2*sz,ay+5*sz],[ax+7*sz,table],[ax-8*sz,table]],2);line(ax-4*sz,ay+7*sz,ax-8*sz,table-1,7,1.2);line(ax-5*sz,ay+10*sz,ax-12*sz,table-2,12,1.5);
-  poly([[ax-17*sz,table-3],[ax-10*sz,table-5],[ax-4*sz,table-2],[ax-11*sz,table]],30);line(ax-12*sz,table-4,ax-11*sz,table-1,17);
-  rect(wx+ww*.40,table-5,3.5,5,11);line(wx+ww*.40+4,table-4,wx+ww*.40+5.8,table-2,12);steam.push({x:wx+ww*.40+1.4,y:table-6,small:true});
-  // Mullions, reflective diagonal glazing and layered stone apron.
-  rect(wx+ww*.49,wy,2.3,wh,0);rect(wx+ww*.49,wy,.7,wh,18);rect(wx,wy+wh*.67,ww,1.8,0);
-  line(wx+5,wy+wh*.35,wx+ww*.40,wy+5,4);line(wx+ww*.54,wy+wh*.74,wx+ww*.95,wy+wh*.25,4);
-  rect(wx-6,wy+wh+1,ww+12,4,19);rect(wx-5,wy+wh+5,ww+11,4,29);line(wx-5,wy+wh+9,wx+ww+5,wy+wh+9,0,1.4);
-  poly([[0,base],[W,base-3],[W,H],[0,H]],27);for(let i=0;i<450;i++){const x=r()*W,y=base+r()*(H-base);line(x,y,x+1+r()*4,y,r()>.8?4:23);}
-  for(let i=0;i<24;i++){const x=wx+ww*.35+(r()-.5)*ww*.6,y=base+r()*(H-base);line(x,y,x+r()*12,y,r()>.5?13:12);}
-  // Foreground eaves and a dark downspout frame the luminous window.
-  poly([[0,0],[W,0],[W,H*.09],[0,H*.17]],0);line(0,H*.17,W,H*.09,4,2);rect(W*.04,y0,3,base-y0,0);line(W*.045,y0,W*.045,base,4);
+  // Fictional portrait, not a depiction of the user's actual home. Keep a
+  // single intimate shot: warm amber light, over-ear headphones, blue-tipped
+  // shoulder-length hair, turntable and coffee behind rain-soaked glass.
+  const close=H>W,base=H*.82,wx=close?-W*.045:W*.10,ww=close?W*1.09:W*.80,wh=Math.min(H*.60,ww*.79),wy=H*.47-wh/2,table=wy+wh*.78,U=Math.min(ww/130,wh/68);
+  const y0=Math.max(2,wy-wh*.36);
+  brick(-8,y0,W+16,base-y0,false);
+  for(let y=y0+2;y<base;y+=3.5)for(let x=0;x<W;x+=7)if(r()<.62)rect(x+1,y+.7,5,2,Math.abs(x-W*.5)>W*.37?20:14);
+  rect(wx-6,wy-7,ww+12,wh+14,0);rect(wx-3,wy-4,ww+6,wh+8,18);
+  rect(wx,wy,ww,wh,29);
+  // Layered curtains, warm interior wallpaper and shelves of LP sleeves.
+  poly([[wx,wy],[wx+ww*.17,wy],[wx+ww*.11,table],[wx,table]],14);
+  for(let i=0;i<5;i++)line(wx+ww*.025*i,wy,wx+ww*.012*i,table,15);
+  rect(wx+ww*.80,wy+wh*.12,ww*.17,wh*.50,14);
+  for(let i=0;i<22;i++){const x=wx+ww*.17+(i%7)*ww*.088,y=wy+wh*.10+Math.floor(i/7)*wh*.19;line(x,y,x,y+wh*.10,17,.5);}
+  for(let j=0;j<2;j++){const sy=wy+wh*(.32+j*.24);rect(wx+ww*.80,sy,ww*.18,1.3,13);for(let i=0;i<7;i++){const x=wx+ww*.81+i*ww*.022;rect(x,sy-wh*.15,ww*.016,wh*.15,[17,4,23,16,19,24,13][i]);}}
+  const lx=wx+ww*.24,ly=wy+wh*.35;
+  // Dithered lamplight is restricted to the room.
+  for(let k=0;k<550;k++){const ang=r()*TAU,rr=r()*r()*wh*.52,x=lx+Math.cos(ang)*rr,y=ly+Math.sin(ang)*rr;if(x>wx+2&&x<wx+ww-2&&y>wy+2&&y<table-1)dot(x,y,k%8?13:12);}
+  poly([[lx-7*U,ly+2*U],[lx-4*U,ly-8*U],[lx+4*U,ly-8*U],[lx+7*U,ly+2*U]],11);
+  rect(lx-3*U,ly-7*U,5*U,7*U,31);line(lx,ly+2*U,lx,table,18,1.1*U);rect(lx-3*U,table-1,6*U,1,17);lights.push({x:lx,y:ly-3*U,r:5});
+  // The musician is intentionally stylised rather than a photoreal likeness.
+  const ax=wx+ww*.67,ay=table-34*U;
+  poly([[ax-8*U,ay+4*U],[ax+7*U,ay],[ax+15*U,ay+17*U],[ax+12*U,table],[ax-8*U,table],[ax-12*U,ay+14*U]],0);
+  ellipse(ax,ay,10*U,14*U,0);
+  poly([[ax-7*U,ay+2*U],[ax-5*U,ay+13*U],[ax-8*U,ay+22*U],[ax-16*U,table],[ax+15*U,table],[ax+8*U,ay+18*U],[ax+3*U,ay+12*U],[ax+3*U,ay+5*U]],3);
+  // Hair silhouette and indigo / cyan ends catch the window light.
+  poly([[ax+5*U,ay-8*U],[ax+10*U,ay-3*U],[ax+10*U,ay+10*U],[ax+14*U,ay+17*U],[ax+10*U,ay+21*U],[ax+3*U,ay+15*U],[ax,ay+4*U]],0);
+  poly([[ax+4*U,ay+10*U],[ax+9*U,ay+12*U],[ax+13*U,ay+17*U],[ax+9*U,ay+20*U],[ax+3*U,ay+15*U]],4);
+  line(ax+7*U,ay+13*U,ax+10*U,ay+18*U,7,1.1*U);line(ax+5*U,ay+14*U,ax+7*U,ay+18*U,8,.6*U);line(ax+10*U,ay+13*U,ax+12*U,ay+17*U,7,.85*U);
+  line(ax+2*U,ay+11*U,ax+5*U,ay+16*U,4,.65*U);
+  // Profile facing left, lip/nose contours, warm cheek and neck.
+  poly([[ax-5*U,ay-9*U],[ax-9*U,ay-5*U],[ax-9*U,ay-1*U],[ax-12*U,ay+2*U],[ax-9*U,ay+3*U],[ax-9*U,ay+7*U],[ax-5*U,ay+10*U],[ax-2*U,ay+9*U],[ax-2*U,ay+13*U],[ax+2*U,ay+12*U],[ax+1*U,ay+6*U],[ax+4*U,ay-3*U]],12);
+  poly([[ax-8*U,ay-5*U],[ax-9*U,ay-1*U],[ax-11*U,ay+2*U],[ax-8*U,ay+3*U],[ax-7*U,ay+6*U],[ax-4*U,ay+6*U],[ax-4*U,ay-2*U]],11);
+  line(ax-9*U,ay-.4*U,ax-6.5*U,ay+.1*U,29,.65*U);line(ax-9*U,ay+4.5*U,ax-7.5*U,ay+4.5*U,13);
+  poly([[ax-10*U,ay-6*U],[ax-8*U,ay-11*U],[ax,ay-13*U],[ax+6*U,ay-9*U],[ax+6*U,ay+2*U],[ax+1*U,ay+1*U],[ax-4*U,ay-6*U]],0);
+  line(ax-8*U,ay-10*U,ax+1*U,ay-12*U,4,1.2*U);
+  // Over-ear headphones: arched headband, padded cup, cable to the deck.
+  for(let i=0;i<12;i++){const a=Math.PI+i*Math.PI/12,b=Math.PI+(i+1)*Math.PI/12;line(ax+Math.cos(a)*9.2*U,ay+Math.sin(a)*14.4*U,ax+Math.cos(b)*9.2*U,ay+Math.sin(b)*14.4*U,18,1.7*U);}
+  ellipse(ax+3.8*U,ay+1*U,4.4*U,6*U,0);ellipse(ax+3.8*U,ay+1*U,3.1*U,4.6*U,4);ellipse(ax+3.5*U,ay+.6*U,1.8*U,3*U,8);
+  line(ax+4*U,ay+7*U,ax+4*U,ay+16*U,0,1);line(ax+4*U,ay+16*U,ax-3*U,table,0,1);
+  // Hand resting on desk, turntable with readable platter and tone arm.
+  line(ax-7*U,ay+19*U,ax-17*U,table-3*U,3,4*U);ellipse(ax-18*U,table-3*U,4*U,1.7*U,12);
+  rect(wx+2,table,ww-4,4*U,13);rect(wx+2,table+4*U,ww-4,2*U,14);line(wx+2,table,wx+ww-2,table,12);
+  const rx=wx+ww*.29,ry=table-6*U,rr=12*U;
+  poly([[rx-17*U,ry-7*U],[rx+16*U,ry-7*U],[rx+20*U,ry+6*U],[rx-19*U,ry+6*U]],17);
+  rect(rx-19*U,ry+6*U,39*U,2*U,0);ellipse(rx,ry,rr+1*U,5.4*U,18);ellipse(rx,ry,rr,4.8*U,0);
+  for(let i=0;i<3;i++)ellipse(rx,ry,rr-(i+1)*2.1*U,4.2*U-i*.85*U,i%2?0:3);
+  ellipse(rx,ry,3.3*U,1.65*U,13);dot(rx,ry,31);
+  ellipse(rx+13*U,ry-4*U,1.8*U,1.4*U,19);line(rx+13*U,ry-4*U,rx+12*U,ry+1*U,30,1);line(rx+12*U,ry+1*U,rx+7*U,ry+1.8*U,30,1);rect(rx+6*U,ry+1.1*U,2.5*U,1.2*U,29);
+  record={x:rx,y:ry,rx:rr-1.5*U,ry:3.7*U};
+  // Mug (including coffee surface and handle), close to the listener.
+  const cx=wx+ww*.49,cy=table-4*U;ellipse(cx+3.2*U,cy,2.6*U,2.6*U,19);ellipse(cx+3.2*U,cy,1.3*U,1.5*U,29);rect(cx-3*U,cy-3*U,6*U,6*U,19);ellipse(cx,cy-3*U,3*U,1.3*U,31);ellipse(cx,cy-3*U,2.3*U,.8*U,14);rect(cx-2*U,cy-1*U,1*U,3*U,31);steam.push({x:cx,y:cy-4*U,small:true});
+  // Thin frame, no horizontal mullion cutting through face or record.
+  rect(wx,wy,ww,2,0);rect(wx,wy+wh-2,ww,2,0);rect(wx,wy,2,wh,0);rect(wx+ww-2,wy,2,wh,0);
+  rect(wx-5,wy+wh,ww+10,4,19);rect(wx-4,wy+wh+4,ww+8,3,29);
+  poly([[0,base],[W,base-3],[W,H],[0,H]],27);for(let i=0;i<300;i++){const x=r()*W,y=base+r()*(H-base);line(x,y,x+1+r()*5,y,r()>.8?4:23);}
+  poly([[0,0],[W,0],[W,y0-3],[0,y0+2]],0);line(0,y0+2,W,y0-3,4,1.5);
  }else if(scene==="harbour"){
   mountains(H*.38);ellipse(W*.71,H*.19,14,14,11);ellipse(W*.73,H*.185,12.7,12.7,2);
   const base=H*.52;water(base+8);
@@ -271,53 +334,128 @@ function buildCityPlate(scene,w,h,seed){
   for(let k=0;k<9;k++){const x=k*W/8,y=quay-22+k*14/8;line(x,y,x,y+19,0,1.5);}
   lamp(W*.15,quay-4,40);
  }else{
-  mountains(H*.46);
-  for(let k=0;k<9;k++){const x=W*.04+k*W*.115,bw=W*.09,t=street-28-r()*H*.27;tower(x,t,bw,street,"glass");}
+  const base=H*.68, unit=Math.min(H/180,W/180);
+  // Low-contrast, irregular back streets rather than generic skyline across
+  // every road. All foreground architecture uses scene-specific geometry.
+  for(let k=0;k<7;k++){const x=W*.03+k*W*.16,bw=W*.10;const top=base-24*unit-r()*H*.20;tower(x,top,bw,base);}
   if(scene==="waterfront"){
-   // The simulator's long red masonry Beaux-Arts façade, Ionic colonnade,
-   // arched glazing, and three black domed entrance canopies. The pale Landing
-   // warehouse sits beyond the open station-east gap, not over the tracks.
-   const bx=-W*.055,bw=W*.72,top=H*.36,base=street-8,bh=base-top;
-   brick(bx,top,bw,bh,false);rect(bx-1,top-3,bw+2,4,19);rect(bx,top+3,bw,2,29);
-   for(let x=bx+2;x<bx+bw-2;x+=5){rect(x,top-7,2,4,18);rect(x,top-8,2,1,19);}
-   const gap=bw/8;for(let i=0;i<8;i++){const x=bx+gap*i+gap*.2;window(x,top+13,gap*.58,bh*.28,r()>.3,true);window(x,top+bh*.57,gap*.58,bh*.30,true,true);rect(bx+i*gap+1,top+9,2,bh-11,18);rect(bx+i*gap+.5,top+7,3,2,19);rect(bx+i*gap+.5,base-4,3,2,19);}
-   rect(bx,top+bh*.49,bw,2,19);rect(bx,top+bh*.51,bw,1,29);
-   text("CPR",bx+bw*.43,top+5,31,.7);
-   for(let i=0;i<3;i++){const x=bx+bw*(.24+i*.235);ellipse(x,base-14,10,6,0);rect(x-10,base-14,20,4,0);line(x-10,base-11,x+10,base-11,12,1);line(x-9,base-10,x-9,base,0);line(x+9,base-10,x+9,base,0);}
-   const gapX=W*.69;rect(gapX,base-9,W*.13,12,5);sails(gapX,base-11,W*.12);
-   facade(W*.83,H*.39,W*.25,street-5,{stone:true,floors:4,lit:.55,shop:false});
-   streetBase(street);rect(0,street-8,W,5,28);line(0,street-8,W,street-8,19);
-   for(let i=0;i<6;i++){let x=gapX+i*3;line(x,street-15,x+8,street-8,17);}
-   lamp(W*.79,street+14,46);lamp(W*.11,street+7,39);
+   // Looking north across West Cordova. Long horizontal tripartite façade:
+   // eight tall columns centrally grouped, smaller upper sashes, wings and
+   // three closely spaced domed entrances, not arches on a second storey.
+   const close=H>W,x=close?-W*.34:W*.035,bw=close?W*1.49:W*.69,bot=base-9*unit,top=bot-Math.min(H*.42,bw*.37),bh=bot-top;
+   brick(x,top,bw,bh);
+   rect(x-1,top-3*unit,bw+2,3*unit,19);rect(x,top-1.5*unit,bw,1,18);
+   for(let u=x+1;u<x+bw-1;u+=3.7*unit)rect(u,top-5*unit,1.2*unit,2.4*unit,18);
+   rect(x-1,top-5.5*unit,bw+2,1,19);
+   const mid=x+bw*.5,central=bw*.49,cl=mid-central/2,cr=mid+central/2;
+   rect(cl-2*unit,top+bh*.24,central+4*unit,bh*.12,19);rect(cl-2*unit,top+bh*.36,central+4*unit,1.4*unit,18);
+   const letters="CANADIAN PACIFIC RAILWAY",font=Math.min(.72*unit,(central-2)/(letters.length*6));
+   text(letters,mid-letters.length*3*font,top+bh*.28,29,font);
+   for(let i=0;i<17;i++){const ww=bw/17*.62,xx=x+bw*(i+.19)/17;window(xx,top+bh*.055,ww,bh*.13,r()>.55,false);}
+   for(let i=0;i<7;i++){const g=central/7;window(cl+g*(i+.18),top+bh*.43,g*.62,bh*.48,r()>.2,true);}
+   for(let i=0;i<8;i++){const xx=cl+central*i/7,cw=central/7*.17;rect(xx-cw/2,top+bh*.38,cw,bh*.56,19);rect(xx-cw/2,top+bh*.39,cw*.36,bh*.53,18);rect(xx-cw,top+bh*.37,cw*2,1.6*unit,19);ellipse(xx-cw*.55,top+bh*.39,cw*.43,.7*unit,18);ellipse(xx+cw*.55,top+bh*.39,cw*.43,.7*unit,18);rect(xx-cw,bot-2*unit,cw*2,2*unit,18);}
+   for(const [lo,hi] of [[x,cl-3*unit],[cr+3*unit,x+bw]]){let n=4,g=(hi-lo)/n;for(let i=0;i<n;i++){const xx=lo+g*(i+.17);window(xx,top+bh*.44,g*.64,bh*.43,r()>.35,true);}}
+   for(let i=0;i<3;i++){const xx=mid+(i-1)*central*.26,cw=central*.21;rect(xx-cw*.32,bot-bh*.32,cw*.64,bh*.31,0);ellipse(xx,bot-bh*.25,cw*.5,bh*.105,0);rect(xx-cw*.5,bot-bh*.25,cw,bh*.055,0);line(xx-cw*.48,bot-bh*.19,xx+cw*.48,bot-bh*.19,18);const f=Math.min(.47*unit,cw/67);text("THE STATION",xx-33*f,bot-bh*.247,30,f);}
+   // Station East surface lot and The Landing, east of the station.
+   const gx=x+bw+2*unit,lx=W*.86;if(!close){rect(gx,bot-2*unit,lx-gx,3*unit,17);for(let i=0;i<5;i++)line(gx+i*(lx-gx)/5,bot-11*unit,gx+i*(lx-gx)/5,bot,4,1);line(gx,bot-10*unit,lx,bot-10*unit,4);
+   facade(lx,bot-Math.min(H*.36,W*.15),W*.18,bot,{stone:true,floors:6,lit:.37,shop:false});}
+   pavement(base+3*unit,base+8*unit);line(0,base-12*unit,W,base-12*unit,18,1);
+   lamp(W*.14,base-1*unit,34*unit);lamp(W*.80,base+2*unit,30*unit);
+   // Across-Cordova road markings and pedestrian crossing, not harbour sails.
+   for(let j=0;j<5;j++){const yy=base+20*unit+j*4*unit;poly([[W*.73,yy],[W*.79,yy+1],[W*.79,yy+2.4*unit],[W*.73,yy+1.4*unit]],18);}
+   ground.car=true;
   }else if(scene==="gastown"){
-   // The tight Water Street corridor, red brick and the illuminated four-faced
-   // Steam Clock; an interpretation of the simulator route, not a precise view.
-   facade(-W*.045,H*.25,W*.34,street-5,{floors:5,lit:.38});facade(W*.28,H*.44,W*.16,street-5,{stone:true,floors:3});
-   facade(W*.62,H*.35,W*.20,street-4,{stone:true,floors:4});facade(W*.81,H*.22,W*.25,street-4,{floors:5,lit:.71});
-   streetBase(street);
-   lamp(W*.17,street+24,65);lamp(W*.88,street+11,52);lamp(W*.42,street,27);
-   const x=W*.69,y=H*.82,hh=Math.min(H*.34,W*.36),cw=hh*.22,top=y-hh;
-   // The clock's dark stepped plinth, narrow glazed brass body and four clock
-   // faces beneath the tower's cap. No generic futuristic tower.
-   rect(x-cw*.75,y-7,cw*1.5,7,0);rect(x-cw*.63,y-9,cw*1.26,2,18);rect(x-cw*.49,top+cw,cw*.98,hh-cw-9,24);
-   rect(x-cw*.38,top+cw*1.6,cw*.72,hh-cw*2-11,0);rect(x-cw*.25,top+cw*1.7,cw*.45,hh-cw*2-13,3);line(x-cw*.22,top+cw*1.9,x+cw*.22,y-13,7);line(x,top+cw*1.7,x,y-12,29);rect(x-cw*.58,top+cw,cw*1.16,2,19);
-   rect(x-cw*.70,top,cw*1.4,cw*1.18,24);rect(x-cw*.74,top+cw*1.18,cw*1.48,2,29);
-   ellipse(x,top+cw*.58,cw*.44,cw*.44,19);ellipse(x,top+cw*.58,cw*.37,cw*.37,31);line(x,top+cw*.58,x-cw*.18,top+cw*.4,29,1);line(x,top+cw*.58,x+cw*.22,top+cw*.54,29);
-   poly([[x-cw*.83,top],[x-cw*.65,top-3],[x-cw*.4,top-5],[x+cw*.4,top-5],[x+cw*.65,top-3],[x+cw*.83,top]],0);
-   for(let i=0;i<3;i++){rect(x-cw*.43+i*cw*.34,top-9,cw*.11,4,29);rect(x-cw*.48+i*cw*.34,top-10,cw*.21,1,19);}
-   steam.push({x,y:top-10});glow(x,top+cw*.55,13,11);lights.push({x,y:top+cw*.55,r:5});
+   // View from across Water toward NW corner at Cambie. The long row
+   // recedes to the left (west), turns north behind the clock at the right.
+   const corner=W*.70,foot=base+5*unit,westBase=base-10*unit,top=foot-Math.min(H*.53,W*.53);
+   elevation(-W*.08,W*.22,top+24*unit,top+20*unit,westBase-5*unit,westBase,{floors:4,bays:6,stone:true,shade:true});
+   elevation(W*.22,W*.44,top+20*unit,top+6*unit,westBase,foot-4*unit,{floors:4,bays:4});
+   const cornerFront=elevation(W*.44,corner,top+6*unit,top,foot-4*unit,foot,{floors:4,bays:5});
+   const cornerSide=elevation(corner,W*1.12,top,top+18*unit,foot,foot-18*unit,{floors:4,bays:7,shade:true});
+   for(const plane of [cornerFront,cornerSide]){
+    plane.panel(0,.034,1,.015,18);plane.panel(0,.69,1,.018,19);plane.panel(0,.75,1,.023,19);
+    // Slightly projecting awnings and elaborate upper masonry band.
+    for(let i=0;i<5;i++){plane.panel((i+.06)/5,.78,.18,.048,i%2?24:13);plane.edge((i+.06)/5,.828,(i+.96)/5,.828,0,1.3*unit);}
+   }
+   for(let j=0;j<8;j++){const [px,py]=cornerFront.point((j+.5)/8,.061);rect(px-1.1*unit,py,2.2*unit,1.3*unit,18); }
+   // A strand of tiny warm bulbs over Water and a dark street tree.
+   const stringY=foot-45*unit;
+   for(let j=0;j<29;j++){const f=j/28,xx=W*.05+W*.54*f,yy=stringY+Math.sin(f*Math.PI)*7*unit-5*unit*f;dot(xx,yy,11);if(j<28){const g=(j+1)/28;line(xx,yy,W*.05+W*.54*g,stringY+Math.sin(g*Math.PI)*7*unit-5*unit*g,29);}}
+   const tx=W*.10,ty=base-5*unit;line(tx,ty,tx-1*unit,ty-49*unit,0,2*unit);
+   for(let j=0;j<5;j++){const off=(j%2?1:-1)*(7+j*1.2)*unit;line(tx,ty-(20+j*5)*unit,tx+off,ty-(36+j*6)*unit,0,1.2*unit);line(tx+off,ty-(36+j*6)*unit,tx+off*1.4,ty-(43+j*6)*unit,0,.65*unit);}
+
+   line(corner,top,corner,foot,19,1.4*unit);
+   // Sidewalk pavers are clearly separated from roadway. Corner apron
+   // extends toward camera and the clock's plinth rests inside it.
+   pavement(base+1*unit,base+19*unit,{brickRoad:true});
+   const x=W*.69,y=base+10*unit,hh=Math.min(H*.46,W*.43),cw=hh*.21,ct=y-hh;
+   poly([[x-13*unit,y+2*unit],[x+15*unit,y+4*unit],[x+20*unit,y-3*unit],[x-9*unit,y-7*unit]],28);
+   line(x-13*unit,y+2*unit,x+15*unit,y+4*unit,18,1);
+   // Cast-iron stepped plinth, brass frame, glazed mechanical chamber,
+   // four-faced head (two visible faces), red-brass trim and five whistles.
+   rect(x-cw*.78,y-5*unit,cw*1.34,5*unit,0);poly([[x+cw*.56,y-5*unit],[x+cw*.83,y-7*unit],[x+cw*.83,y-1*unit],[x+cw*.56,y]],29);
+   rect(x-cw*.66,y-7*unit,cw*1.2,2*unit,18);rect(x-cw*.50,ct+cw*1.15,cw,y-ct-cw*1.15-7*unit,24);
+   poly([[x+cw*.50,ct+cw*1.15],[x+cw*.79,ct+cw*.95],[x+cw*.79,y-8*unit],[x+cw*.50,y-7*unit]],0);
+   rect(x-cw*.36,ct+cw*1.65,cw*.72,y-ct-cw*1.65-10*unit,0);
+   rect(x-cw*.27,ct+cw*1.76,cw*.54,y-ct-cw*1.76-11*unit,3);
+   line(x-cw*.21,ct+cw*1.8,x-cw*.21,y-14*unit,18,1);line(x+cw*.15,ct+cw*1.8,x+cw*.15,y-14*unit,18,.75);
+   for(let i=0;i<4;i++)ellipse(x-cw*.02,ct+cw*(1.95+i*.29),cw*.10,cw*.11,12);
+   ellipse(x+cw*.12,y-16*unit,cw*.16,cw*.10,19);line(x+cw*.12,ct+cw*2.2,x+cw*.12,y-16*unit,19);
+   rect(x-cw*.61,ct+cw*1.24,cw*1.22,2*unit,18);
+   line(x-cw*.48,ct+cw*1.49,x-cw*.48,y-8*unit,19,.6);line(x+cw*.47,ct+cw*1.49,x+cw*.47,y-8*unit,18,.6);
+   rect(x-cw*.70,ct,cw*1.4,cw*1.21,24);
+   poly([[x+cw*.70,ct],[x+cw*.99,ct-cw*.20],[x+cw*.99,ct+cw],[x+cw*.70,ct+cw*1.21]],0);
+   function dial(dx,dy,rx,ry){ellipse(dx,dy,rx,ry,18);ellipse(dx,dy,rx*.87,ry*.87,31);for(let i=0;i<12;i++){const a=i*TAU/12;line(dx+Math.sin(a)*rx*.68,dy+Math.cos(a)*ry*.68,dx+Math.sin(a)*rx*.82,dy+Math.cos(a)*ry*.82,29);}line(dx,dy,dx-rx*.42,dy-ry*.4,29,1);line(dx,dy,dx+rx*.56,dy-ry*.05,29);dot(dx,dy,29);}
+   dial(x,ct+cw*.56,cw*.50,cw*.50);dial(x+cw*.84,ct+cw*.49,cw*.135,cw*.39);
+   poly([[x-cw*.82,ct],[x-cw*.57,ct-4*unit],[x+cw*.65,ct-4*unit],[x+cw*1.02,ct-cw*.20],[x+cw*.70,ct+1*unit]],0);line(x-cw*.8,ct,x+cw*.65,ct,19);
+   for(let i=0;i<5;i++){const px=x+cw*(i-2)*.28,ph=(i===2?6:3.5)*unit;rect(px-.7*unit,ct-4*unit-ph,1.4*unit,ph,18);rect(px-1.1*unit,ct-4*unit-ph,2.2*unit,1*unit,19);}
+   for(const dx of [-.60,.60]){ellipse(x+cw*dx,ct+cw*.15,1.2*unit,1.1*unit,18);ellipse(x+cw*dx,ct+cw*1.02,1.2*unit,1.1*unit,18);}
+   steam.push({x,y:ct-10*unit});lights.push({x,y:ct+cw*.56,r:5});
+   // Named intersection sign, multi-globe heritage lamps, bollards.
+   const sx=corner+W*.12,sy=foot-22*unit;line(sx,foot+4*unit,sx,sy,0,1.3*unit);rect(sx-16*unit,sy,20*unit,4*unit,24);rect(sx-7*unit,sy-5*unit,20*unit,4*unit,24);text("WATER",sx-15*unit,sy+.4*unit,30,.46*unit);text("CAMBIE",sx-6*unit,sy-4.6*unit,30,.46*unit);
+   globeLamp(W*.21,base-1*unit,35*unit);globeLamp(W*.39,base+1*unit,43*unit);
+   for(const f of [.48,.54,.60,.83]){const xx=W*f,yy=base+1*unit+(18*unit)*f;line(xx,yy,xx,yy-5*unit,0,1.1*unit);ellipse(xx,yy-5*unit,1.2*unit,1*unit,18);}
   }else{
-   // W43 red-framed glass shaft and the restored elevated W, plus the
-   // Dominion Building's red/cream walls and green mansard roof.
-   const bx=W*.50,bw=W*.24,top=H*.19;tower(bx,top,bw,street-17,"w43");
-   brick(bx-4,street-29,bw+10,20,false);rect(bx-4,street-29,bw+10,3,19);
-   const dx=W*.08,db=W*.31,dy=H*.39,base=street-4;
-   facade(dx,dy,db,base,{floors:4,lit:.65});poly([[dx-3,dy],[dx+5,dy-13],[dx+db-6,dy-13],[dx+db+3,dy]],25);
-   line(dx-3,dy,dx+db+3,dy,19,1);for(let j=0;j<4;j++)window(dx+5+j*(db-8)/4,dy-10,4,6,true);
-   poly([[dx+db*.43,dy-13],[dx+db*.5,dy-23],[dx+db*.58,dy-13]],26);
-   const signx=bx+bw*.5,signy=top-14;line(signx-9,top,signx-9,signy-2,29);line(signx+9,top,signx+9,signy-2,29);ellipse(signx,signy+2,13,10,14);text("W",signx-6.5,signy-5,22,2.7);text("W",signx-6.5,signy-5,31,2.2);glow(signx,signy,12,22);
-   facade(-W*.10,H*.29,W*.19,street-3,{floors:5,lit:.35});facade(W*.81,H*.31,W*.24,street-4,{stone:true,floors:4,lit:.45});
-   streetBase(street);lamp(W*.24,street+23,62);lamp(W*.85,street+7,45);lights.push({x:signx,y:signy,r:8});
+   // Looking north from Victory Square: west (Dominion) on the left and
+   // Woodward's at Abbott on the right. The W is on the low heritage
+   // block, NOT on the 43-storey residential tower behind it.
+   const bx=W*.69,bw=W*.19,bt=H*.07,bb=base-7*unit;
+   poly([[bx,bt+7*unit],[bx+bw*.73,bt],[bx+bw,bt+5*unit],[bx+bw,bb],[bx,bb]],2);
+   poly([[bx,bt+7*unit],[bx+bw*.73,bt],[bx+bw*.73,bb],[bx,bb]],3);
+   poly([[bx+bw*.73,bt],[bx+bw,bt+5*unit],[bx+bw,bb],[bx+bw*.73,bb]],4);
+   for(let j=0;j<35;j++){const f=j/35,y=bt+6*unit+(bb-bt-6*unit)*f,y2=bt+(bb-bt)*f;line(bx,y,bx+bw*.73,y2,j%3===0?19:8,.5);line(bx+bw*.73,y2,bx+bw, y2+4*unit*(1-f),8);for(let i=0;i<5;i++)if(r()>.65){const xx=bx+(i+.2)*bw*.14;rect(xx,y+(y2-y)*(i+.2)/5,Math.max(1,bw*.08),1.3*unit,r()>.5?11:8);}}
+   for(let i=0;i<6;i++){const xx=bx+bw*i*.146;line(xx,bt+7*unit*(1-i/5),xx,bb,i===0||i===5?13:16,i===0||i===5?1.8*unit:.7*unit);}
+   for(let j=0;j<5;j++)line(bx+bw*.73+j*bw*.054,bt+j*.9*unit,bx+bw*.73+j*bw*.054,bb,15,.6);
+   line(bx,bt+7*unit,bx+bw*.73,bt,26,1.5*unit);
+   // Dominion's genuinely tall thirteen-storey red/cream corner tower.
+   const dx=W*.06,db=W*.23,dy=base-Math.min(H*.51,W*.66),dBase=base-8*unit;
+   const f1=elevation(dx,dx+db*.78,dy+4*unit,dy,dBase-3*unit,dBase,{floors:10,bays:4,stone:false,shop:false});
+   elevation(dx+db*.78,dx+db,dy,dy+3*unit,dBase,dBase-3*unit,{floors:10,bays:2,shade:true,shop:false});
+   for(let j=0;j<5;j++)f1.edge(j/5,.07,j/5,.93,18,1.2*unit);
+   rect(dx-1,dy-2*unit,db+2,3*unit,19);poly([[dx-1,dy-3*unit],[dx+db*.07,dy-10*unit],[dx+db*.19,dy-19*unit],[dx+db*.70,dy-21*unit],[dx+db*.94,dy-12*unit],[dx+db+1,dy-3*unit]],24);
+   line(dx+db*.19,dy-19*unit,dx+db*.70,dy-21*unit,26,1.3*unit);
+   for(let j=0;j<5;j++)window(dx+db*(.12+j*.145),dy-12*unit,db*.08,7*unit,r()>.3,true);
+   // Flack-like connecting heritage block, and original 1903/08
+   // Woodward's frontage at Hastings/Abbott with tall piers and cornice.
+   elevation(W*.30,W*.50,base-48*unit,base-47*unit,base-9*unit,base-7*unit,{floors:4,bays:4,stone:true});
+   const wx=W*.52,wr=W*.85,wt=base-42*unit;
+   const wood=elevation(wx,wr,wt+1*unit,wt,base-7*unit,base-5*unit,{floors:4,bays:6});
+   wood.panel(0,.01,1,.045,19);for(let i=0;i<7;i++)wood.edge(i/6,.05,i/6,.74,16,1.2*unit);
+   const [wxText,wyText]=wood.point(.04,.06);text("WOODWARD'S",wxText,wyText,19,Math.min(.55*unit,(wr-wx)/70));
+   elevation(wr,W*.97,wt,wt+4*unit,base-5*unit,base-9*unit,{floors:4,bays:3,shade:true});
+   const sx=wx+(wr-wx)*.30,sy=wt-12*unit,sw=8*unit;
+   // Eight-level open A-frame lattice and luminous red W, no halo disc.
+   line(sx-sw,wt,sx-sw*.43,sy-19*unit,16,1.2*unit);line(sx+sw,wt,sx+sw*.43,sy-19*unit,16,1.2*unit);
+   for(let j=0;j<8;j++){const t=j/8,yy=wt-(wt-sy+19*unit)*t,z=sw*(1-t*.57),z2=sw*(1-(j+1)/8*.57),yy2=wt-(wt-sy+19*unit)*(j+1)/8;line(sx-z,yy,sx+z,yy,16);line(sx-z,yy,sx+z2,yy2,16);line(sx+z,yy,sx-z2,yy2,16);}
+   const pts=[[-7,-25],[-3.7,-15],[0,-21],[3.7,-15],[7,-25]].map(([x,y])=>[sx+x*unit,sy+y*unit]);
+   for(let i=0;i<4;i++){line(...pts[i],...pts[i+1],13,3.4*unit);line(...pts[i],...pts[i+1],22,1.8*unit);line(...pts[i],...pts[i+1],22,.5*unit);}
+   lights.push({x:sx,y:sy-19*unit,r:6});
+   pavement(base+1*unit,base+4*unit,{park:true});
+   // Overhead trolley wires, Victory Square foreground park edge.
+   line(0,base-40*unit,W,base-21*unit,0);line(0,base-37*unit,W,base-18*unit,0);
+   globeLamp(W*.34,base-1*unit,38*unit);lamp(W*.90,base+1*unit,33*unit);
+   const sig=W*.94,sigy=base-23*unit;line(sig,base,sig,sigy,0,1);rect(sig-17*unit,sigy,19*unit,3.5*unit,24);text("ABBOTT",sig-16*unit,sigy+.4*unit,30,.41*unit);
+   for(const f of [.02,.16]){const xx=W*f,yy=H*.91;line(xx,yy,xx+2*unit,yy-48*unit,0,3*unit);for(let j=0;j<5;j++)line(xx+2*unit,yy-(30+j*4)*unit,xx+(j%2?-1:1)*(8+j*2)*unit,yy-(44+j*5)*unit,0,1.3*unit);}
   }
  }
  // Additional deep-shadow framing and subdued coloured grit in the street.
@@ -325,7 +463,7 @@ function buildCityPlate(scene,w,h,seed){
   const off=Math.min(x,w-x-1)/w,edge=clamp((.065-off)*7)+clamp((y/h-.93)*2);
   if(edge>0&&BAYER[(y&3)*4+(x&3)]/16<edge*.65&&pixels[y*w+x]!==10&&pixels[y*w+x]!==31)pixels[y*w+x]=0;
  }
- return {pixels,windows,lights,steam,street,scene};
+ return {pixels,windows,lights,steam,street,scene,record,ground};
 }
 function makeCityScene(options,scene){
  const [w,h,scale]=formatSpec(options),seed=String(options.seed||"TOAST").slice(0,80),palette=Object.hasOwn(PALETTES,options.palette)?options.palette:"afterimage",colors=cityColors(palette),key=scene+"|"+w+"|"+h+"|"+seed;
@@ -358,8 +496,12 @@ function makeCityScene(options,scene){
    if(r()>.16)ellipse(a.small?a.x+(xx-a.x)*.3:xx,a.small?a.y-(a.y-yy)*.35:yy,.35+phase*(a.small?.55:1.4),.6+phase*(a.small?.7:1.6),color);
   }
   for(const l of plate.lights)reflection(l.x,Math.max(street+8,l.y+42),H*.20,.55,12);
-  if(scene!=="window"){const car=(time*9+W*.38)%(W*.45),cx=W*.32+car,cy=street+5+car*.17;
-  rect(cx-4,cy-2,8,3,0);rect(cx-2,cy-4,4,2,3);rect(cx-4,cy,1.5,.8,22);rect(cx+2.7,cy,1.5,.8,11);line(cx+2,cy+1,cx+4,cy+3,12);}
+  if(plate.ground?.car){const x=((time*13+W*.12)%(W+35))-17,y=plate.ground.y0+(plate.ground.y1-plate.ground.y0)*clamp(x/W)+H*.12;rect(x-7,y-3,14,3,0);rect(x-4,y-6,8,3,3);rect(x-7,y,1.5,.8,22);rect(x+6,y,1.5,.8,11);line(x+8,y+1,x+12,y+2,12);}
+  if(plate.record){
+   const a=plate.record,theta=time*2.7;
+   // Small rotating reflections on the vinyl; preserve the tonearm and mug.
+   for(let i=0;i<4;i++){const t=theta+i*.06;dot(a.x+Math.cos(t)*a.rx,a.y+Math.sin(t)*a.ry,8);}
+  }
  }
  const frontY=scene==="harbour"?H*.91:H*.94;if(scene!=="window")umbrella(W*.18,frontY,Math.min(1.75,H/180),true,.25);
  for(const t of tracks){
@@ -376,7 +518,8 @@ function makeCityScene(options,scene){
    if(type==="signal")for(let k=0;k<5;k++){const ph=(q()+time*.2)%1;dot(l.x+Math.sin(k*2.39+time)*ph*radius*2,l.y-ph*radius*1.8,beat>.18?11:8);}
   }else if(type==="traveller"){
    const ty=scene==="harbour"?H*.90:scene==="window"?H*.91:street+(H-street)*(.25+q()*.65),size=.55+(ty-street)/Math.max(1,H-street)*.65;
-   umbrella(x,ty,Math.max(.6,Math.min(1.15,size)),true,beat);
+   if(scene==="window"&&plate.record){const a=plate.record,angle=q()*TAU+time*2.7;dot(a.x+Math.cos(angle)*a.rx,a.y+Math.sin(angle)*a.ry,beat>.2?31:7);}
+   else umbrella(x,ty,Math.max(.6,Math.min(1.15,size)),true,beat);
   }
  }
  const caption=String(options.caption||"").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/[^A-Z0-9 .,:!?'-]/g," ").trim().slice(0,96);
