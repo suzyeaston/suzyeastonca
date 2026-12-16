@@ -99,6 +99,31 @@ function resolveScene(scene,cycle=0){
  if(scene==="route")return CITY_ROUTE[((Math.max(0,Math.floor(Number(cycle)||0)))%CITY_ROUTE.length)];
  return Object.hasOwn(SCENES,scene)?scene:"latent";
 }
+// Non-destructive film clips live on the same integer master-cycle grid
+// as audio clips. One image source at a time; gaps use the global scene.
+// Route clips restart their five-location sequence from their own first cycle.
+function validateFilmClips(clips,cycles){
+ if(!Array.isArray(clips)||!Number.isInteger(cycles)||cycles<1||cycles>64||clips.length>64)throw Error("Invalid film timeline length.");
+ const used=new Set(),ids=new Set();
+ for(const c of clips){
+  if(!c||!Number.isSafeInteger(c.id)||c.id<1||ids.has(c.id)||!Number.isInteger(c.start)||!Number.isInteger(c.repeats)||c.start<0||c.repeats<1||c.start+c.repeats>cycles)throw Error("Scene must fit inside the timeline.");
+  if(!Object.hasOwn(SCENES,c.scene)||!Object.hasOwn(PALETTES,c.palette)||typeof c.seed!=="string"||c.seed.length>80||typeof c.caption!=="string"||c.caption.length>96)throw Error("Invalid film scene settings.");
+  ids.add(c.id);
+  for(let n=c.start;n<c.start+c.repeats;n++){if(used.has(n))throw Error("Visual clips cannot overlap. Move or shorten the existing scene.");used.add(n);}
+ }
+ return clips;
+}
+function filmSceneAt(clips,cycle,settings){
+ const clip=clips.find(c=>cycle>=c.start&&cycle<c.start+c.repeats);
+ return clip?{...settings,scene:clip.scene,palette:clip.palette,seed:clip.seed,caption:clip.caption,sceneCycle:cycle-clip.start,clip_id:clip.id}:{...settings,sceneCycle:cycle,clip_id:null};
+}
+function filmManifest(clips,cycles,cycleFrames,settings){
+ validateFilmClips(clips,cycles);
+ return {schema:1,format:settings.format,fallback:{scene:settings.scene,palette:settings.palette,seed:settings.seed,caption:settings.caption},clips:clips.map(c=>({...c})),frames:Array.from({length:cycles},(_,cycle)=>{
+  const spec=filmSceneAt(clips,cycle,settings);
+  return {cycle,start_frame:cycle*cycleFrames,duration_frames:cycleFrames,clip_id:spec.clip_id,scene:resolveScene(spec.scene,spec.sceneCycle),palette:spec.palette,seed:spec.seed,caption:spec.caption};
+ })};
+}
 function formatSpec(options={}){
  const format=Object.hasOwn(FORMATS,options.format)?options.format:"portrait";
  return (resolveScene(options.scene)==="latent"?FORMATS:CITY_FORMATS)[format];
@@ -659,6 +684,6 @@ function encodeGIF(frames,w,h,colors,fps=8){
  byte(0x3b);return out.slice(0,n);
 }
 
-const api={SCHEMA,FPS,FORMATS,PALETTES,SCENES,CITY_ROUTE,SCENE_SOURCE,resolveScene,formatSpec,sceneMotif,features,envelope,pulseAt,frameClock,motif,makeScene,encodeGIF};
+const api={SCHEMA,FPS,FORMATS,PALETTES,SCENES,CITY_ROUTE,SCENE_SOURCE,validateFilmClips,filmSceneAt,filmManifest,resolveScene,formatSpec,sceneMotif,features,envelope,pulseAt,frameClock,motif,makeScene,encodeGIF};
 if(typeof module==="object"&&module.exports)module.exports=api;else root.ToastVisuals=api;
 })(typeof globalThis!=="undefined"?globalThis:this);
