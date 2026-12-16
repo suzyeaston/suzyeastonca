@@ -586,7 +586,7 @@ Closing the tab stops its animation loop. No new AI model is loaded.
   should be running while exporting. Chrome codec availability varies; WebM
   may need conversion to MP4 before posting to social media. Browser encoder
   timing and export quality require real-device QA.
-- Visual score schema v2 includes animation settings and the per-take
+- Visual score schema v3 includes animation settings and the per-take
   envelope bins. Video and still export events record the format and timing.
 
 Visual settings, PNGs and videos are not yet automatically archived with named
@@ -594,3 +594,72 @@ soundbanks, and there is no visual-score import/restore UI. Export the score
 and media before refreshing, and save your jam to a named bank if you want its
 audio back later. The renderer does not change musical mixer routing or model
 inputs.
+
+### Import prerecorded audio directly into Arrangement
+
+**Arrangement → Import prerecorded audio** accepts browser-decodable mono or
+stereo WAV, MP3, M4A/AAC, FLAC and other supported audio containers. The file
+is read locally by the browser, not uploaded to the MRT3 server or soundbank.
+Pick the file, the offset in seconds, and how many consecutive master-cycle
+slices to import (1–8). For an empty jam choose a first clock of 2, 3, 4, 6 or 8
+seconds; a shorter first recording can establish that shorter clock. Existing
+jams keep their established clock. With **Place at selected timeline cycle**,
+the slices are automatically laid out consecutively from the ruler's selected
+cycle, extending the arrangement when needed. Uncheck it for takes only.
+
+The decoder checks file metadata before allocating PCM (120 seconds, 32 MiB
+file maximum); after resampling, each slice is a separate human/import take,
+with original filename, import ID, source frame range and part number stored
+in TOAST//SCORE. There is no time stretching or overwriting of the original
+recording. Existing cycle edge fades still apply to split takes. Short final
+slices are padded in playback. At most eight human/import takes (including
+existing ones) may be loaded, and the arrangement remains limited to 120
+seconds / 64 cycles. Longer recordings can be imported in selected passages,
+not as unlimited-length arrangement tracks. A rejected import does not add
+partial slices; stop playback before importing. Imported slices can be saved
+in the local soundbank or named bank like other takes. Browser decoder format
+support and device memory use need local QA.
+
+### Vancouver film sets and animated GIFs
+
+The **Location / film set** menu in TOAST//VISUALS now offers:
+
+- **Waterfront Station / Station East:** red masonry, arched glazing, Ionic
+  columns and three rounded entrance canopies; The Landing and an open harbour
+  gap. Rain, moving lights and reflections.
+- **Water Street / Steam Clock:** heritage brick buildings, street lamps,
+  overhead wires, illuminated clock, rising steam and rainy street.
+- **Gastown / late-night window:** an imagined intimate heritage storefront
+  scene with a solitary musician, amber lamp, book and steaming cup.
+- **Hastings / Woodward's:** red-framed W43 glass shaft, elevated W sign,
+  Dominion Building's red/cream façade and green mansard crown.
+- **Canada Place / Burrard Inlet:** five white sail forms, compressed North
+  Shore mountain panorama, ferry-like boat, distant skyline and rippling water.
+- **Vancouver after dark · film route:** cycles through those five sets at
+  master-loop or arrangement cycle boundaries. Select Arrangement for a
+  multi-location exported film with audio. The original Appliance Latent
+  Space setting remains available.
+
+The art is original, hand-authored indexed-pixel illustration, not imported
+Street View, an exact 3D screenshot or a geographically surveyed view. It
+adapts the simulator's architecture from
+[`gastown-waterfront-station.js`](../../../js/gastown-waterfront-station.js),
+[`gastown-waterfront-skyline.js`](../../../js/gastown-waterfront-skyline.js),
+[`gastown-harbour-vista.js`](../../../js/gastown-harbour-vista.js) and
+[`gastown-authoring.md`](../../../docs/gastown-authoring.md), revision
+815fed6ac9d90b7be4afe95c3cbdf493cbf051f1. Boat, weather, window character,
+perspective and distances are imaginative, not live conditions. A 4-plate
+indexed background cache and cached envelopes keep animation work bounded;
+city art uses 360 × 640 native portrait pixels (twice the old internal
+resolution) with 32 colours. Original PNG/MP4 dimensions remain unchanged.
+Take identity drives lights, travellers, signals and water reflections; the
+renderer does not alter audio. Visual score schema v3 records scene, route
+order, landmark/source information and arrangement timing.
+
+**Export GIF** creates a silent looping animation of the selected scene and
+one selected clock cycle (up to 8 seconds, 8 fps; 4 seconds for an empty jam).
+The GIF stays at native pixel resolution, with no external encoder or image
+model. Use **Export video** for audio and the complete arrangement. Both are
+local, and require stopped transport. GIF encoding is intentionally simple
+and files may be larger than more aggressively compressed GIFs. Save your
+media separately; soundbanks do not yet automatically archive visuals.
