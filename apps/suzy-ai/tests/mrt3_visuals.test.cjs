@@ -119,3 +119,19 @@ test("reworked Vancouver streets and vinyl room render in each aspect and retain
   assert.equal(new Set(frames).size,4);
  }
 });
+
+test("film clips hold for their exact cycle ranges and route restarts within a clip",()=>{
+ const settings={scene:"harbour",palette:"afterimage",seed:"original",caption:"",format:"landscape"};
+ const clip={id:1,start:1,repeats:2,scene:"window",palette:"violet",seed:"record",caption:"Late night"};
+ const route={...clip,id:2,start:3,repeats:3,scene:"route"};
+ V.validateFilmClips([clip,route],7);
+ const manifest=V.filmManifest([clip,route],7,192000,settings);
+ assert.deepEqual(manifest.frames.map(f=>f.scene),["harbour","window","window","waterfront","gastown","window","harbour"]);
+ assert.equal(manifest.frames[3].start_frame,576000);
+ assert.equal(manifest.frames[1].caption,"Late night");
+ assert.equal(manifest.frames[2].palette,"violet");
+ assert.throws(()=>V.validateFilmClips([clip,{...route,start:2}],7),/overlap/);
+ assert.throws(()=>V.validateFilmClips([{...clip,repeats:8}],7),/fit/);
+ assert.throws(()=>V.validateFilmClips([{...clip,scene:"unknown"}],7),/settings/);
+ assert.throws(()=>V.validateFilmClips([clip,{...route,id:1}],7),/fit/);
+});
