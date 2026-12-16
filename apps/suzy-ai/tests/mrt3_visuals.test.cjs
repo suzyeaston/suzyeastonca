@@ -86,3 +86,36 @@ test("silent GIF encoder creates a looping palette-based multi-frame stream",()=
  assert.ok(bytes.includes(Buffer.from("NETSCAPE2.0")));assert.equal(bytes.at(-1),0x3b);
  assert.throws(()=>V.encodeGIF([new Uint8Array(3)],360,360,a.colors,8),/frame/);
 });
+
+test("harbour artwork is pixel-identical to the approved first edition in every shape",()=>{
+ const expected={
+  landscape:"9a117cf971b95392b259b78a0a0e0cd9c3c4d7f412036d70c67a51fae0f5dee8",
+  portrait:"07b677903abec0dd37af83467e32b429d6bddbfdd0beaf77cdee44be0921e698",
+  square:"e6ebf34ba97435b68608c27d750fdecab87b795c73e7bc565b803c925545199b"
+ };
+ for(const [format,digest] of Object.entries(expected)){
+  const frame=V.makeScene({scene:"harbour",seed:"Appliance Latent Space",format,time:1.25});
+  assert.equal(hash(frame.rgba),digest);
+ }
+});
+
+test("reworked Vancouver streets and vinyl room render in each aspect and retain animation",()=>{
+ for(const format of ["portrait","landscape","square"]){
+  const frames=[];
+  for(const scene of ["waterfront","gastown","window","hastings"]){
+   const opts={scene,format,seed:"Appliance Latent Space",palette:"afterimage",time:1.25};
+   const f=V.makeScene(opts),next=V.makeScene({...opts,time:1.5});
+   assert.equal(f.rgba.length,f.width*f.height*4);
+   assert.ok(f.indexed.every(c=>c<32));
+   assert.ok(new Set(f.indexed).size>18);
+   assert.equal(hash(f.rgba),hash(V.makeScene(opts).rgba));
+   assert.notEqual(hash(f.rgba),hash(next.rgba));
+   frames.push(hash(f.rgba));
+   if(scene==="window"){
+    const gif=V.encodeGIF([f.indexed,next.indexed],f.width,f.height,f.colors,8);
+    assert.equal(Buffer.from(gif).subarray(0,6).toString(),"GIF89a");
+   }
+  }
+  assert.equal(new Set(frames).size,4);
+ }
+});
