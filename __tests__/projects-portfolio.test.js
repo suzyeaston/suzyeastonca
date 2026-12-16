@@ -40,8 +40,9 @@ test("local culture and civic systems are current and provenance-aware", () => {
   for (const title of ["AFTERIMAGE / Vancouver", "Vancouver Tech Events", "Vancouver Music & Culture"]) {
     assert.ok(page.includes(title), title + " exists");
   }
-  assert.match(page, /26 curated venue\/organizer links|Twenty-six curated venue\/organizer links/);
-  assert.match(page, /Ten configured automated source adapters/);
+  assert.match(page, /curated venue and organizer directory/);
+  assert.match(page, /Configured automated sources.*separate from the larger browse-only venue directory/);
+  assert.doesNotMatch(page, /Twenty-six curated venue/);
   assert.match(page, /captured listings from proof that events occurred/);
   assert.match(page, /source-backed|Source-backed/);
   assert.match(page, /MapLibre/);
@@ -50,7 +51,8 @@ test("local culture and civic systems are current and provenance-aware", () => {
 test("music and local intelligence projects distinguish prototypes from shipping work", () => {
   for (const title of [
     "Loop Lab", "The Appliance · Browser Instrument", "SUZY//PIRATE RADIO",
-    "Skywhale Airways", "MACHINE VISIONS", "SUZY//AI",
+    "Skywhale Airways", "MACHINE VISIONS", "SUZY//AI", "MOSAIC · Multitrack Video Studio",
+    "TOAST//VISUALS · Vancouver After Dark", "TOAST//SCORE + TOAST//SOUNDBANK", "Pacific Power Play",
     "SUZY//WORLD", "POP//CONTEXT", "suzyeaston.ca / The Workshop"
   ]) {
     assert.ok(page.includes(title), title + " exists");
@@ -78,7 +80,7 @@ test("earlier experiments remain accessible but are not mistaken for current hea
 test("project links are explicit, valid source destinations with escaped output", () => {
   for (const route of [
     "gastown-sim", "lousy-outages", "afterimage",
-    "vancouver-tech-events", "vancouver-music-culture", "loop-lab", "radio",
+    "vancouver-tech-events", "vancouver-music-culture", "vancouver-events", "loop-lab", "radio", "mosaic", "pacific-power-play",
     "appliance-latent-space", "blog"
   ]) {
     assert.ok(page.includes("'" + route + "'"), route + " internal route should be linked");
@@ -107,4 +109,38 @@ test("portfolio CSS supports readable cards and narrow screens", () => {
   const manifest = read("scripts/theme_deploy_manifest.py");
   assert.match(manifest, /"page-projects\.php"/);
   assert.match(manifest, /"style\.css"/);
+});
+
+test("December portfolio distinguishes the performed native MRT2 instrument from local experimental MRT3", () => {
+  const featured = page.slice(page.indexOf("$featured_projects ="), page.indexOf("$project_sections ="));
+  assert.match(featured, /October set ran on an 8 GB MacBook Pro using Magenta RealTime 2 Small/);
+  assert.match(featured, /December JAM LAB uses Magenta RealTime 3 Base for locally rendered audio-conditioned accompaniment/);
+  assert.match(featured, /not live MRT3 streaming or a certified real-time 8 GB upgrade/);
+  assert.match(featured, /suzyeastonca\/blob\/main\/apps\/suzy-ai\/docs\/mrt3-jam-lab\.md/);
+  assert.match(featured, /suzyeastonca\/tree\/main\/apps\/suzy-ai/);
+  assert.doesNotMatch(featured, /Open browser instrument/);
+});
+
+test("film timeline, local soundbank and MOSAIC are distinct projects or named modules", () => {
+  assert.match(page, /TOAST\/\/VISUALS · Vancouver After Dark/);
+  assert.match(page, /Arrange scenes alongside recorded musical takes on the same clock/);
+  assert.match(page, /loop-boundary cuts; external video import and device-level encoder QA are not complete/);
+  assert.match(page, /TOAST\/\/SCORE \+ TOAST\/\/SOUNDBANK/);
+  assert.match(page, /saved mixer, audio timeline and film timeline/);
+  assert.match(page, /100 samples per named bank \(not 100 simultaneous live tracks\)/);
+  assert.match(page, /provenance records what was supplied, not proof of what the model understood/);
+  assert.match(page, /MOSAIC is a separate audiovisual workspace, not an automatically synchronized TOAST mixer/);
+  assert.match(page, /suzyeastonca\/tree\/main\/assets\/mosaic/);
+  assert.match(page, /ASMR Lab[\s\S]*rebuild in progress/);
+});
+
+test("civic projects describe the expanded outage archive and neighbourhood calendar without overstating coverage", () => {
+  assert.match(page, /BC Hydro power outages, major TransLink disruptions and Canadian telecom reports/);
+  assert.match(page, /durable power, transit and telecom archive/);
+  assert.match(page, /silence is not an all-clear/);
+  assert.match(page, /lousy-outages\/#infrastructure-history/);
+  assert.match(page, /scene, topic, time and neighbourhood/);
+  assert.match(page, /Ambiguous locations remain unknown or city-only/);
+  assert.match(page, /does not claim comprehensive coverage/);
+  assert.match(page, /docs\/vancouver-events-unified-hub\.md/);
 });
