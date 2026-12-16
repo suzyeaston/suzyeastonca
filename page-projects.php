@@ -24,7 +24,9 @@ $render_project = static function ( array $project, bool $featured = false ): vo
     <article class="projects-card<?php echo $featured ? ' projects-card--featured' : ''; ?>">
         <?php if ( ! empty( $project['art'] ) ) : ?>
             <figure class="projects-card__art">
-                <img src="<?php echo esc_url( get_template_directory_uri() . '/assets/brand/toast-projects-' . $project['art'] . '.png' ); ?>" alt="<?php echo esc_attr( $project['art_alt'] ); ?>" width="640" height="360" loading="lazy" decoding="async">
+                <div class="projects-art-frame" data-toast-scene="<?php echo esc_attr( $project['art'] ); ?>">
+                    <img src="<?php echo esc_url( get_template_directory_uri() . '/assets/brand/toast-projects-' . $project['art'] . '.png' ); ?>" alt="<?php echo esc_attr( $project['art_alt'] ); ?>" width="640" height="360" loading="lazy" decoding="async">
+                </div>
                 <figcaption>TOAST//VISUALS · <?php echo esc_html( $project['art_caption'] ); ?></figcaption>
             </figure>
         <?php endif; ?>
@@ -337,8 +339,12 @@ $project_sections = [
                 <p class="projects-hero__support">A selected map of what’s playable, operating, developing or deliberately experimental. Every card links to an actual project, source or build note.</p>
             </div>
             <figure class="projects-hero__art">
-                <img src="<?php echo esc_url( get_template_directory_uri() . '/assets/brand/toast-projects-harbour.png' ); ?>" alt="Original TOAST pixel art of the moonlit Vancouver harbour, with Canada Place's five sails, mountains, a crescent moon and reflections across Burrard Inlet." width="640" height="360" fetchpriority="high" decoding="async">
-                <figcaption>Burrard Inlet / Canada Place <span>TOAST//VISUALS</span></figcaption>
+                <div class="projects-art-frame" data-toast-scene="harbour">
+                    <img src="<?php echo esc_url( get_template_directory_uri() . '/assets/brand/toast-projects-harbour.png' ); ?>" alt="Original TOAST pixel art of the moonlit Vancouver harbour, with Canada Place's five sails, mountains, a crescent moon and reflections across Burrard Inlet." width="640" height="360" fetchpriority="high" decoding="async">
+                </div>
+                <figcaption>Burrard Inlet / Canada Place <span>TOAST//VISUALS</span>
+                    <button type="button" class="projects-motion-toggle" data-projects-motion-toggle hidden>Pause motion</button>
+                </figcaption>
             </figure>
             <nav class="projects-actions" aria-label="Jump to project collections">
                 <a class="projects-link" href="#featured-projects">Featured</a>

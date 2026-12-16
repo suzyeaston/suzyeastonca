@@ -3,11 +3,15 @@ import base64
 import json
 from pathlib import Path
 import subprocess
+import shutil
 
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 RENDERER = ROOT / "apps/suzy-ai/suzy_ai/music/mrt3_visuals.js"
+# The portfolio uses the same byte-for-byte renderer as JAM LAB. Refresh the
+# deployed copy with the stills whenever the art renderer is revised.
+shutil.copyfile(RENDERER, ROOT / "assets/js/toast-projects-renderer.js")
 for scene, time in [("harbour", 4), ("window", 2), ("gastown", 3), ("hastings", 5)]:
     result = subprocess.check_output(
         ["node", "-e", """

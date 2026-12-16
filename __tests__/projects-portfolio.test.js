@@ -175,3 +175,154 @@ test("the TOAST artwork is local, responsive, lightweight, and included in produ
   }
   assert.match(read("scripts/build_projects_art.py"), /v\.makeScene/);
 });
+
+const mountMotion = require("../assets/js/projects-motion.js");
+const visualRenderer = require("../assets/js/toast-projects-renderer.js");
+
+function motionHarness(reduce = false) {
+  const listeners = new Map();
+  function target(extra = {}) {
+    const handlers = new Map();
+    const element = Object.assign({
+      addEventListener(name, fn) { handlers.set(name, fn); },
+      removeEventListener(name) { handlers.delete(name); },
+      fire(name, event) { handlers.get(name)?.(event); },
+    }, extra);
+    listeners.set(element, handlers);
+    return element;
+  }
+  const frames = ["harbour", "window", "gastown", "hastings"].map(scene => ({
+    dataset: {toastScene: scene}, children: [],
+    appendChild(canvas) { this.children.push(canvas); canvas.parentNode = this; }
+  }));
+  const toggle = target({hidden: true, textContent: ""});
+  const page = {
+    querySelector: () => toggle,
+    querySelectorAll: () => frames,
+  };
+  let paints = 0, contextAvailable = true, observer = null, key = 0;
+  const raf = new Map();
+  const doc = target({hidden: false, createElement() {
+    return {
+      setAttribute() {},
+      getContext() {
+        return contextAvailable ? {
+          createImageData: (w,h) => ({data: new Uint8ClampedArray(w*h*4)}),
+          putImageData() { paints++; },
+        } : null;
+      },
+      remove() {
+        const parent = this.parentNode;
+        if (parent) parent.children = parent.children.filter(c => c !== this);
+        this.parentNode = null;
+      }
+    };
+  }});
+  const preference = target({matches: reduce});
+  const host = {
+    document: doc, matchMedia: () => preference,
+    requestAnimationFrame: fn => { raf.set(++key, fn); return key; },
+    cancelAnimationFrame: id => raf.delete(id),
+    IntersectionObserver: class {
+      constructor(cb) { this.cb = cb; observer = this; }
+      observe() {}
+      disconnect() {}
+    },
+  };
+  const calls = [];
+  const renderer = {makeScene(spec) {
+    calls.push(spec);
+    return { width: 2, height: 2, rgba: new Uint8ClampedArray(16) };
+  }};
+  const motion = mountMotion(page, renderer, host);
+  return {frames, toggle, doc, preference, calls, motion, host, page,
+    paints: () => paints, pending: () => raf.size,
+    failCanvas: () => {contextAvailable = false;},
+    visible(index, isIntersecting = true) {
+      observer.cb([{target:frames[index], isIntersecting, intersectionRatio: isIntersecting ? 1 : 0}]);
+    },
+    tick(now) { const batch = [...raf.values()]; raf.clear(); batch.forEach(fn => fn(now)); }
+  };
+}
+
+test("public artwork uses the same renderer as JAM LAB and all four real scenes change over time", () => {
+  assert.equal(read("assets/js/toast-projects-renderer.js"), read("apps/suzy-ai/suzy_ai/music/mrt3_visuals.js"));
+  for (const scene of ["harbour", "window", "gastown", "hastings"]) {
+    const opts = {scene, format:"landscape", palette:"afterimage", seed:"Appliance Latent Space", tracks:[]};
+    const first = visualRenderer.makeScene({...opts, time:0});
+    const next = visualRenderer.makeScene({...opts, time:1});
+    assert.equal(first.width,640);
+    assert.equal(first.height,360);
+    assert.notDeepEqual(first.indexed,next.indexed,scene + " should animate without audio input");
+  }
+  assert.match(page, /data-toast-scene="harbour"/);
+  assert.match(page, /data-toast-scene="<\?php echo esc_attr\( \$project\['art'\] \)/);
+  assert.match(page, /data-projects-motion-toggle hidden/);
+  const functions = read("functions.php");
+  assert.match(functions, /is_page_template\( 'page-projects.php' \)[\s\S]*?wp_enqueue_script\( 'projects-motion',[^\n]*\[ 'toast-projects-renderer' \]/);
+  const manifest = read("scripts/theme_deploy_manifest.py");
+  for (const asset of ["assets/js/toast-projects-renderer.js", "assets/js/projects-motion.js"])
+    assert.ok(manifest.includes('"' + asset + '"'));
+});
+
+test("motion controller paints only visible scenes, caps frame rate, and freezes when paused or hidden", () => {
+  const h = motionHarness();
+  assert.equal(h.pending(),0);
+  assert.equal(h.toggle.hidden,false);
+  h.visible(0);
+  h.tick(0);
+  assert.deepEqual(h.calls.map(c=>c.scene),["harbour"]);
+  assert.equal(h.paints(),1);
+  assert.equal(h.frames[0].children.length,1);
+  h.tick(20);
+  assert.equal(h.paints(),1);
+  h.tick(84);
+  assert.equal(h.paints(),2);
+  assert.ok(h.calls[1].time > h.calls[0].time);
+  assert.deepEqual(h.calls[1].tracks,[]);
+  h.visible(0,false);
+  assert.equal(h.pending(),0);
+  h.visible(1);
+  h.tick(1000);
+  assert.equal(h.calls.at(-1).scene,"window");
+  assert.equal(h.calls.at(-1).time,2);
+  h.toggle.fire("click");
+  assert.equal(h.toggle.textContent,"Play motion");
+  assert.equal(h.pending(),0);
+  h.tick(2000);
+  assert.equal(h.calls.length,3);
+  h.toggle.fire("click");
+  h.tick(2100);
+  assert.equal(h.calls.at(-1).time,2);
+  h.doc.hidden = true;
+  h.doc.fire("visibilitychange");
+  assert.equal(h.pending(),0);
+  h.doc.hidden = false;
+  h.doc.fire("visibilitychange");
+  assert.equal(h.pending(),1);
+  h.motion.destroy();
+  assert.equal(h.pending(),0);
+  assert.equal(h.frames[0].children.length,0);
+  assert.equal(h.toggle.hidden,true);
+});
+
+test("reduced motion defaults to static PNGs and a canvas failure stays on the static fallback", () => {
+  const h = motionHarness(true);
+  h.visible(0);
+  h.tick(0);
+  assert.equal(h.calls.length,0);
+  assert.equal(h.toggle.textContent,"Play motion");
+  h.toggle.fire("click");
+  h.tick(84);
+  assert.equal(h.frames[0].children.length,1);
+  h.preference.fire("change",{matches:true});
+  assert.equal(h.pending(),0);
+  h.preference.fire("change",{matches:false});
+  h.visible(0,false);
+  h.failCanvas();
+  h.visible(2);
+  h.tick(168);
+  assert.equal(h.frames[2].children.length,0);
+  assert.equal(h.pending(),0);
+  h.motion.destroy();
+});

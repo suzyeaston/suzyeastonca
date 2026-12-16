@@ -88,6 +88,8 @@ THEME_FILES = [
     "js/gastown-west-coast-express.js",
     "js/gastown-rail-grade.js",
     "js/gastown-street-life.js",
+    "assets/js/toast-projects-renderer.js",
+    "assets/js/projects-motion.js",
     "functions.php",
     "style.css",
     "header.php",
