@@ -867,3 +867,54 @@ test("video capture uses a private audio mix, tracks and recorder are cleaned up
  assert.equal(get("visualStatus").textContent,"Video exported with audio.");
  exported=null;await run("exportVisualVideo()");run("cancelVisualVideo()");assert.equal(run("visualVideoJob"),null);assert.equal(exported,null);
 });
+
+test("prerecorded arrangement audio splits selected offset into precise independent takes and places consecutively",()=>{
+ const {run}=stageHarness();
+ run('arrActive=true;cycleFrames=192000;arrCycles=3;arrSeek=2;const old=allocate(1,192000);old.getChannelData(0).fill(.1);appendHuman(old,"Old choir");placeClip("V1",0);const file=allocate(2,480000);file.getChannelData(0).fill(.2,48000,240000);file.getChannelData(0).fill(.4,240000,432000);file.getChannelData(1).fill(.3);');
+ const result=run('importArrangementBuffer(file,{name:"Field recording.mp3",offset:1,count:2,place:true,start:2})');
+ assert.equal(result.parts,2);assert.equal(result.seconds,8);assert.equal(result.remaining,1);
+ assert.equal(run("durationFrames()"),192000);assert.equal(run("voiceLayers.length"),3);
+ assert.equal(run("arrangementCycles()"),4);assert.equal(run("arrClips[0].track"),"V1");
+ assert.equal(run("arrClips[1].start"),2);assert.equal(run("arrClips[2].start"),3);
+ assert.ok(Math.abs(run("voiceLayers[1].buffer.getChannelData(0)[100]")-.2)<1e-6);
+ assert.ok(Math.abs(run("voiceLayers[2].buffer.getChannelData(0)[100]")-.4)<1e-6);
+ assert.equal(run('scoreLedger.takes.get("V2").file_import.start_frame'),48000);
+ assert.equal(run('scoreLedger.takes.get("V3").file_import.start_frame'),240000);
+ assert.equal(run('scoreLedger.takes.get("V2").kind'),"import");
+ assert.ok(run('arrangementTracks().get("V2").name.startsWith("Audio")'));
+ assert.equal(run("arrangementAudio().length"),768000);
+});
+test("first prerecorded take establishes a clock and invalid or over-capacity imports leave the jam intact",()=>{
+ const {run}=stageHarness();
+ run('arrActive=true;const short=allocate(1,144000);short.getChannelData(0).fill(.25);');
+ const result=run('importArrangementBuffer(short,{name:"Voice memo.wav",count:2,firstClock:2,place:true})');
+ assert.equal(result.parts,2);assert.equal(run("durationFrames()"),96000);assert.equal(run("voiceLayers[1].buffer.length"),48000);
+ const before=run("JSON.stringify(arrClips)");assert.throws(()=>run('importArrangementBuffer(short,{offset:4})'),/beyond/);assert.equal(run("JSON.stringify(arrClips)"),before);
+ run('const long=allocate(1,120*rate);');assert.throws(()=>run('importArrangementBuffer(long,{count:8})'),/free human/);
+ assert.equal(run("voiceLayers.length"),2);assert.equal(run("JSON.stringify(arrClips)"),before);
+});
+test("Vancouver film route follows arrangement cycles; GIF export snapshots one selected scene",async()=>{
+ const {run,sand,get}=stageHarness();let callback;
+ sand.requestAnimationFrame=fn=>{callback=fn;return 1};sand.cancelAnimationFrame=()=>{};sand.setTimeout=fn=>{fn();return 0};
+ let saved;sand.save=(bytes,name,mime)=>{saved={bytes,name,mime}};
+ run('voiceSession=null;cycleFrames=48000;const clip=allocate(1,48000);clip.getChannelData(0).fill(.25);appendHuman(clip,"Choir");arrCycles=5;arrClips=[{id:1,track:"V1",start:0,repeats:5}];qaSave=save;visualPaint=()=>{};$("visualAnimate").checked=true;$("visualScene").value="route";$("visualMode").value="arrangement";$("visualCycle").value="1";setVisualView(true);');
+ assert.equal(run("visualFrame.scene"),"waterfront");
+ assert.equal(run("visualManifest().frames[2].scene"),"window");assert.equal(run("visualManifest().output_pixels[0]"),1080);
+ await run("playVisual()");sand.mockCtx.currentTime=run("arrAnchor")+1.2;callback(1200);
+ assert.equal(run("visualFrame.scene"),"gastown");assert.equal(get("visualCycle").value,"2");
+ run('stopVisualPlayback();$("visualAnimate").checked=false;changeVisualSettings();');
+ await run("exportVisualGIF()");assert.equal(saved.mime,"image/gif");assert.ok(saved.name.includes("gastown"));assert.equal(Buffer.from(saved.bytes).subarray(0,6).toString(),"GIF89a");assert.equal(run("visualGifJob"),null);
+});
+
+test("arrangement file import decodes locally after metadata preflight and rejects invalid files without adding takes",async()=>{
+ const {run,sand,get}=stageHarness();let revoked=0,decoded=0;
+ sand.URL={createObjectURL:()=>"blob:local",revokeObjectURL:()=>revoked++};
+ sand.Audio=class{constructor(){this.duration=5}set src(v){this.onloadedmetadata()}removeAttribute(){}load(){}};
+ sand.mockCtx.decodeAudioData=async()=>{decoded++;return run("recordingBuffer")};
+ run('arrActive=true;const recordingBuffer=allocate(1,240000);recordingBuffer.getChannelData(0).fill(.15);');
+ get("arrImportFile").files=[{name:"Local field.mp3",size:2000,arrayBuffer:async()=>new ArrayBuffer(16)}];get("arrImportClock").value="4";get("arrImportOffset").value="0";get("arrImportSlices").value="2";get("arrImportPlace").checked=true;
+ await run("importArrangementFile()");
+ assert.equal(revoked,1);assert.equal(decoded,1);assert.equal(run("voiceLayers.length"),2);assert.equal(run("arrImportBusy"),false);
+ const old=run("JSON.stringify(arrClips)");sand.Audio=class{constructor(){this.duration=121}set src(v){this.onloadedmetadata()}removeAttribute(){}load(){}};
+ await run("importArrangementFile()");assert.equal(decoded,1);assert.equal(run("JSON.stringify(arrClips)"),old);assert.equal(run("arrImportBusy"),false);
+});

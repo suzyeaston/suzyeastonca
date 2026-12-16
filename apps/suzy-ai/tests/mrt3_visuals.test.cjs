@@ -48,3 +48,41 @@ test("audio clock loops on exact boundaries and arrangement clamps to the last s
  assert.equal(V.frameClock(12,4,3,true).cycle,2);
  assert.equal(V.frameClock(0,0).phase,null);
 });
+
+test("Vancouver locations have deterministic distinct original plates, detailed pixels and route order",()=>{
+ const scenes=V.CITY_ROUTE;
+ assert.deepEqual(scenes,["waterfront","gastown","window","hastings","harbour"]);
+ const opts={format:"portrait",palette:"afterimage",seed:"QA film",time:1,phase:.2};
+ const frames=scenes.map(scene=>V.makeScene({...opts,scene}));
+ assert.equal(new Set(frames.map(f=>hash(f.rgba))).size,scenes.length);
+ for(let i=0;i<scenes.length;i++){
+  const f=frames[i];
+  assert.equal(f.width,360);assert.equal(f.height,640);assert.equal(f.width*f.scale,1080);assert.equal(f.height*f.scale,1920);
+  assert.ok(new Set(f.indexed).size>14);
+  assert.equal(hash(f.rgba),hash(V.makeScene({...opts,scene:scenes[i]}).rgba));
+  assert.notEqual(hash(f.rgba),hash(V.makeScene({...opts,scene:scenes[i],time:2.1}).rgba));
+  assert.equal(V.makeScene({...opts,scene:"route",sceneCycle:i}).scene,scenes[i]);
+  assert.ok(V.SCENES[scenes[i]].landmarks.length);
+ }
+ assert.equal(V.resolveScene("route",scenes.length),"waterfront");
+ assert.equal(V.formatSpec({scene:"latent",format:"portrait"})[0],180);
+ assert.equal(V.formatSpec({scene:"harbour",format:"landscape"})[0],640);
+});
+test("Vancouver audio-linked window and traveller elements have stable identities",()=>{
+ const t={id:"V1",group:"human",weight:.7,features:V.features(signal(180,.2)),envelope:[.1,.2,.5,.1]};
+ const m={id:"M1",group:"ai",profile:"strings",weight:.7,features:V.features(signal(250,.2)),envelope:[.05,.6,.6,.05]};
+ const opts={scene:"gastown",format:"square",seed:"Vancouver",tracks:[t,m],time:2};
+ const a=V.makeScene({...opts,phase:.1}),b=V.makeScene({...opts,phase:.5});
+ assert.notEqual(hash(a.rgba),hash(b.rgba));assert.deepEqual(a.descriptors,b.descriptors);
+ assert.equal(a.descriptors.find(d=>d.id==="M1").type,"window light");
+ assert.equal(a.descriptors.find(d=>d.id==="V1").type,"traveller");
+});
+test("silent GIF encoder creates a looping palette-based multi-frame stream",()=>{
+ const a=V.makeScene({scene:"harbour",format:"square",time:0}),b=V.makeScene({scene:"harbour",format:"square",time:.125});
+ const gif=V.encodeGIF([a.indexed,b.indexed],a.width,a.height,a.colors,8);
+ const bytes=Buffer.from(gif);
+ assert.equal(bytes.subarray(0,6).toString(),"GIF89a");
+ assert.equal(bytes.readUInt16LE(6),360);assert.equal(bytes.readUInt16LE(8),360);
+ assert.ok(bytes.includes(Buffer.from("NETSCAPE2.0")));assert.equal(bytes.at(-1),0x3b);
+ assert.throws(()=>V.encodeGIF([new Uint8Array(3)],360,360,a.colors,8),/frame/);
+});
