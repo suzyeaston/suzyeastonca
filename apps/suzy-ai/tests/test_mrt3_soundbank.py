@@ -205,3 +205,24 @@ class NamedSoundbankTests(unittest.TestCase):
         self.assertEqual(self.bank.collection(c["id"])["snapshot"],snap)
         self.assertEqual(self.bank.collection(c["id"])["count"],2)
         self.assertEqual(mrt3_soundbank.Soundbank(self.root).collection(c["id"])["snapshot"],snap)
+
+    def test_saved_arrangement_round_trip_and_atomic_validation(self):
+        c=self.bank.create_collection("Vancouver film")
+        v=self.bank.save(wav(),metadata(revision=1))["id"]
+        track={"key":"V1","sample_id":v,"name":"Choir","gain":.7,"muted":False,"solo":False,"profile":"","role":"","prompt":"","input":"","transpose":0}
+        appearance={"scene":"harbour","palette":"afterimage","seed":"City","caption":""}
+        film={"format":"landscape","fallback":appearance,"clips":[{**appearance,"id":1,"start":0,"repeats":2},{**appearance,"scene":"window","id":2,"start":2,"repeats":2}]}
+        arrangement={"cycles":4,"clips":[{"id":1,"track":"V1","start":0,"repeats":4}],"film":film}
+        snap={"schema":1,"cycle_frames":192000,"title":"Vancouver film","notes":"","master_gain":.8,"loop":True,"session_id":"session-2","tracks":[track],"arrangement":arrangement}
+        self.bank.add_to_collection(c["id"],[v],snap)
+        self.assertEqual(mrt3_soundbank.Soundbank(self.root).collection(c["id"])["snapshot"],snap)
+        for invalid in [
+            {**arrangement,"cycles":3},
+            {**arrangement,"clips":[{"id":1,"track":"M9","start":0,"repeats":1}]},
+            {**arrangement,"film":{**film,"format":"unknown"}},
+            {**arrangement,"film":{**film,"clips":[film["clips"][0],{**film["clips"][1],"start":1}]}},
+            {**arrangement,"film":{**film,"clips":[{**film["clips"][0],"scene":"unknown"}]}},
+        ]:
+            with self.assertRaises(ValueError):
+                self.bank.add_to_collection(c["id"],[v],{**snap,"arrangement":invalid})
+            self.assertEqual(self.bank.collection(c["id"])["snapshot"],snap)
