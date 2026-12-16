@@ -264,7 +264,8 @@ class Soundbank:
 
     @staticmethod
     def _snapshot(snapshot, ids):
-        if not isinstance(snapshot,dict) or set(snapshot)!={"schema","cycle_frames","title","notes","master_gain","loop","tracks","session_id"} or snapshot["schema"]!=1:
+        required={"schema","cycle_frames","title","notes","master_gain","loop","tracks","session_id"}
+        if not isinstance(snapshot,dict) or set(snapshot) not in (required,required|{"arrangement"}) or snapshot["schema"]!=1:
             raise ValueError("Invalid mixer snapshot.")
         if type(snapshot["cycle_frames"]) is not int or not 0<snapshot["cycle_frames"]<=8*48000:
             raise ValueError("Invalid loop clock.")
@@ -295,7 +296,63 @@ class Soundbank:
                     raise ValueError("Invalid mixer track text.")
         if any(sum(k.startswith(p) for k in keys)>8 for p in ("V","M")):
             raise ValueError("Snapshot exceeds the live mixer limit.")
+        if "arrangement" in snapshot:
+            Soundbank._validate_arrangement(snapshot["arrangement"],snapshot["cycle_frames"],keys)
         return json.dumps(snapshot,ensure_ascii=False,allow_nan=False,separators=(",",":"))
+
+    @staticmethod
+    def _validate_arrangement(a, clock, keys):
+        """Optional timeline metadata only; audio remains in immutable WAVs."""
+        if not isinstance(a,dict) or set(a)!={"cycles","clips","film"}:
+            raise ValueError("Invalid saved arrangement.")
+        cycles=a["cycles"]
+        if type(cycles) is not int or not 1<=cycles<=min(64,120*48000//clock):
+            raise ValueError("Invalid saved arrangement length.")
+        def placement(c, ids):
+            if (type(c.get("id")) is not int or not 1<=c["id"]<=2**53-1 or c["id"] in ids
+                or type(c.get("start")) is not int or type(c.get("repeats")) is not int
+                or c["start"]<0 or c["repeats"]<1 or c["start"]+c["repeats"]>cycles):
+                raise ValueError("Invalid clip placement.")
+            ids.add(c["id"])
+            return range(c["start"],c["start"]+c["repeats"])
+        if not isinstance(a["clips"],list) or len(a["clips"])>128:
+            raise ValueError("Invalid audio clips.")
+        used=set()
+        ids=set()
+        for c in a["clips"]:
+            if not isinstance(c,dict) or set(c)!={"id","track","start","repeats"} or not isinstance(c["track"],str) or c["track"] not in keys:
+                raise ValueError("Invalid audio clip track.")
+            for n in placement(c,ids):
+                tag=(c["track"],n)
+                if tag in used:
+                    raise ValueError("Audio clips overlap.")
+                used.add(tag)
+        film=a["film"]
+        if not isinstance(film,dict) or set(film)!={"format","fallback","clips"} or film["format"] not in ("portrait","landscape","square"):
+            raise ValueError("Invalid saved film.")
+        fields={"scene","palette","seed","caption"}
+        def appearance(c):
+            if (c.get("scene") not in ("latent","waterfront","gastown","window","hastings","harbour","route")
+                or c.get("palette") not in ("afterimage","glacial","violet")
+                or not isinstance(c.get("seed"),str) or len(c["seed"])>80
+                or not isinstance(c.get("caption"),str) or len(c["caption"])>96):
+                raise ValueError("Invalid visual scene settings.")
+        fallback=film["fallback"]
+        if not isinstance(fallback,dict) or set(fallback)!=fields:
+            raise ValueError("Invalid default scene.")
+        appearance(fallback)
+        if not isinstance(film["clips"],list) or len(film["clips"])>64:
+            raise ValueError("Invalid visual clips.")
+        used=set()
+        ids=set()
+        for c in film["clips"]:
+            if not isinstance(c,dict) or set(c)!=fields|{"id","start","repeats"}:
+                raise ValueError("Invalid visual clip.")
+            appearance(c)
+            for n in placement(c,ids):
+                if n in used:
+                    raise ValueError("Visual clips overlap.")
+                used.add(n)
 
     def add_to_collection(self, collection_id, sample_ids, snapshot=None):
         if not isinstance(sample_ids,list) or not 1<=len(sample_ids)<=COLLECTION_LIMIT or any(not isinstance(i,str) or not ID.fullmatch(i) for i in sample_ids):
