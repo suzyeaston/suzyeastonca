@@ -22,21 +22,32 @@ $project_url = static function ( string $slug, string $fallback_path = '' ): str
 $render_project = static function ( array $project, bool $featured = false ): void {
     ?>
     <article class="projects-card<?php echo $featured ? ' projects-card--featured' : ''; ?>">
-        <p class="projects-card__status"><?php echo esc_html( $project['status'] ); ?></p>
-        <h3 class="projects-card__title"><?php echo esc_html( $project['title'] ); ?></h3>
-        <p><?php echo esc_html( $project['description'] ); ?></p>
-        <?php if ( ! empty( $project['detail'] ) ) : ?>
-            <p class="projects-card__proof"><?php echo esc_html( $project['detail'] ); ?></p>
+        <?php if ( ! empty( $project['art'] ) ) : ?>
+            <figure class="projects-card__art">
+                <img src="<?php echo esc_url( get_template_directory_uri() . '/assets/brand/toast-projects-' . $project['art'] . '.png' ); ?>" alt="<?php echo esc_attr( $project['art_alt'] ); ?>" width="640" height="360" loading="lazy" decoding="async">
+                <figcaption>TOAST//VISUALS · <?php echo esc_html( $project['art_caption'] ); ?></figcaption>
+            </figure>
         <?php endif; ?>
-        <ul class="projects-badges" aria-label="<?php echo esc_attr( $project['title'] . ' technologies and focus' ); ?>">
-            <?php foreach ( $project['tags'] as $tag ) : ?>
-                <li><?php echo esc_html( $tag ); ?></li>
-            <?php endforeach; ?>
-        </ul>
-        <div class="projects-card__actions">
-            <?php foreach ( $project['links'] as $link ) : ?>
-                <a class="pixel-button" href="<?php echo esc_url( $link['url'] ); ?>"<?php echo ! empty( $link['external'] ) ? ' target="_blank" rel="noopener noreferrer"' : ''; ?>><?php echo esc_html( $link['label'] ); ?></a>
-            <?php endforeach; ?>
+        <div class="projects-card__body">
+            <p class="projects-card__status"><?php echo esc_html( $project['status'] ); ?></p>
+            <h3 class="projects-card__title"><?php echo esc_html( $project['title'] ); ?></h3>
+            <p class="projects-card__description"><?php echo esc_html( $project['description'] ); ?></p>
+            <?php if ( ! empty( $project['detail'] ) ) : ?>
+                <details class="projects-card__details">
+                    <summary>Build notes</summary>
+                    <p class="projects-card__proof"><?php echo esc_html( $project['detail'] ); ?></p>
+                </details>
+            <?php endif; ?>
+            <ul class="projects-badges" aria-label="<?php echo esc_attr( $project['title'] . ' technologies and focus' ); ?>">
+                <?php foreach ( $project['tags'] as $tag ) : ?>
+                    <li><?php echo esc_html( $tag ); ?></li>
+                <?php endforeach; ?>
+            </ul>
+            <div class="projects-card__actions">
+                <?php foreach ( $project['links'] as $link ) : ?>
+                    <a class="projects-link" href="<?php echo esc_url( $link['url'] ); ?>"<?php echo ! empty( $link['external'] ) ? ' target="_blank" rel="noopener noreferrer"' : ''; ?>><?php echo esc_html( $link['label'] ); ?></a>
+                <?php endforeach; ?>
+            </div>
         </div>
     </article>
     <?php
@@ -45,6 +56,9 @@ $render_project = static function ( array $project, bool $featured = false ): vo
 $featured_projects = [
     [
         'title' => 'SUZY//TOAST · The Appliance Latent Space',
+        'art' => 'window',
+        'art_alt' => 'Pixel art of a headphone-wearing vinyl listener in a warmly lit Gastown window on a rainy night.',
+        'art_caption' => 'Late-night window',
         'status' => 'Performed October 29, 2026 · local MRT3 JAM LAB in development',
         'description' => 'A musician-led, local-first instrument that has grown from the Futureproof Festival performance at Vancouver’s H.R. MacMillan Space Centre into an audiovisual composition workstation. Sing into a chord-controlled choir, layer human and AI takes, shape an evolving arrangement and turn it into a short film.',
         'detail' => 'The October set ran on an 8 GB MacBook Pro using Magenta RealTime 2 Small, a native Swift Audio Unit host, a Python bridge and independently captured loops; the physical toaster remained a prototype. The separate December JAM LAB uses Magenta RealTime 3 Base for locally rendered audio-conditioned accompaniment, with chamber instruments, vocal harmony, reverb, MIDI and keyboard controls. It is not live MRT3 streaming or a certified real-time 8 GB upgrade.',
@@ -57,6 +71,9 @@ $featured_projects = [
     ],
     [
         'title' => 'Gastown Simulator',
+        'art' => 'gastown',
+        'art_alt' => 'Rainy Water Street rendered in pixel art, with the Steam Clock and illuminated heritage buildings.',
+        'art_caption' => 'Water Street',
         'status' => 'Playable desktop prototype · evolving',
         'description' => 'A walkable, filmable version of Vancouver’s Waterfront Station, Water Street and Steam Clock corridor, with a Canada Place and Burrard Inlet vista. Explore by foot or camera, meet fictional characters, experiment with weather and use the city as a creative scene.',
         'detail' => 'Built with Three.js/WebGL, Vancouver open-data references, custom geometry, procedural ambience and extensive regression testing. Its landmark geometry also informs TOAST’s original pixel-art Vancouver film sets. Stylized geography, not a surveyed digital twin or live view.',
@@ -68,6 +85,9 @@ $featured_projects = [
     ],
     [
         'title' => 'Lousy Outages',
+        'art' => 'hastings',
+        'art_alt' => 'Pixel art of the Woodward’s district at night, glowing windows and wet streets.',
+        'art_caption' => 'Hastings / Woodward’s',
         'status' => 'Live digital + civic infrastructure console',
         'description' => 'A WordPress-native independent incident console spanning cloud, AI and developer-service status feeds, BC Hydro power outages, major TransLink disruptions and Canadian telecom reports. The homepage and Vancouver calendars surface relevant disruptions and weather context.',
         'detail' => 'Provider ingestion, incident history and lifecycle logic, JSON/RSS views, diagnostics and a durable power, transit and telecom archive. Official reports, attributed news and stale or unavailable feeds are distinguished; silence is not an all-clear. Experimental subscription and entitlement features are not represented as universally enabled.',
@@ -310,16 +330,22 @@ $project_sections = [
 <main id="main-content" class="projects-page">
     <div class="projects-shell">
         <section class="projects-hero projects-section" aria-labelledby="projects-title">
-            <p class="projects-eyebrow projects-hero__eyebrow pixel-font">music // systems // worlds</p>
-            <h1 id="projects-title" class="projects-hero__title">Projects</h1>
-            <p class="projects-lead projects-hero__lead">I used to build songs on stage. Now I also build instruments, simulations, infrastructure and strange useful software. The through-line is still improvisation, and the human stays at the controls.</p>
-            <p class="projects-hero__support">A selected map of what’s playable, operating, developing or deliberately experimental. Every card links to an actual project, source or build note.</p>
+            <div class="projects-hero__copy">
+                <p class="projects-eyebrow projects-hero__eyebrow pixel-font">music // systems // worlds</p>
+                <h1 id="projects-title" class="projects-hero__title">Projects</h1>
+                <p class="projects-lead projects-hero__lead">I used to build songs on stage. Now I also build instruments, simulations, infrastructure and strange useful software. The through-line is still improvisation, and the human stays at the controls.</p>
+                <p class="projects-hero__support">A selected map of what’s playable, operating, developing or deliberately experimental. Every card links to an actual project, source or build note.</p>
+            </div>
+            <figure class="projects-hero__art">
+                <img src="<?php echo esc_url( get_template_directory_uri() . '/assets/brand/toast-projects-harbour.png' ); ?>" alt="Original TOAST pixel art of the moonlit Vancouver harbour, with Canada Place's five sails, mountains, a crescent moon and reflections across Burrard Inlet." width="640" height="360" fetchpriority="high" decoding="async">
+                <figcaption>Burrard Inlet / Canada Place <span>TOAST//VISUALS</span></figcaption>
+            </figure>
             <nav class="projects-actions" aria-label="Jump to project collections">
-                <a class="pixel-button" href="#featured-projects">Featured</a>
-                <a class="pixel-button" href="#vancouver-projects">Vancouver</a>
-                <a class="pixel-button" href="#music-ai-projects">Sound / Film</a>
-                <a class="pixel-button" href="#systems-projects">Systems</a>
-                <a class="pixel-button" href="#experiments-projects">Experiments</a>
+                <a class="projects-link" href="#featured-projects">Featured</a>
+                <a class="projects-link" href="#vancouver-projects">Vancouver</a>
+                <a class="projects-link" href="#music-ai-projects">Sound / Film</a>
+                <a class="projects-link" href="#systems-projects">Systems</a>
+                <a class="projects-link" href="#experiments-projects">Experiments</a>
             </nav>
         </section>
 
@@ -337,7 +363,6 @@ $project_sections = [
         <?php foreach ( $project_sections as $section ) : ?>
             <section id="<?php echo esc_attr( $section['id'] ); ?>" class="projects-section projects-section--selected" aria-labelledby="<?php echo esc_attr( $section['id'] . '-title' ); ?>">
                 <div class="projects-section-header">
-                    <p class="projects-section__kicker">SELECTED PROJECTS</p>
                     <h2 id="<?php echo esc_attr( $section['id'] . '-title' ); ?>" class="pixel-font"><?php echo esc_html( $section['title'] ); ?></h2>
                     <p><?php echo esc_html( $section['intro'] ); ?></p>
                 </div>
@@ -351,8 +376,8 @@ $project_sections = [
             <h2 id="projects-final-title" class="pixel-font">The build log stays open.</h2>
             <p>Some work ships as code. Some work belongs on stage. Some becomes a field note when the experiment is over. The repositories show the systems; the journal shows what happened while making them.</p>
             <div class="projects-actions">
-                <a class="pixel-button" href="https://github.com/suzyeaston" target="_blank" rel="noopener noreferrer">Explore GitHub</a>
-                <a class="pixel-button" href="<?php echo esc_url( $project_url( 'blog' ) ); ?>">Read Meanwhile</a>
+                <a class="projects-link" href="https://github.com/suzyeaston" target="_blank" rel="noopener noreferrer">Explore GitHub</a>
+                <a class="projects-link" href="<?php echo esc_url( $project_url( 'blog' ) ); ?>">Read Meanwhile</a>
             </div>
         </section>
     </div>

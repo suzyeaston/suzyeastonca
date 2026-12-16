@@ -144,3 +144,34 @@ test("civic projects describe the expanded outage archive and neighbourhood cale
   assert.match(page, /does not claim comprehensive coverage/);
   assert.match(page, /docs\/vancouver-events-unified-hub\.md/);
 });
+
+test("arcade layout separates body copy from the display font and preserves build notes", () => {
+  const css = read("style.css");
+  assert.match(css, /\.projects-page :is\(p, li, summary, figcaption\)\s*\{[^}]*font-family: var\(--projects-body\);[^}]*font-size: 16px;[^}]*background: transparent;/);
+  assert.match(css, /\.projects-page :is\(h1, h2, h3\)\s*\{[^}]*font-family: var\(--projects-pixel\);[^}]*background: transparent;/);
+  assert.match(page, /<details class="projects-card__details">\s*<summary>Build notes<\/summary>/);
+  assert.match(css, /\.projects-grid\s*\{[^}]*repeat\(2, minmax\(0, 1fr\)\)/);
+  assert.match(css, /\.projects-grid--featured\s*\{[^}]*repeat\(3, minmax\(0, 1fr\)\)/);
+  assert.match(css, /@media \(max-width: 700px\)[\s\S]*?\.projects-grid--featured\s*\{[^}]*grid-template-columns: minmax\(0, 1fr\)/);
+  assert.match(css, /:focus-visible/);
+  assert.doesNotMatch(page, /class="pixel-button"/);
+});
+
+test("the TOAST artwork is local, responsive, lightweight, and included in production deployments", () => {
+  const manifest = read("scripts/theme_deploy_manifest.py");
+  const css = read("style.css");
+  assert.match(page, /<figure class="projects-hero__art">[\s\S]*?toast-projects-harbour\.png[\s\S]*?width="640" height="360"/);
+  assert.match(page, /<figure class="projects-card__art">[\s\S]*?esc_attr\( \$project\['art_alt'\] \)[\s\S]*?loading="lazy"/);
+  assert.match(css, /image-rendering: pixelated/);
+  for (const scene of ["harbour", "window", "gastown", "hastings"]) {
+    const asset = "assets/brand/toast-projects-" + scene + ".png";
+    const buffer = fs.readFileSync(path.join(root, asset));
+    assert.equal(buffer.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
+    assert.equal(buffer.readUInt32BE(16), 640);
+    assert.equal(buffer.readUInt32BE(20), 360);
+    assert.ok(buffer.length < 30_000, asset + " should remain lightweight");
+    assert.ok(manifest.includes('"' + asset + '"'), asset + " deploys");
+    if (scene !== "harbour") assert.ok(page.includes("'art' => '" + scene + "'"));
+  }
+  assert.match(read("scripts/build_projects_art.py"), /v\.makeScene/);
+});
