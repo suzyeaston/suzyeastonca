@@ -624,15 +624,23 @@ support and device memory use need local QA.
 
 The **Location / film set** menu in TOAST//VISUALS now offers:
 
-- **Waterfront Station / Station East:** red masonry, arched glazing, Ionic
-  columns and three rounded entrance canopies; The Landing and an open harbour
-  gap. Rain, moving lights and reflections.
-- **Water Street / Steam Clock:** heritage brick buildings, street lamps,
-  overhead wires, illuminated clock, rising steam and rainy street.
-- **Gastown / late-night window:** an imagined intimate heritage storefront
-  scene with a solitary musician, amber lamp, book and steaming cup.
-- **Hastings / Woodward's:** red-framed W43 glass shaft, elevated W sign,
-  Dominion Building's red/cream façade and green mansard crown.
+- **Waterfront Station / Station East:** a view across West Cordova with
+  grouped Ionic columns, upper sash windows, the historic railway inscription
+  and three central domed entrances. The Landing and surface lot sit to the
+  east; portrait framing crops toward the entrance.
+- **Water Street / Steam Clock:** the northwest corner at Water and Cambie.
+  Oblique heritage storefront elevations, pavers, bulb strands, multi-globe
+  lamps and an elevated sidewalk apron. Two faces of the clock are visible,
+  with a brass/glass mechanism, five whistles and animated steam.
+- **Gastown / late-night window:** fictional pixel portrait inspired by Suzy
+  (blue-tipped hair, over-ear headphones), an amber lamp, spinning vinyl
+  highlight, tonearm, record sleeves, and a mug with coffee steam. It is not
+  a photograph, exact likeness, or depiction of her real residence.
+- **Hastings / Woodward's:** an interpretation from Victory Square, with the
+  tall thirteen-storey Dominion Building at the west and a distinct historic
+  Woodward's podium at Abbott. The W sits on an open eight-level red steel
+  truss above the 1903/08 building, separate from the W43 glazed flatiron
+  tower behind it. The street runs across the foreground.
 - **Canada Place / Burrard Inlet:** five white sail forms, compressed North
   Shore mountain panorama, ferry-like boat, distant skyline and rippling water.
 - **Vancouver after dark · film route:** cycles through those five sets at
@@ -647,8 +655,21 @@ adapts the simulator's architecture from
 [`gastown-waterfront-skyline.js`](../../../js/gastown-waterfront-skyline.js),
 [`gastown-harbour-vista.js`](../../../js/gastown-harbour-vista.js) and
 [`gastown-authoring.md`](../../../docs/gastown-authoring.md), revision
-815fed6ac9d90b7be4afe95c3cbdf493cbf051f1. Boat, weather, window character,
-perspective and distances are imaginative, not live conditions. A 4-plate
+815fed6ac9d90b7be4afe95c3cbdf493cbf051f1. The landmark fidelity pass also consults the
+[AIBC walking tour guide](https://aibc.ca/wp-content/uploads/2017/06/AIBC-Architectural-Walking-Tours-Backgrounder-Vancouver.pdf)
+(NW Water/Cambie corner), the
+[City heritage by-law 4837](https://bylaws.vancouver.ca/4837c.PDF)
+(separate W and open A-frame tower), the
+[Vancouver Heritage Foundation Dominion record](https://www.heritagesitefinder.ca/location/207-w-hastings-st-vancouver-bc/)
+(13-storey tower and curved mansard), and
+[The Station exterior](https://www.cadillacfairview.com/office/properties/the-station/)
+and [Woodward's redevelopment photos](https://www.itc-group.com/portfolio/woodwards-redevelopment-project).
+Artwork is still stylized and not survey-accurate; no source photos are
+embedded. Boat, weather, window character, perspective and distances are
+imaginative, not live conditions. Harbour artwork is unchanged, with
+pixel-hash regression tests in all three frame shapes. Old visual scores
+retain their scene/seed settings but the four revised sets now render the
+updated artwork. A 4-plate
 indexed background cache and cached envelopes keep animation work bounded;
 city art uses 360 × 640 native portrait pixels (twice the old internal
 resolution) with 32 colours. Original PNG/MP4 dimensions remain unchanged.
