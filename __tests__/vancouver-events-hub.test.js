@@ -86,7 +86,7 @@ test("homepage and Projects navigate to one hub without removing older source pa
   assert.match(home, /Vancouver Events/);
   assert.match(home, /home_url\( '\/vancouver-events\/' \)/);
   assert.match(projects, /Vancouver Events \/ Unified Calendar/);
-  assert.match(projects, /Ten configured automated source adapters/);
+  assert.match(projects, /Configured automated sources.*separate from the larger browse-only venue directory/);
   assert.match(legacyTech, /Browse all Vancouver events/);
   assert.match(legacyCulture, /All Vancouver events/);
   assert.match(tech, /\/vancouver-tech-events\//);
