@@ -219,14 +219,14 @@ the timeline remains in memory. Each take is available on its own lane:
   attenuated only if needed to keep sample peaks at or below −1 dBFS.
 - **EXPORT TIMING JSON** records sample rate, master cycle frames, total
   frames, duration, and each clip's frame/second offset, length, repeat
-  count and track settings. It is a cue sheet for future video sync, not
-  a video file or a self-contained project. Export the audio separately.
+  count and track settings, plus the visual track and effective scene per cycle.
+  It is a cue sheet, not a video file or a self-contained project.
 
 No new model or cloud service is involved. Arrangement references active
 takes: deleting a take removes its placements, and New Jam/refresh clears
-the timeline. Export before restarting. This is a bounded first editor,
-not yet a persistent project format, video renderer, or arbitrary beat-level
-DAW. Test actual Chrome drag/drop, audio output and memory on the Mac.
+the active timeline. Save a named bank to retain the arrangement. This is
+a bounded cycle-based editor, not an arbitrary beat-level DAW. Test actual
+Chrome drag/drop, audio output and memory on the Mac.
 
 
 ## AI audio quality / click diagnosis
@@ -511,7 +511,7 @@ has no 100-sample cap.
   LAYER** to retain AI grouping instead of importing them as human/import audio.
 - **OPEN SAVED MIXER** restores the last explicitly saved mixer snapshot:
   loop clock, source/voice/AI tracks, gains, mutes, solos, master, loop switch,
-  title and notes. It fetches and validates each WAV before replacing the
+  title, notes and the saved audio/film arrangement (if present). It fetches and validates each WAV before replacing the
   current jam, asks before replacing existing live tracks, and never starts
   inference or playback automatically. A missing or damaged sample leaves
   the existing jam intact. The original sample lineage is retained in the
@@ -520,7 +520,7 @@ has no 100-sample cap.
   are not reconstructible unless separately saved.
 - Save again into an existing bank to update the saved mixer snapshot while
   preserving its existing members. The app does not restore the old full
-  score event ledger, arrangement or live microphone configuration; export
+  score event ledger or live microphone configuration; export
   those separately. Individual/automatic saves still go to the global
   library until added to a named bank.
 
@@ -589,10 +589,10 @@ Closing the tab stops its animation loop. No new AI model is loaded.
 - Visual score schema v3 includes animation settings and the per-take
   envelope bins. Video and still export events record the format and timing.
 
-Visual settings, PNGs and videos are not yet automatically archived with named
-soundbanks, and there is no visual-score import/restore UI. Export the score
-and media before refreshing, and save your jam to a named bank if you want its
-audio back later. The renderer does not change musical mixer routing or model
+The editable audio and film arrangement, including fallback visual settings,
+is archived when saving a named bank. Rendered PNGs and videos are not
+automatically archived, and there is no standalone visual-score import UI.
+Export the score and media separately. The renderer does not change musical mixer routing or model
 inputs.
 
 ### Import prerecorded audio directly into Arrangement
@@ -683,4 +683,30 @@ The GIF stays at native pixel resolution, with no external encoder or image
 model. Use **Export video** for audio and the complete arrangement. Both are
 local, and require stopped transport. GIF encoding is intentionally simple
 and files may be larger than more aggressively compressed GIFs. Save your
-media separately; soundbanks do not yet automatically archive visuals.
+media separately; soundbanks archive film settings and placements, not rendered media.
+
+### Arrange the film alongside music
+
+- Open **Arrangement** after recording or importing a take. The purple
+  **Visual track / Film preview** sits above the audio lanes, on their clock.
+- Pick a scene, palette, world seed and optional words. Set the starting
+  cycle and number of cycles to hold it, then **Add scene** (or click an
+  empty visual cell). Select a block to edit and Apply, Duplicate or Remove;
+  drag it to an empty cycle to move it. Only one scene can occupy a cycle.
+- Choose the film's frame shape and fallback location for unassigned cycles.
+  A route clip starts its route at its own first cycle; its subsequent cycles
+  follow the route order. Other scenes hold their location and animate with
+  the existing audio-reactive renderer. Cuts occur at exact cycle boundaries.
+- Click a ruler cycle or a scene block to see its first frame. Play Arrangement
+  to watch the scenes follow the audio clock. From Visuals, **Add scene to
+  arrangement** places the selected scene at the chosen arrangement cycle.
+- **Export video + audio** opens Visuals and records the full arrangement
+  from beginning to end (including its visual edits). Browser-supported
+  MP4/WebM uses the existing real-time recorder. GIF remains one silent cycle.
+  Both timing JSON and visual-score JSON include frame offsets and scene choices.
+- Save a named soundbank again after edits. Opening its saved mixer restores
+  audio placements and editable film choices, without saving rendered video.
+  Older banks remain readable; banks saved before this feature have no timeline.
+- First version uses procedural scene clips, not imported MP4 footage, multiple
+  video lanes, arbitrary frame-level edits or crossfades. The existing bounds
+  (64 cycles / 120 seconds and 128 audio clips) still apply.
