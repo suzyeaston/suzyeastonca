@@ -199,6 +199,17 @@ function retro_game_music_theme_scripts() {
         );
     }
 
+    // Original TOAST visuals, only for the Projects portfolio.
+    if ( is_page_template( 'page-projects.php' ) ) {
+        $projects_renderer = '/assets/js/toast-projects-renderer.js';
+        $projects_motion = '/assets/js/projects-motion.js';
+        $projects_dir = get_template_directory();
+        if ( is_file( $projects_dir . $projects_renderer ) && is_file( $projects_dir . $projects_motion ) ) {
+            wp_enqueue_script( 'toast-projects-renderer', get_template_directory_uri() . $projects_renderer, [], filemtime( $projects_dir . $projects_renderer ), true );
+            wp_enqueue_script( 'projects-motion', get_template_directory_uri() . $projects_motion, [ 'toast-projects-renderer' ], filemtime( $projects_dir . $projects_motion ), true );
+        }
+    }
+
     // Game & piano scripts
     wp_enqueue_script('piano-script', get_template_directory_uri() . '/js/piano-script.js', [], '1.0.1', true);
     wp_enqueue_script('bio-sections', get_template_directory_uri() . '/js/bio-sections.js', [], '1.0.0', true);
