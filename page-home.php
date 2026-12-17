@@ -6,12 +6,27 @@ get_header();
 <main id="homepage-content" class="home-layout home-arcade-layout">
 
     <section class="home-yvr-radar-deck" aria-labelledby="home-hero-title" data-arcade-hero>
-        <header class="home-yvr-radar-deck__mast">
-            <p class="home-yvr-radar-deck__kicker pixel-font"><?php echo esc_html( 'music // software // human imagination' ); ?></p>
-            <h1 id="home-hero-title" class="home-yvr-radar-deck__title pixel-font"><?php echo esc_html( 'SUZY EASTON' ); ?></h1>
-        </header>
-
-        <?php get_template_part( 'parts/home-hero-pitch' ); ?>
+        <div class="home-pixel-hero">
+            <div class="home-pixel-hero__copy">
+                <header class="home-yvr-radar-deck__mast">
+                    <p class="home-yvr-radar-deck__kicker pixel-font"><?php echo esc_html( 'music // software // human imagination' ); ?></p>
+                    <h1 id="home-hero-title" class="home-yvr-radar-deck__title pixel-font"><?php echo esc_html( 'SUZY EASTON' ); ?></h1>
+                </header>
+                <?php get_template_part( 'parts/home-hero-pitch' ); ?>
+            </div>
+            <figure class="home-pixel-hero__art home-pixel-loop" data-home-motion>
+                <img
+                    src="<?php echo esc_url( get_template_directory_uri() . '/assets/brand/home-suzy-harbour.png' ); ?>"
+                    data-motion-src="<?php echo esc_url( get_template_directory_uri() . '/assets/brand/home-suzy-harbour.gif' ); ?>"
+                    width="352" height="352" decoding="async"
+                    alt="Pixel-art portrait of Suzy Easton with her bass guitar on the Vancouver waterfront, wearing a black hockey jersey with red and gold trim, with mountains and Canada Place across the moonlit harbour."
+                />
+                <figcaption class="home-pixel-loop__caption">
+                    <span>Burrard Inlet / after dark</span>
+                    <button class="home-pixel-loop__toggle" type="button" data-home-motion-toggle aria-label="Pause harbour animation" hidden>Pause animation</button>
+                </figcaption>
+            </figure>
+        </div>
 
         <?php get_template_part( 'parts/home-lousy-outages' ); ?>
 
@@ -70,3 +85,4 @@ get_header();
 </main>
 
 <?php get_footer(); ?>
+
