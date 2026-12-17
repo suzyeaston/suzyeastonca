@@ -1079,3 +1079,100 @@
 .home-yvr-radar-deck .home-gastown-spotlight h2 { font-family:"Press Start 2P",monospace; font-size:clamp(1rem,2.3vw,1.9rem); line-height:1.55; letter-spacing:0; }
 .home-yvr-radar-deck :is(.home-gastown-spotlight,.home-mission-card--meanwhile-spotlight,.home-yvr-radar-deck__pitch) :is(h2,h3,p,span,time) { background-color:transparent; }
 @media(max-width:650px){ .home-event-radar__item--lead { grid-column:auto; } }
+
+
+/* A compact album-cover-like opening to the city, without pushing the
+   status console into a separate section. Static poster and GIF have
+   identical dimensions, so playback never shifts the layout. */
+#homepage-content .home-pixel-hero {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 260px);
+  align-items: center;
+  gap: clamp(.85rem, 2.25vw, 1.5rem);
+  padding: clamp(.2rem, 1vw, .65rem);
+}
+#homepage-content .home-pixel-hero__copy {
+  min-width: 0;
+  display: grid;
+  gap: .9rem;
+}
+#homepage-content .home-pixel-hero .home-yvr-radar-deck__mast {
+  align-items: flex-start;
+  text-align: left;
+}
+#homepage-content .home-pixel-hero .home-yvr-radar-deck__title {
+  font-size: clamp(1.4rem, 3.65vw, 2.42rem);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+#homepage-content .home-pixel-hero .home-yvr-radar-deck__pitch {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  align-items: flex-start;
+  text-align: left;
+  box-sizing: border-box;
+}
+#homepage-content .home-pixel-hero .home-yvr-radar-deck__pitch-tags { justify-content: flex-start; }
+#homepage-content .home-pixel-hero__art {
+  min-width: 0;
+  margin: 0;
+  border: 1px solid #416c7e;
+  padding: .35rem;
+  background: #090f1b;
+  box-shadow: 3px 3px 0 #03060b;
+}
+#homepage-content .home-pixel-loop img {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+}
+#homepage-content .home-pixel-hero__art img { aspect-ratio: 1; }
+#homepage-content .home-pixel-loop__caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .4rem;
+  padding: .45rem .2rem .2rem;
+  font: .63rem/1.35 ui-monospace, Menlo, monospace;
+  color: #b4deee;
+}
+#homepage-content .home-pixel-loop__toggle {
+  border: 1px solid #416c7e;
+  background: #142333;
+  color: #e4f7ff;
+  padding: .3rem .45rem;
+  font: inherit;
+  cursor: pointer;
+}
+#homepage-content .home-pixel-loop__toggle[hidden] { display: none; }
+#homepage-content .home-pixel-loop__toggle:focus-visible {
+  outline: 2px solid #ffc476;
+  outline-offset: 2px;
+}
+#homepage-content .home-gastown-spotlight__visuals { min-width: 0; }
+#homepage-content .home-gastown-spotlight__visuals .home-gastown-spotlight__pixel-art {
+  aspect-ratio: 16 / 9;
+  background: #111322;
+  border-radius: 2px;
+}
+#homepage-content .home-gastown-spotlight__lookout { margin-top: .6rem; }
+#homepage-content .home-gastown-spotlight__lookout summary {
+  cursor: pointer;
+  color: #b5e8e2;
+  font: .75rem/1.5 ui-monospace, Menlo, monospace;
+}
+#homepage-content .home-gastown-spotlight__lookout[open] > figure { margin-top: .5rem; }
+@media (max-width: 820px) {
+  #homepage-content .home-pixel-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 195px); }
+}
+@media (max-width: 580px) {
+  #homepage-content .home-pixel-hero { grid-template-columns: minmax(0, 1fr); }
+  #homepage-content .home-pixel-hero .home-yvr-radar-deck__mast,
+  #homepage-content .home-pixel-hero .home-yvr-radar-deck__pitch { align-items: center; text-align: center; }
+  #homepage-content .home-pixel-hero .home-yvr-radar-deck__pitch-tags { justify-content: center; }
+  #homepage-content .home-pixel-hero__art { width: min(100%, 216px); justify-self: center; box-sizing: border-box; }
+}
