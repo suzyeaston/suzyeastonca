@@ -38,6 +38,10 @@ Revision prompt (condensed):
 > Keep the camera, figure, and skyline stable, with subtle animation in water
 > reflections and lights. No labels, text or logo.
 
+A follow-up ImageGen correction removed the extra tuner-like post and
+kept exactly four cloverleaf tuning keys and four corresponding circular
+posts in a single row. The headstock was visually checked on every frame.
+
 The art is a stylized interpretation of the supplied photograph, not a
 surveyed skyline. The responsive square layout and playback behavior remain
 unchanged.
