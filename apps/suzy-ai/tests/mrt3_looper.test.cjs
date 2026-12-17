@@ -956,3 +956,94 @@ test("film lane edits, seeks, duplicates and drag-moves a scene without changing
  run("clearArrangement()");
  assert.equal(run("filmClips.length"),0);assert.equal(run("voiceLayers.length"),1);
 });
+
+test("MOSAIC uses the existing vocal worklet start and only commits video after a usable voice take",async()=>{
+ const {run}=stageHarness();
+ run('const videoEvents=[];const armVideo=(at,span)=>{videoEvents.push(["arm",at,span]);return {finish:id=>videoEvents.push(["finish",id]),cancel:()=>videoEvents.push(["cancel"])};};');
+ await run("overdub(armVideo)");
+ assert.equal(run("videoEvents[0][1]"),run("voiceTake.plan.start"));assert.equal(run("videoEvents[0][2]"),4);
+ run('cancelVoiceTake();refresh()');assert.equal(run("videoEvents.at(-1)[0]"),"cancel");
+ await run("overdub(armVideo)");
+ run('voiceTake.node.port.onmessage({data:{type:"complete",frames:192000,data:new Float32Array(192000),peak:0,missing:0}})');
+ assert.equal(run("videoEvents.at(-1)[0]"),"cancel");assert.equal(run("voiceLayers.length"),0);
+ await run("overdub(armVideo)");
+ run('voiceTake.node.port.onmessage({data:{type:"complete",frames:192000,data:new Float32Array(192000).fill(.1),peak:.1,missing:0}})');
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(run("videoEvents.at(-1)[0]"),"finish");assert.equal(run("videoEvents.at(-1)[1]"),"Voice 1");
+ assert.equal(run("voiceLayers.length"),1);assert.equal(run("nodes.length"),2);
+});
+
+test("MOSAIC adaptive layout supports more than nine clips and stays inside each frame",()=>{
+ const {layout,phase,fits,BUDGET,tone}=require("../suzy_ai/music/mrt3_mosaic.js");
+ for(const [w,h] of [[960,540],[540,960],[720,720]])for(const n of [1,4,9,10,24,64]){
+  const boxes=layout(n,w,h);assert.equal(boxes.length,n);
+  for(const b of boxes)assert.ok(b.x>=0&&b.y>=0&&b.x+b.w<=w+.001&&b.y+b.h<=h+.001&&b.w>0&&b.h>0);
+  for(let i=0;i<n;i++)for(let j=0;j<i;j++){const a=boxes[i],b=boxes[j];assert.ok(a.x+a.w<=b.x+.001||b.x+b.w<=a.x+.001||a.y+a.h<=b.y+.001||b.y+b.h<=a.y+.001);}
+ }
+ assert.equal(phase(9.5,4),1.5);assert.equal(phase(8,4),0);
+ assert.ok(fits(BUDGET-1,1));assert.ok(!fits(BUDGET,1));assert.ok(!fits(0,0));
+ assert.deepEqual(tone("unknown"),tone("neutral"));assert.notDeepEqual(tone("air"),tone("warm"));
+});
+
+test("MOSAIC video capture passes a silent camera stream, cancels safely, and stores only completed video",async()=>{
+ const {Deck}=require("../suzy_ai/music/mrt3_mosaic.js");
+ const before=global.MediaRecorder,records=[];
+ class Encoder{
+  constructor(stream){this.stream=stream;this.state="inactive";this.mimeType="video/webm";records.push(this);}
+  start(){this.state="recording";}
+  stop(){this.state="inactive";this.ondataavailable?.({data:new Blob(["clip"])});this.onstop?.();}
+ }
+ global.MediaRecorder=Encoder;
+ try{
+  const stream={getTracks:()=>[{kind:"video"}]},clock={currentTime:1},deck=new Deck({context:()=>clock});
+  deck.camera=stream;deck.refresh=()=>{};deck.status=()=>{};const saved=[];
+  deck.add=async(...args)=>saved.push(args);
+  let cap=deck.arm(2,4,true);cap.cancel();assert.equal(deck.capture,null);assert.equal(records.length,0);
+  cap=deck.arm(1,4,true);await new Promise(resolve=>setTimeout(resolve,10));
+  assert.equal(records.length,1);assert.equal(records[0].stream,stream);
+  await cap.finish("Voice 3");assert.equal(saved.length,1);assert.equal(saved[0][2],4);assert.equal(saved[0][3],"Voice 3");
+  cap=deck.arm(1,4,true);await new Promise(resolve=>setTimeout(resolve,10));cap.cancel();
+  assert.equal(saved.length,1);assert.equal(deck.capture,null);
+ }finally{global.MediaRecorder=before;}
+});
+
+test("MOSAIC export connects one frozen soundtrack to the movie stream, not camera or monitor audio",async()=>{
+ const {Deck}=require("../suzy_ai/music/mrt3_mosaic.js");
+ const oldRecorder=global.MediaRecorder,oldStream=global.MediaStream;
+ let rec;class Encoder{
+  static isTypeSupported(t){return t==="video/webm";}
+  constructor(stream,{mimeType}){this.stream=stream;this.mimeType=mimeType;this.state="inactive";rec=this;}
+  start(){this.state="recording";}
+  stop(){this.state="inactive";this.ondataavailable?.({data:new Blob(["movie"])});this.onstop?.();}
+ }
+ global.MediaRecorder=Encoder;global.MediaStream=class{constructor(tracks){this.tracks=tracks;}};
+ try{
+  const track=kind=>({kind,stopped:false,stop(){this.stopped=true;}}),video=track("video"),audio=track("audio");
+  const picture={getVideoTracks:()=>[video],getTracks:()=>[video]},sound={getAudioTracks:()=>[audio],getTracks:()=>[audio]};
+  const node={connect(dest){this.dest=dest;},start(){},stop(){},disconnect(){}},audioDest={stream:sound};
+  const clock={currentTime:5,resume:async()=>{},createMediaStreamDestination:()=>audioDest,createBufferSource:()=>node};
+  const frozen={duration:4},downloads=[],deck=new Deck({context:()=>clock,state:()=>({canExport:true}),audio:()=>frozen,download:(...args)=>downloads.push(args)});
+  deck.clips=[{visible:true,video:{pause(){}}}];deck.settings=()=>({format:"landscape"});deck.refresh=()=>{};deck.status=()=>{};deck.paint=()=>{};
+  deck.el=id=>id==="mosaicExportMode"?{value:"mix"}:{captureStream:()=>picture};
+  await deck.export();assert.deepEqual(rec.stream.tracks,[video,audio]);assert.equal(node.buffer,frozen);assert.equal(node.dest,audioDest);
+  node.onended();assert.equal(deck.job,null);assert.equal(downloads[0][1],"TOAST-mosaic-mix.webm");assert.ok(video.stopped&&audio.stopped);
+  await deck.export();deck.cancelExport();assert.equal(downloads.length,1);
+ }finally{global.MediaRecorder=oldRecorder;global.MediaStream=oldStream;}
+});
+
+test("voice tone and single-tap echo print through the same capture limiter with natural bypass",()=>{
+ const {run,sand}=stageHarness();sand.ToastMosaic=require("../suzy_ai/music/mrt3_mosaic.js");
+ run(`const links=[];const param=()=>({value:0,setTargetAtTime(x){this.value=x}});
+ const node=name=>({name,gain:param(),frequency:param(),delayTime:param(),connect(other){links.push([name,other.name]);return other;}});
+ let seq=0;ctx.createBiquadFilter=()=>node("filter"+(++seq));ctx.createGain=()=>node("gain"+(++seq));ctx.createDelay=()=>node("delay");ctx.createConvolver=()=>node("reverb");
+ voiceSession={fx:node("voice"),limiter:node("limiter"),fxMeter:node("capture")};
+ connectVoiceColour(ctx,voiceSession);connectVoiceSpace(ctx,voiceSession);
+ $("voiceTone").value="neutral";$("voiceEcho").value="0";setVoiceColour();`);
+ assert.equal(run("voiceSession.toneDry.gain.value"),1);assert.equal(run("voiceSession.toneWet.gain.value"),0);assert.equal(run("voiceSession.echoGain.gain.value"),0);
+ run('$("voiceTone").value="air";$("voiceEcho").value="20";setVoiceColour();');
+ assert.equal(run("voiceSession.toneHP.frequency.value"),100);assert.equal(run("voiceSession.toneHigh.gain.value"),3);assert.equal(run("voiceSession.echoGain.gain.value"),.2);
+ assert.equal(run("voiceSession.toneDry.gain.value"),0);assert.equal(run("voiceSession.toneWet.gain.value"),1);
+ assert.equal(run("links.some(([a,b])=>a===voiceSession.echoGain.name&&b==='limiter')"),true);
+ assert.equal(run("links.some(([a,b])=>a===voiceSession.echoGain.name&&b==='delay')"),false);
+ assert.equal(run("links.some(([a,b])=>a==='limiter'&&b==='capture')"),true);
+});

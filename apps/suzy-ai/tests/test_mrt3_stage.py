@@ -82,6 +82,7 @@ class StageTests(unittest.TestCase):
     def test_vocal_worklets_served_locally(self):
         for path, expected in (("/toaster/mrt3-looper.js", b"nextBoundary"),
                                ("/toaster/mrt3-visuals.js", b"makeScene"),
+                               ("/toaster/mrt3-mosaic.js", b"class Deck"),
                                ("/toaster/vocal-fx-worklet.js", b"suzy-voice-fx"),
                                ("/toaster/vocal-capture.js", b"suzy-vocal-capture")):
             with self.subTest(path=path):
@@ -130,7 +131,11 @@ class StageTests(unittest.TestCase):
         self.assertIn("v.trim.connect(v.dryGain).connect(v.monitorLimiter)", page)
         self.assertIn("v.monitor.gain.value=0", page)
         self.assertIn("const fx=voiceSession.fxMeter", page)
-        self.assertIn("v.fx.connect(v.reverb).connect(v.spaceWet).connect(v.limiter)", page)
+        self.assertIn("input.connect(v.reverb).connect(v.spaceWet).connect(v.limiter)", page)
+        self.assertIn("const input=v.toneMix||v.fx", page)
+        self.assertIn("v.echoGain.connect(v.limiter)", page)
+        self.assertIn('id="mosaicDeck"', page)
+        self.assertIn('id="voiceTone"', page)
         self.assertIn("v.limiter.connect(v.fxMeter)", page)
 
     def test_authorization(self):

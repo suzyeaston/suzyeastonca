@@ -710,3 +710,47 @@ media separately; soundbanks archive film settings and placements, not rendered 
 - First version uses procedural scene clips, not imported MP4 footage, multiple
   video lanes, arbitrary frame-level edits or crossfades. The existing bounds
   (64 cycles / 120 seconds and 128 audio clips) still apply.
+
+### MOSAIC // VIDEO PERFORMANCE (experimental local deck)
+
+Open **MOSAIC // VIDEO PERFORMANCE** in Live Jam. This is part of the MRT3
+studio, not a change to the independent public Loop Lab or MOSAIC site.
+
+- Enable voice in the voice instrument, choose Natural/Dry or Choir,
+  and choose reverb, tone (Natural, Warm Velvet, Air or Radio) and slap echo.
+  Tone/echo are printed into new voice takes by the existing FX capture
+  meter. Natural + 0% echo has a unity direct path. The monitor's dry
+  input test still bypasses effects. Use headphones.
+- Enable camera explicitly, then **VOICE + VIDEO**. The normal render-thread
+  voice capture establishes or follows the master loop. Camera video starts
+  against the same scheduled boundary, without recording mic audio; it is
+  retained on a successful vocal capture. If video fails, the independent
+  vocal take remains in the mixer. **VIDEO ONLY** requires a running or
+  startable audio loop and creates a silent clip without taking an audio slot.
+- Import local videos (their audio is intentionally ignored). Add more
+  picture clips as needed: no 2×2/3×3 or fixed-count limit, but a 96 MiB
+  compressed clip budget and 120s-per-import guard protect the 8 GB Mac.
+  Hide clips when decoding becomes heavy. Download originals before
+  removing clips or refreshing. Picture clips are session-memory-only,
+  not part of named-bank snapshots or IndexedDB; starting a new audio jam
+  retains the picture collection. Removing footage does not remove audio.
+- Select one of TOAST's existing procedural Vancouver backgrounds, a black
+  stage, framing/ghost blend/neon contrast and a landscape/portrait/square
+  canvas. These are layered compositions, not segmentation or virtual
+  replacement of the room behind the singer.
+- Stop playback; export one mix cycle or the entire existing audio
+  arrangement, with visible videos repeating over the selected animated
+  world. It snapshots the current mixer/arrangement audio and captures the
+  canvas with that single PCM soundtrack (MP4 if supported, WebM fallback).
+  No camera soundtrack, no second Magenta stream, no external files/API.
+  The visual deck does not yet place individual camera clips on arrangement
+  cycles, automate cuts, or store video in the soundbank. Export is real
+  time, limited to 120s / 64 MiB, and requires a visible tab.
+- Browser MediaRecorder start/stop, video seek and compositor timing are
+  best-effort, not sample-accurate; camera encoding can lag the worklet
+  capture. Test on the 8 GB Mac with Scarlett, camera and Chrome before
+  relying on this for a performance. In particular, compare lip sync in a
+  second overdub and the movie, try more than nine short clips, check audio
+  only (no doubled mic), permission denial, cancellation, and camera
+  release on closing the deck or leaving the Live Jam view. Existing
+  audio limits (8 human/8 AI) are unchanged.

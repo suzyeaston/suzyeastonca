@@ -162,6 +162,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200, page.encode(), "text/html; charset=utf-8")
         assets = {"/toaster/mrt3-looper.js": "mrt3_looper.js",
                   "/toaster/mrt3-visuals.js": "mrt3_visuals.js",
+                  "/toaster/mrt3-mosaic.js": "mrt3_mosaic.js",
                   "/toaster/vocal-fx-worklet.js": "vocal-fx-worklet.js",
                   "/toaster/vocal-capture.js": "toaster_vocal_capture.js"}
         if self.path in assets:
