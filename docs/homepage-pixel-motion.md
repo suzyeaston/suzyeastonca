@@ -14,36 +14,37 @@ spotlight.
   ([profile README](https://github.com/suzyeaston/suzyeaston/blob/main/README.md)).
   The user supplied a screenshot for appearance reference; the new composition
   is not a copy of the hockey artwork.
-- Created with built-in ImageGen, 12 frames × 180 ms, 352 × 352, looping.
-  The still is the first frame exported to a PNG.
+- Revised December 16, 2026: Suzy supplied a photograph of downtown
+  Vancouver from across Burrard Inlet to correct the original illustration's
+  geographically inconsistent mountain backdrop. The image shows Canada
+  Place left of Harbour Centre, under open blue sky, with water reflections.
+  The revised artwork uses that view as its composition reference and keeps
+  the original illustrative portrait, bass, and jersey.
+- Created with built-in ImageGen: 12 frames × 150 ms, 352 × 352, infinite
+  loop. The still is the first composited frame exported to a PNG.
 - Assets: `assets/brand/home-suzy-harbour.gif` and
-  `assets/brand/home-suzy-harbour.png`.
+  `assets/brand/home-suzy-harbour.png`. The homepage uses a versioned
+  asset URL to prevent a cached first-edition image from being reused.
 
-Generation prompt:
+Revision prompt (condensed):
 
-> Create an original looping 8-bit pixel-art animated GIF for Suzy Easton's
-> personal website, taking the illustrated blond musician/goalie from the
-> GitHub banner as the character identity reference (ignore all browser/UI/text).
-> Wide landscape 16:9 or wider, cinematic pixel art like a classic moody retro
-> point-and-click adventure. Suzy in the foreground at Vancouver's seawall
-> harbour at night, short-to-medium tousled blonde hair with bangs, glasses,
-> black vintage hockey jersey with red and gold trim, holding a bass guitar
-> with shoulder strap instead of the hockey gear, resting against a railing
-> and looking across Burrard Inlet. Canada Place's five white sails, Harbour
-> Centre tower and layered North Shore mountains across blue-black water;
-> warm amber city windows, crescent moon, soft turquoise and gold reflections.
-> Rich but restrained dithering and clean large crisp square pixels, no smooth
-> gradients, no text or labels, no logo, no watermark. Keep camera, face,
-> guitar, buildings and framing locked throughout all frames; animate only
-> rippling water, twinkling small stars, slight hair movement and a subtle
-> boat crossing the water. One coherent seamless ambient loop with no cuts
-> or flash, quiet and dreamy. Original artwork, not a reproduction of the
-> GitHub scene. Make the character readable at thumbnail size and harbour
-> recognizable.
+> Edit the existing illustrated square artwork, not the interface. Preserve
+> the blonde bassist with glasses and black jersey with red and gold stripes,
+> a four-string bass and foreground railing. Replace the geography using the
+> supplied photo of Vancouver at blue hour: Canada Place's five white sails
+> on the left, tall rectangular office towers in the centre-right, Harbour
+> Centre's orange-lit saucer and mast on the right, full moon in open blue
+> sky and gold/cyan/pink water reflections. No mountains or snowy silhouettes.
+> Keep the camera, figure, and skyline stable, with subtle animation in water
+> reflections and lights. No labels, text or logo.
 
-ImageGen returned square art, so the layout uses it as an album-cover-like
-scene alongside the existing title and pitch. This is an artistic illustration,
-not a map or a surveyed view.
+A follow-up ImageGen correction removed the extra tuner-like post and
+kept exactly four cloverleaf tuning keys and four corresponding circular
+posts in a single row. The headstock was visually checked on every frame.
+
+The art is a stylized interpretation of the supplied photograph, not a
+surveyed skyline. The responsive square layout and playback behavior remain
+unchanged.
 
 ## Gastown loop
 

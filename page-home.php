@@ -16,10 +16,10 @@ get_header();
             </div>
             <figure class="home-pixel-hero__art home-pixel-loop" data-home-motion>
                 <img
-                    src="<?php echo esc_url( get_template_directory_uri() . '/assets/brand/home-suzy-harbour.png' ); ?>"
-                    data-motion-src="<?php echo esc_url( get_template_directory_uri() . '/assets/brand/home-suzy-harbour.gif' ); ?>"
+                    src="<?php echo esc_url( get_template_directory_uri() . '/assets/brand/home-suzy-harbour.png?v=2' ); ?>"
+                    data-motion-src="<?php echo esc_url( get_template_directory_uri() . '/assets/brand/home-suzy-harbour.gif?v=2' ); ?>"
                     width="352" height="352" decoding="async"
-                    alt="Pixel-art portrait of Suzy Easton with her bass guitar on the Vancouver waterfront, wearing a black hockey jersey with red and gold trim, with mountains and Canada Place across the moonlit harbour."
+                    alt="Pixel-art portrait of Suzy Easton with her bass guitar on the Vancouver waterfront, wearing a black hockey jersey with red and gold trim, with Canada Place and Harbour Centre across the moonlit harbour beneath a clear blue sky."
                 />
                 <figcaption class="home-pixel-loop__caption">
                     <span>Burrard Inlet / after dark</span>
