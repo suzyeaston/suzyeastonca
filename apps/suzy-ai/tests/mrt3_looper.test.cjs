@@ -1103,3 +1103,34 @@ test("movie compositor draws the decoded shared artwork at the requested sample-
  deck.paint(canvas,0,false,settings,[]);deck.paint(canvas,.15,true,settings,[]);
  assert.equal(drawn[0][0],frames[0]);assert.equal(drawn[1][0],frames[1]);
 });
+
+test("MOSAIC stage uses square non-overlapping slots in every format, including more than four",()=>{
+ const {stageLayout}=require("../suzy_ai/music/mrt3_mosaic.js");
+ for(const [w,h] of [[960,540],[540,960],[720,720]])for(const n of [1,4,5,10,24,64]){
+  const boxes=stageLayout(n,w,h);assert.equal(boxes.length,n);
+  for(const [i,a] of boxes.entries()){
+   assert.ok(a.x>=0&&a.y>=0&&a.x+a.w<=w&&a.y+a.h<=h&&a.w>0);assert.equal(a.w,a.h);
+   assert.equal(a.w,boxes[0].w);
+   for(const b of boxes.slice(0,i))assert.ok(a.x+a.w<=b.x+.001||b.x+b.w<=a.x+.001||a.y+a.h<=b.y+.001||b.y+b.h<=a.y+.001);
+  }
+  if(n===4){assert.equal(boxes[0].y,boxes[1].y);assert.equal(boxes[0].x,boxes[2].x);assert.ok(boxes[0].y<boxes[2].y);}
+ }
+});
+
+test("MOSAIC puts live camera and recorded clips on the same art stage without moving empty slots or exporting the live preview",()=>{
+ const {Deck,stageLayout}=require("../suzy_ai/music/mrt3_mosaic.js");
+ const drawn=[],ctx={fillRect(){},drawImage(...args){drawn.push({source:args[0],rect:args.slice(-4),alpha:this.globalAlpha});}},canvas={width:960,height:540,getContext:()=>ctx};
+ const makeVideo=()=>({readyState:2,videoWidth:640,videoHeight:360,duration:4,paused:true,currentTime:0,pause(){},play:async()=>{}});
+ const camera=makeVideo(),saved=makeVideo(),hidden=makeVideo(),art={};
+ const deck=new Deck({background(g,w,h){g.drawImage(art,0,0,w,h);}});
+ deck.camera={};deck.el=id=>{assert.equal(id,"mosaicCamera");return camera;};
+ deck.clips=[{slot:2,span:4,visible:true,video:saved},{slot:3,span:4,visible:false,video:hidden}];
+ const settings={scene:"harbour",format:"landscape",style:"ghost"},boxes=stageLayout(4,960,540),rect=i=>[boxes[i].x,boxes[i].y,boxes[i].w,boxes[i].h];
+ const preview=()=>deck.paint(canvas,1,true,settings,deck.clips.filter(c=>c.visible),deck.o.background,true);
+ preview();assert.deepEqual(drawn.map(d=>d.source),[art,saved,camera]);
+ assert.deepEqual(drawn[1].rect,rect(1));assert.deepEqual(drawn[2].rect,rect(0));assert.equal(drawn[2].alpha,.65);assert.equal(camera.currentTime,0);
+ drawn.length=0;deck.pendingSlot=4;preview();assert.deepEqual(drawn[2].rect,rect(3));
+ drawn.length=0;deck.paint(canvas,1,true,settings);assert.deepEqual(drawn.map(d=>d.source),[art,saved]);
+ assert.deepEqual(drawn[1].rect,rect(1));
+ drawn.length=0;deck.clips[0].visible=false;preview();assert.deepEqual(drawn.map(d=>d.source),[art,camera]);assert.deepEqual(drawn[1].rect,rect(3));
+});
