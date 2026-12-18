@@ -1177,3 +1177,42 @@ test("MOSAIC records clean by default, optionally prints the lower patch, and ke
  run('c.solo.onclick();c.reset.onclick();');assert.equal(run("voiceLayers[0].buffer===clean"),true);
  run('removeLayer(voiceLayers[0]);');assert.equal(run("mosaicAudioControls.size"),1);
 });
+
+test("all whole-second loop lengths through ten arm the shared clock; ten-second MOSAIC effects, pitch, mix and video stay full-length",async()=>{
+ const {run,sand}=stageHarness();
+ for(const seconds of [2,3,4,5,6,7,8,9,10]){
+  run('$("loopSeconds").value="'+seconds+'"');
+  await run('overdub(null,{source:"dry",slot:1})');
+  assert.equal(run("voiceTake.frames"),seconds*48000);run("cancelVoiceTake()");
+ }
+ assert.equal(run("phraseSeconds(11)"),4);assert.equal(run("phraseSeconds(5.5)"),4);
+ run('const events=[];const videoArm=(at,span)=>{events.push(span);return {finish(){},cancel(){}}};$("loopSeconds").value="10";');
+ await run('overdub(videoArm,{source:"dry",slot:1})');
+ assert.equal(run("events[0]"),10);
+ run('voiceTake.node.port.onmessage({data:{type:"complete",frames:480000,data:Float32Array.from({length:480000},(_,i)=>.2*Math.sin(i*.035)),peak:.2,missing:0}})');
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(run("durationFrames()"),480000);
+ run('setMosaicFX(voiceLayers[0],{reverb:20,chorus:10});transposeLayer(voiceLayers[0],false,1);');
+ assert.equal(run("voiceLayers[0].buffer.length"),480000);
+ assert.equal(run("mix().length"),480000);assert.equal(run('wav(mix()).byteLength'),44+480000*2*2);
+ assert.equal(run("ToastLooper.arrangementLimit(durationFrames(),rate)"),12);
+ assert.equal(run('document.getElementById("aiWindowNotice").hidden'),false);
+ assert.equal(run('nodes[1].buffer.length'),480000);
+ sand.mockCtx.decodeAudioData=async()=>run("voiceLayers[0].buffer");
+ assert.equal((await run("decode(new ArrayBuffer(0))")).length,480000);
+ await assert.rejects(run("decode(new ArrayBuffer(0),false,MODEL_INPUT_MAX)"),/8 seconds/);
+});
+
+test("MRT3 listening windows stay under eight seconds for every route without shortening the ten-second mix",()=>{
+ const {run}=stageHarness();
+ run('cycleFrames=480000;const long=allocate(1,480000);long.getChannelData(0).fill(.1,0,384000);long.getChannelData(0).fill(.6,384000);appendHuman(long,"Voice");');
+ for(const kind of ["human","mix","latest","track:V1"]){
+  const plan=run('inputPlan("'+kind+'")');assert.equal(plan.frames,384000);assert.equal(plan.cycleFrames,480000);
+  const input=run('renderInput("'+kind+'")');assert.equal(input.length,384000);assert.ok(Math.abs(input.getChannelData(0)[1000])<=.101);
+ }
+ run('const p=inputPlan("mix"),input=renderInput("mix",p),longRecord=generationRecord(p,wav(input),"strings","other","quiet");const response=allocate(1,384000);response.getChannelData(0).fill(.1);appendAI(response,"other","quiet","mix");');
+ assert.equal(run("longRecord.seconds"),8);assert.equal(run("longRecord.cycle_seconds"),10);
+ assert.equal(run("longRecord.input.bytes"),44+384000*4);assert.equal(run("mix().length"),480000);
+ assert.equal(run("pad(aiTakes[0].buffer,durationFrames()).getChannelData(0)[430000]"),0);
+ assert.ok(run("mix().getChannelData(0)[430000]")>.1);
+});
