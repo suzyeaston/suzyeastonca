@@ -135,3 +135,12 @@ test("film clips hold for their exact cycle ranges and route restarts within a c
  assert.throws(()=>V.validateFilmClips([{...clip,scene:"unknown"}],7),/settings/);
  assert.throws(()=>V.validateFilmClips([clip,{...route,id:1}],7),/fit/);
 });
+
+test("ten seconds of silent visual export accepts eighty frames with exact accumulated timing",()=>{
+ const frames=Array.from({length:80},()=>Uint8Array.of(0,1,1,0)),colors=["#000000","#ffffff"];
+ const bytes=V.encodeGIF(frames,2,2,colors,8);
+ let count=0,centiseconds=0;
+ for(let i=0;i<bytes.length-7;i++)if(bytes[i]===0x21&&bytes[i+1]===0xf9&&bytes[i+2]===4){count++;centiseconds+=bytes[i+4]+256*bytes[i+5];}
+ assert.equal(count,80);assert.equal(centiseconds,1000);
+ assert.throws(()=>V.encodeGIF([...frames,frames[0]],2,2,colors,8),/frame count/);
+});

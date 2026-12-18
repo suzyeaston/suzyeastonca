@@ -17,12 +17,14 @@ Open http://127.0.0.1:7346/toaster/mrt3 in Chrome.
 
 The browser is a separate TOAST mode and does not start MRT2. The local
 server uses the already-installed .venv-mrt3, checks the official v3 assets,
-and accepts at most eight seconds of audio per generation. It declines
+and accepts at most eight seconds of audio per generation. Local loops can
+be up to ten seconds; for longer clocks, only the first eight seconds are
+sent to MRT3, and its response is aligned at the start of the full cycle. It declines
 to start inference while the standard native TOAST port 7345 is occupied.
 This is not a complete process scan; the user must close other models.
 Keep Activity Monitor open and cancel if memory pressure remains high.
 
-1. Enable voice, use headphones, and choose a first loop length (2, 3, 4, 6 or 8 seconds).
+1. Enable voice, use headphones, and choose a first loop length (any whole second from 2 through 10 seconds).
    RECORD FIRST LOOP captures your processed voice and establishes the clock.
    TRY BASS RIFF, LOAD AUDIO and RECORD DRY PHRASE are optional alternatives.
 2. Overdub more human layers; change voice sound, harmony and chords freely.
@@ -85,7 +87,7 @@ routing and actual overdub alignment still need actual Mac listening tests.
 ## Stage console and monitor diagnosis
 
 Transport and voice instrument are at the top; OPTIONAL AUDIO makes a raw dry
-phrase (two, three, four, six or eight seconds), and RECORD FIRST LOOP / OVERDUB VOICE captures
+phrase (two through ten seconds), and RECORD FIRST LOOP / OVERDUB VOICE captures
 processed vocal layers. Only the latter uses the choir.
 The selected mic/interface applies to both paths; enabling voice reveals
 available input labels. Switching input releases the previous stream and
@@ -170,7 +172,7 @@ working with the mixer. All channel gains update without restarting the clock.
 ### Count-in
 
 The voice recorder schedules four short clicks at audio-clock times leading
-into the first capture or a later loop boundary. The 2-, 3-, 4-, 6- and 8-second
+into the first capture or a later loop boundary. The 2–10-second
 loop choices use a 120 BPM beat grid; imported phrases use a beat grid fitted
 to their actual duration (not automatic beat detection). The top dock
 shows WAIT, 1/4 through 4/4, then REC. Count-in clicks are on by default
@@ -277,9 +279,11 @@ Try a score starting with sustained human choir and low cello, introducing
 solo violin, bell-like harp and sparse triadic piano, and reserving timpani or
 industrial impacts for the climax. LAKE OF GLASS, BELL & SILENCE, and EARTH
 PULSE are original prompt recipes for those directions. Use arrangement clips
-to let instruments enter and leave; individual 2/3/4/6/8-second cycles remain
-within the existing eight-second MRT3 input bound. Longer music is structured
-in Arrangement (up to 120 seconds), not by lifting the model input limit.
+to let instruments enter and leave; local cycles can now be 2–10 seconds. MRT3 retains its existing eight-second
+input guard: for 9–10 second clocks it listens to the first eight seconds,
+and its response is placed at the beginning with the remaining time silent
+on that AI layer. Human/audio/video loops keep their complete duration.
+Longer music is structured in Arrangement (up to 120 seconds).
 
 ## MIDI notes harmonizer
 
@@ -601,7 +605,7 @@ inputs.
 stereo WAV, MP3, M4A/AAC, FLAC and other supported audio containers. The file
 is read locally by the browser, not uploaded to the MRT3 server or soundbank.
 Pick the file, the offset in seconds, and how many consecutive master-cycle
-slices to import (1–8). For an empty jam choose a first clock of 2, 3, 4, 6 or 8
+slices to import (1–8). For an empty jam choose a first clock of 2 through 10
 seconds; a shorter first recording can establish that shorter clock. Existing
 jams keep their established clock. With **Place at selected timeline cycle**,
 the slices are automatically laid out consecutively from the ruler's selected
@@ -678,7 +682,7 @@ renderer does not alter audio. Visual score schema v3 records scene, route
 order, landmark/source information and arrangement timing.
 
 **Export GIF** creates a silent looping animation of the selected scene and
-one selected clock cycle (up to 8 seconds, 8 fps; 4 seconds for an empty jam).
+one selected clock cycle (up to 10 seconds, 8 fps; 4 seconds for an empty jam).
 The GIF stays at native pixel resolution, with no external encoder or image
 model. Use **Export video** for audio and the complete arrangement. Both are
 local, and require stopped transport. GIF encoding is intentionally simple
@@ -718,8 +722,7 @@ studio, not a change to the independent public Loop Lab or MOSAIC site.
 
 - Start with four clickable camera squares layered directly on the animated
   artwork. Enable camera preview to see the live camera in the first free
-  square; tap any free square to select it. Pick a take length (2, 3, 4, 6 or
-  8 seconds) and tap one square. On the first tap the app requests camera
+  square; tap any free square to select it. Pick a take length (2–10 seconds) and tap one square. On the first tap the app requests camera
   and, in Voice + video mode, microphone consent. The existing count-in
   arms both recordings on the audio clock. The completed voice enters
   the same mixer and the picture appears in that tile. The first voice

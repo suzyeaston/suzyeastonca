@@ -661,7 +661,7 @@ function makeScene(options={}){
 // Fixed-width LZW literal blocks are periodically cleared before the decoder's
 // dictionary would grow. This trades compression for a small, simple encoder.
 function encodeGIF(frames,w,h,colors,fps=8){
- if(!Number.isInteger(w)||!Number.isInteger(h)||w<1||h<1||w*h>230400||!Array.isArray(frames)||!frames.length||frames.length>64||!Array.isArray(colors)||colors.length<2||colors.length>32||!Number.isFinite(fps)||fps<1||fps>12)throw Error("Invalid GIF dimensions, palette or frame count.");
+ if(!Number.isInteger(w)||!Number.isInteger(h)||w<1||h<1||w*h>230400||!Array.isArray(frames)||!frames.length||frames.length>80||!Array.isArray(colors)||colors.length<2||colors.length>32||!Number.isFinite(fps)||fps<1||fps>12)throw Error("Invalid GIF dimensions, palette or frame count.");
  const bits=Math.max(2,Math.ceil(Math.log2(colors.length))),size=1<<bits,clear=size,end=size+1,width=bits+1,perBlock=size-2;
  const out=new Uint8Array(2048+frames.length*(w*h+Math.ceil(w*h/20)+512));let n=0;
  function byte(v){if(n>=out.length)throw Error("GIF output exceeded bound.");out[n++]=v&255;}

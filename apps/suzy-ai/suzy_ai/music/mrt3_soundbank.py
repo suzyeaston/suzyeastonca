@@ -15,7 +15,8 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 import wave
 
-MAX_WAV = 44 + 8 * 48000 * 2 * 2
+MAX_LOOP_SECONDS = 10
+MAX_WAV = 44 + MAX_LOOP_SECONDS * 48000 * 2 * 2
 MAX_METADATA = 96 * 1024
 PAGE_SIZE = 40
 COLLECTION_LIMIT = 100
@@ -91,7 +92,7 @@ class Soundbank:
     @staticmethod
     def _validate(raw, metadata):
         if not isinstance(raw, bytes) or not 44 < len(raw) <= MAX_WAV:
-            raise ValueError("Use a short mono/stereo WAV of at most eight seconds.")
+            raise ValueError("Use a short mono/stereo WAV of at most ten seconds.")
         if not isinstance(metadata, dict) or set(metadata) != {"name","kind","session_id","take_uid","revision","provenance"}:
             raise ValueError("Expected sample identity and provenance.")
         for field, limit in (("name", 160), ("session_id", 120), ("take_uid", 160)):
@@ -109,8 +110,8 @@ class Soundbank:
             raise ValueError("Sample provenance is too large.")
         with wave.open(io.BytesIO(raw), "rb") as w:
             frames, channels, rate = w.getnframes(), w.getnchannels(), w.getframerate()
-            if channels not in (1, 2) or rate != 48000 or w.getsampwidth() != 2 or not 0 < frames <= 8 * rate:
-                raise ValueError("Expected mono/stereo 48 kHz 16-bit PCM, at most eight seconds.")
+            if channels not in (1, 2) or rate != 48000 or w.getsampwidth() != 2 or not 0 < frames <= MAX_LOOP_SECONDS * rate:
+                raise ValueError("Expected mono/stereo 48 kHz 16-bit PCM, at most ten seconds.")
             if len(w.readframes(frames)) != frames * channels * 2:
                 raise ValueError("Incomplete WAV.")
         return frames, channels, rate, encoded
@@ -267,7 +268,7 @@ class Soundbank:
         required={"schema","cycle_frames","title","notes","master_gain","loop","tracks","session_id"}
         if not isinstance(snapshot,dict) or set(snapshot) not in (required,required|{"arrangement"}) or snapshot["schema"]!=1:
             raise ValueError("Invalid mixer snapshot.")
-        if type(snapshot["cycle_frames"]) is not int or not 0<snapshot["cycle_frames"]<=8*48000:
+        if type(snapshot["cycle_frames"]) is not int or not 0<snapshot["cycle_frames"]<=MAX_LOOP_SECONDS*48000:
             raise ValueError("Invalid loop clock.")
         for key,limit in (("title",80),("notes",1000),("session_id",120)):
             if not isinstance(snapshot[key],str) or len(snapshot[key])>limit:

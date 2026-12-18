@@ -68,7 +68,7 @@
  // Not formant-preserving or a pitch/key detector.
  function pitchShiftChannels(channels,rate,semitones){
   const n=channels[0]?.length||0,st=Number(semitones);
-  if(!Number.isInteger(st)||Math.abs(st)>12||!Number.isFinite(rate)||rate<8000||rate>96000||!n||n>rate*8.02||channels.length>2||channels.some(c=>c.length!==n))throw Error("Invalid pitch shift");
+  if(!Number.isInteger(st)||Math.abs(st)>12||!Number.isFinite(rate)||rate<8000||rate>96000||!n||n>rate*10.02||channels.length>2||channels.some(c=>c.length!==n))throw Error("Invalid pitch shift");
   if(st===0)return channels.map(c=>new Float32Array(c));
   const ratio=2**(st/12),hop=Math.max(32,Math.round(rate*.023)),size=hop*2;
   const out=channels.map(()=>new Float32Array(n)),weight=new Float32Array(n),window=new Float32Array(size);
@@ -167,7 +167,7 @@
  // smoothing entire percussion attacks or filtering the whole track.
  function declickChannels(channels,rate){
   const n=channels[0]?.length||0;
-  if(!n||channels.length>2||channels.some(a=>a.length!==n)||!Number.isFinite(rate)||rate<8000||rate>96000||n>rate*8.02)throw Error("Invalid AI audio");
+  if(!n||channels.length>2||channels.some(a=>a.length!==n)||!Number.isFinite(rate)||rate<8000||rate>96000||n>rate*10.02)throw Error("Invalid AI audio");
   let peak=0,nearFullScale=0;
   for(const a of channels)for(const s of a){if(!Number.isFinite(s))throw Error("AI audio contains non-finite samples");peak=Math.max(peak,Math.abs(s));if(Math.abs(s)>=.999)nearFullScale++;}
   const radius=Math.round(rate*.002),guard=Math.max(3,Math.round(rate*.00025)),join=Math.max(3,Math.round(rate*.0004)),maxBurst=Math.max(5,Math.round(rate*.00065));
