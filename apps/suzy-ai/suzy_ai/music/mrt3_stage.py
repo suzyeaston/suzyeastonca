@@ -131,12 +131,15 @@ class Handler(BaseHTTPRequestHandler):
     def reply(self, code, payload, mime="application/json; charset=utf-8", extra_headers=None):
         raw = payload if isinstance(payload, bytes) else json.dumps(payload).encode()
         self.send_response(code)
+        # Only the local stage document may ask for camera consent (MOSAIC).
+        # Other responses retain the deny default; framing remains blocked.
+        camera_policy = "(self)" if code == 200 and mime.startswith("text/html") else "()"
         for key, value in {
             "Content-Type": mime, "Content-Length": str(len(raw)),
             "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
             "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer",
             "Content-Security-Policy": "default-src 'none'; script-src 'self' 'unsafe-inline'; worker-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; media-src blob:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
-            "Permissions-Policy": "microphone=(self), midi=(self), camera=()",
+            "Permissions-Policy": f"microphone=(self), midi=(self), camera={camera_policy}",
         }.items():
             self.send_header(key, value)
         for key, value in (extra_headers or {}).items():
