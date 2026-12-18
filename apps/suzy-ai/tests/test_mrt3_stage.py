@@ -59,17 +59,34 @@ class StageTests(unittest.TestCase):
             self.assertIn(text, raw)
         self.assertIn("text/html", mime)
 
-    def test_midi_policy_is_local_only(self):
-        conn = http.client.HTTPConnection("127.0.0.1", self.server.server_port)
-        try:
-            conn.request("GET", "/toaster/mrt3")
-            response = conn.getresponse()
-            self.assertEqual(response.status, 200)
-            self.assertIn("midi=(self)", response.getheader("Permissions-Policy"))
-            self.assertIn("camera=()", response.getheader("Permissions-Policy"))
-            response.read()
-        finally:
-            conn.close()
+    def test_stage_device_policy_is_local_only(self):
+        for path in ("/", "/toaster", "/toaster/", "/toaster/mrt3", "/toaster/mrt3/"):
+            with self.subTest(path=path):
+                conn = http.client.HTTPConnection("127.0.0.1", self.server.server_port)
+                try:
+                    conn.request("GET", path)
+                    response = conn.getresponse()
+                    self.assertEqual(response.status, 200)
+                    self.assertEqual(response.getheader("Permissions-Policy"),
+                                     "microphone=(self), midi=(self), camera=(self)")
+                    self.assertEqual(response.getheader("X-Frame-Options"), "DENY")
+                    self.assertIn("frame-ancestors 'none'", response.getheader("Content-Security-Policy"))
+                    response.read()
+                finally:
+                    conn.close()
+
+    def test_camera_policy_denied_on_non_document_responses(self):
+        for path, expected_status in (("/toaster/mrt3-mosaic.js", 200), ("/missing", 404)):
+            with self.subTest(path=path):
+                conn = http.client.HTTPConnection("127.0.0.1", self.server.server_port)
+                try:
+                    conn.request("GET", path)
+                    response = conn.getresponse()
+                    self.assertEqual(response.status, expected_status)
+                    self.assertIn("camera=()", response.getheader("Permissions-Policy"))
+                    response.read()
+                finally:
+                    conn.close()
 
     def test_toaster_route_aliases(self):
         for path in ("/", "/toaster", "/toaster/", "/toaster/mrt3/"):
