@@ -1176,3 +1176,90 @@
   #homepage-content .home-pixel-hero .home-yvr-radar-deck__pitch-tags { justify-content: center; }
   #homepage-content .home-pixel-hero__art { width: min(100%, 216px); justify-self: center; box-sizing: border-box; }
 }
+
+/* MOSAIC: a playable field note, in the same frame as the city. */
+#homepage-content .home-mosaic-spotlight {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+  align-items: center;
+  gap: clamp(1rem, 2.5vw, 1.65rem);
+  padding: clamp(.85rem, 2.15vw, 1.35rem);
+  border: 1px solid #517a80;
+  border-left: 3px solid #b6f2bd;
+  border-radius: 6px;
+  background: linear-gradient(120deg, #142331, #090f1b 64%);
+  box-shadow: 3px 3px 0 #03060b;
+}
+#homepage-content .home-mosaic-spotlight__copy {
+  display: grid;
+  min-width: 0;
+  gap: .75rem;
+}
+#homepage-content .home-mosaic-spotlight__copy :is(h2, p) {
+  margin: 0;
+  background: transparent;
+  text-align: left;
+}
+#homepage-content .home-mosaic-spotlight__copy .home-mosaic-spotlight__kicker {
+  color: #b6f2bd;
+  font-size: .64rem;
+  letter-spacing: .05em;
+  line-height: 1.65;
+}
+#homepage-content .home-mosaic-spotlight__copy h2 {
+  color: #fff2cd;
+  font: 700 clamp(1.3rem, 2.6vw, 1.85rem)/1.15 "IBM Plex Mono", Menlo, monospace;
+  text-transform: none;
+  text-shadow: none;
+}
+#homepage-content .home-mosaic-spotlight__copy p {
+  color: #d5e3ec;
+  font: .83rem/1.6 "IBM Plex Mono", Menlo, monospace;
+}
+#homepage-content .home-mosaic-spotlight__link {
+  justify-self: start;
+  color: #b6f2bd;
+  font: 700 .8rem/1.4 "IBM Plex Mono", Menlo, monospace;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+#homepage-content .home-mosaic-spotlight__link:focus-visible,
+#homepage-content .home-mosaic-spotlight video:focus-visible {
+  outline: 2px solid #ffc476;
+  outline-offset: 3px;
+}
+#homepage-content .home-mosaic-spotlight__player {
+  margin: 0;
+  min-width: 0;
+  padding: .35rem;
+  background: #050910;
+  border: 1px solid #416c7e;
+}
+#homepage-content .home-mosaic-spotlight__player video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  background: #050910;
+}
+#homepage-content .home-mosaic-spotlight__player figcaption {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .25rem .75rem;
+  margin: 0;
+  padding: .5rem .25rem .2rem;
+  color: #b4deee;
+  font: .68rem/1.5 ui-monospace, Menlo, monospace;
+}
+#homepage-content .home-mosaic-spotlight__player figcaption time {
+  color: #b6f2bd;
+  white-space: nowrap;
+}
+@media (max-width: 660px) {
+  #homepage-content .home-mosaic-spotlight {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
