@@ -77,24 +77,28 @@
 .film-deck{display:grid;grid-template-columns:minmax(220px,1fr) minmax(320px,1.15fr);gap:14px;margin:12px 0;border:1px solid #4d5265;border-radius:9px;padding:12px;background:#131621}
 .film-screen{background:#080b14;border:1px solid #424c61;border-radius:7px;min-height:140px;display:flex;align-items:center;justify-content:center;overflow:hidden}.film-screen canvas{width:100%;height:230px;object-fit:contain;image-rendering:pixelated}.film-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}.film-controls{display:grid;gap:8px;align-content:start}.film-inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.film-controls input,.film-controls select{width:100%;min-width:0;background:#191d2a;color:var(--cream);border:1px solid #4a4e63;border-radius:5px;padding:6px;font:12px system-ui}.film-controls .bar{margin:0}.arr-line.film .arr-label{border-left:3px solid #8b9cfa;background:#25263c}.arr-clip.film-clip{background:repeating-linear-gradient(90deg,#3b416f 0,#3b416f calc(var(--cell) - 2px),#292d51 calc(var(--cell) - 2px),#292d51 var(--cell));border-color:#9aa5f6;color:#eef0ff}.arr-line.film .arr-empty-cell{background:#1b1e33;color:#8e9ac5}.arr-line.film .arr-empty-cell:hover{background:#3b416f;color:#fff}.arr-line.film .arr-clip.playhead{border-color:var(--mint);box-shadow:inset 3px 0 var(--mint)}
 @media(max-width:800px){.film-deck{grid-template-columns:1fr}.film-screen canvas{height:180px}}
-/* Tap-a-tile performance grid; the movie preview is a separate view of the same takes. */
+/* One stage: canvas composites the art and camera; transparent controls live over it. */
 #mosaicDeck summary{cursor:pointer;color:var(--mint);font-weight:700}
-.mosaic-workspace{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(240px,1fr);gap:12px;margin-top:12px}
-#mosaicClips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.mosaic-tile{min-width:0;border:1px solid #51566e;border-radius:8px;background:#141621;overflow:hidden}
-.mosaic-tile-screen{position:relative;aspect-ratio:1;display:grid;place-items:center;background:#0c101a;overflow:hidden}
-.mosaic-tile-screen video{position:absolute;width:100%;height:100%;object-fit:cover;inset:0}
-.mosaic-tile-screen.is-hidden video{opacity:.18}
-.mosaic-tile.is-recording{border:2px solid var(--pink)}
-.mosaic-tile-label,.mosaic-tile-note{position:absolute;z-index:2;background:#10101bdd;padding:3px 7px;border-radius:4px;font:11px monospace;color:var(--cream)}
-.mosaic-tile-label{top:8px;left:8px}.mosaic-tile-note{bottom:8px;left:8px}.mosaic-tile-note:empty{display:none}
-.mosaic-tile-record{position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;font-size:clamp(14px,2vw,22px);color:var(--mint)}
-.mosaic-tile-record:not(:disabled):hover{background:#32443855}
-.mosaic-tile-actions{display:flex;gap:4px;flex-wrap:wrap;padding:4px}.mosaic-tile-actions button{font-size:10px;padding:5px}
-.mosaic-screen{background:#090c14;border:1px solid #51566e;border-radius:8px;min-height:140px;display:grid;place-items:center}
-#mosaicCanvas{width:100%;max-height:380px;object-fit:contain;image-rendering:pixelated}
-#mosaicCameraDock video{width:110px;max-width:100%;border-radius:5px}#mosaicCamera{transform:scaleX(-1)}
-@media(min-width:1100px){#mosaicClips:has(.mosaic-tile:nth-child(5)){grid-template-columns:repeat(3,minmax(0,1fr))}}
+#liveView:has(#mosaicDeck[open]) .performance-dock{position:static}
+.mosaic-workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,280px);gap:12px;margin-top:12px;align-items:start}
+.mosaic-stage{position:relative;aspect-ratio:16/9;width:100%;max-width:960px;margin:auto;background:#090c14;border-radius:8px;overflow:hidden;outline:1px solid #51566e}
+#mosaicCanvas,#mosaicClips{position:absolute;inset:0;width:100%;height:100%}
+#mosaicCanvas{image-rendering:pixelated}
+#mosaicClips{pointer-events:none}
+.mosaic-tile{position:absolute;min-width:0;border:1px dashed #c4edd2bb;border-radius:5px;background:#1118271a;pointer-events:auto;container-type:inline-size;box-sizing:border-box}
+.mosaic-tile.has-picture,.mosaic-tile.has-preview{border:1px solid #c4edd299;background:transparent}
+.mosaic-tile-screen{position:absolute;inset:0;overflow:hidden}
+.mosaic-tile.is-recording{outline:2px solid var(--pink)}
+.mosaic-tile-label,.mosaic-tile-note{position:absolute;z-index:2;background:#10101bdd;padding:2px 4px;border-radius:3px;font:clamp(8px,8cqw,11px) monospace;color:var(--cream);pointer-events:none;max-width:95%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mosaic-tile-label{top:3px;left:3px}.mosaic-tile-note{bottom:3px;left:3px}.has-picture .mosaic-tile-note{bottom:26px}.mosaic-tile-note:empty{display:none}
+.mosaic-tile-record{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;border-radius:4px;background:transparent;font-size:clamp(8px,11cqw,18px);color:var(--mint);text-shadow:0 1px 4px #000}
+.mosaic-tile-record:not(:disabled):hover,.mosaic-tile-record:focus-visible{background:#32443855;outline:2px solid var(--mint);outline-offset:-2px}
+.mosaic-tile.has-preview .mosaic-tile-record{display:flex;align-items:end;justify-content:center;padding-bottom:5px;background:linear-gradient(transparent 65%,#10101bcc)}
+.mosaic-tile-record[hidden]{display:none!important}
+.mosaic-tile-actions{position:absolute;bottom:2px;left:2px;right:2px;display:flex;gap:2px;justify-content:center;z-index:3}
+.mosaic-tile-actions button{font-size:clamp(7px,8cqw,11px);padding:2px;min-width:0;flex:1;background:#10101be8}
+#mosaicCameraDock{position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}
+#mosaicCameraDock video{width:1px;height:1px}
 @media(max-width:800px){.mosaic-workspace{grid-template-columns:1fr}}
 </style></head><body><main>
 <header><div><div class="eyebrow">SUZY//TOAST · APPLIANCE LATENT SPACE</div><h1>JAM LAB 🍞</h1></div><span class="tag">MRT3 BASE / LOCAL MLX</span></header>
@@ -113,12 +117,12 @@
 <label>Take length<select id="mosaicLength"><option value="2">2 sec</option><option value="3">3 sec</option><option value="4" selected>4 sec</option><option value="6">6 sec</option><option value="8">8 sec</option></select></label>
 <label>Record<select id="mosaicMode"><option value="voice">Voice + video</option><option value="video">Picture only</option></select></label>
 <button id="mosaicPlay" class="mint" disabled>▶ PLAY MIX</button><button id="mosaicCancel" disabled>CANCEL TAKE</button><button id="mosaicCameraToggle">ENABLE CAMERA / PREVIEW</button>
-<span id="mosaicClock" class="tag">First take sets the shared clock</span><div id="mosaicCameraDock"><video id="mosaicCamera" muted playsinline hidden aria-label="Mirrored camera preview"></video></div>
+<span id="mosaicClock" class="tag">First take sets the shared clock</span><div id="mosaicCameraDock"><video id="mosaicCamera" muted playsinline hidden aria-label="Camera source"></video></div>
 </div>
 <p id="mosaicStatus" class="status" role="status">Tap an empty square to record. Allow camera and microphone when asked.</p>
-<div class="mosaic-workspace"><div><div id="mosaicClips" aria-label="Video recording tiles"></div><div class="bar" style="margin-top:8px"><button id="mosaicAddTile" class="mint">+ ADD CAMERA TILE</button><span id="mosaicCount" class="small">0 clips</span></div>
-<p class="small">First take sets the loop length. Each new tile records one synchronized cycle and adds its voice to the mixer above. Picture-only tiles need an existing audio loop. Adjust your vocal sound in the voice instrument below; Magenta listens to the same mixer.</p></div>
-<div><div class="mosaic-screen"><canvas id="mosaicCanvas" width="960" height="540" aria-label="Live movie preview"></canvas></div>
+<div class="mosaic-workspace"><div><div class="mosaic-stage" id="mosaicStage"><canvas id="mosaicCanvas" width="960" height="540" aria-label="Animated art and camera composite"></canvas><div id="mosaicClips" aria-label="Video recording tiles on the artwork"></div></div><div class="bar" style="margin-top:8px"><button id="mosaicAddTile" class="mint">+ ADD CAMERA TILE</button><span id="mosaicCount" class="small">0 clips</span></div>
+<p class="small">Tap a square on the artwork to record. Each Voice + video take adds a synchronized voice layer to the mixer. Picture only needs an existing audio loop. Voice sounds are set below.</p></div>
+<div>
 <div class="two"><label>Animated backdrop<select id="mosaicBackground"><option value="gastown-gif" selected>Shared GIF · Rainy Gastown</option><option value="harbour-gif">Shared GIF · Suzy at Burrard Inlet</option><option value="harbour">Live pixel world · Burrard Inlet</option><option value="gastown">Steam Clock</option><option value="waterfront">Waterfront Station</option><option value="hastings">Hastings at night</option><option value="window">Late-night window</option><option value="latent">Latent Space</option><option value="none">Black stage</option></select></label><label>Camera treatment<select id="mosaicStyle"><option value="ghost" selected>Ghost blend · art shows through</option><option value="frame">Framed</option><option value="green">Green-screen key</option><option value="pixel">Neon contrast</option></select></label></div>
 <div class="two"><label>Frame<select id="mosaicFormat"><option value="landscape">Landscape</option><option value="portrait">Portrait</option><option value="square">Square</option></select></label><label>Movie soundtrack<select id="mosaicExportMode"><option value="mix">One mix cycle</option><option value="arrangement">Full arrangement</option></select></label></div>
 <div class="bar" style="margin-top:8px"><button id="mosaicExport" class="mint" disabled>EXPORT MOVIE</button><button id="mosaicCancelExport" disabled>CANCEL EXPORT</button></div>
