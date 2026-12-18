@@ -1047,3 +1047,59 @@ test("voice tone and single-tap echo print through the same capture limiter with
  assert.equal(run("links.some(([a,b])=>a===voiceSession.echoGain.name&&b==='delay')"),false);
  assert.equal(run("links.some(([a,b])=>a==='limiter'&&b==='capture')"),true);
 });
+
+test("MOSAIC opens four empty slots, adds a fifth, and never overwrites an occupied take",()=>{
+ const {Deck,firstFreeSlot}=require("../suzy_ai/music/mrt3_mosaic.js");
+ const deck=new Deck({});deck.active=true;deck.refresh=()=>{};deck.renderList=()=>{};
+ assert.equal(deck.slots,4);assert.equal(firstFreeSlot(deck.clips,deck.slots),1);
+ const token=deck.reserve(3);assert.ok(deck.validTile(3,token));assert.equal(deck.reserve(2),null);
+ deck.releaseSlot(3);assert.equal(deck.validTile(3,token),false);
+ deck.clips=[1,2,3,4].map(slot=>({slot}));assert.equal(deck.reserve(3),null);
+ deck.addSlot();assert.equal(deck.slots,5);assert.equal(firstFreeSlot(deck.clips,deck.slots),5);
+ assert.ok(deck.reserve(5));deck.cancelCapture();assert.equal(deck.pendingSlot,null);
+ deck.clips.splice(1,1);assert.equal(firstFreeSlot(deck.clips,deck.slots),2);
+});
+
+test("MOSAIC artwork loops follow real GIF frame durations rather than wall time",()=>{
+ const {ArtLoop,keyGreen,ART}=require("../suzy_ai/music/mrt3_mosaic.js");
+ const images=[{close(){}},{close(){}},{close(){}}],art=new ArtLoop(images.map((image,i)=>({image,seconds:[.08,.08,.09][i]})));
+ assert.equal(art.at(0),images[0]);assert.equal(art.at(.09),images[1]);assert.equal(art.at(.18),images[2]);assert.equal(art.at(.26),images[0]);
+ assert.ok(ART["harbour-gif"].endsWith("/harbour.gif"));assert.ok(ART["gastown-gif"].endsWith("/gastown.gif"));
+ const data=Uint8ClampedArray.from([5,210,20,255,190,105,80,255,230,230,230,255]);keyGreen(data);
+ assert.deepEqual([...data],[5,210,20,0,190,105,80,255,230,230,230,255]);
+});
+
+test("MOSAIC GIF decoder reads actual frame durations and releases decoder and frames",async()=>{
+ const {ArtLoop}=require("../suzy_ai/music/mrt3_mosaic.js");
+ const oldDecoder=global.ImageDecoder,oldFetch=global.fetch;
+ let decoderClosed=false,closed=0;
+ global.fetch=async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(6)});
+ global.ImageDecoder=class{
+  constructor(args){assert.equal(args.type,"image/gif");this.tracks={ready:Promise.resolve(),selectedTrack:{frameCount:2}};}
+  async decode({frameIndex}){return {image:{duration:frameIndex===0?80000:90000,displayWidth:320,displayHeight:180,close(){closed++;}}};}
+  close(){decoderClosed=true;}
+ };
+ try{const loop=await ArtLoop.load("/toaster/mosaic-art/gastown.gif");assert.ok(decoderClosed);assert.equal(loop.frames.length,2);assert.equal(loop.frames[0].seconds,.08);assert.equal(loop.frames[1].seconds,.09);loop.close();assert.equal(closed,2);}
+ finally{global.ImageDecoder=oldDecoder;global.fetch=oldFetch;}
+});
+
+test("clicking an empty MOSAIC tile arms the selected shared vocal loop length and slot",async()=>{
+ const {run}=stageHarness();
+ run(`$("mosaicMode").value="voice";$("loopSeconds").value="8";
+ mosaic={camera:{},capture:null,reserve(slot){this.slot=slot;return 1},validTile(slot,token){return slot===this.slot&&token===1},refresh(){},status(){},releaseSlot(){},arm(start,span,paired,slot){this.capture={start,span,paired,slot};return {cancel(){},finish(){}};}};`);
+ await run("mosaicRecordTile(4)");
+ assert.equal(run("mosaic.capture.slot"),4);assert.equal(run("mosaic.capture.span"),8);assert.equal(run("mosaic.capture.paired"),true);
+ assert.equal(run("voiceTake.frames"),8*48000);assert.equal(run("mosaic.capture.start"),run("voiceTake.plan.start"));
+ run("cancelVoiceTake()");
+});
+
+test("movie compositor draws the decoded shared artwork at the requested sample-clock time",()=>{
+ const {Deck,ArtLoop}=require("../suzy_ai/music/mrt3_mosaic.js");
+ const frames=[{displayWidth:320,displayHeight:180},{displayWidth:320,displayHeight:180}];
+ const drawn=[],ctx={fillRect(){},drawImage(...args){drawn.push(args);}},canvas={width:960,height:540,getContext:()=>ctx};
+ const deck=new Deck({background(){throw Error("Procedural background must not replace the GIF");}});
+ deck.art=new ArtLoop(frames.map(image=>({image,seconds:.1})));deck.artKey="gastown-gif";
+ const settings={scene:"gastown-gif",format:"landscape",style:"ghost"};
+ deck.paint(canvas,0,false,settings,[]);deck.paint(canvas,.15,true,settings,[]);
+ assert.equal(drawn[0][0],frames[0]);assert.equal(drawn[1][0],frames[1]);
+});
