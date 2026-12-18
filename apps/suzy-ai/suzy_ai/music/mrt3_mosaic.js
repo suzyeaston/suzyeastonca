@@ -69,7 +69,7 @@
   return {reverb:level("reverb",70),chorus:level("chorus",70),echo:level("echo",40)};
  }
  function voiceEffects(input,rate,settings={}){
-  if(!(input instanceof Float32Array)||!input.length||!Number.isFinite(rate)||rate<8000||rate>96000||input.length>rate*8.01)throw Error("Invalid MOSAIC voice buffer.");
+  if(!(input instanceof Float32Array)||!input.length||!Number.isFinite(rate)||rate<8000||rate>96000||input.length>rate*10.01)throw Error("Invalid MOSAIC voice buffer.");
   const fx=voiceAmounts(settings),n=input.length;
   if(!fx.reverb&&!fx.chorus&&!fx.echo)return [input.slice()];
   const wrap=i=>((i%n)+n)%n,read=(a,at)=>{const i=Math.floor(at),f=at-i;return a[wrap(i)]*(1-f)+a[wrap(i+1)]*f;};
