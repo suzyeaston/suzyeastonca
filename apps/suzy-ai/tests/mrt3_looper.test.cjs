@@ -1047,3 +1047,90 @@ test("voice tone and single-tap echo print through the same capture limiter with
  assert.equal(run("links.some(([a,b])=>a===voiceSession.echoGain.name&&b==='delay')"),false);
  assert.equal(run("links.some(([a,b])=>a==='limiter'&&b==='capture')"),true);
 });
+
+test("MOSAIC opens four empty slots, adds a fifth, and never overwrites an occupied take",()=>{
+ const {Deck,firstFreeSlot}=require("../suzy_ai/music/mrt3_mosaic.js");
+ const deck=new Deck({});deck.active=true;deck.refresh=()=>{};deck.renderList=()=>{};
+ assert.equal(deck.slots,4);assert.equal(firstFreeSlot(deck.clips,deck.slots),1);
+ const token=deck.reserve(3);assert.ok(deck.validTile(3,token));assert.equal(deck.reserve(2),null);
+ deck.releaseSlot(3);assert.equal(deck.validTile(3,token),false);
+ deck.clips=[1,2,3,4].map(slot=>({slot}));assert.equal(deck.reserve(3),null);
+ deck.addSlot();assert.equal(deck.slots,5);assert.equal(firstFreeSlot(deck.clips,deck.slots),5);
+ assert.ok(deck.reserve(5));deck.cancelCapture();assert.equal(deck.pendingSlot,null);
+ deck.clips.splice(1,1);assert.equal(firstFreeSlot(deck.clips,deck.slots),2);
+});
+
+test("MOSAIC artwork loops follow real GIF frame durations rather than wall time",()=>{
+ const {ArtLoop,keyGreen,ART}=require("../suzy_ai/music/mrt3_mosaic.js");
+ const images=[{close(){}},{close(){}},{close(){}}],art=new ArtLoop(images.map((image,i)=>({image,seconds:[.08,.08,.09][i]})));
+ assert.equal(art.at(0),images[0]);assert.equal(art.at(.09),images[1]);assert.equal(art.at(.18),images[2]);assert.equal(art.at(.26),images[0]);
+ assert.ok(ART["harbour-gif"].endsWith("/harbour.gif"));assert.ok(ART["gastown-gif"].endsWith("/gastown.gif"));
+ const data=Uint8ClampedArray.from([5,210,20,255,190,105,80,255,230,230,230,255]);keyGreen(data);
+ assert.deepEqual([...data],[5,210,20,0,190,105,80,255,230,230,230,255]);
+});
+
+test("MOSAIC GIF decoder reads actual frame durations and releases decoder and frames",async()=>{
+ const {ArtLoop}=require("../suzy_ai/music/mrt3_mosaic.js");
+ const oldDecoder=global.ImageDecoder,oldFetch=global.fetch;
+ let decoderClosed=false,closed=0;
+ global.fetch=async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(6)});
+ global.ImageDecoder=class{
+  constructor(args){assert.equal(args.type,"image/gif");this.tracks={ready:Promise.resolve(),selectedTrack:{frameCount:2}};}
+  async decode({frameIndex}){return {image:{duration:frameIndex===0?80000:90000,displayWidth:320,displayHeight:180,close(){closed++;}}};}
+  close(){decoderClosed=true;}
+ };
+ try{const loop=await ArtLoop.load("/toaster/mosaic-art/gastown.gif");assert.ok(decoderClosed);assert.equal(loop.frames.length,2);assert.equal(loop.frames[0].seconds,.08);assert.equal(loop.frames[1].seconds,.09);loop.close();assert.equal(closed,2);}
+ finally{global.ImageDecoder=oldDecoder;global.fetch=oldFetch;}
+});
+
+test("clicking an empty MOSAIC tile arms the selected shared vocal loop length and slot",async()=>{
+ const {run}=stageHarness();
+ run(`$("mosaicMode").value="voice";$("loopSeconds").value="8";
+ mosaic={camera:{},capture:null,reserve(slot){this.slot=slot;return 1},validTile(slot,token){return slot===this.slot&&token===1},refresh(){},status(){},releaseSlot(){},arm(start,span,paired,slot){this.capture={start,span,paired,slot};return {cancel(){},finish(){}};}};`);
+ await run("mosaicRecordTile(4)");
+ assert.equal(run("mosaic.capture.slot"),4);assert.equal(run("mosaic.capture.span"),8);assert.equal(run("mosaic.capture.paired"),true);
+ assert.equal(run("voiceTake.frames"),8*48000);assert.equal(run("mosaic.capture.start"),run("voiceTake.plan.start"));
+ run("cancelVoiceTake()");
+});
+
+test("movie compositor draws the decoded shared artwork at the requested sample-clock time",()=>{
+ const {Deck,ArtLoop}=require("../suzy_ai/music/mrt3_mosaic.js");
+ const frames=[{displayWidth:320,displayHeight:180},{displayWidth:320,displayHeight:180}];
+ const drawn=[],ctx={fillRect(){},drawImage(...args){drawn.push(args);}},canvas={width:960,height:540,getContext:()=>ctx};
+ const deck=new Deck({background(){throw Error("Procedural background must not replace the GIF");}});
+ deck.art=new ArtLoop(frames.map(image=>({image,seconds:.1})));deck.artKey="gastown-gif";
+ const settings={scene:"gastown-gif",format:"landscape",style:"ghost"};
+ deck.paint(canvas,0,false,settings,[]);deck.paint(canvas,.15,true,settings,[]);
+ assert.equal(drawn[0][0],frames[0]);assert.equal(drawn[1][0],frames[1]);
+});
+
+test("MOSAIC stage uses square non-overlapping slots in every format, including more than four",()=>{
+ const {stageLayout}=require("../suzy_ai/music/mrt3_mosaic.js");
+ for(const [w,h] of [[960,540],[540,960],[720,720]])for(const n of [1,4,5,10,24,64]){
+  const boxes=stageLayout(n,w,h);assert.equal(boxes.length,n);
+  for(const [i,a] of boxes.entries()){
+   assert.ok(a.x>=0&&a.y>=0&&a.x+a.w<=w&&a.y+a.h<=h&&a.w>0);assert.equal(a.w,a.h);
+   assert.equal(a.w,boxes[0].w);
+   for(const b of boxes.slice(0,i))assert.ok(a.x+a.w<=b.x+.001||b.x+b.w<=a.x+.001||a.y+a.h<=b.y+.001||b.y+b.h<=a.y+.001);
+  }
+  if(n===4){assert.equal(boxes[0].y,boxes[1].y);assert.equal(boxes[0].x,boxes[2].x);assert.ok(boxes[0].y<boxes[2].y);}
+ }
+});
+
+test("MOSAIC puts live camera and recorded clips on the same art stage without moving empty slots or exporting the live preview",()=>{
+ const {Deck,stageLayout}=require("../suzy_ai/music/mrt3_mosaic.js");
+ const drawn=[],ctx={fillRect(){},drawImage(...args){drawn.push({source:args[0],rect:args.slice(-4),alpha:this.globalAlpha});}},canvas={width:960,height:540,getContext:()=>ctx};
+ const makeVideo=()=>({readyState:2,videoWidth:640,videoHeight:360,duration:4,paused:true,currentTime:0,pause(){},play:async()=>{}});
+ const camera=makeVideo(),saved=makeVideo(),hidden=makeVideo(),art={};
+ const deck=new Deck({background(g,w,h){g.drawImage(art,0,0,w,h);}});
+ deck.camera={};deck.el=id=>{assert.equal(id,"mosaicCamera");return camera;};
+ deck.clips=[{slot:2,span:4,visible:true,video:saved},{slot:3,span:4,visible:false,video:hidden}];
+ const settings={scene:"harbour",format:"landscape",style:"ghost"},boxes=stageLayout(4,960,540),rect=i=>[boxes[i].x,boxes[i].y,boxes[i].w,boxes[i].h];
+ const preview=()=>deck.paint(canvas,1,true,settings,deck.clips.filter(c=>c.visible),deck.o.background,true);
+ preview();assert.deepEqual(drawn.map(d=>d.source),[art,saved,camera]);
+ assert.deepEqual(drawn[1].rect,rect(1));assert.deepEqual(drawn[2].rect,rect(0));assert.equal(drawn[2].alpha,.65);assert.equal(camera.currentTime,0);
+ drawn.length=0;deck.pendingSlot=4;preview();assert.deepEqual(drawn[2].rect,rect(3));
+ drawn.length=0;deck.paint(canvas,1,true,settings);assert.deepEqual(drawn.map(d=>d.source),[art,saved]);
+ assert.deepEqual(drawn[1].rect,rect(1));
+ drawn.length=0;deck.clips[0].visible=false;preview();assert.deepEqual(drawn.map(d=>d.source),[art,camera]);assert.deepEqual(drawn[1].rect,rect(3));
+});
