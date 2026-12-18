@@ -103,6 +103,10 @@ THEME_FILES = [
     "single.php",
     "archive.php",
     "category.php",
+    # Public MOSAIC demo: deploy the media and template part before the homepage.
+    "assets/brand/mosaic-lunch-break.mp4",
+    "assets/brand/mosaic-lunch-break.jpg",
+    "parts/home-mosaic-performance.php",
     "page-home.php",
     "page-shop.php",
     "page-work-with-suzy.php",

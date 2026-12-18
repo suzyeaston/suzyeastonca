@@ -28,6 +28,8 @@ get_header();
             </figure>
         </div>
 
+        <?php get_template_part( 'parts/home-mosaic-performance' ); ?>
+
         <?php get_template_part( 'parts/home-lousy-outages' ); ?>
 
         <?php if ( function_exists( 'suzy_power_home_window' ) ) { suzy_power_home_window(); } ?>
