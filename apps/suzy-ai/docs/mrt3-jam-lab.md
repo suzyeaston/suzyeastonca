@@ -716,7 +716,9 @@ media separately; soundbanks archive film settings and placements, not rendered 
 Open **MOSAIC // VIDEO LOOPER** in Live Jam. This is part of the MRT3
 studio, not a change to the independent public Loop Lab or MOSAIC site.
 
-- Start with four empty camera squares. Pick a take length (2, 3, 4, 6 or
+- Start with four clickable camera squares layered directly on the animated
+  artwork. Enable camera preview to see the live camera in the first free
+  square; tap any free square to select it. Pick a take length (2, 3, 4, 6 or
   8 seconds) and tap one square. On the first tap the app requests camera
   and, in Voice + video mode, microphone consent. The existing count-in
   arms both recordings on the audio clock. The completed voice enters
@@ -730,7 +732,7 @@ studio, not a change to the independent public Loop Lab or MOSAIC site.
   picture-only. No hard tile-count cap, but the 96 MiB session budget,
   decoder pressure and 120s import guard still apply. Save original
   clips before refresh; video storage is not yet persistent.
-- The movie preview uses the exact original shared
+- The interactive stage uses the exact original shared
   `home-gastown-night.gif` and `home-suzy-harbour.gif` from the monorepo's
   brand assets, decoded locally by Chrome ImageDecoder with actual GIF
   frame durations and driven by the shared audio/export clock.
@@ -738,7 +740,9 @@ studio, not a change to the independent public Loop Lab or MOSAIC site.
   the animated art through the camera, Framed retains an opaque camera,
   Neon Contrast alters its colour; Green-screen key removes green pixels
   against a solid green backdrop. This is not automatic AI person
-  segmentation; raw tile previews preserve original footage.
+  segmentation. Live preview and saved takes use the same composited square
+  positions and treatment; exported movies include only saved visible clips,
+  not the live camera or recording controls.
   GIF decode uses a bounded frame cache and the two allowlisted localhost
   routes, no extra downloads or external services.
 - Stop playback; export one mix cycle or the entire existing audio
