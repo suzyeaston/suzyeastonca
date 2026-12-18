@@ -101,6 +101,9 @@ class StageTests(unittest.TestCase):
         _, raw, _ = self.request("GET", "/toaster/mrt3")
         for control in (b'mosaicLength', b'mosaicAddTile', b'mosaicClips', b'harbour-gif', b'gastown-gif'):
             self.assertIn(control, raw)
+        self.assertIn(b'id="mosaicStage"><canvas id="mosaicCanvas"', raw)
+        self.assertIn(b'</canvas><div id="mosaicClips"', raw)
+        self.assertEqual(raw.count(b'id="mosaicCanvas"'), 1)
 
     def test_toaster_route_aliases(self):
         for path in ("/", "/toaster", "/toaster/", "/toaster/mrt3/"):
