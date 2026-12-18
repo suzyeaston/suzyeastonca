@@ -59,13 +59,13 @@ function stageHarness(){
  const get=id=>{if(!elements.has(id))elements.set(id,make());return elements.get(id)};
  const signal=()=>({connect(n){return n},disconnect(){},start(t,offset){this.startedAt=t;this.offset=offset},stop(t){this.stoppedAt=t;this.stopped=true},frequency:{value:0},gain:{value:0,setTargetAtTime(v){this.value=v},setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}},port:{postMessage(){},close(){}},});
  const ctx={currentTime:1,resume:async()=>{},createGain:signal,createOscillator:signal,createBufferSource:signal,createBuffer(ch,n,sr){const streams=Array.from({length:ch},()=>new Float32Array(n));return {numberOfChannels:ch,length:n,duration:n/sr,sampleRate:sr,getChannelData:c=>streams[c],copyToChannel:(a,c)=>streams[c].set(a)}}};
- const sand={document:{getElementById:get,querySelectorAll:()=>[],createElement:make},window:{confirm:()=>true},Option:class{},ToastLooper:require("../suzy_ai/music/mrt3_looper.js"),ToastVisuals:require("../suzy_ai/music/mrt3_visuals.js"),Float32Array,ArrayBuffer,DataView,AudioWorkletNode:class{constructor(c,name,opts){Object.assign(this,signal());this.opts=opts;}},setInterval:()=>0,clearInterval(){},setTimeout:()=>0,clearTimeout(){},btoa:s=>Buffer.from(s,"binary").toString("base64"),mockCtx:ctx,mockFX:signal()};
+ const sand={document:{getElementById:get,querySelectorAll:()=>[],createElement:make},window:{confirm:()=>true},Option:class{},ToastLooper:require("../suzy_ai/music/mrt3_looper.js"),ToastVisuals:require("../suzy_ai/music/mrt3_visuals.js"),Float32Array,ArrayBuffer,DataView,AudioWorkletNode:class{constructor(c,name,opts){Object.assign(this,signal());this.opts=opts;}},setInterval:()=>0,clearInterval(){},setTimeout:()=>0,clearTimeout(){},btoa:s=>Buffer.from(s,"binary").toString("base64"),mockCtx:ctx,mockFX:signal(),mockDry:signal(),ToastMosaic:require("../suzy_ai/music/mrt3_mosaic.js")};
  vm.createContext(sand);
  const html=fs.readFileSync(require.resolve("../suzy_ai/music/mrt3_stage.html"),"utf8");
  const script=html.match(/<script>([\s\S]*?)<\/script>/)[1].split('$("voiceEnable").onclick=')[0];
  vm.runInContext(script,sand);
  const run=code=>vm.runInContext(code,sand);
- run('ctx=mockCtx;voiceSession={fxMeter:mockFX};$("loop").checked=true;$("loopSeconds").value="4";$("gainA").value=80;$("countClicks").checked=true;$("masterGain").value=100;$("voiceMode").value="harmony";ready=true;$("ack").checked=true;');
+ run('ctx=mockCtx;voiceSession={fxMeter:mockFX,mosaicDry:mockDry,trim:mockCtx.createGain(),dryGain:mockCtx.createGain(),wetGain:mockCtx.createGain(),monitor:mockCtx.createGain()};$("loop").checked=true;$("loopSeconds").value="4";$("gainA").value=80;$("countClicks").checked=true;$("masterGain").value=100;$("voiceMode").value="harmony";ready=true;$("ack").checked=true;');
  return {run,sand,get};
 }
 test("first choir take creates the clock; second take overdubs without a source",async()=>{
@@ -1090,6 +1090,7 @@ test("clicking an empty MOSAIC tile arms the selected shared vocal loop length a
  await run("mosaicRecordTile(4)");
  assert.equal(run("mosaic.capture.slot"),4);assert.equal(run("mosaic.capture.span"),8);assert.equal(run("mosaic.capture.paired"),true);
  assert.equal(run("voiceTake.frames"),8*48000);assert.equal(run("mosaic.capture.start"),run("voiceTake.plan.start"));
+ assert.equal(run("voiceTake.fx===mockDry"),true);assert.equal(run("voiceTake.mode"),"dry");assert.equal(run('$("voiceMode").value'),"harmony");
  run("cancelVoiceTake()");
 });
 
@@ -1133,4 +1134,46 @@ test("MOSAIC puts live camera and recorded clips on the same art stage without m
  drawn.length=0;deck.paint(canvas,1,true,settings);assert.deepEqual(drawn.map(d=>d.source),[art,saved]);
  assert.deepEqual(drawn[1].rect,rect(1));
  drawn.length=0;deck.clips[0].visible=false;preview();assert.deepEqual(drawn.map(d=>d.source),[art,camera]);assert.deepEqual(drawn[1].rect,rect(3));
+});
+
+test("MOSAIC DSP keeps dry unchanged and gives bounded, stereo, deterministic circular effects",()=>{
+ const {voiceEffects,voiceAmounts}=require("../suzy_ai/music/mrt3_mosaic.js"),rate=48000,n=2*rate,a=new Float32Array(n);
+ a[n-500]=.7;for(let i=2000;i<12000;i++)a[i]=.25*Math.sin(i*.04);
+ assert.deepEqual(voiceEffects(a,rate,{}),[a]);assert.deepEqual(voiceAmounts({chorus:999,reverb:-50,echo:"30"}),{chorus:70,reverb:0,echo:30});
+ const opts={reverb:50,chorus:35,echo:20},wet=voiceEffects(a,rate,opts);
+ assert.equal(wet.length,2);for(const c of wet){assert.equal(c.length,n);assert.ok(c.every(x=>Number.isFinite(x)&&Math.abs(x)<=.981));}
+ assert.ok(wet[0].subarray(0,1500).some(x=>Math.abs(x)>.001),"tail wraps across cycle boundary");
+ assert.notDeepEqual(wet[0],wet[1]);assert.deepEqual(voiceEffects(a,rate,opts),wet);
+ assert.equal(a[n-500],Math.fround(.7));assert.deepEqual(voiceEffects(new Float32Array(n),rate,opts),[new Float32Array(n),new Float32Array(n)]);
+ for(const k of ["reverb","chorus","echo"])assert.notDeepEqual(voiceEffects(a,rate,{[k]:30})[0],a);
+});
+
+test("MOSAIC records clean by default, optionally prints the lower patch, and keeps per-take FX reversible in the common mix",async()=>{
+ const {run,get}=stageHarness();
+ run('const completed=[];const arm=(at,span)=>({finish:(name,uid)=>completed.push([name,uid]),cancel(){}});$("loopSeconds").value="2";');
+ await run('overdub(arm,{source:"dry",slot:1})');
+ assert.equal(run("voiceTake.fx===mockDry"),true);assert.equal(run('voiceTake.mode'),"dry");assert.equal(run('$("voiceMode").value'),"harmony");
+ run('voiceTake.node.port.onmessage({data:{type:"complete",frames:96000,data:Float32Array.from({length:96000},(_,i)=>.2*Math.sin(i*.04)),peak:.2,missing:0}})');
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(run("voiceLayers[0].name"),"Voice");assert.equal(run("voiceLayers[0].mosaic.source"),"dry");
+ assert.equal(run('scoreLedger.takes.get("V1").capture.recording_source'),"mosaic-clean");
+ assert.equal(run('scoreLedger.takes.get("V1").capture.initial_voice_at_arm.reverb_amount'),0);
+ assert.equal(run('completed[0][1]===scoreLedger.uid("V1")'),true);
+ assert.equal(run("voiceLayers[0].buffer===voiceLayers[0].mosaic.base"),true);
+ assert.equal(run("mosaicAudioControls.size"),1);
+ await run('overdub(arm,{source:"instrument",slot:2})');
+ assert.equal(run("voiceTake.fx===mockFX"),true);assert.equal(run("voiceTake.mode"),"harmony");
+ run('voiceTake.node.port.onmessage({data:{type:"complete",frames:96000,data:new Float32Array(96000).fill(.15),peak:.15,missing:0}})');
+ assert.equal(run("voiceLayers[1].name"),"Choir");
+ assert.equal(run("mosaicAudioControls.size"),2);
+ run('const clean=voiceLayers[0].buffer,other=voiceLayers[1].buffer,oldAnchor=anchor,oldNode=nodes[1],otherNode=nodes[2];const dryMix=mix().getChannelData(0).slice();setMosaicFX(voiceLayers[0],{reverb:45,chorus:25,echo:10});');
+ assert.equal(run("voiceLayers[0].buffer.numberOfChannels"),2);assert.equal(run("voiceLayers[0].buffer.length"),96000);assert.equal(run("voiceLayers[1].buffer===other"),true);
+ assert.equal(run("voiceLayers[0].mosaic.base===clean"),true);assert.equal(run("anchor===oldAnchor&&nodes[1]!==oldNode&&nodes[2]===otherNode"),true);
+ assert.notDeepEqual(run("mix().getChannelData(0)"),run("dryMix"));
+ assert.equal(run('scoreLedger.takes.get("V1").current.mosaic_fx.chorus'),25);
+ run('const c=mosaicAudioControls.get(voiceLayers[0]);c.level.input.value="35";c.level.input.oninput();');
+ assert.equal(run("voiceLayers[0].gain"),.35);assert.equal(run('mixerControls.get(1).gain.value'),"35");
+ run('c.mute.onclick();');assert.equal(run("levels()[1]"),0);run('c.mute.onclick();c.solo.onclick();');assert.equal(run("levels()[2]"),0);
+ run('c.solo.onclick();c.reset.onclick();');assert.equal(run("voiceLayers[0].buffer===clean"),true);
+ run('removeLayer(voiceLayers[0]);');assert.equal(run("mosaicAudioControls.size"),1);
 });

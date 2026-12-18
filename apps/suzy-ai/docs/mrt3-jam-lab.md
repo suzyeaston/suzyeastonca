@@ -724,8 +724,21 @@ studio, not a change to the independent public Loop Lab or MOSAIC site.
   arms both recordings on the audio clock. The completed voice enters
   the same mixer and the picture appears in that tile. The first voice
   establishes a shared duration; later tiles follow that clock and
-  existing loops keep playing. Choose voice tone/choir/reverb in the
-  instrument below. Use headphones.
+  existing loops keep playing. The **Audio / Takes** sidebar defaults to
+  **Natural voice · dry**, a separate capture from the trimmed microphone
+  through safety compression, bypassing the choir, tone, slap and reverb
+  rack. The monitor switches to dry on capture. Choose **Voice instrument
+  below** explicitly to print the lower rack (including choir/harmony).
+  That printed patch cannot be undone. Use headphones.
+- Each MOSAIC voice has a side mixer strip: level, mute, solo, reverb,
+  stereo chorus and slap echo; FX start at zero and apply on slider release.
+  FX OFF restores the captured sound. The master and faders control the
+  same shared mix (not a second audio track); edited buffers feed Magenta,
+  arrangement, WAV and movie export. Effects are rendered at the fixed
+  cycle length, with circular delays, and existing playback stays in phase.
+  The captured original stays in memory for reversible FX; soundbank/WAV
+  saves contain the current rendered audio, not editable effect settings.
+  Existing recordings with printed choir cannot be converted back to dry.
 - **+ ADD CAMERA TILE** expands the capture grid; removing a picture
   frees its slot but preserves its voice. Picture only follows an existing
   audio clock and does not consume a voice layer. Imported video is also

@@ -62,6 +62,56 @@
   return ["video/mp4;codecs=avc1.42001f,mp4a.40.2","video/mp4","video/webm;codecs=vp8,opus","video/webm"].find(t=>MediaRecorder.isTypeSupported(t))||null;
  }
  function keyGreen(data){for(let i=0;i<data.length;i+=4){const r=data[i],g=data[i+1],b=data[i+2],dominance=g-Math.max(r,b);if(g>65&&dominance>25)data[i+3]=Math.round(255*(1-Math.min(1,(dominance-25)/45)));}return data;}
+ // Small, deterministic loop-length stereo processor. Circular reads and
+ // a warm-up pass let delays/reverb cross the loop boundary. No live second bus.
+ function voiceAmounts(settings={}){
+  const level=(key,max)=>Math.max(0,Math.min(max,Number(settings[key])||0));
+  return {reverb:level("reverb",70),chorus:level("chorus",70),echo:level("echo",40)};
+ }
+ function voiceEffects(input,rate,settings={}){
+  if(!(input instanceof Float32Array)||!input.length||!Number.isFinite(rate)||rate<8000||rate>96000||input.length>rate*8.01)throw Error("Invalid MOSAIC voice buffer.");
+  const fx=voiceAmounts(settings),n=input.length;
+  if(!fx.reverb&&!fx.chorus&&!fx.echo)return [input.slice()];
+  const wrap=i=>((i%n)+n)%n,read=(a,at)=>{const i=Math.floor(at),f=at-i;return a[wrap(i)]*(1-f)+a[wrap(i+1)]*f;};
+  const renderRoom=(signal,side)=>{
+   const wet=new Float32Array(n);
+   // Four damped feedback delays, then two short diffusion stages.
+   for(const ms of [29.7,37.1,41.1,43.7]){
+    const len=Math.max(1,Math.round(rate*(ms+side*1.37)/1000)),ring=new Float32Array(len),feedback=Math.pow(.001,len/(rate*1.35));
+    let pos=0,damp=0;
+    for(let i=0;i<2*n;i++){
+     const y=ring[pos];damp=.72*y+.28*damp;ring[pos]=signal[i%n]+feedback*damp;pos=(pos+1)%len;
+     if(i>=n)wet[i-n]+=y*.25;
+    }
+   }
+   for(const ms of [5.1,1.7]){
+    const len=Math.max(1,Math.round(rate*(ms+side*.37)/1000)),ring=new Float32Array(len),diffused=new Float32Array(n);let pos=0;
+    for(let i=0;i<2*n;i++){const x=wet[i%n],y=ring[pos]-.5*x;ring[pos]=x+.5*y;pos=(pos+1)%len;if(i>=n)diffused[i-n]=y;}
+    wet.set(diffused);
+   }
+   return wet;
+  };
+  const amount=fx.chorus/100,echo=fx.echo/100,room=fx.reverb/100,turns=Math.max(1,Math.round(n/rate*.42)),out=[];
+  for(let side=0;side<2;side++){
+   const base=new Float32Array(n),delay=Math.round(rate*.115);
+   for(let i=0;i<n;i++){
+    const x=input[i];let y=x;
+    if(amount){const phi=2*Math.PI*turns*i/n+side*Math.PI*.73;
+     const a=read(input,i-rate*(.018+.005*Math.sin(phi))),b=read(input,i-rate*(.026+.004*Math.sin(phi+2.1)));
+     y=x*(1-.35*amount)+(a+b)*.5*amount;
+    }
+    base[i]=y;
+   }
+   const wet=room?renderRoom(base,side):null,channel=new Float32Array(n);
+   for(let i=0;i<n;i++)channel[i]=base[i]*(1-.25*room)+(wet?wet[i]*room*.75:0)+(echo?base[wrap(i-delay-side*Math.round(rate*.013))]*echo:0);
+   out.push(channel);
+  }
+  // Keep a hot input/effect sum from clipping. The shared mix also retains
+  // its normal headroom and output protection.
+  let peak=0;for(const a of out)for(let i=0;i<n;i++)peak=Math.max(peak,Math.abs(a[i]));
+  if(peak>.98)for(const a of out)for(let i=0;i<n;i++)a[i]*=.98/peak;
+  return out;
+ }
  function stopTracks(stream){for(const track of stream?.getTracks()||[])track.stop();}
  function cover(ctx,video,r){
   const ratio=Math.max(r.w/video.videoWidth,r.h/video.videoHeight),w=r.w/ratio,h=r.h/ratio;
@@ -112,9 +162,9 @@
    const c=this.o.context(),cap={paired,seconds,start,slot,parts:[],bytes:0,cancelled:false,rec:null,begin:null,end:null};
    this.capture=cap;
    const finish=()=>{if(this.capture!==cap)return;this.capture=null;clearTimeout(cap.begin);clearTimeout(cap.end);this.refresh();};
-   cap.commit=async link=>{
+   cap.commit=async (link,linkUid=null)=>{
     if(cap.cancelled||this.capture!==cap)return;
-    clearTimeout(cap.begin);clearTimeout(cap.end);cap.link=link;cap.committing=true;
+    clearTimeout(cap.begin);clearTimeout(cap.end);cap.link=link;cap.linkUid=linkUid;cap.committing=true;
     if(!cap.rec||cap.rec.state==="inactive"){finish();this.releaseSlot(slot);this.status("Camera missed the take; vocal audio is preserved.");return;}
     try{cap.rec.stop();}catch(e){this.cancelCapture();this.status(e.message);}
    };
@@ -130,7 +180,7 @@
       if(this.capture!==cap||cap.cancelled)return;
       if(!cap.committing){finish();this.releaseSlot(slot);this.status("Video ended early; previous clips preserved.");return;}
       const blob=new Blob(cap.parts,{type:rec.mimeType||"video/webm"});finish();
-      try{await this.add(blob,"Camera "+this.next,seconds,cap.link,slot);this.status("Take saved · ready for the next tile.");}
+      try{await this.add(blob,"Camera "+this.next,seconds,cap.link,slot,cap.linkUid);this.status("Take saved · ready for the next tile.");}
       catch(e){this.status(e.message);}finally{this.releaseSlot(slot);}
      };
      rec.start(250);this.status("● VIDEO RECORDING");
@@ -140,14 +190,14 @@
    };
    cap.begin=setTimeout(begin,Math.max(0,(start-c.currentTime)*1000));
    this.status("Camera armed · next loop boundary");this.refresh();
-   return {finish:link=>cap.commit(link),cancel:()=>{if(this.capture===cap)this.cancelCapture();}};
+   return {finish:(link,uid)=>cap.commit(link,uid),cancel:()=>{if(this.capture===cap)this.cancelCapture();}};
   }
   cancelCapture(){
    const cap=this.capture;if(!cap){this.releaseSlot();return;}this.capture=null;cap.cancelled=true;clearTimeout(cap.begin);clearTimeout(cap.end);
    if(cap.rec&&cap.rec.state!=="inactive")try{cap.rec.stop();}catch(e){}
    this.releaseSlot(cap.slot);this.refresh();
   }
-  async add(blob,name,seconds=null,link=null,slot=null){
+  async add(blob,name,seconds=null,link=null,slot=null,linkUid=null){
    if(!fits(this.bytes,blob.size))throw Error("Video memory budget: download/remove existing clips first.");
    const url=URL.createObjectURL(blob),video=document.createElement("video");
    video.muted=true;video.playsInline=true;video.loop=true;video.preload="auto";
@@ -161,7 +211,7 @@
     if(!Number.isFinite(span)||span<=0||span>120)throw Error("Choose a video up to 120 seconds.");
     if(!fits(this.bytes,blob.size))throw Error("Video memory budget reached.");
     const target=slot??firstFreeSlot(this.clips,this.slots);if(this.clips.some(c=>c.slot===target))throw Error("Tile already occupied.");this.slots=Math.max(this.slots,target);
-    const clip={id:this.next++,slot:target,name,blob,url,video,span,link,visible:true};this.clips.push(clip);this.clips.sort((a,b)=>a.slot-b.slot);this.bytes+=blob.size;this.renderList();this.refresh();return clip;
+    const clip={id:this.next++,slot:target,name,blob,url,video,span,link,linkUid,visible:true};this.clips.push(clip);this.clips.sort((a,b)=>a.slot-b.slot);this.bytes+=blob.size;this.renderList();this.refresh();return clip;
    }catch(e){video.removeAttribute("src");video.load();URL.revokeObjectURL(url);throw e;}
   }
   remove(id){
@@ -188,7 +238,7 @@
      button(actions,"Save",()=>this.o.download(clip.blob,clip.blob.name||("TOAST-camera-"+clip.id+"."+(clip.blob.type.includes("mp4")?"mp4":clip.blob.type.includes("quicktime")?"mov":"webm")),clip.blob.type));
      const remove=button(actions,"×",()=>{if(this.pendingSlot!==null)return;if(confirm("Remove this picture? Its voice remains in the mixer."))this.remove(clip.id);});
      toggle.setAttribute("aria-label",(clip.visible?"Hide":"Show")+" picture "+slot);remove.setAttribute("aria-label","Remove picture "+slot);
-     this.tileControls.set(slot,{tile,screen,toggle,remove});
+     this.tileControls.set(slot,{tile,screen,toggle,remove,info,clip});
     }else{
      const record=button(screen,"+ Record",()=>this.o.recordTile?.(slot));record.className="mosaic-tile-record";record.setAttribute("aria-label","Record take "+slot);
      const overlay=document.createElement("span");overlay.className="mosaic-tile-note";screen.append(overlay);this.tileControls.set(slot,{tile,screen,record,overlay});
@@ -215,7 +265,10 @@
      let message="+ Record "+(state.span||4)+"s";
      if(selected){const now=cap?this.o.context().currentTime:0;message=cap?(cap.committing?"Saving…":now<cap.start?"Count in · "+Math.ceil(cap.start-now)+"s":"● REC · "+Math.max(0,cap.start+cap.seconds-now).toFixed(1)+"s"):"Preparing…";}
      ctl.record.textContent=message;ctl.overlay.textContent=selected?message:"";
-    }else{ctl.toggle.disabled=busy;ctl.remove.disabled=busy;}
+    }else{ctl.toggle.disabled=busy;ctl.remove.disabled=busy;
+     const clip=ctl.clip,link=clip.linkUid&&this.o.hasAudioLink&&!this.o.hasAudioLink(clip.linkUid)?"Audio removed":clip.link||"Picture only";
+     ctl.info.textContent=clip.visible?clip.span.toFixed(1)+"s · "+link:"Picture hidden";
+    }
    }
   }
   async import(files){
@@ -266,7 +319,7 @@
    this.el("mosaicCameraToggle").textContent=this.camera||this.opening?"CAMERA OFF":"CAMERA PREVIEW";
    this.el("mosaicCameraToggle").disabled=!!this.job;
    this.el("mosaicCancel").disabled=this.pendingSlot===null&&!this.capture;
-   this.el("mosaicAddTile").disabled=locked;this.el("mosaicMode").disabled=locked;
+   this.el("mosaicAddTile").disabled=locked;this.el("mosaicMode").disabled=locked;this.el("mosaicVoiceSource").disabled=locked||this.el("mosaicMode").value!=="voice";
    this.el("mosaicLength").disabled=locked||state.lengthLocked;
    const length=this.el("mosaicLength");const val=String(state.span||4);if(![...length.options].some(o=>o.value===val))length.add(new Option(val+" sec (shared)",val));length.value=val;
    this.el("mosaicClock").textContent=state.lengthLocked?"Shared clock · "+state.span+"s":"First take sets the shared clock";
@@ -277,6 +330,7 @@
    this.el("mosaicCancelExport").disabled=!this.job;
    for(const id of ["mosaicBackground","mosaicStyle","mosaicFormat","mosaicExportMode"])this.el(id).disabled=!!this.job;
    this.el("mosaicCount").textContent=this.clips.length+" clips · "+(this.bytes/1048576).toFixed(1)+" / 96 MiB in memory";
+   this.o.onAudioControls?.();
   }
   async export(){
    if(this.job||this.capture||this.pendingSlot!==null||this.importing)return;
@@ -312,5 +366,5 @@
    this.cleanJob(job);this.status(msg);
   }
  }
- return {Deck,ArtLoop,ART,firstFreeSlot,keyGreen,layout,stageLayout,phase,fits,tone,BUDGET};
+ return {Deck,ArtLoop,ART,firstFreeSlot,keyGreen,layout,stageLayout,phase,fits,tone,voiceAmounts,voiceEffects,BUDGET};
 });

@@ -104,6 +104,9 @@ class StageTests(unittest.TestCase):
         self.assertIn(b'id="mosaicStage"><canvas id="mosaicCanvas"', raw)
         self.assertIn(b'</canvas><div id="mosaicClips"', raw)
         self.assertEqual(raw.count(b'id="mosaicCanvas"'), 1)
+        self.assertIn(b'id="mosaicAudioTracks"', raw)
+        self.assertIn(b'id="mosaicVoiceSource"><option value="dry" selected>', raw)
+        self.assertIn(b'id="mosaicMaster"', raw)
 
     def test_toaster_route_aliases(self):
         for path in ("/", "/toaster", "/toaster/", "/toaster/mrt3/"):
@@ -164,7 +167,8 @@ class StageTests(unittest.TestCase):
         self.assertIn("Dry input test", page)
         self.assertIn("v.trim.connect(v.dryGain).connect(v.monitorLimiter)", page)
         self.assertIn("v.monitor.gain.value=0", page)
-        self.assertIn("const fx=voiceSession.fxMeter", page)
+        self.assertIn("fx=dryMosaic?voiceSession.mosaicDry:voiceSession.fxMeter", page)
+        self.assertIn("v.trim.connect(v.mosaicDry)", page)
         self.assertIn("input.connect(v.reverb).connect(v.spaceWet).connect(v.limiter)", page)
         self.assertIn("const input=v.toneMix||v.fx", page)
         self.assertIn("v.echoGain.connect(v.limiter)", page)
