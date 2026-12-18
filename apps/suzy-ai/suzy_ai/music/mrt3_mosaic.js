@@ -41,6 +41,20 @@
    return {x:(width-n*cellW)/2+col*cellW+gap,y:row*cellH+gap,w:cellW-gap*2,h:cellH-gap*2};
   });
  }
+ // Square slots stay in place when hidden/removed; stage UI and movie share these boxes.
+ function stageLayout(count,w,h){
+  if(!Number.isInteger(count)||count<1)return [];
+  const mx=w*.08,my=h*.08,aw=w-2*mx,ah=h-2*my;
+  let cols=Math.min(2,count),size=0;
+  const measure=c=>Math.min(aw/c,ah/Math.ceil(count/c))*.88;
+  if(count<=4)size=measure(cols);
+  else for(let c=1;c<=count;c++){const candidate=measure(c);if(candidate>size){cols=c;size=candidate;}}
+  const rows=Math.ceil(count/cols),cw=aw/cols,ch=ah/rows;
+  return Array.from({length:count},(_,i)=>{
+   const row=Math.floor(i/cols),n=Math.min(cols,count-row*cols),col=i%cols;
+   return {x:(w-n*cw)/2+col*cw+(cw-size)/2,y:my+row*ch+(ch-size)/2,w:size,h:size};
+  });
+ }
  function phase(seconds,span){return span>0&&Number.isFinite(span)?((seconds%span)+span)%span:0;}
  function fits(used,bytes){return Number.isFinite(bytes)&&bytes>0&&used+bytes<=BUDGET;}
  function videoType(){
@@ -82,7 +96,7 @@
     if(request!==this.cameraRequest||!this.active){stopTracks(stream);return;}
     this.camera=stream;const v=this.el("mosaicCamera");v.srcObject=stream;v.hidden=false;await v.play();
     for(const t of stream.getTracks())t.addEventListener("ended",()=>{if(this.camera===stream){this.closeCamera();this.status("Camera disconnected.");}},{once:true});
-    this.status("Camera ready · voice audio uses the existing effects rack.");
+    this.status("Camera ready · tap a square on the artwork.");
    }catch(e){if(request===this.cameraRequest){this.closeCamera();this.status(e.message||"Camera unavailable.");}}
    finally{if(request===this.cameraRequest){this.opening=false;this.refresh();}}
   }
@@ -157,19 +171,23 @@
   }
   renderList(){
    const host=this.el("mosaicClips"),dock=this.el("mosaicCameraDock"),camera=this.el("mosaicCamera");
-   dock.append(camera);host.replaceChildren();this.tileControls.clear();
+   const sources=new Set([camera,...this.clips.map(c=>c.video)]);
+   for(const node of [...dock.children])if(!sources.has(node))node.remove();
+   for(const node of sources)if(node.parentNode!==dock)dock.append(node);
+   host.replaceChildren();this.tileControls.clear();
    for(let slot=1;slot<=this.slots;slot++){
     const clip=this.clips.find(c=>c.slot===slot),tile=document.createElement("div");tile.className="mosaic-tile";
     const screen=document.createElement("div");screen.className="mosaic-tile-screen";tile.append(screen);
     const badge=document.createElement("span");badge.className="mosaic-tile-label";badge.textContent="TAKE "+String(slot).padStart(2,"0");screen.append(badge);
     const button=(parent,text,fn)=>{const b=document.createElement("button");b.type="button";b.textContent=text;b.onclick=fn;parent.append(b);return b;};
     if(clip){
-     screen.append(clip.video);clip.video.setAttribute("aria-label","Camera take "+slot);screen.classList.toggle("is-hidden",!clip.visible);
-     const info=document.createElement("span");info.className="mosaic-tile-note";info.textContent=clip.span.toFixed(1)+"s · "+(clip.link||"Picture only");screen.append(info);
+     tile.classList.toggle("has-picture",clip.visible);
+     const info=document.createElement("span");info.className="mosaic-tile-note";info.textContent=clip.visible?clip.span.toFixed(1)+"s · "+(clip.link||"Picture only"):"Picture hidden";screen.append(info);
      const actions=document.createElement("div");actions.className="mosaic-tile-actions";tile.append(actions);
-     const toggle=button(actions,clip.visible?"Hide picture":"Show picture",()=>{if(this.job||this.pendingSlot!==null)return;clip.visible=!clip.visible;if(!clip.visible)clip.video.pause();this.renderList();this.refresh();});
+     const toggle=button(actions,clip.visible?"Hide":"Show",()=>{if(this.job||this.pendingSlot!==null)return;clip.visible=!clip.visible;if(!clip.visible)clip.video.pause();this.renderList();this.refresh();});
      button(actions,"Save",()=>this.o.download(clip.blob,clip.blob.name||("TOAST-camera-"+clip.id+"."+(clip.blob.type.includes("mp4")?"mp4":clip.blob.type.includes("quicktime")?"mov":"webm")),clip.blob.type));
-     const remove=button(actions,"Remove",()=>{if(this.pendingSlot!==null)return;if(confirm("Remove this picture? Its voice remains in the mixer."))this.remove(clip.id);});
+     const remove=button(actions,"×",()=>{if(this.pendingSlot!==null)return;if(confirm("Remove this picture? Its voice remains in the mixer."))this.remove(clip.id);});
+     toggle.setAttribute("aria-label",(clip.visible?"Hide":"Show")+" picture "+slot);remove.setAttribute("aria-label","Remove picture "+slot);
      this.tileControls.set(slot,{tile,screen,toggle,remove});
     }else{
      const record=button(screen,"+ Record",()=>this.o.recordTile?.(slot));record.className="mosaic-tile-record";record.setAttribute("aria-label","Record take "+slot);
@@ -177,21 +195,28 @@
     }host.append(tile);
    }
   }
+  previewSlot(){
+   if(!this.camera)return null;
+   const slot=this.pendingSlot??firstFreeSlot(this.clips,this.slots);
+   return slot<=this.slots&&!this.clips.some(c=>c.slot===slot)?slot:null;
+  }
   refreshTiles(){
    const state=this.o.state(),busy=!!this.job||!!this.capture||this.pendingSlot!==null||this.importing,mode=this.el("mosaicMode").value;
-   const camera=this.el("mosaicCamera"),dock=this.el("mosaicCameraDock");
+   const [w,h]=FORMAT[this.settings().format]||FORMAT.landscape,stage=this.el("mosaicStage"),boxes=stageLayout(this.slots,w,h);
+   stage.style.aspectRatio=w+" / "+h;stage.style.maxWidth=w+"px";
+   const preview=this.job?null:this.previewSlot();
    for(const [slot,ctl] of this.tileControls){
+    const box=boxes[slot-1];Object.assign(ctl.tile.style,{left:100*box.x/w+"%",top:100*box.y/h+"%",width:100*box.w/w+"%",height:100*box.h/h+"%"});
     if(ctl.record){
      const selected=this.pendingSlot===slot,cap=selected?this.capture:null;
-     ctl.tile.classList.toggle("is-recording",selected);ctl.record.disabled=busy||!(mode==="voice"?state.canStartVoice:state.canVideo);
-     ctl.record.hidden=selected&&!!this.camera;
+     ctl.tile.classList.toggle("is-recording",selected);ctl.tile.classList.toggle("has-preview",preview===slot);
+     ctl.record.disabled=busy||!(mode==="voice"?state.canStartVoice:state.canVideo);
+     ctl.record.hidden=selected;
      let message="+ Record "+(state.span||4)+"s";
      if(selected){const now=cap?this.o.context().currentTime:0;message=cap?(cap.committing?"Saving…":now<cap.start?"Count in · "+Math.ceil(cap.start-now)+"s":"● REC · "+Math.max(0,cap.start+cap.seconds-now).toFixed(1)+"s"):"Preparing…";}
      ctl.record.textContent=message;ctl.overlay.textContent=selected?message:"";
-     if(selected&&this.camera&&camera.parentNode!==ctl.screen){ctl.screen.append(camera);camera.play().catch(()=>{});}
     }else{ctl.toggle.disabled=busy;ctl.remove.disabled=busy;}
    }
-   if(this.pendingSlot===null&&camera.parentNode!==dock)dock.append(camera);
   }
   async import(files){
    if(this.importing||this.job)return;
@@ -203,19 +228,22 @@
   settings(){
    return {scene:this.el("mosaicBackground").value,style:this.el("mosaicStyle").value,format:this.el("mosaicFormat").value};
   }
-  paint(canvas,time,playing,settings=this.settings(),clips=this.clips.filter(c=>c.visible),background=this.o.background){
+  paint(canvas,time,playing,settings=this.settings(),clips=this.clips.filter(c=>c.visible),background=this.o.background,live=false){
    const [w,h]=FORMAT[settings.format]||FORMAT.landscape;if(canvas.width!==w)canvas.width=w;if(canvas.height!==h)canvas.height=h;
    const ctx=canvas.getContext("2d");ctx.globalAlpha=1;ctx.fillStyle="#10101b";ctx.fillRect(0,0,w,h);
    if(Object.hasOwn(ART,settings.scene)){
     if(this.art&&this.artKey===settings.scene){const frame=this.art.at(time),scale=Math.max(w/frame.displayWidth,h/frame.displayHeight),dw=frame.displayWidth*scale,dh=frame.displayHeight*scale;ctx.imageSmoothingEnabled=false;ctx.drawImage(frame,(w-dw)/2,(h-dh)/2,dw,dh);}
    }else if(settings.scene!=="none")background(ctx,w,h,time,settings);
-   const marginX=settings.scene==="none"?0:w*.18,marginY=settings.scene==="none"?0:h*.18;
-   for(const [i,box] of layout(clips.length,w-marginX*2,h-marginY*2).entries()){
-    const rect={...box,x:box.x+marginX,y:box.y+marginY};
-    const clip=clips[i],v=clip.video,at=playing?phase(time,Math.min(clip.span,Number.isFinite(v.duration)?v.duration:clip.span)):0;
-    if(v.readyState<2)continue;
-    if(playing){if(v.paused)v.play().catch(()=>{});if(!v.seeking&&Math.abs(v.currentTime-at)>.22)try{v.currentTime=at;}catch(e){}}
-    else{v.pause();if(!v.seeking&&Math.abs(v.currentTime-at)>.12)try{v.currentTime=at;}catch(e){}}
+   const boxes=stageLayout(this.slots,w,h),layers=clips.map(clip=>({clip,v:clip.video,rect:boxes[clip.slot-1]}));
+   const liveSlot=live?this.previewSlot():null;
+   if(liveSlot)layers.push({clip:null,v:this.el("mosaicCamera"),rect:boxes[liveSlot-1]});
+   for(const {clip,v,rect} of layers){
+    if(!rect||v.readyState<2||!v.videoWidth||!v.videoHeight)continue;
+    if(clip){
+     const at=playing?phase(time,Math.min(clip.span,Number.isFinite(v.duration)?v.duration:clip.span)):0;
+     if(playing){if(v.paused)v.play().catch(()=>{});if(!v.seeking&&Math.abs(v.currentTime-at)>.22)try{v.currentTime=at;}catch(e){}}
+     else{v.pause();if(!v.seeking&&Math.abs(v.currentTime-at)>.12)try{v.currentTime=at;}catch(e){}}
+    }
     if(settings.style==="ghost")ctx.globalAlpha=.65;else ctx.globalAlpha=1;
     ctx.imageSmoothingEnabled=settings.style!=="pixel";if(settings.style==="pixel"){ctx.filter="contrast(1.25) saturate(1.35)";}
     if(settings.style==="green"){
@@ -230,7 +258,7 @@
    if(active===this.active)return;this.active=active;
    if(!active){this.closeCamera();this.cancelExport();clearInterval(this.timer);this.timer=null;this.clips.forEach(c=>c.video.pause());return;}
    this.renderList();
-   const tick=()=>{if(this.job)return;try{const clock=this.o.clock();this.paint(this.el("mosaicCanvas"),clock.time,clock.playing);this.refreshTiles();}catch(e){this.status(e.message);}};
+   const tick=()=>{if(this.job)return;try{const clock=this.o.clock();this.paint(this.el("mosaicCanvas"),clock.time,clock.playing,this.settings(),this.clips.filter(c=>c.visible),this.o.background,true);this.refreshTiles();}catch(e){this.status(e.message);}};
    tick();this.timer=setInterval(tick,1000/FPS);this.refresh();
   }
   refresh(){
@@ -284,5 +312,5 @@
    this.cleanJob(job);this.status(msg);
   }
  }
- return {Deck,ArtLoop,ART,firstFreeSlot,keyGreen,layout,phase,fits,tone,BUDGET};
+ return {Deck,ArtLoop,ART,firstFreeSlot,keyGreen,layout,stageLayout,phase,fits,tone,BUDGET};
 });
