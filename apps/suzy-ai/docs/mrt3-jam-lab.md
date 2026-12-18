@@ -713,31 +713,34 @@ media separately; soundbanks archive film settings and placements, not rendered 
 
 ### MOSAIC // VIDEO PERFORMANCE (experimental local deck)
 
-Open **MOSAIC // VIDEO PERFORMANCE** in Live Jam. This is part of the MRT3
+Open **MOSAIC // VIDEO LOOPER** in Live Jam. This is part of the MRT3
 studio, not a change to the independent public Loop Lab or MOSAIC site.
 
-- Enable voice in the voice instrument, choose Natural/Dry or Choir,
-  and choose reverb, tone (Natural, Warm Velvet, Air or Radio) and slap echo.
-  Tone/echo are printed into new voice takes by the existing FX capture
-  meter. Natural + 0% echo has a unity direct path. The monitor's dry
-  input test still bypasses effects. Use headphones.
-- Enable camera explicitly, then **VOICE + VIDEO**. The normal render-thread
-  voice capture establishes or follows the master loop. Camera video starts
-  against the same scheduled boundary, without recording mic audio; it is
-  retained on a successful vocal capture. If video fails, the independent
-  vocal take remains in the mixer. **VIDEO ONLY** requires a running or
-  startable audio loop and creates a silent clip without taking an audio slot.
-- Import local videos (their audio is intentionally ignored). Add more
-  picture clips as needed: no 2×2/3×3 or fixed-count limit, but a 96 MiB
-  compressed clip budget and 120s-per-import guard protect the 8 GB Mac.
-  Hide clips when decoding becomes heavy. Download originals before
-  removing clips or refreshing. Picture clips are session-memory-only,
-  not part of named-bank snapshots or IndexedDB; starting a new audio jam
-  retains the picture collection. Removing footage does not remove audio.
-- Select one of TOAST's existing procedural Vancouver backgrounds, a black
-  stage, framing/ghost blend/neon contrast and a landscape/portrait/square
-  canvas. These are layered compositions, not segmentation or virtual
-  replacement of the room behind the singer.
+- Start with four empty camera squares. Pick a take length (2, 3, 4, 6 or
+  8 seconds) and tap one square. On the first tap the app requests camera
+  and, in Voice + video mode, microphone consent. The existing count-in
+  arms both recordings on the audio clock. The completed voice enters
+  the same mixer and the picture appears in that tile. The first voice
+  establishes a shared duration; later tiles follow that clock and
+  existing loops keep playing. Choose voice tone/choir/reverb in the
+  instrument below. Use headphones.
+- **+ ADD CAMERA TILE** expands the capture grid; removing a picture
+  frees its slot but preserves its voice. Picture only follows an existing
+  audio clock and does not consume a voice layer. Imported video is also
+  picture-only. No hard tile-count cap, but the 96 MiB session budget,
+  decoder pressure and 120s import guard still apply. Save original
+  clips before refresh; video storage is not yet persistent.
+- The movie preview uses the exact original shared
+  `home-gastown-night.gif` and `home-suzy-harbour.gif` from the monorepo's
+  brand assets, decoded locally by Chrome ImageDecoder with actual GIF
+  frame durations and driven by the shared audio/export clock.
+  Other existing live pixel scenes remain available. Ghost blend reveals
+  the animated art through the camera, Framed retains an opaque camera,
+  Neon Contrast alters its colour; Green-screen key removes green pixels
+  against a solid green backdrop. This is not automatic AI person
+  segmentation; raw tile previews preserve original footage.
+  GIF decode uses a bounded frame cache and the two allowlisted localhost
+  routes, no extra downloads or external services.
 - Stop playback; export one mix cycle or the entire existing audio
   arrangement, with visible videos repeating over the selected animated
   world. It snapshots the current mixer/arrangement audio and captures the
