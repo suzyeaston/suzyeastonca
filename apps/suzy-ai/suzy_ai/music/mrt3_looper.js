@@ -365,12 +365,16 @@
    if(t.capture?.start_frame!=null){
     const c=t.capture,start=c.start_frame,end=start+c.frames;
     lines.push("    CAPTURE frame "+start+" / "+t.frames+" frames");
+    if(c.recording_source==="mosaic-clean")lines.push("    SOURCE  MOSAIC dry microphone (trim / safety compression)");
+    else{
     const changes=(score.events||[]).filter(e=>e.type==="voice.control"&&e.seq>(c.armed_seq||0)&&e.context_frame!==null&&e.context_frame<end);
     const initial=changes.filter(e=>e.context_frame<start).at(-1)?.data||c.initial_voice_at_arm;
     const targets=v=>v?.notes? v.notes.map(n=>pitchName(n)+(Math.floor(n/12)-1)).join(" ")+" ("+safe(v.register)+")":"unknown";
     lines.push("    TARGETS at start (control intent) "+targets(initial));
     for(const e of changes.filter(e=>e.context_frame>=start))lines.push("    CONTROL +"+((e.context_frame-start)/d.sample_rate).toFixed(3)+"s "+targets(e.data));
+    }
    }
+   if(t.mosaic){const fx=t.current?.mosaic_fx||{};lines.push("    MOSAIC  tile "+t.mosaic.slot+" · "+(t.mosaic.source==="dry"?"dry source":"printed voice instrument")+" · reverb "+(fx.reverb||0)+"% · chorus "+(fx.chorus||0)+"% · echo "+(fx.echo||0)+"%");}
    if(t.current?.transpose)lines.push("    PITCH   "+(t.current.transpose>0?"+":"")+t.current.transpose+" semitones");
   }
   for(const r of renders)if(r.status!=="complete")lines.push("RENDER "+r.id.slice(0,8)+" / "+safe(r.profile)+" / "+safe(r.status)+(r.error?" / "+safe(r.error):""));
