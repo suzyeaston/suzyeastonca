@@ -52,7 +52,7 @@ class SoundbankTests(unittest.TestCase):
         self.assertEqual(len(list((self.root / "Soundbank").glob("*.wav"))), 2)
 
     def test_bad_audio_metadata_and_paths_are_rejected(self):
-        for raw in (b"not wav", wav(rate=44100), wav(channels=3), wav(width=1), wav(frames=8*48000+1), wav()[:-2]):
+        for raw in (b"not wav", wav(rate=44100), wav(channels=3), wav(width=1), wav(frames=10*48000+1), wav()[:-2]):
             with self.subTest(length=len(raw)):
                 with self.assertRaises((ValueError, wave.Error, EOFError)):
                     self.bank.save(raw, metadata())
@@ -135,6 +135,14 @@ class SoundbankHTTPTests(unittest.TestCase):
         self.assertEqual(self.request("GET", path+"?offset=-1")[0], 400)
 
 
+    def test_ten_second_stereo_wav_round_trip_over_http(self):
+        raw = wav(frames=10*48000)
+        code, body = self.request("POST", "/api/soundbank", {"wav": base64.b64encode(raw).decode(), "metadata": metadata()})
+        self.assertEqual(code, 200)
+        sample = json.loads(body)
+        self.assertEqual(sample["frames"], 480000)
+        self.assertEqual(self.request("GET", "/api/soundbank/"+sample["id"]+"/wav"), (200, raw))
+
     def test_named_bank_api_authorization_and_membership(self):
         path="/api/soundbank"
         self.assertEqual(self.request("GET",path+"/collections",token=False)[0],403)
@@ -205,6 +213,16 @@ class NamedSoundbankTests(unittest.TestCase):
         self.assertEqual(self.bank.collection(c["id"])["snapshot"],snap)
         self.assertEqual(self.bank.collection(c["id"])["count"],2)
         self.assertEqual(mrt3_soundbank.Soundbank(self.root).collection(c["id"])["snapshot"],snap)
+
+    def test_ten_second_snapshot_round_trip(self):
+        c = self.bank.create_collection("Ten seconds")
+        v = self.bank.save(wav(frames=480000), metadata())["id"]
+        track={"key":"V1","sample_id":v,"name":"Voice","gain":.7,"muted":False,"solo":False,"profile":"","role":"","prompt":"","input":"","transpose":0}
+        snap={"schema":1,"cycle_frames":480000,"title":"Ten seconds","notes":"","master_gain":.8,"loop":True,"session_id":"session-1","tracks":[track]}
+        self.bank.add_to_collection(c["id"],[v],snap)
+        self.assertEqual(mrt3_soundbank.Soundbank(self.root).collection(c["id"])["snapshot"],snap)
+        with self.assertRaises(ValueError):
+            self.bank.add_to_collection(c["id"],[v],{**snap,"cycle_frames":480001})
 
     def test_saved_arrangement_round_trip_and_atomic_validation(self):
         c=self.bank.create_collection("Vancouver film")
