@@ -103,6 +103,9 @@ THEME_FILES = [
     "single.php",
     "archive.php",
     "category.php",
+    # Upload the shared homepage CSS before any new homepage markup, so live visitors
+    # never see unstyled features during a sequential SFTP deployment.
+    "assets/css/home-yvr-radar-deck.css",
     # Public MOSAIC demo: deploy the media and template part before the homepage.
     "assets/brand/mosaic-lunch-break.mp4",
     "assets/brand/mosaic-lunch-break.jpg",
@@ -179,7 +182,6 @@ THEME_FILES = [
     "assets/js/seo-analytics.js",
     "assets/css/home-hero-cabinet.css",
     "assets/css/home-feature-previews.css",
-    "assets/css/home-yvr-radar-deck.css",
     "assets/js/home-event-encounter.js",
     "assets/audio/yvr/rain-loop.mp3",
     "assets/audio/yvr/skytrain-rumble.mp3",

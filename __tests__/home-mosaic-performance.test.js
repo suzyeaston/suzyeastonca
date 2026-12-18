@@ -31,9 +31,12 @@ test('real MP4 and poster use opt-in, accessible native playback', () => {
 });
 test('deploy includes the media and part before the referencing homepage', () => {
   const manifest = read('scripts/theme_deploy_manifest.py');
-  for (const asset of ['assets/brand/mosaic-lunch-break.mp4', 'assets/brand/mosaic-lunch-break.jpg', 'parts/home-mosaic-performance.php']) {
+  for (const asset of ['assets/css/home-yvr-radar-deck.css', 'assets/brand/mosaic-lunch-break.mp4', 'assets/brand/mosaic-lunch-break.jpg', 'parts/home-mosaic-performance.php']) {
     const index = manifest.indexOf('"' + asset + '"');
     assert.ok(index >= 0 && index < manifest.indexOf('"page-home.php"'), asset);
   }
-  assert.match(read('assets/css/home-yvr-radar-deck.css'), /@media \(max-width: 660px\)[\s\S]*\.home-mosaic-spotlight\s*\{\s*grid-template-columns: minmax\(0, 1fr\)/);
+  const css = read('assets/css/home-yvr-radar-deck.css');
+  assert.match(css, /\.home-mosaic-spotlight\s*\{[^}]*grid-column:\s*1\s*\/\s*-1/);
+  assert.match(css, /\.home-mosaic-spotlight\s*\{[^}]*scroll-margin-top:\s*calc\(var\(--se-header-height/);
+  assert.match(css, /@media \(max-width: 660px\)[\s\S]*\.home-mosaic-spotlight\s*\{\s*grid-template-columns: minmax\(0, 1fr\)/);
 });

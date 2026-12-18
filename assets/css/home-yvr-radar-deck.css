@@ -1180,6 +1180,9 @@
 /* MOSAIC: a playable field note, in the same frame as the city. */
 #homepage-content .home-mosaic-spotlight {
   grid-column: 1 / -1;
+  scroll-margin-top: calc(var(--se-header-height, 72px) + 1rem);
+  box-sizing: border-box;
+  min-width: 0;
   display: grid;
   grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
   align-items: center;
