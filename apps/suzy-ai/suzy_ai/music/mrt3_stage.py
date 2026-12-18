@@ -170,6 +170,15 @@ class Handler(BaseHTTPRequestHandler):
                   "/toaster/vocal-capture.js": "toaster_vocal_capture.js"}
         if self.path in assets:
             return self.reply(200, PAGE.with_name(assets[self.path]).read_bytes(), "text/javascript; charset=utf-8")
+        mosaic_art = {"/toaster/mosaic-art/harbour.gif": "home-suzy-harbour.gif",
+                      "/toaster/mosaic-art/gastown.gif": "home-gastown-night.gif"}
+        if self.path in mosaic_art:
+            # Serve only the two canonical shared GIFs, never arbitrary files.
+            artwork = PAGE.parents[4] / "assets" / "brand" / mosaic_art[self.path]
+            try:
+                return self.reply(200, artwork.read_bytes(), "image/gif")
+            except FileNotFoundError:
+                return self.reply(404, {"error": "Local shared artwork unavailable."})
         if self.path.startswith("/api/soundbank"):
             if not self.authorized():
                 return self.reply(403, {"error": "Local session authorization required."})
