@@ -88,6 +88,20 @@ class StageTests(unittest.TestCase):
                 finally:
                     conn.close()
 
+    def test_mosaic_uses_canonical_shared_gif_assets(self):
+        for name, filename in (("harbour", "home-suzy-harbour.gif"),
+                               ("gastown", "home-gastown-night.gif")):
+            with self.subTest(name=name):
+                code, raw, mime = self.request("GET", f"/toaster/mosaic-art/{name}.gif")
+                self.assertEqual(code, 200)
+                self.assertEqual(mime, "image/gif")
+                self.assertTrue(raw.startswith(b"GIF"))
+                self.assertEqual(raw, (stage.PAGE.parents[4] / "assets" / "brand" / filename).read_bytes())
+        self.assertEqual(self.request("GET", "/toaster/mosaic-art/../mrt3_stage.py")[0], 404)
+        _, raw, _ = self.request("GET", "/toaster/mrt3")
+        for control in (b'mosaicLength', b'mosaicAddTile', b'mosaicClips', b'harbour-gif', b'gastown-gif'):
+            self.assertIn(control, raw)
+
     def test_toaster_route_aliases(self):
         for path in ("/", "/toaster", "/toaster/", "/toaster/mrt3/"):
             with self.subTest(path=path):
