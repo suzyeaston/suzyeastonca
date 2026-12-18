@@ -99,6 +99,14 @@
 .mosaic-tile-actions button{font-size:clamp(7px,8cqw,11px);padding:2px;min-width:0;flex:1;background:#10101be8}
 #mosaicCameraDock{position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}
 #mosaicCameraDock video{width:1px;height:1px}
+#mosaicAudio{margin:12px 0;padding-top:10px;border-top:1px solid #51566e}
+#mosaicAudio h3{font-size:13px;color:var(--mint);margin:0 0 8px}
+#mosaicAudioTracks{max-height:min(48vh,440px);overflow-y:auto;padding-right:3px;scrollbar-width:thin}
+#mosaicAudio label{display:block;font-size:12px;margin:6px 0}#mosaicAudio input[type=range]{width:100%}
+.mosaic-audio-strip{background:#141621;border:1px solid #494b61;border-radius:7px;margin:8px 0;padding:8px}
+.mosaic-audio-head{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12px}
+.mosaic-audio-head span{color:var(--muted);font-size:10px}.mosaic-audio-actions{display:flex;gap:4px;margin-top:7px}
+.mosaic-audio-actions button{flex:1;font-size:10px;padding:5px}.mosaic-audio-strip .effect-control output,#mosaicMasterVal{float:right;color:var(--mint)}
 @media(max-width:800px){.mosaic-workspace{grid-template-columns:1fr}}
 </style></head><body><main>
 <header><div><div class="eyebrow">SUZY//TOAST · APPLIANCE LATENT SPACE</div><h1>JAM LAB 🍞</h1></div><span class="tag">MRT3 BASE / LOCAL MLX</span></header>
@@ -121,9 +129,14 @@
 </div>
 <p id="mosaicStatus" class="status" role="status">Tap an empty square to record. Allow camera and microphone when asked.</p>
 <div class="mosaic-workspace"><div><div class="mosaic-stage" id="mosaicStage"><canvas id="mosaicCanvas" width="960" height="540" aria-label="Animated art and camera composite"></canvas><div id="mosaicClips" aria-label="Video recording tiles on the artwork"></div></div><div class="bar" style="margin-top:8px"><button id="mosaicAddTile" class="mint">+ ADD CAMERA TILE</button><span id="mosaicCount" class="small">0 clips</span></div>
-<p class="small">Tap a square on the artwork to record. Each Voice + video take adds a synchronized voice layer to the mixer. Picture only needs an existing audio loop. Voice sounds are set below.</p></div>
+<p class="small">Tap a square on the artwork to record. Each Voice + video take adds a synchronized voice layer to the mixer. Picture only needs an existing audio loop. Dry is the default; choose Voice Instrument to print the patch below.</p></div>
 <div>
 <div class="two"><label>Animated backdrop<select id="mosaicBackground"><option value="gastown-gif" selected>Shared GIF · Rainy Gastown</option><option value="harbour-gif">Shared GIF · Suzy at Burrard Inlet</option><option value="harbour">Live pixel world · Burrard Inlet</option><option value="gastown">Steam Clock</option><option value="waterfront">Waterfront Station</option><option value="hastings">Hastings at night</option><option value="window">Late-night window</option><option value="latent">Latent Space</option><option value="none">Black stage</option></select></label><label>Camera treatment<select id="mosaicStyle"><option value="ghost" selected>Ghost blend · art shows through</option><option value="frame">Framed</option><option value="green">Green-screen key</option><option value="pixel">Neon contrast</option></select></label></div>
+<section id="mosaicAudio" aria-label="MOSAIC audio mixer"><h3>AUDIO / TAKES</h3>
+<label>Next take<select id="mosaicVoiceSource"><option value="dry" selected>Natural voice · dry</option><option value="instrument">Voice instrument below</option></select></label>
+<label>Mix master <output id="mosaicMasterVal">100%</output><input id="mosaicMaster" type="range" min="0" max="100" value="100" aria-label="Shared mix master volume"></label>
+<p id="mosaicAudioEmpty" class="small">Record a square to mix its voice here.</p><div id="mosaicAudioTracks"></div><p class="small">Reverb, chorus and echo can be changed after capture. FX apply on release. Use the mixer above for Magenta layers.</p>
+</section>
 <div class="two"><label>Frame<select id="mosaicFormat"><option value="landscape">Landscape</option><option value="portrait">Portrait</option><option value="square">Square</option></select></label><label>Movie soundtrack<select id="mosaicExportMode"><option value="mix">One mix cycle</option><option value="arrangement">Full arrangement</option></select></label></div>
 <div class="bar" style="margin-top:8px"><button id="mosaicExport" class="mint" disabled>EXPORT MOVIE</button><button id="mosaicCancelExport" disabled>CANCEL EXPORT</button></div>
 <details style="margin-top:8px"><summary>More video options</summary><label>Import local video (picture only)<input id="mosaicImport" type="file" accept="video/*,.mp4,.mov,.webm" multiple></label><p class="small">Ghost blend reveals art through the camera. Green-screen key works best against a solid green backdrop; no AI person segmentation. Pictures and audio remain separate when hiding/removing a tile. Save your clips before reload; 96 MiB session video budget. Sync is best-effort.</p></details>
@@ -210,7 +223,7 @@ const headers={"X-Toast-Token":token}, rate=48000;
 let midiAccess=null,midiInput=null,midiChord=new ToastLooper.MidiChord(),midiNotes=null,midiPending=false,midiOrigin="";
 let pianoMode=false,piano=new ToastLooper.VirtualPiano(),pianoButtons=new Map();
 let voiceLayers=[], nextVoiceId=1, cycleFrames=0, anchor=0, voiceTake=null, voiceSession=null, voiceArming=false, voiceChord=0, voicePadButtons=[], voiceModules=null;
-let mixerControls=new Map(),aiControls=new Map();
+let mixerControls=new Map(),aiControls=new Map(),mosaicAudioControls=new Map();
 let aiTakes=[], nextAIId=1;
 let qaHistory=[];
 const QA_LIMIT=4,QA_BYTES=24*1024*1024;
@@ -254,7 +267,7 @@ function mosaicBackground(g,w,h,time,settings,snapshot=null){
 function initMosaic(){
  if(mosaic)return mosaic;
  mosaic=new ToastMosaic.Deck({
-  context,background:mosaicBackground,download:qaSave,onJobEnd:refresh,recordTile:mosaicRecordTile,
+  context,background:mosaicBackground,download:qaSave,onJobEnd:refresh,recordTile:mosaicRecordTile,onAudioControls:syncMosaicAudio,hasAudioLink:uid=>voiceLayers.some(v=>scoreLedger.uid("V"+v.id)===uid),
   backgroundSnapshot:(mode,settings)=>{
    if(Object.hasOwn(ToastMosaic.ART,settings.scene))return ()=>{};
    const span=durationFrames()/rate,cycles=mode==="arrangement"?arrangementCycles():1,catalogue=visualCatalogue(),base=visualSpec({...visualSettings(),mode:"mix",scene:settings.scene,format:settings.format,cycle:0},catalogue);
@@ -268,7 +281,7 @@ function initMosaic(){
  mosaicIdle=performance.now();mosaicVisibility();mosaic.chooseArt();return mosaic;
 }
 async function mosaicRecordTile(slot){
- const d=initMosaic(),mode=$("mosaicMode").value,token=d.reserve(slot);if(token===null)return;
+ const d=initMosaic(),mode=$("mosaicMode").value,recordSource=$("mosaicVoiceSource").value==="instrument"?"instrument":"dry",token=d.reserve(slot);if(token===null)return;
  const valid=()=>d.validTile(slot,token);
  let startedMic=false;
  try{
@@ -279,7 +292,9 @@ async function mosaicRecordTile(slot){
    if(!voiceSession){await enableVoice();startedMic=!!voiceSession;}
    if(!valid()){if(startedMic)disableVoice();return;}
    if(!voiceSession)throw Error("Microphone unavailable. Check voice input below.");
-   await overdub((start,span)=>{if(!valid())throw Error("Tile cancelled.");return d.arm(start,span,true,slot);});
+   // Keep the lower synth/choir patch unchanged. Monitor the selected source.
+   $("monitorMode").value=recordSource==="dry"?"dry":"fx";setMonitor();
+   await overdub((start,span)=>{if(!valid())throw Error("Tile cancelled.");return d.arm(start,span,true,slot);},{source:recordSource,slot});
   }else{
    if(!durationFrames()||!$("loop").checked)throw Error("Record the first voice loop before picture-only takes.");
    if(!nodes.length)await play();
@@ -880,6 +895,7 @@ function peak(b){let p=0;for(let c=0;c<b.numberOfChannels;c++){const a=b.getChan
 function appendHuman(b,name,details={kind:"human"}){
  if(voiceLayers.length>=8)throw Error("Eight human layers maximum. Export/remove a layer first.");
  const layer={id:nextVoiceId++,buffer:b,original:b,transpose:0,gain:.7,muted:false,peak:peak(b),name};
+ if(details.mosaic)layer.mosaic={...details.mosaic,base:b,fx:{reverb:0,chorus:0,echo:0}};
  voiceLayers.push(layer);scoreRegister("V"+layer.id,b,name,details);
  if(nodes.length&&anchor){const at=Math.max(anchor,ctx.currentTime+.04);addPlayback(b,at,ToastLooper.phaseOffset(anchor,durationFrames()/rate,at),voiceLayers.length);updateGain();}
  drawLayers();updateGain();refresh();if(details.kind==="human"||details.kind==="dry-voice"||details.kind==="dry")bankAutoSave("V"+layer.id);return layer;
@@ -1102,13 +1118,64 @@ function syncMixer(){
  $("aiTakeInfo").textContent=aiTakes.length+"/8 AI layers · "+aiTakes.filter(t=>!t.muted).length+" unmuted · mix or solo above";
  for(const [layers,controls,prefix] of [[voiceLayers,mixerControls,"V"],[aiTakes,aiControls,"M"]])for(const layer of layers){
   const ctl=controls.get(layer.id);if(!ctl)continue;
-  ctl.value.textContent=Math.round(layer.gain*100)+"%";ctl.pitch.value=String(layer.transpose);
+  ctl.value.textContent=Math.round(layer.gain*100)+"%";ctl.gain.value=String(Math.round(layer.gain*100));ctl.pitch.value=String(layer.transpose);
   ctl.mute.textContent=layer.muted?"MUTED":"MUTE";ctl.mute.classList.toggle("mute-on",layer.muted);ctl.mute.setAttribute("aria-pressed",String(layer.muted));
   ctl.solo.textContent=solo.has(prefix+layer.id)?"SOLO ON":"SOLO";ctl.solo.setAttribute("aria-pressed",String(solo.has(prefix+layer.id)));
   if(prefix==="M"&&ctl.clean){ctl.clean.textContent=layer.declick?"CLEAN ON":"RAW";ctl.clean.setAttribute("aria-pressed",String(layer.declick));ctl.clean.title=layer.clicks+" short impulse repairs · "+layer.nearFullScale+" original near-full-scale samples · click to compare";ctl.caption.textContent="AI LOOP "+String(layer.id).padStart(2,"0")+" · "+layer.buffer.duration.toFixed(1)+"s · "+(layer.declick?layer.clicks+" repaired":"raw");}
   ctl.remove.disabled=!!voiceTake;ctl.row.classList.toggle("is-muted",layer.muted);ctl.row.classList.toggle("is-solo",solo.has(prefix+layer.id));
  }
  $("mixerStatus").textContent=solo.size?solo.size+" SOLOED · mute still applies":voiceTake?"CAPTURING · mix while recording":durationFrames()?"Faders live · affects playback & mix export":"Record a loop to add a channel.";
+ syncMosaicAudio();
+}
+function mosaicAudioLocked(){return mosaicLocked()||!!voiceTake||voiceArming||recording||busy||arrPlaying||!!visualVideoJob||!!visualGifJob||mosaic?.pendingSlot!=null;}
+function setMosaicFX(layer,settings){
+ if(!layer.mosaic||!voiceLayers.includes(layer)||mosaicAudioLocked())return;
+ const fx=ToastMosaic.voiceAmounts(settings),previous=layer.mosaic.fx;
+ if(Object.keys(fx).every(k=>fx[k]===previous[k]))return;
+ const base=layer.mosaic.base;let original=base;
+ if(Object.values(fx).some(Boolean)){
+  const data=ToastMosaic.voiceEffects(base.getChannelData(0),base.sampleRate,fx);
+  original=allocate(data.length,base.length);data.forEach((a,i)=>original.copyToChannel(a,i));
+ }
+ const rendered=shiftedBuffer(original,layer.transpose);
+ layer.mosaic.fx=fx;layer.original=original;layer.buffer=rendered;layer.peak=peak(rendered);
+ scoreRevise("V"+layer.id,rendered,{transpose:layer.transpose,mosaic_fx:{...fx}});
+ replacePlayingChannel(1+voiceLayers.indexOf(layer),rendered);
+ const ctl=mixerControls.get(layer.id);if(ctl)wave(ctl.canvas,rendered,"#ff9ebc");
+ updateGain();refresh();
+}
+function syncMosaicAudio(){
+ const host=$("mosaicAudioTracks"),layers=voiceLayers.filter(v=>v.mosaic),locked=mosaicAudioLocked();
+ $("mosaicAudioEmpty").hidden=!!layers.length;$("mosaicMaster").value=$("masterGain").value;$("mosaicMasterVal").textContent=$("masterGain").value+"%";$("mosaicMaster").disabled=locked;
+ for(const [layer,ctl] of mosaicAudioControls)if(!layers.includes(layer)){host.removeChild(ctl.row);mosaicAudioControls.delete(layer);}
+ for(const layer of layers){
+  let ctl=mosaicAudioControls.get(layer);
+  if(!ctl){
+   const row=document.createElement("article");row.className="mosaic-audio-strip";
+   const head=document.createElement("div");head.className="mosaic-audio-head";
+   const title=document.createElement("strong"),source=document.createElement("span");title.textContent="Take "+String(layer.mosaic.slot).padStart(2,"0")+" · Voice "+layer.id;source.textContent=layer.mosaic.source==="instrument"?"Printed FX":"Dry source";head.append(title,source);row.append(head);
+   const slider=(label,key,max,change,isEffect)=>{
+    const wrapper=document.createElement("label"),val=document.createElement("output"),input=document.createElement("input");wrapper.className="effect-control";wrapper.textContent=label+" ";input.type="range";input.min=0;input.max=max;input.step=1;input.setAttribute("aria-label",label+" for voice "+layer.id);wrapper.append(val,input);row.append(wrapper);
+    input.oninput=()=>{val.textContent=input.value+"%";if(!isEffect&&!mosaicAudioLocked())change(Number(input.value));};
+    if(isEffect)input.onchange=()=>{try{if(!mosaicAudioLocked())change(Number(input.value));}catch(e){if(mosaic)mosaic.status(e.message);}finally{syncMosaicAudio();}};
+    return {input,val};
+   };
+   const level=slider("Level","gain",100,v=>{layer.gain=v/100;updateGain();},false),effects={};
+   for(const [key,label,max] of [["reverb","Reverb",70],["chorus","Chorus",70],["echo","Slap echo",40]])effects[key]=slider(label,key,max,v=>setMosaicFX(layer,{...layer.mosaic.fx,[key]:v}),true);
+   const actions=document.createElement("div");actions.className="mosaic-audio-actions";
+   const button=(label,fn)=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.onclick=()=>{if(!mosaicAudioLocked())fn();};actions.append(b);return b;};
+   const mute=button("MUTE",()=>{layer.muted=!layer.muted;updateGain();}),soloButton=button("SOLO",()=>toggleSolo("V"+layer.id)),reset=button("FX OFF",()=>setMosaicFX(layer,{}));row.append(actions);host.append(row);
+   ctl={row,level,effects,mute,solo:soloButton,reset,source};mosaicAudioControls.set(layer,ctl);
+  }
+  const picture=mosaic?.clips?.find(c=>c.linkUid===scoreLedger.uid("V"+layer.id));
+  ctl.source.textContent=(layer.mosaic.source==="instrument"?"Printed FX":"Dry source")+(picture?"":mosaic?.pendingSlot===layer.mosaic.slot?" · saving picture":" · audio only");
+  const sync=(c,value)=>{c.input.value=String(value);c.val.textContent=value+"%";c.input.disabled=locked;};
+  sync(ctl.level,Math.round(layer.gain*100));
+  for(const [key,c] of Object.entries(ctl.effects))sync(c,layer.mosaic.fx[key]);
+  ctl.mute.textContent=layer.muted?"MUTED":"MUTE";ctl.mute.setAttribute("aria-pressed",String(layer.muted));
+  ctl.solo.textContent=solo.has("V"+layer.id)?"SOLO ON":"SOLO";ctl.solo.setAttribute("aria-pressed",String(solo.has("V"+layer.id)));
+  ctl.mute.disabled=ctl.solo.disabled=locked;ctl.reset.disabled=locked||!Object.values(layer.mosaic.fx).some(Boolean);
+ }
 }
 function updateGain(){const l=levels();gains.forEach((g,i)=>g.gain.setTargetAtTime(l[i],ctx.currentTime,.02));syncMixer();scoreMix();if(scoreActive)drawScore();if(visualActive)drawVisuals();}
 function populatePitch(field){
@@ -1373,7 +1440,7 @@ function meterVoice(v){
 }
 function releaseVoiceGraph(v){
  if(!v)return;clearInterval(v.ticker);v.stream?.getTracks().forEach(t=>t.stop());
- for(const node of [v.raw,v.rawMeter,v.trim,v.fx,v.toneHP,v.toneLow,v.toneHigh,v.toneDry,v.toneWet,v.toneMix,v.echo,v.echoGain,v.reverb,v.spaceDry,v.spaceWet,v.limiter,v.fxMeter,v.dryGain,v.wetGain,v.monitorLimiter,v.monitor,v.outMeter])try{node?.disconnect();}catch(e){}
+ for(const node of [v.raw,v.rawMeter,v.trim,v.mosaicDry,v.fx,v.toneHP,v.toneLow,v.toneHigh,v.toneDry,v.toneWet,v.toneMix,v.echo,v.echoGain,v.reverb,v.spaceDry,v.spaceWet,v.limiter,v.fxMeter,v.dryGain,v.wetGain,v.monitorLimiter,v.monitor,v.outMeter])try{node?.disconnect();}catch(e){}
  try{v.fx?.port.close();}catch(e){}
 }
 function disableVoice(){
@@ -1392,9 +1459,9 @@ async function enableVoice(){
  v.raw=c.createMediaStreamSource(v.stream);v.rawMeter=c.createAnalyser();v.fxMeter=c.createAnalyser();v.outMeter=c.createAnalyser();for(const n of [v.rawMeter,v.fxMeter,v.outMeter])n.fftSize=2048;v.meterData=new Float32Array(2048);
  v.trim=c.createGain();v.trim.gain.value=ToastLooper.gainFromDb(Number($("inputTrim").value));
  v.fx=new AudioWorkletNode(c,"suzy-voice-fx",{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1],channelCount:1,channelCountMode:"explicit"});
- v.limiter=compressor(c);v.monitorLimiter=compressor(c);v.monitor=c.createGain();v.monitor.gain.value=0;
+ v.limiter=compressor(c);v.mosaicDry=compressor(c);v.monitorLimiter=compressor(c);v.monitor=c.createGain();v.monitor.gain.value=0;
  v.dryGain=c.createGain();v.dryGain.gain.value=0;v.wetGain=c.createGain();v.wetGain.gain.value=1;
- v.raw.connect(v.rawMeter).connect(v.trim);v.trim.connect(v.fx);connectVoiceColour(c,v);connectVoiceSpace(c,v);v.fxMeter.connect(v.wetGain).connect(v.monitorLimiter);
+ v.raw.connect(v.rawMeter).connect(v.trim);v.trim.connect(v.fx);v.trim.connect(v.mosaicDry);connectVoiceColour(c,v);connectVoiceSpace(c,v);v.fxMeter.connect(v.wetGain).connect(v.monitorLimiter);
  v.trim.connect(v.dryGain).connect(v.monitorLimiter);v.monitorLimiter.connect(v.monitor).connect(v.outMeter).connect(c.destination);
  voiceSession=v;listMics(v.stream.getAudioTracks()[0]?.getSettings().deviceId);
  v.fx.port.onmessage=e=>{const hz=e.data?.pitch;if(hz>0)$("voicePitch").textContent="Pitch "+Math.round(hz)+" Hz · choir tracks your voice";else $("voicePitch").textContent="Sing a clear note · play any chord pad";};
@@ -1416,24 +1483,25 @@ function scheduleCountClicks(times){
 }
 function disposeTake(t){for(const {osc,gain} of t.clicks||[]){try{osc.stop();}catch(e){}osc.disconnect();gain.disconnect();}$("countBeat").hidden=true;clearTimeout(t.timeout);clearInterval(t.ticker);$("voiceProgress").value=0;t.node.port.onmessage=null;try{t.node.port.postMessage({type:"stop"});t.fx.disconnect(t.node);t.node.disconnect();t.silent.disconnect();t.node.port.close();}catch(e){}}
 function cancelVoiceTake(){if(!voiceTake)return;const t=voiceTake;voiceTake=null;t.video?.cancel();disposeTake(t);scoreEvent("capture.cancelled",{capture_id:t.capture_id});voiceMessage("Take cancelled · previous layers unchanged.");}
-async function overdub(videoArm=null){
+async function overdub(videoArm=null,mosaicOptions=null){
  if(mosaicLocked()||!voiceSession||recording||voiceTake||voiceArming||!$("loop").checked||voiceLayers.length>=8)return;
  const first=!durationFrames();
  if(!first&&!nodes.length){voiceArming=true;refresh();try{await play();}finally{voiceArming=false;refresh();}}
  if((!first&&(!nodes.length||!anchor))||!voiceSession)return;
  const frames=first?rate*phraseSeconds($("loopSeconds").value):durationFrames(),period=frames/rate,now=ctx.currentTime,plan=ToastLooper.countInPlan(anchor,period,now,first),start=plan.start;
  const node=new AudioWorkletNode(ctx,"suzy-vocal-capture",{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1],channelCount:1,channelCountMode:"explicit",processorOptions:{startFrame:Math.round(start*rate),frames}});
- const silent=ctx.createGain();silent.gain.value=0;const fx=voiceSession.fxMeter;
- const t={node,silent,fx,transport,frames,first,mode:$("voiceMode").value,timeout:null,ticker:null,plan,clicks:[],capture_id:scoreId("capture")};voiceTake=t;
+ const silent=ctx.createGain();silent.gain.value=0;const dryMosaic=mosaicOptions?.source==="dry",fx=dryMosaic?voiceSession.mosaicDry:voiceSession.fxMeter;
+ if(!fx)throw Error("Selected voice capture path is unavailable.");
+ const t={node,silent,fx,transport,frames,first,mode:dryMosaic?"dry":$("voiceMode").value,mosaicOptions,timeout:null,ticker:null,plan,clicks:[],capture_id:scoreId("capture")};voiceTake=t;
  if(videoArm){try{t.video=videoArm(start,period);}catch(e){cancelVoiceTake();throw e;}}
- const capture={id:t.capture_id,start_frame:Math.round(start*rate),frames,mode:t.mode,count_in_frames:plan.times.map(at=>Math.round(at*rate)),initial_voice_at_arm:scoreVoiceConfig()};capture.armed_seq=scoreEvent("capture.armed",capture);
+ const capture={id:t.capture_id,start_frame:Math.round(start*rate),frames,mode:t.mode,count_in_frames:plan.times.map(at=>Math.round(at*rate)),initial_voice_at_arm:dryMosaic?{...scoreVoiceConfig(),mode:"dry",mix:0,lead:1,notes:[],reverb_amount:0,tone:"neutral",slap_echo:0}:scoreVoiceConfig(),...(mosaicOptions?{recording_source:mosaicOptions.source==="dry"?"mosaic-clean":"voice-instrument"}:{})};capture.armed_seq=scoreEvent("capture.armed",capture);
  node.port.onmessage=e=>{
   if(e.data?.type!=="complete"||voiceTake!==t)return;voiceTake=null;disposeTake(t);
   const d=e.data;if(t.transport!==transport||d.frames!==frames||!(d.data instanceof Float32Array)||d.data.length<frames||d.missing||d.peak<.001){t.video?.cancel();scoreEvent("capture.rejected",{capture_id:t.capture_id,frames:d.frames,missing:d.missing??null,peak:d.peak??null});voiceMessage("No usable vocal take captured; check input and try again.");refresh();return;}
   const b=allocate(1,frames);b.copyToChannel(ToastLooper.fadeEdges(d.data.subarray(0,frames),rate),0);
   if(t.first){cycleFrames=frames;scoreClockEstablished();}
-  const layer=appendHuman(b,t.mode==="harmony"?"Choir":"Voice",{kind:"human",capture:{...capture,missing_frames:d.missing??null,near_full_scale_samples:d.hot??null,captured_peak:d.peak}});scoreEvent("capture.completed",{capture_id:t.capture_id,take_uid:scoreLedger.uid("V"+layer.id)});
-  t.video?.finish("Voice "+layer.id);
+  const layer=appendHuman(b,t.mode==="harmony"?"Choir":"Voice",{kind:"human",...(t.mosaicOptions?{mosaic:{source:t.mosaicOptions.source,slot:t.mosaicOptions.slot}}:{}),capture:{...capture,missing_frames:d.missing??null,near_full_scale_samples:d.hot??null,captured_peak:d.peak}});scoreEvent("capture.completed",{capture_id:t.capture_id,take_uid:scoreLedger.uid("V"+layer.id)});
+  t.video?.finish("Voice "+layer.id,scoreLedger.uid("V"+layer.id));
   if(t.first)play().catch(e=>voiceMessage(e.message));
   voiceMessage("Loop "+layer.id+" captured · automatically layered in sync.");refresh();
  };
@@ -1785,6 +1853,8 @@ $("mosaicDeck").ontoggle=()=>{if($("mosaicDeck").open)initMosaic();mosaicVisibil
 $("mosaicCameraToggle").onclick=()=>initMosaic().toggleCamera();
 $("mosaicAddTile").onclick=()=>initMosaic().addSlot();
 $("mosaicMode").onchange=()=>mosaic?.refresh();
+$("mosaicVoiceSource").onchange=()=>{if($("mosaicMode").value==="voice"){$("monitorMode").value=$("mosaicVoiceSource").value==="instrument"?"fx":"dry";setMonitor();}};
+$("mosaicMaster").oninput=()=>{if(!mosaicAudioLocked()){$("masterGain").value=$("mosaicMaster").value;updateGain();}};
 $("mosaicLength").onchange=()=>{if(!durationFrames())$("loopSeconds").value=$("mosaicLength").value;mosaic?.refresh();};
 $("loopSeconds").onchange=()=>mosaic?.refresh();
 $("mosaicPlay").onclick=()=>{if(nodes.length){stop();if(!mosaic?.capture?.committing)mosaic?.cancelCapture();}else play().catch(e=>mosaic?.status(e.message));};
