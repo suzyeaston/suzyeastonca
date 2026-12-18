@@ -6,6 +6,30 @@
 })(typeof globalThis!=="undefined"?globalThis:this,function(){
  "use strict";
  const BUDGET=96*1024*1024, FPS=12, FORMAT={landscape:[960,540],portrait:[540,960],square:[720,720]};
+ const ART={"harbour-gif":"/toaster/mosaic-art/harbour.gif","gastown-gif":"/toaster/mosaic-art/gastown.gif"};
+ // Decode the actual shared GIFs against the audio clock, not CSS wall time.
+ // Canvas drawImage on an animated <img> is not a reliable way to export moving GIF frames.
+ class ArtLoop{
+  constructor(frames){this.frames=frames;this.duration=frames.reduce((n,f)=>n+f.seconds,0);}
+  at(time){let t=phase(time,this.duration);for(const f of this.frames){if(t<f.seconds)return f.image;t-=f.seconds;}return this.frames.at(-1).image;}
+  close(){for(const f of this.frames)f.image.close();}
+  static async load(url){
+   if(typeof ImageDecoder!=="function")throw Error("Animated GIF decoding needs current Chrome.");
+   const response=await fetch(url);if(!response.ok)throw Error("Local artwork not found.");
+   const decoder=new ImageDecoder({data:await response.arrayBuffer(),type:"image/gif",preferAnimation:true}),frames=[];
+   let bytes=0;
+   try{await decoder.tracks.ready;await decoder.completed;const count=decoder.tracks.selectedTrack?.frameCount;
+    if(!Number.isInteger(count)||count<1||count>64)throw Error("Unsupported artwork frame count.");
+    for(let i=0;i<count;i++){
+     const {image}=await decoder.decode({frameIndex:i});bytes+=image.displayWidth*image.displayHeight*4;
+     if(bytes>16*1024*1024){image.close();throw Error("Artwork exceeds decode budget.");}
+     frames.push({image,seconds:Math.max(.02,(image.duration||100000)/1000000)});
+    }
+    return new ArtLoop(frames);
+   }catch(e){for(const f of frames)f.image.close();throw e;}finally{decoder.close();}
+  }
+ }
+ function firstFreeSlot(clips,slots){const used=new Set(clips.map(c=>c.slot));for(let i=1;i<=slots;i++)if(!used.has(i))return i;return slots+1;}
  const TONES={neutral:[20,0,0],warm:[85,2,-2],air:[100,-1,3],radio:[250,-5,-9]};
  function tone(name){return TONES[name]||TONES.neutral;}
  function layout(count,width,height){
@@ -23,6 +47,7 @@
   if(typeof MediaRecorder!=="function"||typeof MediaRecorder.isTypeSupported!=="function")return null;
   return ["video/mp4;codecs=avc1.42001f,mp4a.40.2","video/mp4","video/webm;codecs=vp8,opus","video/webm"].find(t=>MediaRecorder.isTypeSupported(t))||null;
  }
+ function keyGreen(data){for(let i=0;i<data.length;i+=4){const r=data[i],g=data[i+1],b=data[i+2],dominance=g-Math.max(r,b);if(g>65&&dominance>25)data[i+3]=Math.round(255*(1-Math.min(1,(dominance-25)/45)));}return data;}
  function stopTracks(stream){for(const track of stream?.getTracks()||[])track.stop();}
  function cover(ctx,video,r){
   const ratio=Math.max(r.w/video.videoWidth,r.h/video.videoHeight),w=r.w/ratio,h=r.h/ratio;
@@ -30,10 +55,25 @@
  }
  class Deck{
   constructor(o){
-   this.o=o;this.clips=[];this.bytes=0;this.next=1;this.camera=null;this.cameraRequest=0;this.capture=null;this.job=null;this.timer=null;this.importing=false;this.active=false;
+   this.o=o;this.clips=[];this.bytes=0;this.next=1;this.camera=null;this.cameraRequest=0;this.capture=null;this.job=null;this.timer=null;this.importing=false;this.active=false;this.slots=4;this.pendingSlot=null;this.tileRequest=0;this.tileControls=new Map();this.art=null;this.artKey=null;this.artRequest=0;this.artLoading=false;
   }
   el(id){return document.getElementById(id);}
   status(s){this.el("mosaicStatus").textContent=s;}
+  reserve(slot){
+   if(!this.active||!Number.isInteger(slot)||slot<1||slot>this.slots||this.pendingSlot!==null||this.capture||this.job||this.importing||this.clips.some(c=>c.slot===slot))return null;
+   this.pendingSlot=slot;const token=++this.tileRequest;this.refresh();return token;
+  }
+  validTile(slot,token){return this.active&&this.pendingSlot===slot&&this.tileRequest===token;}
+  releaseSlot(slot=this.pendingSlot){if(slot!==null&&this.pendingSlot===slot){this.pendingSlot=null;++this.tileRequest;this.refresh();}}
+  addSlot(){if(this.pendingSlot!==null||this.job||this.importing)return;this.slots++;this.renderList();this.refresh();}
+  async chooseArt(){
+   const key=this.settings().scene,request=++this.artRequest;this.art?.close();this.art=null;this.artKey=null;this.artLoading=Object.hasOwn(ART,key);this.refresh();
+   if(!this.artLoading)return;
+   this.status("Loading animated artwork…");
+   try{const art=await ArtLoop.load(ART[key]);if(request!==this.artRequest){art.close();return;}this.art=art;this.artKey=key;this.status("Animated artwork ready.");}
+   catch(e){if(request===this.artRequest)this.status(e.message+" Choose another backdrop.");}
+   finally{if(request===this.artRequest){this.artLoading=false;this.refresh();}}
+  }
   async toggleCamera(){
    if(this.camera||this.opening){this.closeCamera();return;}
    const request=++this.cameraRequest;this.opening=true;this.refresh();
@@ -52,16 +92,16 @@
   }
   // Pair a silent video recorder with the existing render-thread vocal take.
   // Clock alignment is best-effort for camera encoding; PCM remains sample-timed.
-  arm(start,seconds,paired){
+  arm(start,seconds,paired,slot=this.pendingSlot){
    if(!this.camera||this.capture||this.job)throw Error("Enable the camera and finish the current clip first.");
    if(!fits(this.bytes,1))throw Error("Video memory budget full. Download/remove clips first.");
-   const c=this.o.context(),cap={paired,seconds,start,parts:[],bytes:0,cancelled:false,rec:null,begin:null,end:null};
+   const c=this.o.context(),cap={paired,seconds,start,slot,parts:[],bytes:0,cancelled:false,rec:null,begin:null,end:null};
    this.capture=cap;
    const finish=()=>{if(this.capture!==cap)return;this.capture=null;clearTimeout(cap.begin);clearTimeout(cap.end);this.refresh();};
    cap.commit=async link=>{
     if(cap.cancelled||this.capture!==cap)return;
     clearTimeout(cap.begin);clearTimeout(cap.end);cap.link=link;cap.committing=true;
-    if(!cap.rec||cap.rec.state==="inactive"){finish();this.status("Camera missed the take; vocal audio is preserved.");return;}
+    if(!cap.rec||cap.rec.state==="inactive"){finish();this.releaseSlot(slot);this.status("Camera missed the take; vocal audio is preserved.");return;}
     try{cap.rec.stop();}catch(e){this.cancelCapture();this.status(e.message);}
    };
    const begin=()=>{
@@ -74,10 +114,10 @@
      rec.onerror=()=>{this.cancelCapture();this.status("Camera encoding failed; audio takes are independent.");};
      rec.onstop=async()=>{
       if(this.capture!==cap||cap.cancelled)return;
-      if(!cap.committing){finish();this.status("Video ended early; previous clips preserved.");return;}
+      if(!cap.committing){finish();this.releaseSlot(slot);this.status("Video ended early; previous clips preserved.");return;}
       const blob=new Blob(cap.parts,{type:rec.mimeType||"video/webm"});finish();
-      try{await this.add(blob,"Camera "+this.next,seconds,cap.link);this.status("Video take added · camera audio is not duplicated.");}
-      catch(e){this.status(e.message);}
+      try{await this.add(blob,"Camera "+this.next,seconds,cap.link,slot);this.status("Take saved · ready for the next tile.");}
+      catch(e){this.status(e.message);}finally{this.releaseSlot(slot);}
      };
      rec.start(250);this.status("● VIDEO RECORDING");
      // Paired voice completion invokes commit, but stop runaway encoders.
@@ -89,11 +129,11 @@
    return {finish:link=>cap.commit(link),cancel:()=>{if(this.capture===cap)this.cancelCapture();}};
   }
   cancelCapture(){
-   const cap=this.capture;if(!cap)return;this.capture=null;cap.cancelled=true;clearTimeout(cap.begin);clearTimeout(cap.end);
+   const cap=this.capture;if(!cap){this.releaseSlot();return;}this.capture=null;cap.cancelled=true;clearTimeout(cap.begin);clearTimeout(cap.end);
    if(cap.rec&&cap.rec.state!=="inactive")try{cap.rec.stop();}catch(e){}
-   this.refresh();
+   this.releaseSlot(cap.slot);this.refresh();
   }
-  async add(blob,name,seconds=null,link=null){
+  async add(blob,name,seconds=null,link=null,slot=null){
    if(!fits(this.bytes,blob.size))throw Error("Video memory budget: download/remove existing clips first.");
    const url=URL.createObjectURL(blob),video=document.createElement("video");
    video.muted=true;video.playsInline=true;video.loop=true;video.preload="auto";
@@ -106,7 +146,8 @@
     const span=seconds||video.duration;
     if(!Number.isFinite(span)||span<=0||span>120)throw Error("Choose a video up to 120 seconds.");
     if(!fits(this.bytes,blob.size))throw Error("Video memory budget reached.");
-    const clip={id:this.next++,name,blob,url,video,span,link,visible:true};this.clips.push(clip);this.bytes+=blob.size;this.renderList();this.refresh();return clip;
+    const target=slot??firstFreeSlot(this.clips,this.slots);if(this.clips.some(c=>c.slot===target))throw Error("Tile already occupied.");this.slots=Math.max(this.slots,target);
+    const clip={id:this.next++,slot:target,name,blob,url,video,span,link,visible:true};this.clips.push(clip);this.clips.sort((a,b)=>a.slot-b.slot);this.bytes+=blob.size;this.renderList();this.refresh();return clip;
    }catch(e){video.removeAttribute("src");video.load();URL.revokeObjectURL(url);throw e;}
   }
   remove(id){
@@ -115,16 +156,42 @@
    clip.video.pause();clip.video.removeAttribute("src");clip.video.load();URL.revokeObjectURL(clip.url);this.bytes-=clip.blob.size;this.renderList();this.refresh();
   }
   renderList(){
-   const host=this.el("mosaicClips");host.replaceChildren();
-   for(const clip of this.clips){
-    const row=document.createElement("div");row.className="mosaic-clip";
-    const label=document.createElement("span");label.textContent=clip.name+" · "+clip.span.toFixed(1)+"s"+(clip.link?" · "+clip.link:" · picture only");
-    const button=(text,fn)=>{const b=document.createElement("button");b.type="button";b.textContent=text;b.onclick=fn;row.append(b);return b;};
-    row.append(label);
-    const toggle=button(clip.visible?"HIDE":"SHOW",()=>{if(this.job)return;clip.visible=!clip.visible;if(!clip.visible)clip.video.pause();this.renderList();this.refresh();});toggle.setAttribute("aria-pressed",String(clip.visible));
-    button("SAVE CLIP",()=>this.o.download(clip.blob,clip.blob.name||("TOAST-camera-"+clip.id+"."+(clip.blob.type.includes("mp4")?"mp4":clip.blob.type.includes("quicktime")?"mov":"webm")),clip.blob.type));
-    button("REMOVE",()=>{if(confirm("Remove this video? Its vocal audio, if any, stays in the mixer."))this.remove(clip.id);});host.append(row);
+   const host=this.el("mosaicClips"),dock=this.el("mosaicCameraDock"),camera=this.el("mosaicCamera");
+   dock.append(camera);host.replaceChildren();this.tileControls.clear();
+   for(let slot=1;slot<=this.slots;slot++){
+    const clip=this.clips.find(c=>c.slot===slot),tile=document.createElement("div");tile.className="mosaic-tile";
+    const screen=document.createElement("div");screen.className="mosaic-tile-screen";tile.append(screen);
+    const badge=document.createElement("span");badge.className="mosaic-tile-label";badge.textContent="TAKE "+String(slot).padStart(2,"0");screen.append(badge);
+    const button=(parent,text,fn)=>{const b=document.createElement("button");b.type="button";b.textContent=text;b.onclick=fn;parent.append(b);return b;};
+    if(clip){
+     screen.append(clip.video);clip.video.setAttribute("aria-label","Camera take "+slot);screen.classList.toggle("is-hidden",!clip.visible);
+     const info=document.createElement("span");info.className="mosaic-tile-note";info.textContent=clip.span.toFixed(1)+"s · "+(clip.link||"Picture only");screen.append(info);
+     const actions=document.createElement("div");actions.className="mosaic-tile-actions";tile.append(actions);
+     const toggle=button(actions,clip.visible?"Hide picture":"Show picture",()=>{if(this.job||this.pendingSlot!==null)return;clip.visible=!clip.visible;if(!clip.visible)clip.video.pause();this.renderList();this.refresh();});
+     button(actions,"Save",()=>this.o.download(clip.blob,clip.blob.name||("TOAST-camera-"+clip.id+"."+(clip.blob.type.includes("mp4")?"mp4":clip.blob.type.includes("quicktime")?"mov":"webm")),clip.blob.type));
+     const remove=button(actions,"Remove",()=>{if(this.pendingSlot!==null)return;if(confirm("Remove this picture? Its voice remains in the mixer."))this.remove(clip.id);});
+     this.tileControls.set(slot,{tile,screen,toggle,remove});
+    }else{
+     const record=button(screen,"+ Record",()=>this.o.recordTile?.(slot));record.className="mosaic-tile-record";record.setAttribute("aria-label","Record take "+slot);
+     const overlay=document.createElement("span");overlay.className="mosaic-tile-note";screen.append(overlay);this.tileControls.set(slot,{tile,screen,record,overlay});
+    }host.append(tile);
    }
+  }
+  refreshTiles(){
+   const state=this.o.state(),busy=!!this.job||!!this.capture||this.pendingSlot!==null||this.importing,mode=this.el("mosaicMode").value;
+   const camera=this.el("mosaicCamera"),dock=this.el("mosaicCameraDock");
+   for(const [slot,ctl] of this.tileControls){
+    if(ctl.record){
+     const selected=this.pendingSlot===slot,cap=selected?this.capture:null;
+     ctl.tile.classList.toggle("is-recording",selected);ctl.record.disabled=busy||!(mode==="voice"?state.canStartVoice:state.canVideo);
+     ctl.record.hidden=selected&&!!this.camera;
+     let message="+ Record "+(state.span||4)+"s";
+     if(selected){const now=cap?this.o.context().currentTime:0;message=cap?(cap.committing?"Saving…":now<cap.start?"Count in · "+Math.ceil(cap.start-now)+"s":"● REC · "+Math.max(0,cap.start+cap.seconds-now).toFixed(1)+"s"):"Preparing…";}
+     ctl.record.textContent=message;ctl.overlay.textContent=selected?message:"";
+     if(selected&&this.camera&&camera.parentNode!==ctl.screen){ctl.screen.append(camera);camera.play().catch(()=>{});}
+    }else{ctl.toggle.disabled=busy;ctl.remove.disabled=busy;}
+   }
+   if(this.pendingSlot===null&&camera.parentNode!==dock)dock.append(camera);
   }
   async import(files){
    if(this.importing||this.job)return;
@@ -139,42 +206,54 @@
   paint(canvas,time,playing,settings=this.settings(),clips=this.clips.filter(c=>c.visible),background=this.o.background){
    const [w,h]=FORMAT[settings.format]||FORMAT.landscape;if(canvas.width!==w)canvas.width=w;if(canvas.height!==h)canvas.height=h;
    const ctx=canvas.getContext("2d");ctx.globalAlpha=1;ctx.fillStyle="#10101b";ctx.fillRect(0,0,w,h);
-   if(settings.scene!=="none")background(ctx,w,h,time,settings);
-   const marginX=settings.scene==="none"?0:w*.12,marginY=settings.scene==="none"?0:h*.12;
+   if(Object.hasOwn(ART,settings.scene)){
+    if(this.art&&this.artKey===settings.scene){const frame=this.art.at(time),scale=Math.max(w/frame.displayWidth,h/frame.displayHeight),dw=frame.displayWidth*scale,dh=frame.displayHeight*scale;ctx.imageSmoothingEnabled=false;ctx.drawImage(frame,(w-dw)/2,(h-dh)/2,dw,dh);}
+   }else if(settings.scene!=="none")background(ctx,w,h,time,settings);
+   const marginX=settings.scene==="none"?0:w*.18,marginY=settings.scene==="none"?0:h*.18;
    for(const [i,box] of layout(clips.length,w-marginX*2,h-marginY*2).entries()){
     const rect={...box,x:box.x+marginX,y:box.y+marginY};
     const clip=clips[i],v=clip.video,at=playing?phase(time,Math.min(clip.span,Number.isFinite(v.duration)?v.duration:clip.span)):0;
     if(v.readyState<2)continue;
     if(playing){if(v.paused)v.play().catch(()=>{});if(!v.seeking&&Math.abs(v.currentTime-at)>.22)try{v.currentTime=at;}catch(e){}}
     else{v.pause();if(!v.seeking&&Math.abs(v.currentTime-at)>.12)try{v.currentTime=at;}catch(e){}}
-    if(settings.style==="ghost")ctx.globalAlpha=.70;else ctx.globalAlpha=1;
+    if(settings.style==="ghost")ctx.globalAlpha=.65;else ctx.globalAlpha=1;
     ctx.imageSmoothingEnabled=settings.style!=="pixel";if(settings.style==="pixel"){ctx.filter="contrast(1.25) saturate(1.35)";}
-    ctx.fillStyle="#151425";ctx.fillRect(rect.x-2,rect.y-2,rect.w+4,rect.h+4);cover(ctx,v,rect);ctx.filter="none";ctx.globalAlpha=1;
+    if(settings.style==="green"){
+     const raw=this.keyCanvas||(this.keyCanvas=document.createElement("canvas"));raw.width=Math.max(1,Math.min(320,Math.ceil(rect.w)));raw.height=Math.max(1,Math.min(320,Math.ceil(rect.h)));
+     const k=raw.getContext("2d",{willReadFrequently:true});cover(k,v,{x:0,y:0,w:raw.width,h:raw.height});
+     const image=k.getImageData(0,0,raw.width,raw.height);keyGreen(image.data);k.putImageData(image,0,0);ctx.drawImage(raw,rect.x,rect.y,rect.w,rect.h);
+    }else{if(settings.style!=="ghost"){ctx.fillStyle="#151425";ctx.fillRect(rect.x-2,rect.y-2,rect.w+4,rect.h+4);}cover(ctx,v,rect);}
+    ctx.filter="none";ctx.globalAlpha=1;
    }
   }
   setActive(active){
    if(active===this.active)return;this.active=active;
    if(!active){this.closeCamera();this.cancelExport();clearInterval(this.timer);this.timer=null;this.clips.forEach(c=>c.video.pause());return;}
-   const tick=()=>{if(this.job)return;try{const clock=this.o.clock();this.paint(this.el("mosaicCanvas"),clock.time,clock.playing);}catch(e){this.status(e.message);}};
+   this.renderList();
+   const tick=()=>{if(this.job)return;try{const clock=this.o.clock();this.paint(this.el("mosaicCanvas"),clock.time,clock.playing);this.refreshTiles();}catch(e){this.status(e.message);}};
    tick();this.timer=setInterval(tick,1000/FPS);this.refresh();
   }
   refresh(){
-   const locked=!!this.job||!!this.capture||this.importing, state=this.o.state();
-   this.el("mosaicCameraToggle").textContent=this.camera||this.opening?"CAMERA OFF":"ENABLE CAMERA";
+   const locked=!!this.job||!!this.capture||this.pendingSlot!==null||this.importing, state=this.o.state();
+   this.el("mosaicCameraToggle").textContent=this.camera||this.opening?"CAMERA OFF":"CAMERA PREVIEW";
    this.el("mosaicCameraToggle").disabled=!!this.job;
-   this.el("mosaicVideo").disabled=locked||!this.camera||!state.canVideo;
-   this.el("mosaicVoice").disabled=locked||!this.camera||!state.canVoice;
-   this.el("mosaicCancel").disabled=!this.capture;
+   this.el("mosaicCancel").disabled=this.pendingSlot===null&&!this.capture;
+   this.el("mosaicAddTile").disabled=locked;this.el("mosaicMode").disabled=locked;
+   this.el("mosaicLength").disabled=locked||state.lengthLocked;
+   const length=this.el("mosaicLength");const val=String(state.span||4);if(![...length.options].some(o=>o.value===val))length.add(new Option(val+" sec (shared)",val));length.value=val;
+   this.el("mosaicClock").textContent=state.lengthLocked?"Shared clock · "+state.span+"s":"First take sets the shared clock";
+   this.el("mosaicPlay").textContent=state.playing?"■ STOP MIX":"▶ PLAY MIX";this.el("mosaicPlay").disabled=!!this.job||!state.lengthLocked;
+   this.refreshTiles();
    this.el("mosaicImport").disabled=locked;
-   this.el("mosaicExport").disabled=locked||!state.canExport||!videoType()||!this.clips.some(c=>c.visible);
+   this.el("mosaicExport").disabled=locked||!state.canExport||!videoType()||!this.clips.some(c=>c.visible)||(Object.hasOwn(ART,this.settings().scene)&&this.artKey!==this.settings().scene);
    this.el("mosaicCancelExport").disabled=!this.job;
    for(const id of ["mosaicBackground","mosaicStyle","mosaicFormat","mosaicExportMode"])this.el(id).disabled=!!this.job;
    this.el("mosaicCount").textContent=this.clips.length+" clips · "+(this.bytes/1048576).toFixed(1)+" / 96 MiB in memory";
   }
   async export(){
-   if(this.job||this.capture||this.importing)return;
+   if(this.job||this.capture||this.pendingSlot!==null||this.importing)return;
    const settings=this.settings(),mode=this.el("mosaicExportMode").value,mime=videoType(), clips=this.clips.filter(c=>c.visible);
-   if(!mime||!clips.length||!this.o.state().canExport)return;
+   if(!mime||!clips.length||!this.o.state().canExport||(Object.hasOwn(ART,settings.scene)&&this.artKey!==settings.scene))return;
    const job={chunks:[],bytes:0,cancelled:false,done:false};this.job=job;this.refresh();
    try{
     const c=this.o.context();await c.resume();if(this.job!==job||job.cancelled)return;
@@ -205,5 +284,5 @@
    this.cleanJob(job);this.status(msg);
   }
  }
- return {Deck,layout,phase,fits,tone,BUDGET};
+ return {Deck,ArtLoop,ART,firstFreeSlot,keyGreen,layout,phase,fits,tone,BUDGET};
 });
