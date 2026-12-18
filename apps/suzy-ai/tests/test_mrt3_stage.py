@@ -107,6 +107,11 @@ class StageTests(unittest.TestCase):
         self.assertIn(b'id="mosaicAudioTracks"', raw)
         self.assertIn(b'id="mosaicVoiceSource"><option value="dry" selected>', raw)
         self.assertIn(b'id="mosaicMaster"', raw)
+        for field in ("mosaicLength", "loopSeconds", "sourceSeconds", "arrImportClock"):
+            options = raw.split(f'<select id="{field}">'.encode(), 1)[1].split(b"</select>", 1)[0]
+            for sec in range(2, 11):
+                self.assertIn(f'value="{sec}"'.encode(), options)
+        self.assertIn(b'id="aiWindowNotice"', raw)
 
     def test_toaster_route_aliases(self):
         for path in ("/", "/toaster", "/toaster/", "/toaster/mrt3/"):
@@ -256,6 +261,19 @@ class EngineTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "Stop the native"):
                 engine.render(payload())
         self.assertFalse(engine.lock.locked())
+
+    def test_model_guard_remains_eight_seconds_when_local_clock_expands(self):
+        f = io.BytesIO()
+        with wave.open(f, "wb") as w:
+            w.setparams((1, 2, 48000, 0, "NONE", "not compressed"))
+            w.writeframes(b"\0\0" * 480000)
+        data = {**payload(), "wav": base64.b64encode(f.getvalue()).decode()}
+        with patch.object(stage, "live_stage_running", return_value=False), \
+             patch.object(stage.mrt3_lab, "inspect", return_value={"ready_for_offline_attempt": True}), \
+             patch.object(stage.subprocess, "Popen") as popen:
+            with self.assertRaisesRegex(ValueError, "at most 8 seconds"):
+                stage.Accompaniment().render(data)
+            popen.assert_not_called()
 
     def test_busy_rejects_second_render(self):
         engine = stage.Accompaniment()
