@@ -51,12 +51,28 @@ test('photo-led hall has bright cream plaster walls, rose upper panels and natur
     'masonry remains exterior while inner finish is ivory, not bare red');
   assert.equal(root.userData.heritageInteriorPhotoPass2026,true);
 });
-test('photographed retail side is opposite tall windows and parking stays east of station',()=>{
+test('northeast Starbucks and customer service face Cordova, Rogue remains separate and parking stays east',()=>{
   const {root,model}=stationScene();
   const pane=root.children.find(n=>n.name==='Waterfront tall station window daylight');
   const retail=root.children.find(n=>n.name==='Waterfront shopfront glass doors');
   assert.ok(pane.position.x<0,'tall windows on west side');
-  assert.ok(retail.position.x>0,'retail/shopfront on east side');
+  const coffeeSigns=root.children.filter(n=>n.name.startsWith('STARBUCKS'));
+  assert.equal(coffeeSigns.length,1,'one Starbucks, no duplicate on Rogue wall');
+  const coffee=coffeeSigns[0];
+  const service=root.children.find(n=>n.name==='TRANSLINK CUSTOMER SERVICE');
+  assert.ok(service && service.position.x>coffee.position.x,'service is immediately right of Starbucks');
+  assert.ok(retail.position.z<-32 && Math.abs(retail.position.x)<1,'Starbucks is on the return wall, not the +X wall');
+  assert.ok(coffee.position.z<-32 && service.position.z===coffee.position.z);
+  assert.equal(coffee.rotation.y??0,0,'Starbucks faces inward from the northeast return wall');
+  assert.equal(service.rotation.y??0,0,'service faces inward from the same wall');
+  for(const shop of [coffee,service]){
+    const worldPoint=model.toWorld(world,shop.position.x,shop.position.z);
+    assert.ok(worldPoint.x>world.station.x && worldPoint.z<world.station.z,
+      'using the actual scene anchor, retail is northeast of the Cordova facade');
+    assert.equal(model.isWalkableInterior(world,worldPoint),false,'retail remains scenery, not a fake public path');
+  }
+  assert.ok(root.userData.retailLocationApproximate);
+  assert.equal(root.userData.retailOrientation,'northeast return wall; customer service right of Starbucks');
   const leftExit=root.children.find(n=>n.name==='Station East parking exit left-arch wayfinding');
   assert.ok(leftExit && leftExit.position.x<0,
     'left arch is the distinct passage, not the right-hand Rogue frontage');
@@ -91,6 +107,52 @@ test('photographed retail side is opposite tall windows and parking stays east o
   assert.ok(model.isWalkableInterior(world,doorway.threshold));
   assert.ok(model.isWalkableForecourt(world,doorway.destination));
 });
+test('coffer ceiling is entirely inside masonry, without overlapping decorative grids',()=>{
+  const {root}=stationScene();
+  const named=n=>root.children.filter(child=>child.name===n);
+  const extent=(mesh,axis,dim)=>[mesh.position[axis]-mesh.geometry.args[dim]/2,
+    mesh.position[axis]+mesh.geometry.args[dim]/2];
+  const shell=named('CPR station hall upper masonry')[0];
+  const lining=named('Waterfront concourse coffered ceiling')[0];
+  const [shellBottom]=extent(shell,'y',1);
+  const [liningBottom,liningTop]=extent(lining,'y',1);
+  assert.ok(liningTop<shellBottom,'entire plaster slab lies below brick underside');
+  assert.ok(extent(lining,'x',0)[0]<-21.5 && extent(lining,'x',0)[1]>21.5);
+  assert.ok(extent(lining,'z',2)[0]<-33.7 && extent(lining,'z',2)[1]>0);
+  const panels=[...named('Waterfront recessed blue-grey coffer panel'),
+    ...named('Waterfront luminous upper concourse glazing')];
+  assert.equal(panels.length,80,'one recessed face per grid cell');
+  const ribBottom=extent(named('Waterfront ceiling longitudinal coffer rib')[0],'y',1)[0];
+  for(const panel of panels){
+    const [bottom,top]=extent(panel,'y',1);
+    assert.ok(top<liningBottom && bottom>ribBottom,'panel visible under slab, recessed above rib');
+  }
+  assert.equal(named('Concourse ceiling cross beam').length,0,'remove overlapping legacy grid');
+  assert.equal(named('Waterfront skylight mullion').length,0,'no broad skylights crossing coffer ribs');
+});
+
+test('full-height plaster masks raw brick but does not cover either public entrance',()=>{
+  const {root}=stationScene();
+  const linings=root.children.filter(n=>n.name==='Waterfront continuous interior plaster lining');
+  const covered=(n,z)=>Math.abs(z-n.position.z)<=n.geometry.args[2]/2;
+  for(let z=-33;z<=-1;z+=0.5){
+    assert.ok(linings.some(n=>n.position.x<0 && covered(n,z)),'west lining at '+z);
+    if(z<=-7) assert.ok(linings.some(n=>n.position.x>0 && covered(n,z)),'east lining at '+z);
+  }
+  assert.ok(!linings.some(n=>n.position.x>0 && covered(n,-4)),'Station East route stays open');
+  const eastLintel=root.children.find(n=>n.name==='Waterfront east entrance plaster lintel');
+  assert.ok(eastLintel.position.y-eastLintel.geometry.args[1]/2>4);
+  const front=root.children.filter(n=>n.name==='Waterfront Cordova-end cream plaster lining');
+  assert.equal(front.length,2);
+  assert.ok(front.every(n=>Math.abs(n.position.x)-n.geometry.args[0]/2>=4.5),'leave central Cordova door clear');
+  const closedArches=root.children.filter(n=>n.name==='Concourse arch recessed opening');
+  assert.deepEqual(closedArches.map(n=>n.position.x),[0,12],'left transfer arch remains open');
+  assert.ok(root.children.some(n=>n.name==='Waterfront Cordova-facing heritage clock face'));
+  assert.ok(root.children.filter(n=>n.name==='Heritage landscape mural inset').every(n=>n.material.options.map),
+    'the gold panels contain original landscape textures rather than flat tan blocks');
+  assert.ok(!root.children.some(n=>n.name==='Waterfront concourse retail display'),'remove large black blockers');
+});
+
 test('WCE canopy and blue banner no longer slice through heritage hall',()=>{
   const root=wceScene();
   const roofs=root.children.filter(n=>n.name==='West Coast Express platform roof canopy'
