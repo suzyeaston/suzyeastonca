@@ -1,5 +1,5 @@
 ---
-title: "Room Tone"
+title: "Back in Circulation"
 slug: room-tone
 series: "Meanwhile / December 2026"
 status: publish
