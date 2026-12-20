@@ -22,7 +22,7 @@ REMOTE_PHP = "/opt/cpanel/ea-php83/root/usr/bin/php"
 MARKER = "SUZY_WP_PAGE:"
 
 
-def run_staged_php(client, local_script: Path, marker: str) -> dict:
+def run_staged_php(client, local_script: Path, marker: str, *args: str, allow_exit: bool = False) -> dict:
     """Stage one CLI script outside public_html and always remove it."""
     if not local_script.is_file():
         raise RuntimeError("WordPress provisioning script is missing: " + local_script.name)
@@ -36,7 +36,7 @@ def run_staged_php(client, local_script: Path, marker: str) -> dict:
             sftp.close()
 
         command = "cd " + shlex.quote(REMOTE_ROOT) + " && " + " ".join(
-            map(shlex.quote, (REMOTE_PHP, stage, REMOTE_ROOT))
+            map(shlex.quote, (REMOTE_PHP, stage, REMOTE_ROOT, *args))
         )
         _, stdout, stderr = client.exec_command(command, timeout=300)
         code = stdout.channel.recv_exit_status()
@@ -45,6 +45,12 @@ def run_staged_php(client, local_script: Path, marker: str) -> dict:
         if code:
             raise RuntimeError(local_script.name + " failed: " + (errors or output)[-1000:])
         lines = [line[len(marker):] for line in output.splitlines() if line.startswith(marker)]
+        if not lines and allow_exit:
+            # Some plugin management hooks redirect or exit before returning.
+            # Report only predefined stage names; do not print arbitrary HTML.
+            stages = [line for line in output.splitlines() if line.startswith("SUZY_WP_ANALYTICS_STAGE:")]
+            print("Analytics installer exited before read-back; " + (", ".join(stages) or "no stage reported"))
+            return {}
         if len(lines) != 1:
             raise RuntimeError(local_script.name + " did not return a verified confirmation.")
         result = json.loads(lines[0])
@@ -53,6 +59,65 @@ def run_staged_php(client, local_script: Path, marker: str) -> dict:
         return result
     finally:
         client.exec_command("rm -f " + shlex.quote(stage), timeout=20)
+
+
+def analytics_state(client) -> dict:
+    state = run_staged_php(client, ANALYTICS_SCRIPT, "SUZY_WP_ANALYTICS:", "status")
+    if state.get("plugin") != "independent-analytics/iawp.php":
+        raise RuntimeError("Unexpected analytics plugin confirmation.")
+    return state
+
+
+def provision_analytics(client) -> None:
+    state = analytics_state(client)
+    status = state.get("status")
+    if status == "owner_disabled" and state.get("active") is False:
+        print("Independent Analytics remains disabled by the site owner.")
+        return
+    if status == "already_active" and state.get("active") is True:
+        print("Verified Independent Analytics activation: already_active")
+        return
+    if status not in ("needs_install", "needs_activation") or state.get("active") is not False:
+        raise RuntimeError("Unexpected analytics preflight confirmation.")
+
+    # Prefer the host's supported WP-CLI command when installed; its activation
+    # context avoids plugins mistaking a CLI activation for an admin web request.
+    prefix = "export PATH=" + shlex.quote(str(Path(REMOTE_PHP).parent)) + ':$PATH; '
+    _, stdout, stderr = client.exec_command(prefix + "command -v wp", timeout=20)
+    available = stdout.channel.recv_exit_status() == 0
+    stdout.read()
+    stderr.read()
+    if available:
+        # The fixed slug is resolved by WP-CLI from the official WordPress directory.
+        args = ["wp", "--path=" + REMOTE_ROOT, "plugin",
+                "install" if status == "needs_install" else "activate", "independent-analytics"]
+        if status == "needs_install":
+            args.append("--activate")
+        command = prefix + "WP_CLI_PHP=" + shlex.quote(REMOTE_PHP) + " " + " ".join(map(shlex.quote, args))
+        _, stdout, stderr = client.exec_command(command, timeout=300)
+        code = stdout.channel.recv_exit_status()
+        stdout.read()
+        stderr.read()
+        if code:
+            print("WP-CLI returned exit " + str(code) + "; verifying plugin state.")
+            # A command failure may follow successful activation. Don't retry until
+            # WordPress read-back has checked that the plugin is still inactive.
+        state = analytics_state(client)
+        if state.get("status") == "already_active" and state.get("active") is True:
+            print("Verified Independent Analytics activation via WP-CLI.")
+            return
+        if state.get("status") not in ("needs_install", "needs_activation"):
+            raise RuntimeError("Unexpected plugin state after WP-CLI.")
+    if state.get("status") in ("needs_install", "needs_activation"):
+        try:
+            run_staged_php(client, ANALYTICS_SCRIPT, "SUZY_WP_ANALYTICS:", allow_exit=True)
+        except RuntimeError as exc:
+            print("Analytics PHP provisioner reported an error; checking WordPress state: " + str(exc))
+
+    state = analytics_state(client)
+    if state.get("status") != "already_active" or state.get("active") is not True:
+        raise RuntimeError("Independent Analytics is not active after provisioning (state: " + str(state.get("status")) + ").")
+    print("Verified Independent Analytics activation and read-back.")
 
 
 def main() -> int:
@@ -89,16 +154,7 @@ def main() -> int:
             + str(result["id"]) + " / " + result["action"] + " / " + result["url"]
             + " (template=" + result["template"] + ")"
         )
-        analytics = run_staged_php(client, ANALYTICS_SCRIPT, "SUZY_WP_ANALYTICS:")
-        status = analytics.get("status")
-        if analytics.get("plugin") != "independent-analytics/iawp.php":
-            raise RuntimeError("Unexpected analytics plugin confirmation.")
-        if status == "owner_disabled" and analytics.get("active") is False:
-            print("Independent Analytics remains disabled by the site owner.")
-        elif status in ("installed", "activated", "already_active") and analytics.get("active") is True:
-            print("Verified Independent Analytics activation: " + status)
-        else:
-            raise RuntimeError("Unexpected analytics activation read-back.")
+        provision_analytics(client)
         return 0
     finally:
         client.close()

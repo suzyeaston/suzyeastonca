@@ -22,8 +22,11 @@ test('analytics installer is CLI-only, official, one-time and reads back activat
 
 test('analytics provisioning uses deployed authenticated CLI, validates output, and cleans up', () => {
   const py = read('scripts/ensure_wordpress_public_pages.py');
-  assert.match(py, /run_staged_php\(client, ANALYTICS_SCRIPT, "SUZY_WP_ANALYTICS:"\)/);
-  assert.match(py, /analytics\.get\("active"\) is True/);
+  assert.match(py, /run_staged_php\(client, ANALYTICS_SCRIPT, "SUZY_WP_ANALYTICS:", "status"\)/);
+  assert.match(py, /state\.get\("active"\) is not True/);
+  assert.match(py, /command -v wp/);
+  assert.match(py, /allow_exit=True/);
+  assert.match(py, /state = analytics_state\(client\)/);
   assert.match(py, /status == "owner_disabled"/);
   assert.match(py, /finally:\s*client\.exec_command\("rm -f "/);
   assert.match(read('.github/workflows/deploy-production.yml'), /run: python3 scripts\/ensure_wordpress_public_pages\.py/);

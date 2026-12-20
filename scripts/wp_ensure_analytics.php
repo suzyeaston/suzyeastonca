@@ -8,17 +8,15 @@ if ( PHP_SAPI !== 'cli' ) {
     http_response_code( 403 );
     exit;
 }
-if ( $argc !== 2 || ! is_file( rtrim( $argv[1], '/' ) . '/wp-load.php' ) ) {
-    fwrite( STDERR, "Expected WordPress root as the only argument.\n" );
+if ( $argc < 2 || $argc > 3 || ( $argc === 3 && 'status' !== $argv[2] )
+    || ! is_file( rtrim( $argv[1], '/' ) . '/wp-load.php' ) ) {
+    fwrite( STDERR, "Expected WordPress root and optional status argument.\n" );
     exit( 2 );
 }
 
 define( 'WP_USE_THEMES', false );
 require_once rtrim( $argv[1], '/' ) . '/wp-load.php';
 require_once ABSPATH . 'wp-admin/includes/plugin.php';
-require_once ABSPATH . 'wp-admin/includes/plugin-install.php';
-require_once ABSPATH . 'wp-admin/includes/file.php';
-require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
 
 $slug = 'independent-analytics';
 $plugin = 'independent-analytics/iawp.php';
@@ -45,7 +43,13 @@ if ( is_multisite() ) {
 }
 
 if ( is_plugin_active( $plugin ) ) {
-    update_option( $provisioned, 1, false );
+    if ( ! get_option( $provisioned ) ) {
+        update_option( $provisioned, 1, false );
+        if ( ! get_option( $provisioned ) ) {
+            se_analytics_fail( 'The analytics provisioning marker could not be saved.' );
+        }
+        do_action( 'litespeed_purge_all' );
+    }
     se_analytics_confirm( 'already_active', $plugin );
     exit;
 }
@@ -57,7 +61,28 @@ if ( get_option( $provisioned ) ) {
 }
 
 $installed = is_file( WP_PLUGIN_DIR . '/' . $plugin );
+if ( $argc === 3 && 'status' === $argv[2] ) {
+    se_analytics_confirm( $installed ? 'needs_activation' : 'needs_install', $plugin );
+    exit;
+}
+
+require_once ABSPATH . 'wp-admin/includes/plugin-install.php';
+require_once ABSPATH . 'wp-admin/includes/file.php';
+require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
+
+// A trusted SSH operator, like WP-CLI, can run WordPress management actions.
+// Use an existing administrator's capability context, never a new account or password.
+$admins = get_users( array( 'role' => 'administrator', 'number' => 1, 'fields' => 'ID' ) );
+if ( empty( $admins ) ) {
+    se_analytics_fail( 'No administrator account is available for provisioning.' );
+}
+wp_set_current_user( (int) $admins[0] );
+if ( ! current_user_can( 'activate_plugins' ) || ! current_user_can( 'install_plugins' ) ) {
+    se_analytics_fail( 'The administrator cannot install or activate plugins.' );
+}
+
 if ( ! $installed ) {
+    echo "SUZY_WP_ANALYTICS_STAGE:directory_lookup\n";
     $info = plugins_api( 'plugin_information', array( 'slug' => $slug ) );
     if ( is_wp_error( $info ) || ! is_object( $info ) || empty( $info->download_link )
         || $slug !== ( $info->slug ?? '' ) ) {
@@ -77,6 +102,7 @@ if ( ! $installed ) {
     }
     // Use WordPress's own installer; never bypass filesystem permissions,
     // fetch arbitrary packages, or enable paid products or diagnostic sharing.
+    echo "SUZY_WP_ANALYTICS_STAGE:package_install\n";
     $upgrader = new Plugin_Upgrader( new Automatic_Upgrader_Skin() );
     $result = $upgrader->install( $info->download_link );
     if ( true !== $result || ! is_file( WP_PLUGIN_DIR . '/' . $plugin ) ) {
@@ -84,6 +110,7 @@ if ( ! $installed ) {
     }
 }
 
+echo "SUZY_WP_ANALYTICS_STAGE:activation\n";
 $result = activate_plugin( $plugin );
 if ( is_wp_error( $result ) || ! is_plugin_active( $plugin ) ) {
     se_analytics_fail( 'WordPress could not activate the analytics plugin.', $result );
