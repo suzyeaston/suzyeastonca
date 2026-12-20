@@ -42,7 +42,7 @@ Somewhere in the midst of all this, I've started running on my lunch breaks.
 
 Who the hell saw that coming?
 
-Four weeks into life as a platform engineer, and I'm still really digging it. Getting outside during the workday has been pretty rad.
+Four weeks into life as a platform engineer, and I'm loving the work. Getting outside during the workday has been pretty rad.
 
 December in Vancouver. Grey skies, container ships, red headphones, blue hair and a seemingly permanent relationship with my Canucks toque.
 
