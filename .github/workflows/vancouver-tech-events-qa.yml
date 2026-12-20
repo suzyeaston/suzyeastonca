@@ -23,7 +23,7 @@ on:
       - 'inc/seo.php'
       - 'header.php'
       - 'robots.txt'
-      - 'scripts/wp_ensure_analytics.php'
+      - 'scripts/wp_ensure_public_pages.php'
       - 'scripts/ensure_wordpress_public_pages.py'
       - '__tests__/site-analytics.test.js'
       - 'page-vancouver-tech-events.php'
@@ -65,7 +65,7 @@ on:
       - 'inc/seo.php'
       - 'header.php'
       - 'robots.txt'
-      - 'scripts/wp_ensure_analytics.php'
+      - 'scripts/wp_ensure_public_pages.php'
       - 'scripts/ensure_wordpress_public_pages.py'
       - '__tests__/site-analytics.test.js'
       - 'page-vancouver-tech-events.php'
@@ -145,9 +145,9 @@ jobs:
           python3 scripts/build_orchestra_social_card.py
       - name: Verify production theme manifest
         run: python3 scripts/theme_deploy_manifest.py validate
-      - name: Analytics and social metadata QA
+      - name: Page provisioning and social metadata QA
         run: |
-          php -l scripts/wp_ensure_analytics.php
+          php -l scripts/wp_ensure_public_pages.php
           php -l inc/seo.php
           php -l header.php
           python3 -m py_compile scripts/ensure_wordpress_public_pages.py
