@@ -34,7 +34,6 @@ while ( have_posts() ) :
 				<?php endif; ?>
 
 				<h1 class="se-signal-log__article-title"><?php the_title(); ?></h1>
-                <p class="se-signal-log__article-invocation" aria-hidden="true">✧ &nbsp; a little space to listen &nbsp; ✧</p>
 				</div>
 				<?php if ( $show_october_portrait ) : ?>
 					<figure class="se-signal-log__october-portrait">

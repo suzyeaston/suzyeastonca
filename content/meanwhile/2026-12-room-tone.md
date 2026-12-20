@@ -6,11 +6,9 @@ status: publish
 published_at: "2026-12-19 19:24:00"
 category: "notes / ideas"
 excerpt: "On anxiety, reconnecting, lunchtime runs, pencil crayons and an increasingly ridiculous instrument."
-featured_image: vancouver-harbour.webp
+featured_image: science-world-blue.webp
 media_archive: room-tone.zip
 ---
-
-*Meanwhile / Saturday, December 19, 2026*
 
 I'm watching the Canucks play San Jose approximately 24 hours after the [Whitecaps won their first MLS Cup](https://www.mlssoccer.com/news/vancouver-whitecaps-fc-win-2026-mls-cup-presented-by-audi).
 
@@ -18,7 +16,7 @@ As a lifelong Canucks fan, emotional whiplash is one of my core competencies.
 
 What a fucking cool moment for Vancouver, though.
 
-<!-- PHOTO: canucks-triptych.webp | Three playful portraits in a Canucks hoodie and toque, with blue-tipped lavender hair and red headphones. | - -->
+<!-- PHOTO: science-world-blue.webp | Science World's geodesic dome illuminated like a blue and white soccer ball at night. | Science World lit up like a giant soccer ball on December 17, the night before the MLS Cup final. -->
 
 ## Meanwhile, back online
 
@@ -50,7 +48,7 @@ December in Vancouver. Grey skies, container ships, red headphones, blue hair an
 
 <!-- PHOTO: vancouver-harbour.webp | Container cranes and ships across Vancouver's harbour under a grey winter sky. | Vancouver, December 2026. -->
 
-<div class="se-meanwhile-photo-pair" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:1rem;align-items:center">
+<div class="se-meanwhile-photo-pair">
 
 <!-- PHOTO: lunchtime-portrait.webp | Smiling outdoors, wearing clear glasses and red headphones beneath a grey sky. | - -->
 
@@ -62,7 +60,7 @@ Also wore contact lenses for the first time in a few months this week.
 
 Look ma, no glasses!
 
-<div class="se-meanwhile-photo-pair" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:1rem;align-items:center">
+<div class="se-meanwhile-photo-pair">
 
 <!-- PHOTO: headphones-and-toque.webp | Portrait with blue and lavender hair, clear glasses, a Canucks toque and white headphones. | - -->
 
@@ -78,11 +76,7 @@ One of my favourite spots in Vancouver is on the library's [eighth floor](https:
 
 There's a wonderful collection of historical photographs on display, including this one of the Carnegie Library staff workroom in 1957 (VPL #88207).
 
-<div style="max-width:600px;margin:1.5rem auto">
-
 <!-- PHOTO: carnegie-library-1957.webp | A photograph of the archival display showing Carnegie Library staff working among books, desks and catalogue drawers in 1957. | Carnegie Library staff workroom, 1957. Vancouver Public Library, photograph no. 88207. -->
-
-</div>
 
 Love seeing how much of our history involves people figuring out how to organize, store and retrieve information.
 
@@ -90,11 +84,7 @@ Speaking of which, I also professed my enduring love for external SATA hard driv
 
 Some technologies age remarkably well.
 
-<div style="max-width:400px;margin:1.5rem auto">
-
 <!-- PHOTO: sata-dock.webp | An exposed hard drive standing in an older Communicator USB and eSATA docking station. | Still one of my favourite external storage solutions. -->
-
-</div>
 
 ## The instrument grows
 
@@ -123,7 +113,5 @@ A devastating setback for the personal care industry.
 Anyway, life feels a little lighter these days. There's a lot of music I want to make, people I want to spend time with and things I want to learn.
 
 And for the moment, there's hockey on.
-
-<!-- PHOTO: science-world-blue.webp | Science World's dome lit in blue and white against the Vancouver skyline at night. | Vancouver, after dark. -->
 
 Much love and rock ’n’ roll. ♡
