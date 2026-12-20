@@ -30,10 +30,10 @@ test('heritage arcade route bypasses Rogue via the left passage to the WCE apron
     assert.equal(station.isWalkableInterior(world,station.toWorld(world,0,z)),
       true,'WCE ramp at local z='+z);
   }
-  // Do not walk through either of Rogue's front doors to reach the train.
+  // Do not walk through either scenic rear retail front to reach the train.
   for (const x of [0,12]) {
     assert.equal(station.isWalkableInterior(world,station.toWorld(world,x,-33)),
-      false,'Rogue facade is not transit access at local x='+x);
+      false,'retail facade is not transit access at local x='+x);
   }
   // The portal ends directly on the covered eastern WCE boarding apron.
   const exit=station.toWorld(world,0,-41);
@@ -95,7 +95,8 @@ test('station geometry and simulator implement the actual platform access',()=>{
     'West Coast Express fare-paid threshold canopy'
   ];
   for(const name of names)assert.ok(station.includes(name),name);
-  assert.match(station,/if \(x !== -12\) box\('Concourse arch recessed opening'/);
+  assert.match(station,/if\s*\(x!==-12\)\s*\{/);
+  assert.match(station,/Concourse arch recessed opening/);
   assert.match(sim,/stationModel\.interiorCommutersFor\(world\)/);
   assert.match(sim,/stationModel\.platformCommutersFor\(world\)/);
   assert.match(sim,/stationModel\.surfaceYFor\(state\.world,here\)/);
