@@ -1,18 +1,16 @@
-name: WordPress Analytics
+name: Remove WordPress Analytics
 on:
   pull_request:
     paths:
       - '.github/workflows/site-analytics.yml'
-      - 'scripts/provision_site_analytics.py'
-      - 'scripts/wp_ensure_analytics.php'
+      - 'scripts/remove_site_analytics.py'
       - '__tests__/site-analytics.test.js'
-      - 'tests/site_analytics_provision_test.py'
+      - 'tests/site_analytics_removal_test.py'
   push:
     branches: [main]
     paths:
       - '.github/workflows/site-analytics.yml'
-      - 'scripts/provision_site_analytics.py'
-      - 'scripts/wp_ensure_analytics.php'
+      - 'scripts/remove_site_analytics.py'
   workflow_dispatch:
 
 permissions:
@@ -29,14 +27,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Check analytics provisioning and theme isolation
+      - name: Check analytics removal and theme isolation
         run: |
-          php -l scripts/wp_ensure_analytics.php
-          python3 -m py_compile scripts/provision_site_analytics.py
-          python3 -m unittest discover -s tests -p 'site_analytics_provision_test.py'
+          python3 -m py_compile scripts/remove_site_analytics.py
+          python3 -m unittest discover -s tests -p 'site_analytics_removal_test.py'
           node --test __tests__/site-analytics.test.js __tests__/wordpress-page-provision.test.js
 
-  provision:
+  remove:
     needs: qa
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -50,10 +47,10 @@ jobs:
         with:
           python-version: '3.12'
       - run: python3 -m pip install paramiko
-      - name: Verify SSH and provision Independent Analytics
+      - name: Verify SSH and uninstall Independent Analytics
         env:
           LOUSY_SSH_HOST: ${{ secrets.LOUSY_SSH_HOST }}
           LOUSY_SSH_PORT: ${{ secrets.LOUSY_SSH_PORT }}
           LOUSY_SSH_USER: ${{ secrets.LOUSY_SSH_USER }}
           LOUSY_SSH_PASSWORD: ${{ secrets.LOUSY_SSH_PASSWORD }}
-        run: python3 -u scripts/provision_site_analytics.py
+        run: python3 -u scripts/remove_site_analytics.py
