@@ -12,7 +12,7 @@ test("Meanwhile design overrides global arcade typography without changing style
   assert.match(styles, /MEANWHILE \/ AFTER THE NOISE/);
   assert.match(styles, /#main-content\.se-signal-log \.se-signal-log__article-body :is\(p,/);
   assert.match(styles, /background: transparent;/);
-  assert.match(styles, /font-family: "DM Sans"/);
+  assert.match(styles, /--sl-reading: "DM Sans"/);
   assert.match(styles, /font-family: "Cormorant Garamond"/);
 });
 
@@ -21,7 +21,7 @@ test("Meanwhile fixes sticky header overlap and honors small screens / reduced m
   assert.match(styles, /body:is\(\.blog, \.single-post, \.category/);
   assert.match(styles, /padding-top: 0;/);
   assert.match(styles, /position: sticky;/);
-  assert.match(styles, /background: #0c0b19;/);
+  assert.match(styles, /background: #080d10;/);
   assert.match(styles, /@media \(max-width: 700px\)/);
   assert.match(styles, /prefers-reduced-motion: reduce/);
 });
@@ -55,5 +55,28 @@ test("Meanwhile imported photo captions are styled separately from article parag
   const styles = read("assets/css/blog.css");
   assert.match(styles, /figure\.se-meanwhile-photo > figcaption/);
   assert.match(styles, /font-size: clamp\(0\.78rem, 1vw, 0\.87rem\)/);
-  assert.match(styles, /border-left: 2px solid rgba\(222, 184, 232, 0\.48\)/);
+  assert.match(styles, /max-width: 48ch/);
+});
+
+test("Room Tone leads with Science World and uses the compact shared photo layout", () => {
+  const article = read("content/meanwhile/2026-12-room-tone.md");
+  assert.match(article, /^featured_image: science-world-blue\.webp$/m);
+  const photos = [...article.matchAll(/<!-- PHOTO:\s*([^ |]+)\s*\|/g)].map(match => match[1]);
+  assert.equal(photos[0], "science-world-blue.webp");
+  assert.equal(photos.length, 8);
+  assert.equal(new Set(photos).size, photos.length);
+  assert.ok(!photos.includes("canucks-triptych.webp"));
+  assert.match(article, /night before the MLS Cup final/);
+  assert.doesNotMatch(article, /se-meanwhile-photo-pair" style=/);
+  assert.doesNotMatch(article, /^\*Meanwhile \/ Saturday,/m);
+});
+
+test("blog media preserve aspect ratio within smaller responsive bounds", () => {
+  const styles = read("assets/css/blog.css");
+  assert.match(styles, /max-width: min\(100%, 480px\)/);
+  assert.match(styles, /max-height: 340px/);
+  assert.match(styles, /object-fit: contain/);
+  assert.match(styles, /grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
+  assert.match(styles, /width: min\(100%, 420px\)/);
+  assert.doesNotMatch(read("single.php"), /a little space to listen/);
 });
