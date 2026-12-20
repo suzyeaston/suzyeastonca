@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Use existing GitHub Actions SSH credentials to provision WordPress pages and analytics.
+"""Use the existing GitHub Actions SSH credentials to create real WordPress Pages.
 
-This does not upload or change public web files. It runs CLI-only PHP provisioners against the deployed WordPress installation,
-validates their read-back JSON and deletes staged PHP files on every outcome.
+This does not upload or change public web files. It runs a short, CLI-only PHP
+importer against the deployed WordPress installation, validates its read-back
+JSON, and deletes the staged PHP file on every outcome.
 """
 import json
 import os
@@ -20,104 +21,6 @@ REMOTE_HOME = "/home/uquklkik"
 REMOTE_ROOT = REMOTE_HOME + "/public_html"
 REMOTE_PHP = "/opt/cpanel/ea-php83/root/usr/bin/php"
 MARKER = "SUZY_WP_PAGE:"
-
-
-def run_staged_php(client, local_script: Path, marker: str, *args: str, allow_exit: bool = False) -> dict:
-    """Stage one CLI script outside public_html and always remove it."""
-    if not local_script.is_file():
-        raise RuntimeError("WordPress provisioning script is missing: " + local_script.name)
-    stage = REMOTE_HOME + "/tmp/suzy-wp-" + uuid.uuid4().hex + ".php"
-    try:
-        sftp = client.open_sftp()
-        try:
-            sftp.put(str(local_script), stage)
-            sftp.chmod(stage, 0o600)
-        finally:
-            sftp.close()
-
-        command = "cd " + shlex.quote(REMOTE_ROOT) + " && " + " ".join(
-            map(shlex.quote, (REMOTE_PHP, stage, REMOTE_ROOT, *args))
-        )
-        _, stdout, stderr = client.exec_command(command, timeout=300)
-        code = stdout.channel.recv_exit_status()
-        output = stdout.read().decode("utf-8", errors="replace")
-        errors = stderr.read().decode("utf-8", errors="replace")
-        if code:
-            raise RuntimeError(local_script.name + " failed: " + (errors or output)[-1000:])
-        lines = [line[len(marker):] for line in output.splitlines() if line.startswith(marker)]
-        if not lines and allow_exit:
-            # Some plugin management hooks redirect or exit before returning.
-            # Report only predefined stage names; do not print arbitrary HTML.
-            stages = [line for line in output.splitlines() if line.startswith("SUZY_WP_ANALYTICS_STAGE:")]
-            print("Analytics installer exited before read-back; " + (", ".join(stages) or "no stage reported"))
-            return {}
-        if len(lines) != 1:
-            raise RuntimeError(local_script.name + " did not return a verified confirmation.")
-        result = json.loads(lines[0])
-        if not isinstance(result, dict):
-            raise RuntimeError(local_script.name + " returned an invalid confirmation.")
-        return result
-    finally:
-        client.exec_command("rm -f " + shlex.quote(stage), timeout=20)
-
-
-def analytics_state(client) -> dict:
-    state = run_staged_php(client, ANALYTICS_SCRIPT, "SUZY_WP_ANALYTICS:", "status")
-    if state.get("plugin") != "independent-analytics/iawp.php":
-        raise RuntimeError("Unexpected analytics plugin confirmation.")
-    return state
-
-
-def provision_analytics(client) -> None:
-    state = analytics_state(client)
-    status = state.get("status")
-    if status == "owner_disabled" and state.get("active") is False:
-        print("Independent Analytics remains disabled by the site owner.")
-        return
-    if status == "already_active" and state.get("active") is True:
-        print("Verified Independent Analytics activation: already_active")
-        return
-    if status not in ("needs_install", "needs_activation") or state.get("active") is not False:
-        raise RuntimeError("Unexpected analytics preflight confirmation.")
-
-    # Prefer the host's supported WP-CLI command when installed; its activation
-    # context avoids plugins mistaking a CLI activation for an admin web request.
-    prefix = "export PATH=" + shlex.quote(str(Path(REMOTE_PHP).parent)) + ':$PATH; '
-    _, stdout, stderr = client.exec_command(prefix + "command -v wp", timeout=20)
-    available = stdout.channel.recv_exit_status() == 0
-    stdout.read()
-    stderr.read()
-    if available:
-        # The fixed slug is resolved by WP-CLI from the official WordPress directory.
-        args = ["wp", "--path=" + REMOTE_ROOT, "plugin",
-                "install" if status == "needs_install" else "activate", "independent-analytics"]
-        if status == "needs_install":
-            args.append("--activate")
-        command = prefix + "WP_CLI_PHP=" + shlex.quote(REMOTE_PHP) + " " + " ".join(map(shlex.quote, args))
-        _, stdout, stderr = client.exec_command(command, timeout=300)
-        code = stdout.channel.recv_exit_status()
-        stdout.read()
-        stderr.read()
-        if code:
-            print("WP-CLI returned exit " + str(code) + "; verifying plugin state.")
-            # A command failure may follow successful activation. Don't retry until
-            # WordPress read-back has checked that the plugin is still inactive.
-        state = analytics_state(client)
-        if state.get("status") == "already_active" and state.get("active") is True:
-            print("Verified Independent Analytics activation via WP-CLI.")
-            return
-        if state.get("status") not in ("needs_install", "needs_activation"):
-            raise RuntimeError("Unexpected plugin state after WP-CLI.")
-    if state.get("status") in ("needs_install", "needs_activation"):
-        try:
-            run_staged_php(client, ANALYTICS_SCRIPT, "SUZY_WP_ANALYTICS:", allow_exit=True)
-        except RuntimeError as exc:
-            print("Analytics PHP provisioner reported an error; checking WordPress state: " + str(exc))
-
-    state = analytics_state(client)
-    if state.get("status") != "already_active" or state.get("active") is not True:
-        raise RuntimeError("Independent Analytics is not active after provisioning (state: " + str(state.get("status")) + ").")
-    print("Verified Independent Analytics activation and read-back.")
 
 
 def main() -> int:
@@ -141,8 +44,37 @@ def main() -> int:
         look_for_keys=False,
         allow_agent=False,
     )
+    stage = REMOTE_HOME + "/tmp/suzy-wp-page-" + uuid.uuid4().hex + ".php"
+    analytics_stage = REMOTE_HOME + "/tmp/suzy-wp-analytics-" + uuid.uuid4().hex + ".php"
     try:
-        result = run_staged_php(client, LOCAL_SCRIPT, MARKER)
+        sftp = client.open_sftp()
+        try:
+            sftp.put(str(LOCAL_SCRIPT), stage)
+            sftp.chmod(stage, 0o600)
+            sftp.put(str(ANALYTICS_SCRIPT), analytics_stage)
+            sftp.chmod(analytics_stage, 0o600)
+        finally:
+            sftp.close()
+
+        command = "cd " + shlex.quote(REMOTE_ROOT) + " && " + " ".join(
+            map(shlex.quote, (REMOTE_PHP, stage, REMOTE_ROOT, analytics_stage))
+        )
+        _, stdout, stderr = client.exec_command(command, timeout=300)
+        code = stdout.channel.recv_exit_status()
+        output = stdout.read().decode("utf-8", errors="replace")
+        errors = stderr.read().decode("utf-8", errors="replace")
+        if code:
+            raise RuntimeError("WordPress page registration failed: " + (errors or output)[-1000:])
+        lines = [line[len(MARKER):] for line in output.splitlines() if line.startswith(MARKER)]
+        if len(lines) != 1:
+            raise RuntimeError(
+                "WordPress did not return a verified Page confirmation. "
+                "Possible WordPress bootstrap/rate limit error: " + output[-700:]
+            )
+        try:
+            result = json.loads(lines[0])
+        except ValueError as exc:
+            raise RuntimeError("WordPress returned malformed Page confirmation.") from exc
         if (result.get("slug") != "vancouver-events"
             or result.get("status") != "publish"
             or result.get("template") != "page-vancouver-events.php"
@@ -154,10 +86,27 @@ def main() -> int:
             + str(result["id"]) + " / " + result["action"] + " / " + result["url"]
             + " (template=" + result["template"] + ")"
         )
-        provision_analytics(client)
+        analytics_marker = "SUZY_WP_ANALYTICS:"
+        analytics_lines = [line[len(analytics_marker):] for line in output.splitlines() if line.startswith(analytics_marker)]
+        if len(analytics_lines) == 1:
+            analytics = json.loads(analytics_lines[0])
+            if (analytics.get("plugin") == "independent-analytics/iawp.php"
+                and analytics.get("active") is True
+                and analytics.get("status") in ("installed", "activated", "already_active")):
+                print("Verified Independent Analytics activation: " + analytics["status"])
+            elif analytics.get("status") == "owner_disabled" and analytics.get("active") is False:
+                print("Independent Analytics remains disabled by the site owner.")
+            else:
+                print("::warning title=Analytics not active::Independent Analytics could not be confirmed. Activate in WordPress Plugins.")
+        else:
+            print("::warning title=Analytics not verified::The WordPress page is confirmed; analytics did not return a status. Activate in WordPress Plugins.")
         return 0
     finally:
-        client.close()
+        # The importer is staged outside public_html, and is never retained.
+        try:
+            client.exec_command("rm -f " + shlex.quote(stage) + " " + shlex.quote(analytics_stage), timeout=20)
+        finally:
+            client.close()
 
 
 if __name__ == "__main__":

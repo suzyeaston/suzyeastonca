@@ -1,9 +1,10 @@
 # Site analytics (free, first party)
 
 The production WordPress deployment provisions the free Independent Analytics
-plugin from WordPress.org via the site's existing SSH setup, preferring WP-CLI
-when installed. An independent WordPress bootstrap reads the active plugin list,
-so an installer that redirects or exits early cannot produce false success. No extra account,
+plugin from WordPress.org via the site's existing, single CLI WordPress bootstrap.
+The setup prints a clear warning instead of claiming analytics is active if the
+host fails to confirm activation. An incomplete installation is not retried automatically. If it warns, open Plugins > Add New in the
+WordPress dashboard and install/activate Independent Analytics there. No extra account,
 license fee, tracking cookie for visitors, separate analytics server, or Google
 Analytics tag is required. Do not opt in to optional diagnostic sharing unless
 the owner chooses to. The deployment reads back activation, and subsequent
