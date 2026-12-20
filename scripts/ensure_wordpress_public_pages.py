@@ -16,7 +16,6 @@ import paramiko
 
 ROOT = Path(__file__).resolve().parent.parent
 LOCAL_SCRIPT = ROOT / "scripts" / "wp_ensure_public_pages.php"
-ANALYTICS_SCRIPT = ROOT / "scripts" / "wp_ensure_analytics.php"
 REMOTE_HOME = "/home/uquklkik"
 REMOTE_ROOT = REMOTE_HOME + "/public_html"
 REMOTE_PHP = "/opt/cpanel/ea-php83/root/usr/bin/php"
@@ -45,21 +44,18 @@ def main() -> int:
         allow_agent=False,
     )
     stage = REMOTE_HOME + "/tmp/suzy-wp-page-" + uuid.uuid4().hex + ".php"
-    analytics_stage = REMOTE_HOME + "/tmp/suzy-wp-analytics-" + uuid.uuid4().hex + ".php"
     try:
         sftp = client.open_sftp()
         try:
             sftp.put(str(LOCAL_SCRIPT), stage)
             sftp.chmod(stage, 0o600)
-            sftp.put(str(ANALYTICS_SCRIPT), analytics_stage)
-            sftp.chmod(analytics_stage, 0o600)
         finally:
             sftp.close()
 
         command = "cd " + shlex.quote(REMOTE_ROOT) + " && " + " ".join(
-            map(shlex.quote, (REMOTE_PHP, stage, REMOTE_ROOT, analytics_stage))
+            map(shlex.quote, (REMOTE_PHP, stage, REMOTE_ROOT))
         )
-        _, stdout, stderr = client.exec_command(command, timeout=300)
+        _, stdout, stderr = client.exec_command(command, timeout=180)
         code = stdout.channel.recv_exit_status()
         output = stdout.read().decode("utf-8", errors="replace")
         errors = stderr.read().decode("utf-8", errors="replace")
@@ -86,25 +82,11 @@ def main() -> int:
             + str(result["id"]) + " / " + result["action"] + " / " + result["url"]
             + " (template=" + result["template"] + ")"
         )
-        analytics_marker = "SUZY_WP_ANALYTICS:"
-        analytics_lines = [line[len(analytics_marker):] for line in output.splitlines() if line.startswith(analytics_marker)]
-        if len(analytics_lines) == 1:
-            analytics = json.loads(analytics_lines[0])
-            if (analytics.get("plugin") == "independent-analytics/iawp.php"
-                and analytics.get("active") is True
-                and analytics.get("status") in ("installed", "activated", "already_active")):
-                print("Verified Independent Analytics activation: " + analytics["status"])
-            elif analytics.get("status") == "owner_disabled" and analytics.get("active") is False:
-                print("Independent Analytics remains disabled by the site owner.")
-            else:
-                print("::warning title=Analytics not active::Independent Analytics could not be confirmed. Activate in WordPress Plugins.")
-        else:
-            print("::warning title=Analytics not verified::The WordPress page is confirmed; analytics did not return a status. Activate in WordPress Plugins.")
         return 0
     finally:
         # The importer is staged outside public_html, and is never retained.
         try:
-            client.exec_command("rm -f " + shlex.quote(stage) + " " + shlex.quote(analytics_stage), timeout=20)
+            client.exec_command("rm -f " + shlex.quote(stage), timeout=20)
         finally:
             client.close()
 

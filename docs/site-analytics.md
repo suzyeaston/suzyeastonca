@@ -1,15 +1,20 @@
 # Site analytics (free, first party)
 
-The production WordPress deployment provisions the free Independent Analytics
-plugin from WordPress.org via the site's existing, single CLI WordPress bootstrap.
-The setup prints a clear warning instead of claiming analytics is active if the
-host fails to confirm activation. An incomplete installation is not retried automatically. If it warns, open Plugins > Add New in the
-WordPress dashboard and install/activate Independent Analytics there. No extra account,
-license fee, tracking cookie for visitors, separate analytics server, or Google
-Analytics tag is required. Do not opt in to optional diagnostic sharing unless
-the owner chooses to. The deployment reads back activation, and subsequent
-deployments respect administrator deactivation/removal. WordPress manages
-plugin updates; review available security updates in its Plugins screen.
+The dedicated **WordPress Analytics** GitHub Actions workflow uses the existing
+production SSH secrets to install the free Independent Analytics plugin from
+WordPress.org, and independently confirms it is active. No theme uploads, new
+credentials, paid product, external analytics account or visitor tracking
+cookie is required. Ordinary theme deployment is independent. A page-provisioner
+script-only change may be run explicitly via Deploy to Production > theme.
+
+After activation, subsequent analytics workflow runs respect an administrator's
+deactivation/removal. Changes to the analytics provisioner on main trigger the
+analytics-only job; the owner can also explicitly run it via workflow_dispatch.
+The job reports whether the SSH handshake succeeded, whether the host exposes
+WP-CLI, and which safe stage was reached by the PHP fallback. No secret values,
+raw WP output or visitor data are printed. Failed SSH connection attempts are
+limited to two, and an authentication rejection is not retried. No paid features
+or diagnostic sharing are enabled. WordPress manages plugin updates.
 
 ## Owner workflow
 
@@ -48,7 +53,7 @@ square default uses the summary Twitter card.
 
 ## QA and rollback
 
-Check the Deploy to Production run for the verified activation message.
+Check the WordPress Analytics run for the VERIFIED activation message. A failed connection or absent confirmation means the plugin state remains unknown.
 Afterwards visit a public page in an anonymous browser, use the Analytics
 dashboard to confirm it appears, then verify a logged-in admin visit is
 excluded. Check the homepage and a filtered calendar still render, that their
@@ -56,6 +61,6 @@ canonical URLs are unchanged, and that the default Open Graph image returns
 200. Do not treat the Wordfence log as the source of analytics truth.
 
 Revert the theme change if needed. To stop tracking, deactivate Independent
-Analytics in WordPress; future scheduled theme deploys respect that decision.
+Analytics in WordPress; future analytics provisioning runs respect that decision.
 Remove its data only using its documented uninstall/reset controls if desired;
 the deploy does not delete analytics data.

@@ -13,8 +13,8 @@ test("WordPress creation is a deploy step after theme upload, not just a virtual
   assert.ok(deploy > 0 && create > deploy && imageCheck > create,
     "provisioning must occur after theme files, before unrelated image verification");
   assert.match(workflow, /run: python3 scripts\/ensure_wordpress_public_pages\.py/);
-  assert.match(workflow, /'scripts\/wp_ensure_public_pages\.php'/);
-  assert.match(workflow, /'scripts\/ensure_wordpress_public_pages\.py'/);
+  assert.match(workflow, /php -l scripts\/wp_ensure_public_pages\.php/);
+  assert.match(workflow, /python3 -m py_compile scripts\/ensure_wordpress_public_pages\.py/);
 });
 
 test("PHP importer is CLI-only, idempotent, and confirms a real published WP Page", () => {

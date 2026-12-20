@@ -1,0 +1,59 @@
+name: WordPress Analytics
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/site-analytics.yml'
+      - 'scripts/provision_site_analytics.py'
+      - 'scripts/wp_ensure_analytics.php'
+      - '__tests__/site-analytics.test.js'
+      - 'tests/site_analytics_provision_test.py'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/site-analytics.yml'
+      - 'scripts/provision_site_analytics.py'
+      - 'scripts/wp_ensure_analytics.php'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check analytics provisioning and theme isolation
+        run: |
+          php -l scripts/wp_ensure_analytics.php
+          python3 -m py_compile scripts/provision_site_analytics.py
+          python3 -m unittest discover -s tests -p 'site_analytics_provision_test.py'
+          node --test __tests__/site-analytics.test.js __tests__/wordpress-page-provision.test.js
+
+  provision:
+    needs: qa
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: production-wordpress-analytics
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 -m pip install paramiko
+      - name: Verify SSH and provision Independent Analytics
+        env:
+          LOUSY_SSH_HOST: ${{ secrets.LOUSY_SSH_HOST }}
+          LOUSY_SSH_PORT: ${{ secrets.LOUSY_SSH_PORT }}
+          LOUSY_SSH_USER: ${{ secrets.LOUSY_SSH_USER }}
+          LOUSY_SSH_PASSWORD: ${{ secrets.LOUSY_SSH_PASSWORD }}
+        run: python3 -u scripts/provision_site_analytics.py

@@ -57,9 +57,8 @@ jobs:
               - 'scripts/build_toaster_social_card.py'
               - 'scripts/build_orchestra_social_card.py'
               - 'scripts/verify_orchestra_social_preview.py'
-              - 'scripts/ensure_wordpress_public_pages.py'
-              - 'scripts/wp_ensure_public_pages.php'
-              - 'scripts/wp_ensure_analytics.php'
+              # Page provisioners run after theme deploy; script-only maintenance can
+              # use workflow_dispatch (theme). Analytics has its own workflow.
             plugin:
               - 'lousy-outages/**'
               - 'dist/lousy-outages.zip'
@@ -159,10 +158,9 @@ jobs:
           php -l page-home.php
           php -l page-projects.php
           php -l scripts/wp_ensure_public_pages.php
-          php -l scripts/wp_ensure_analytics.php
           php -l header.php
           php -l page-vancouver-events.php
-          node --test __tests__/site-analytics.test.js __tests__/wordpress-page-provision.test.js
+          node --test __tests__/wordpress-page-provision.test.js
           python3 -m py_compile scripts/ensure_wordpress_public_pages.py
           php -l page-afterimage.php
           php -l page-mosaic.php
