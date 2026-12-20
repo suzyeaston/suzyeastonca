@@ -32,7 +32,7 @@ Maybe I'm getting better at navigating it. Forever an introvert, though.
 
 A particularly overwhelming stretch of 2026 had caught up with me. There was quite a lot going on that didn't make it onto this blog. Taking a step back from group chats and personal messaging gave me a chance to socially recharge.
 
-Meanwhile, Instagram, LinkedIn and Facebook remained operational. The ridiculous selfies, stupid jokes and assorted shenanigans continued.
+Meanwhile, Instagram, LinkedIn and Facebook remained operational. The usual selfies, stupid jokes and assorted shenanigans continued.
 
 I'm excited to reconnect with the BC+AI music humans and see what we can create together in 2027.
 
