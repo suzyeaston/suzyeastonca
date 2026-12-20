@@ -3,7 +3,7 @@ title: "Room Tone"
 slug: room-tone
 series: "Meanwhile / December 2026"
 status: publish
-published_at: "2026-12-19 20:24:00"
+published_at: "2026-12-19 19:24:00"
 category: "notes / ideas"
 excerpt: "On anxiety, reconnecting, lunchtime runs, pencil crayons and an increasingly ridiculous instrument."
 featured_image: vancouver-harbour.webp
