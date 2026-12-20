@@ -48,7 +48,8 @@ function se_post_social_image_url( WP_Post $post ) {
 }
 
 function se_default_og_image() {
-	return 'https://suzyeaston.ca/arcade/og-image.png';
+	// Existing deployed site artwork, rather than a missing legacy arcade asset.
+	return get_template_directory_uri() . '/assets/brand/home-suzy-harbour.png';
 }
 
 /**
@@ -467,3 +468,30 @@ function se_seo_analytics_bootstrap() {
 	<?php
 }
 add_action( 'wp_head', 'se_seo_analytics_bootstrap', 98 );
+
+/**
+ * The calendar's canonical landing page remains crawlable. The filter matrix
+ * is for humans, not an effectively unbounded collection of indexed URLs.
+ * WordPress's virtual robots.txt retains existing directives and sitemaps.
+ */
+function se_calendar_robots_txt( $output, $public ) {
+    if ( ! $public ) {
+        return $output;
+    }
+    // Add a separate wildcard group only when necessary and preserve every
+    // existing directive. WordPress core emits User-agent: * by default.
+    $rules = array(
+        'Disallow: /vancouver-events?*yve_',
+        'Disallow: /vancouver-events/?*yve_',
+        'Disallow: /vancouver-music-culture?*vmc_',
+        'Disallow: /vancouver-music-culture/?*vmc_',
+        'Disallow: /vancouver-tech-events?*vte_',
+        'Disallow: /vancouver-tech-events/?*vte_',
+    );
+    $group = "User-agent: *\n" . implode( "\n", $rules );
+    if ( false === strpos( $output, $group ) ) {
+        $output = rtrim( $output ) . "\n\n" . $group . "\n";
+    }
+    return $output;
+}
+add_filter( 'robots_txt', 'se_calendar_robots_txt', 20, 2 );

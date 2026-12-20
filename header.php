@@ -54,7 +54,7 @@
   <meta name="twitter:image:alt" content="What We Leave Open, a celestial portrait of Suzy Easton.">
   <?php endif; ?>
   <meta property="og:url" content="<?php echo esc_url( $meta_url ); ?>">
-  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:card" content="<?php echo $meta_img === se_default_og_image() ? 'summary' : 'summary_large_image'; ?>">
   <meta name="twitter:title" content="<?php echo esc_attr( $meta_title ); ?>">
   <meta name="twitter:description" content="<?php echo esc_attr( $meta_desc ); ?>">
   <meta name="twitter:image" content="<?php echo esc_url( $meta_img ); ?>">

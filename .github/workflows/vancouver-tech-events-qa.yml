@@ -20,6 +20,12 @@ on:
       - 'tests/transit-disruptions-test.php'
       - '__tests__/transit-disruptions.test.js'
       - 'page-vancouver-events.php'
+      - 'inc/seo.php'
+      - 'header.php'
+      - 'robots.txt'
+      - 'scripts/wp_ensure_analytics.php'
+      - 'scripts/ensure_wordpress_public_pages.py'
+      - '__tests__/site-analytics.test.js'
       - 'page-vancouver-tech-events.php'
       - 'page-vancouver-music-culture.php'
       - 'assets/js/power-outage-advisory-v2.js'
@@ -56,6 +62,12 @@ on:
       - 'tests/transit-disruptions-test.php'
       - '__tests__/transit-disruptions.test.js'
       - 'page-vancouver-events.php'
+      - 'inc/seo.php'
+      - 'header.php'
+      - 'robots.txt'
+      - 'scripts/wp_ensure_analytics.php'
+      - 'scripts/ensure_wordpress_public_pages.py'
+      - '__tests__/site-analytics.test.js'
       - 'page-vancouver-tech-events.php'
       - 'page-vancouver-music-culture.php'
       - 'assets/js/power-outage-advisory-v2.js'
@@ -133,5 +145,12 @@ jobs:
           python3 scripts/build_orchestra_social_card.py
       - name: Verify production theme manifest
         run: python3 scripts/theme_deploy_manifest.py validate
+      - name: Analytics and social metadata QA
+        run: |
+          php -l scripts/wp_ensure_analytics.php
+          php -l inc/seo.php
+          php -l header.php
+          python3 -m py_compile scripts/ensure_wordpress_public_pages.py
+          node --test __tests__/site-analytics.test.js __tests__/wordpress-page-provision.test.js
       - name: Homepage event UI regression tests
         run: node --test __tests__/homepage-vancouver-tech-events.test.js
