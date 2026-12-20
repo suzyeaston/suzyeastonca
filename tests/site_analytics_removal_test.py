@@ -18,17 +18,17 @@ class RemovalTest(unittest.TestCase):
     def test_active_or_inactive_plugin_removed(self):
         for state in ("active", "inactive"):
             with self.subTest(state=state), patch.object(analytics, "wp_state", side_effect=[state, "absent"]), patch.object(
-                analytics, "wp", side_effect=[(0, "", ""), (0, "false", ""), (0, "", "")]
-            ) as wp:
+                analytics, "wp", side_effect=[(0, "", ""), (0, analytics.REMOTE_ROOT + "/wp-content/plugins\n", ""), (0, "", "")]
+            ) as wp, patch.object(analytics, "command", return_value=(0, "", "")):
                 analytics.remove(None)
                 self.assertEqual(wp.call_args_list[0].args[1:], ("plugin", "uninstall", "independent-analytics", "--deactivate"))
 
     def test_absent_is_idempotent(self):
         with patch.object(analytics, "wp_state", return_value="absent"), patch.object(
-            analytics, "wp", side_effect=[(0, "false", ""), (0, "", "")]
-        ) as wp:
+            analytics, "wp", side_effect=[(0, analytics.REMOTE_ROOT + "/wp-content/plugins\n", ""), (0, "", "")]
+        ) as wp, patch.object(analytics, "command", return_value=(0, "", "")):
             analytics.remove(None)
-        self.assertTrue(all(call.args[1] == "eval" for call in wp.call_args_list))
+        self.assertNotIn("uninstall", [call.args[2] for call in wp.call_args_list])
 
     def test_failed_uninstall_not_success(self):
         with patch.object(analytics, "wp_state", return_value="active"), patch.object(analytics, "wp", return_value=(1, "", "")):
@@ -41,8 +41,8 @@ class RemovalTest(unittest.TestCase):
                 analytics.remove(None)
 
     def test_remaining_directory_not_success(self):
-        with patch.object(analytics, "wp_state", return_value="absent"), patch.object(analytics, "wp", return_value=(0, "true", "")):
-            with self.assertRaisesRegex(RuntimeError, "directory removal"):
+        with patch.object(analytics, "wp_state", return_value="absent"), patch.object(analytics, "wp", return_value=(0, analytics.REMOTE_ROOT + "/wp-content/plugins\n", "")), patch.object(analytics, "command", return_value=(1, "", "")):
+            with self.assertRaisesRegex(RuntimeError, "directory absence"):
                 analytics.remove(None)
 
     def test_lookup_ignores_unrelated_plugins(self):

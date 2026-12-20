@@ -120,6 +120,25 @@ def wp_state(client):
     return state
 
 
+def verify_directory(client):
+    # WP-CLI's path command does not require eval to bootstrap the active theme.
+    code, out, _ = wp(client, "plugin", "path")
+    if code:
+        raise RuntimeError("WP-CLI plugin path lookup failed (exit " + str(code) + ").")
+    roots = [line.strip() for line in out.splitlines()
+             if line.strip().startswith(REMOTE_ROOT + "/") and line.strip().endswith("/plugins")]
+    if len(roots) != 1 or ".." in Path(roots[0]).parts:
+        raise RuntimeError("Could not confirm the WordPress plugin directory path.")
+    root = roots[0]
+    target = root + "/" + SLUG
+    code, _, _ = command(client,
+        "test -d " + shlex.quote(root) + " && test ! -e " + shlex.quote(target)
+        + " && test ! -L " + shlex.quote(target))
+    if code:
+        raise RuntimeError("Plugin directory absence not verified (filesystem check exit " + str(code) + ").")
+    print("Filesystem read-back: plugin directory absent.", flush=True)
+
+
 def remove(client):
     state = wp_state(client)
     if state != "absent":
@@ -130,10 +149,7 @@ def remove(client):
             raise RuntimeError("WP-CLI uninstall exited " + str(code))
     if wp_state(client) != "absent":
         raise RuntimeError("Independent Analytics is still installed after uninstall.")
-    code, out, _ = wp(client, "eval",
-        'echo wp_json_encode(file_exists(WP_PLUGIN_DIR . "/independent-analytics"));')
-    if code or json_output(out) is not False:
-        raise RuntimeError("Independent Analytics directory removal was not confirmed.")
+    verify_directory(client)
     # Clear any stale cached HTML; do not enable or configure caching.
     code, _, _ = wp(client, "eval", "do_action('litespeed_purge_all');")
     if code:
