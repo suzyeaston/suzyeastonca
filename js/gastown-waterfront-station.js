@@ -84,8 +84,8 @@
   function isWalkableInterior(world, point) {
     if (!world || !world.spawn || !point) return false;
     const { x, z } = localFor(world, point);
-    // Starbucks / customer service occupy the centre/right rear arches. Stop before their glass wall,
-    // instead of allowing walking straight through the restaurant facade.
+    // Starbucks remains in the rear hall; the corridor shops sit outside
+    // the existing walking envelope on opposite sides of the east passage.
     const grandHall = Math.abs(x) <= 18.9 && z >= -32.2 && z <= 5.1;
     const eastPassage = x >= 18.3 && x <= 56.5 && z >= -6.15 && z <= -1.85;
     const westCoastConnector = Math.abs(x) <= 3.3 && z >= -41.1 && z < -35.0;
@@ -289,7 +289,7 @@
     for (const side of [-1, 1]) {
       if (side > 0) {
         box('CPR station east wing', 38, 8.1, -20.5, 30, 16.2, 27, brick);
-        box('East wing corridor header', 38, 10.6, -3.75, 30, 11.2, 7.5, brick);
+        box('East wing corridor header', 38, 11.55, -3.75, 30, 9.3, 7.5, brick);
         box('East wing Cordova edge', 38, 3.0, -0.42, 30, 6, 0.85, brick);
       }
     }
@@ -332,12 +332,12 @@
     const yellow = new THREE.MeshStandardMaterial({color:0xf0c331,roughness:0.65});
 
     box('Waterfront public concourse tiled floor',0,0.046,-16,44.4,0.09,35.7,hallFloor);
-    box('Waterfront east entrance passage floor',39,0.046,-4,34.5,0.09,4.5,hallFloor);
+    box('Waterfront east entrance passage floor',37.85,0.046,-4,31.3,0.09,6.18,hallFloor);
     // The previous slab's underside was above the exterior masonry underside
     // (14.30m), so the brick showed through every coffer. The complete backing
     // and visible recesses are now BELOW it and extend to the plaster lining.
     box('Waterfront concourse coffered ceiling',0,14.17,-17,45.8,0.24,34.6,hallTrim);
-    box('Waterfront east connector plaster ceiling',39,5.12,-4,34.5,0.22,6,hallTrim);
+    box('Waterfront east connector plaster ceiling',37.25,6.72,-4,32.5,0.20,6.15,hallTrim);
     for(let z=-32;z<=0;z+=2){
       box('Concourse stone floor joint',0,0.098,z,42.0,0.008,0.025,hallDark);
     }
@@ -452,7 +452,7 @@
         box('Waterfront continuous interior plaster lining',surfaceX,6.94,z,0.18,13.88,depth,plaster);
         box('Historic hall dado wall',side*21.13,0.78,z,0.22,1.56,depth,stone);
       }
-      if(side>0) box('Waterfront east entrance plaster lintel',surfaceX,9.25,-4,0.18,9.25,6.0,plaster);
+      if(side>0) box('Waterfront east entrance plaster lintel',surfaceX,10.39,-4,0.18,6.98,6.4,plaster);
       for(const z of [-29,-23,-17,-11]){
         box('Waterfront ivory interior wall bay',side*21.09,5.7,z,0.17,11.4,5.9,plaster);
         box('Waterfront rose upper heritage frieze bay',side*20.99,12.2,z,0.12,1.55,5.6,rose);
@@ -463,9 +463,8 @@
           0.08,0.70,3.40,landscapes[([-29,-23,-17,-11].indexOf(z)+(side>0?1:0))%landscapes.length]);
       }
       // Clear sash glazing, with deep shadow reveals and smaller panes.
-      // Rogue's two bays occupy the east wall; the retail bank moves to the
-      // northeast return wall (see the official TransLink source below).
-      const windows=side<0?[-28,-22,-16,-10,-4]:[-11];
+      // Restore the hall windows where the misplaced Rogue facade used to be.
+      const windows=side<0?[-28,-22,-16,-10,-4]:[-28,-22,-16,-10.5];
       for(const z of windows){
         box('Waterfront tall window shadow reveal',side*20.92,6.65,z,0.14,6.8,4.05,roseShadow);
         box('Waterfront tall station window daylight',side*20.80,6.65,z,0.09,6.25,3.60,daylight);
@@ -495,10 +494,10 @@
     box('Waterfront Cordova rose frieze',0,12.25,-1.05,42.2,1.48,0.18,rose);
     box('Waterfront Cordova ivory crown',0,13.24,-1.15,42.2,0.36,0.30,upperIvory);
     // Northeast return wall: a separate transit passage, Starbucks and
-    // customer service beneath the inland-facing heritage arcade. A complete
+    // a neutral glazed bay beneath the inland-facing heritage arcade. A complete
     // plaster backdrop above the door heads hides the actual brick envelope.
     box('Waterfront rear cream upper wall',0,12.04,-33.18,43.5,3.85,0.16,plaster);
-    for(const [x,w] of [[-19.85,4.1],[-6,4.65],[6,4.65],[19.85,4.1]]){
+    for(const [x,w] of [[-19.35,5.8],[-6,4.65],[6,4.65],[19.35,5.8]]){
       box('Waterfront rear plaster pier',x,5.1,-33.18,w,10.2,0.18,plaster);
       box('Waterfront rear pier stone dado',x,0.77,-33.02,w,1.54,0.19,stone);
     }
@@ -535,58 +534,6 @@
     }
     interiorClock(-32.75,1);
     interiorClock(-1.29,-1);
-    // The two Rogue arches belong along the RIGHT-hand LONG WALL
-    // (local x-positive), NOT the far-end rear wall (local z=-33).
-    // Rebuild the visible red east masonry as a warm civic plaster arcade.
-    // The side access around z=-4 is left clear for its existing route.
-    box('Waterfront right sidewall ivory arcade plaster backdrop',
-      22.88,6.25,-21.0,0.16,12.5,25.0,plaster);
-    box('Waterfront right sidewall rose heritage fascia',
-      22.63,12.3,-21.0,0.19,1.42,25.0,rose);
-    box('Waterfront right sidewall pale crown molding',
-      22.49,13.15,-21.0,0.40,0.38,25.0,upperIvory);
-    const rogueSidewallX=20.78;
-    const rogueSidewallBays=[-27.2,-19.3];
-    for (const rogueZ of rogueSidewallBays) {
-      // Portal opening is a tall rectangular glazing infill beneath a
-      // semi-circular cream arch set into a classical right-side facade.
-      box('Waterfront Rogue illuminated arcade window',rogueSidewallX,4.55,rogueZ,
-        0.15,8.35,6.80,timber);
-      box('Waterfront Rogue amber restaurant interior',rogueSidewallX-0.15,4.55,rogueZ,
-        0.08,7.7,6.25,gilding);
-      box('Waterfront Rogue sidewall glazed doors',rogueSidewallX-0.22,3.28,rogueZ,
-        0.075,5.6,5.9,interiorGlass);
-      for (const dz of [-3.0,0,3.0]) {
-        box('Waterfront Rogue dark green sidewall mullion',
-          rogueSidewallX-0.29,3.4,rogueZ+dz,
-          0.13,6.8,0.13,timber);
-      }
-      const rogueSign=sign('ROGUE',rogueSidewallX-0.38,6.12,rogueZ,
-        5.65,0.72,'#f5e9d4','bold 82px Georgia, serif');
-      rogueSign.rotation.y=-Math.PI/2;
-      const arch=new THREE.Mesh(
-        new THREE.TorusGeometry(3.32,0.25,9,26,Math.PI),upperIvory);
-      arch.name='Waterfront Rogue right sidewall classical arch';
-      arch.rotation.y=Math.PI/2;
-      arch.position.set(rogueSidewallX-0.43,7.15,rogueZ);
-      root.add(arch);
-      for (const dz of [-3.38,3.38]) {
-        box('Waterfront Rogue right sidewall ivory pilaster',
-          rogueSidewallX-0.43,4.6,rogueZ+dz,
-          0.38,9.2,0.43,upperIvory);
-        box('Waterfront Rogue right sidewall Ionic capital',
-          rogueSidewallX-0.43,7.24,rogueZ+dz,
-          0.58,0.35,0.75,upperIvory);
-      }
-      box('Waterfront Rogue right sidewall timber base',
-        rogueSidewallX-0.36,0.75,rogueZ,
-        0.22,1.45,6.25,timber);
-    }
-    // Keep this orientation as scene metadata for future visual tests.
-    root.userData.rogueSidewallOrientation='local +X east wall';
-    root.userData.rogueSidewallBays=rogueSidewallBays.slice();
-    root.userData.rogueDoesNotOccupyRearWall=true;
-
     // A real opening at x=-12 leads to a luminous short vestibule. The
     // simulator transitions at its far threshold to the mapped Station East
     // side door. No black wall or inaccessible fake doorway.
@@ -636,6 +583,27 @@
       root.add(lamp);
       cylinder('Waterfront pendant brass finial',0,10.49,z,0.09,0.14,0.16,brass,12);
     }
+    // Fill the square corners ABOVE a semicircular opening without putting
+    // an opaque slab across it. Shape coordinates lie in the arch plane.
+    function archSpandrels(name,x,y,z,r,top,rotation,material){
+      for(const side of [-1,1]){
+        const shape=new THREE.Shape();
+        shape.moveTo(0,r);
+        for(let i=1;i<=24;i++){
+          const a=i*Math.PI/48;
+          shape.lineTo(side*r*Math.sin(a),r*Math.cos(a));
+        }
+        shape.lineTo(side*r,top);
+        shape.lineTo(0,top);
+        shape.lineTo(0,r);
+        const mesh=new THREE.Mesh(new THREE.ShapeGeometry(shape),material);
+        mesh.name=name;
+        mesh.position.set(x,y,z);
+        mesh.rotation.y=rotation;
+        root.add(mesh);
+      }
+    }
+    const archPlaster=new THREE.MeshBasicMaterial({color:0xe8decf,side:THREE.DoubleSide});
     // Rear arch surrounds have a lower spring line and clear glazed insets.
     // Only the left arch is a public walking route in the existing sim.
     for(const x of [-12,0,12]){
@@ -643,6 +611,7 @@
       arch.name='Historic concourse arcade arch';
       arch.position.set(x,6.78,-32.98);
       root.add(arch);
+      archSpandrels('Waterfront rear plaster arch spandrel',x,6.78,-33.08,3.69,3.75,0,archPlaster);
       for(const edge of [-1,1]){
         cylinder('Arcade opening ivory pier',x+edge*3.7,3.4,-32.98,0.28,0.34,6.8,hallTrim,16);
       }
@@ -666,11 +635,8 @@
       }
     }
 
-    // TransLink's 2022 announcement places the Customer Service Centre on
-    // the northeast side, immediately right of Starbucks. In this authored
-    // frame local -Z points northeast from Cordova. The two retail façades
-    // face into the hall, not along Rogue's +X wall. Exact bay dimensions
-    // are interpretative and the shops remain non-enterable scenery.
+    // Keep Starbucks in the hall in the position approved by the previous
+    // playtest. The adjacent corridor shops are authored separately below.
     const coffeeGreen=new THREE.MeshBasicMaterial({color:0x154a38});
     const coffeeWood=new THREE.MeshBasicMaterial({color:0x785440});
     const coffeeWarm=new THREE.MeshBasicMaterial({color:0xd7b78c});
@@ -691,21 +657,16 @@
     for(const x of [-3.03,0,3.03]){
       box('Waterfront Starbucks dark shopfront mullion',x,2.72,coffeeZ+0.63,0.12,4.65,0.12,retailDark);
     }
-    // Modern neighbouring storefront: blue/white service header, glazed
-    // entry and readable interior counter, clearly distinct from the café.
-    const serviceX=12,serviceZ=-33.23;
-    box('Waterfront customer service illuminated interior',serviceX,2.92,serviceZ,6.35,5.55,0.12,daylight);
-    box('Waterfront customer service desk',serviceX,0.67,serviceZ+0.37,5.75,1.34,0.54,upperIvory);
-    for(const x of [10.5,12,13.5]){
-      box('Waterfront customer service monitor',x,1.61,serviceZ+0.33,0.58,0.48,0.14,retailDark);
+    // An understated glazed heritage bay replaces the incorrect customer
+    // service facade: it is scenic rather than another invented business.
+    box('Waterfront neutral heritage bay oak backing',12,3.4,-33.23,6.4,6.55,0.12,timber);
+    box('Waterfront neutral heritage bay glazing',12,3.47,-33.03,6.18,5.95,0.09,daylightShade);
+    for(const x of [9,12,15]){
+      box('Waterfront neutral heritage bay timber mullion',x,3.44,-32.93,0.13,6.18,0.14,timber);
     }
-    box('Waterfront customer service navy fascia',serviceX,5.52,serviceZ+0.25,6.6,0.82,0.22,retailDark);
-    sign('TRANSLINK CUSTOMER SERVICE',serviceX,5.52,serviceZ+0.38,6.28,0.52,'#ffffff','bold 56px Arial, sans-serif');
-    box('Waterfront customer service glazed frontage',serviceX,2.72,serviceZ+0.55,6.24,4.37,0.075,interiorGlass);
-    for(const x of [8.97,12,15.03]){
-      box('Waterfront customer service dark mullion',x,2.72,serviceZ+0.63,0.12,4.65,0.12,retailDark);
+    for(const y of [1.05,3.75,6.43]){
+      box('Waterfront neutral heritage bay timber rail',12,y,-32.91,6.35,0.17,0.15,timber);
     }
-    root.userData.retailOrientation='northeast return wall; customer service right of Starbucks';
     root.userData.retailLocationApproximate=true;
     // Modern transit wayfinding lives beneath the restored CPR arches.
     // Contrasting navy/cream panels stay above head height on the public side.
@@ -781,66 +742,148 @@
       6.4, 0.43, '#ffffff', 'bold 61px Arial, sans-serif');
     root.userData.westCoastExpressConnection = 'illustrative left passage spur and ramp to platform';
     root.userData.realStationExitUnverified = true;
-    root.userData.rogueEastWingBays = [-27.2,-19.3];
     root.userData.leftArcadeSeparateFromRogue = true;
     root.userData.wceConnectionSurveyed = false;
     root.userData.interiorApproximate = true;
     root.userData.publicHallOnly = true;
-    root.userData.heritageHallReference = 'SRA renovation / TransLink 2022 retail orientation / CF and SEABC concourse photos / user screenshot QA';
+    root.userData.heritageHallReference = 'SRA renovation / TransLink 2022 customer service photos / 5050 Travelog corridor photograph / SEABC concourse photos / user screenshot QA';
     root.userData.ornamentProcedural = true;
     root.userData.interiorHallDimensions = { width: 44.4, depth: 35.7, ceiling: 14.45 };
     root.userData.eastEntryConnectsToHall = true;
 
-    // Reference-led glazed arched side access, not a windowless red-brick
-    // tunnel. The real Station East portal has tall dark green frames and an
-    // open passage behind it. Keep the authored walking centreline unobstructed.
-    const entranceIvory = new THREE.MeshStandardMaterial({color:0xe4d8c6,roughness:0.87});
+    // The user-facing direction is FROM the main hall (+X); right is +Z,
+    // left is -Z. Keep the existing route and exterior footprint while
+    // rebuilding the passage as a bright, vaulted heritage arcade.
+    const entranceIvory = new THREE.MeshStandardMaterial({color:0xe9ddc9,roughness:0.8,
+      emissive:0x8d7960,emissiveIntensity:0.32});
+    const vaultPlaster = new THREE.MeshStandardMaterial({color:0xf1e7d6,roughness:0.82,
+      emissive:0xbca98b,emissiveIntensity:0.33,side:THREE.DoubleSide});
+    const corridorDado = new THREE.MeshStandardMaterial({color:0xc4b39d,roughness:0.66,
+      emissive:0x7a6a56,emissiveIntensity:0.24});
+    const corridorFloorJoint = new THREE.MeshStandardMaterial({color:0xada08c,roughness:0.75});
     const entranceGreen = new THREE.MeshStandardMaterial({color:0x274746,roughness:0.54,metalness:0.24});
     const entranceGlass = new THREE.MeshStandardMaterial({
-      color:0x87aeb4,transparent:true,opacity:0.29,roughness:0.18,
+      color:0x87aeb4,transparent:true,opacity:0.23,roughness:0.18,
       metalness:0.16,side:THREE.DoubleSide,depthWrite:false
     });
-    // Both corridor elevations face cream plaster and pilasters, so they
-    // no longer read as the bare brick walls of a subterranean tunnel.
-    for (const side of [-1, 1]) {
-      const z=-4+side*2.98;
-      box('Station East arched arcade cream inner wall',37.4,2.4,z,
-        28.1,4.8,0.16,entranceIvory);
-      box('Station East arcade stone dado',37.4,0.88,z+(-side*0.10),
-        28.1,1.65,0.18,stone);
-      for (const x of [27.2,35.8,44.4,51.0]) {
-        box('Station East arcade cream pilaster',x,2.4,z-side*0.18,
-          0.45,4.8,0.38,entranceIvory);
-        box('Station East arcade Ionic-style capital',x,4.8,z-side*0.2,
-          0.78,0.26,0.52,stone);
-      }
+    const vault = new THREE.Mesh(
+      new THREE.CylinderGeometry(2.98,2.98,32.5,40,1,true,0,Math.PI),vaultPlaster);
+    vault.name='Waterfront Station East continuous plaster barrel vault';
+    vault.position.set(37.25,3.50,-4);
+    vault.rotation.z=Math.PI/2;
+    root.add(vault);
+    // Thin, continuous paving across the FULL clear width. No blue void
+    // between the old narrow floor and the sides of the connector.
+    for(let x=22;x<=53;x+=1.5){
+      box('Station East terrazzo transverse joint',x,0.098,-4,0.025,0.008,5.88,corridorFloorJoint);
     }
-    // Repeated arched ceiling frames lead toward a glazed daylight-filled
-    // vestibule. Unlike the previous rectangular brick corridor, these
-    // arches read as public heritage architecture from either end.
-    for (const x of [26.0,35.2,44.4,52.9]) {
-      const arcadeArch = new THREE.Mesh(
-        new THREE.TorusGeometry(2.02,0.18,8,24,Math.PI),entranceIvory);
+    for(const z of [-6.67,-5.0,-3.0,-1.33]){
+      box('Station East terrazzo longitudinal joint',37.25,0.098,z,32.5,0.008,0.025,corridorFloorJoint);
+    }
+    for(const z of [-6.73,-1.27]){
+      box('Station East terrazzo perimeter inlay',37.25,0.101,z,32.5,0.012,0.16,hallDark);
+    }
+
+    // Real arched entrance, not a rectangular hole with clipped columns.
+    archSpandrels('Station East hall portal cream spandrel',21.19,3.50,-4,3.0,3.40,-Math.PI/2,archPlaster);
+    for(const side of [-1,1]){
+      const wallZ=-4+side*3.0;
+      box('Station East arched arcade cream inner wall',37.25,1.76,wallZ,32.5,3.52,0.18,entranceIvory);
+      box('Station East arcade stone dado',37.25,0.57,wallZ-side*0.11,32.5,1.14,0.11,corridorDado);
+      box('Station East molded dado cap',37.25,1.16,wallZ-side*0.15,32.5,0.11,0.14,hallTrim);
+      box('Station East spring-line molded band',37.25,3.43,wallZ-side*0.12,32.5,0.19,0.18,hallTrim);
+    }
+    for(const x of [21.2,25.5,34.5,39.5,48.0,53.25]){
+      const arcadeArch=new THREE.Mesh(new THREE.TorusGeometry(2.90,0.11,10,40,Math.PI),hallTrim);
       arcadeArch.name='Waterfront Station East cream passage arch';
-      arcadeArch.position.set(x,4.65,-4);
+      arcadeArch.position.set(x,3.50,-4);
       arcadeArch.rotation.y=Math.PI/2;
       root.add(arcadeArch);
-      for (const z of [-6.05,-1.95]) {
-        box('Station East arcade jamb',x,2.3,z,0.25,4.6,0.34,entranceIvory);
+      for(const z of [-6.87,-1.13]){
+        box('Station East arcade jamb',x,1.75,z,0.32,3.5,0.26,entranceIvory);
+        box('Station East arcade molded capital',x,3.44,z,0.45,0.17,0.32,hallTrim);
+        box('Station East arcade molded foot',x,0.18,z,0.44,0.36,0.34,corridorDado);
       }
     }
+    // Wall-mounted warm globes make the architectural rhythm legible without
+    // adding dozens of real-time lights to the mobile-friendly scene.
+    for(const [x,side] of [[23.5,-1],[23.5,1],[31.0,-1],[36.5,1],
+      [36.5,-1],[45,1],[50.5,-1],[50.5,1]]){
+      const z=-4+side*2.64;
+      box('Station East brass sconce backplate',x,2.72,z+side*0.19,0.22,0.42,0.11,brass);
+      box('Station East brass sconce arm',x,2.64,z+side*0.08,0.10,0.09,0.26,brass);
+      const globe=new THREE.Mesh(new THREE.SphereGeometry(0.16,12,8),warmLight);
+      globe.name='Station East warm wall sconce globe';
+      globe.position.set(x,2.85,z);
+      root.add(globe);
+    }
+    // Shallow authored storefronts are non-enterable; their face geometry
+    // stays OUTSIDE the public walk envelope. One restaurant on the right,
+    // then one customer service centre farther down on the left.
+    const rogueX=29.8, rogueZ=-1.0;
+    const rogueWarm=new THREE.MeshBasicMaterial({color:0xd5ad77});
+    const rogueOak=new THREE.MeshStandardMaterial({color:0x624331,roughness:0.65,
+      emissive:0x483022,emissiveIntensity:0.26});
+    const rogueBlack=new THREE.MeshBasicMaterial({color:0x292624});
+    box('Waterfront Rogue illuminated timber shopfront',rogueX,1.86,rogueZ-0.20,7.25,3.70,0.16,rogueOak);
+    for(const dx of [-1.66,1.66]){
+      box('Waterfront Rogue amber restaurant interior',rogueX+dx,1.86,rogueZ-0.31,3.1,2.78,0.035,rogueWarm);
+      box('Waterfront Rogue dining booth back',rogueX+dx,0.64,rogueZ-0.37,2.65,0.72,0.09,rogueOak);
+      box('Waterfront Rogue sidewall glazed doors',rogueX+dx,1.91,rogueZ-0.48,3.05,2.63,0.045,entranceGlass);
+    }
+    for(const dx of [-3.36,-1.72,0,1.72,3.36]){
+      box('Waterfront Rogue oak door mullion',rogueX+dx,1.77,rogueZ-0.55,0.12,2.97,0.12,rogueOak);
+    }
+    box('Waterfront Rogue timber header',rogueX,3.18,rogueZ-0.55,7.0,0.55,0.16,rogueBlack);
+    const rogueSign=sign('ROGUE KITCHEN & WETBAR',rogueX,3.18,rogueZ-0.65,6.7,0.40,'#f4dfb5','bold 56px Georgia, serif');
+    rogueSign.rotation.y=Math.PI;
+    for(const dx of [-2.4,2.4]){
+      const lamp=new THREE.Mesh(new THREE.SphereGeometry(0.11,10,8),warmLight);
+      lamp.name='Waterfront Rogue warm interior pendant';
+      lamp.position.set(rogueX+dx,2.72,rogueZ-0.39);
+      root.add(lamp);
+    }
+    // Distinct blue/white transit frontage with simplified service counters.
+    const serviceX=43.7,serviceZ=-7.0;
+    const serviceBlue=new THREE.MeshBasicMaterial({color:0x163c59});
+    box('Waterfront customer service illuminated interior',serviceX,1.79,serviceZ+0.22,6.8,3.58,0.18,daylight);
+    box('Waterfront customer service desk',serviceX,0.66,serviceZ+0.40,6.2,1.30,0.16,upperIvory);
+    for(const dx of [-1.85,0,1.85]){
+      box('Waterfront customer service monitor',serviceX+dx,1.45,serviceZ+0.45,0.60,0.35,0.08,retailDark);
+    }
+    box('Waterfront customer service glazed frontage',serviceX,1.88,serviceZ+0.58,6.48,2.62,0.045,entranceGlass);
+    for(const dx of [-3.24,-1.6,0,1.6,3.24]){
+      box('Waterfront customer service dark mullion',serviceX+dx,1.80,serviceZ+0.65,0.10,2.95,0.09,entranceGreen);
+    }
+    box('Waterfront customer service navy fascia',serviceX,3.16,serviceZ+0.65,6.8,0.48,0.12,serviceBlue);
+    sign('TRANSLINK CUSTOMER SERVICE',serviceX,3.16,serviceZ+0.73,6.48,0.39,'#ffffff','bold 56px Arial, sans-serif');
+    // Wall signs and framed posters evoke the photo without reusing imagery.
+    for(const [x,side,label,color] of [[23.5,1,'HAPPY HOUR',rogueBlack],
+      [38,1,'WATERFRONT STATION',serviceBlue],[50.5,1,'TRANSIT INFORMATION',serviceBlue]]){
+      const z=-4+side*2.82;
+      box('Station East framed wall poster',x,1.96,z,1.60,0.94,0.08,timber);
+      box('Station East framed wall poster inset',x,1.96,z-side*0.06,1.46,0.80,0.035,color);
+      const poster=sign(label,x,1.96,z-side*0.09,1.42,0.29,'#f3e7ce','bold 48px Arial, sans-serif');
+      poster.rotation.y=side>0?Math.PI:0;
+    }
+    root.userData.rogueSidewallOrientation='right (+Z) when walking from hall toward Station East (+X)';
+    root.userData.rogueSidewallBays=[rogueX-1.66,rogueX+1.66];
+    root.userData.rogueDoesNotOccupyRearWall=true;
+    root.userData.retailOrientation='Starbucks in hall; Rogue on corridor right; customer service farther down corridor left';
+    root.userData.eastCorridorStyle='continuous plaster barrel vault; warm wall sconces; full-width terrazzo';
+    root.userData.eastCorridorSurveyed=false;
     // Green-framed glass transom at the outer portal, matching the look of
     // the photographed Station East side entrance rather than a blank wall.
     for (const z of [-5.46,-4.5,-3.5,-2.54]) {
-      box('Station East green transom mullion',53.44,5.88,z,
-        0.12,2.00,0.075,entranceGreen);
+      box('Station East green transom mullion',53.44,4.95,z,
+        0.12,1.40,0.075,entranceGreen);
     }
-    box('Station East green transom sill',53.45,4.84,-4,
+    box('Station East green transom sill',53.45,4.25,-4,
       0.14,0.18,3.90,entranceGreen);
-    box('Station East green transom lintel',53.45,6.92,-4,
+    box('Station East green transom lintel',53.45,5.65,-4,
       0.14,0.18,3.90,entranceGreen);
-    box('Station East entrance glazed transom',53.4,5.88,-4,
-      0.052,1.90,3.80,entranceGlass);
+    box('Station East entrance glazed transom',53.4,4.95,-4,
+      0.052,1.40,3.80,entranceGlass);
     for (const z of [-5.54,-2.46]) {
       box('Station East deep green door stile',53.51,2.04,z,
         0.16,3.87,0.12,entranceGreen);
@@ -863,11 +906,11 @@
       0.38, 0.35, 4.5, stone);
     box('Station East entrance small awning', 54.25, 4.4, -4.0,
       2.45, 0.28, 4.8, stoneShadow);
-    const sideLabel = sign('STATION SIDE ACCESS', 53.54, 4.82, -4.0,
+    const sideLabel = sign('STATION SIDE ACCESS', 53.54, 5.42, -4.0,
       3.7, 0.42, '#f5e5be', 'bold 60px Arial, sans-serif');
     sideLabel.rotation.y = Math.PI / 2;
-    box('Station East to Cordova pedestrian connection', 58.5, 0.063, 1.0,
-      12.2, 0.125, 14.2, pavement);
+    box('Station East to Cordova pedestrian connection', 59.05, 0.063, 1.0,
+      11.1, 0.125, 14.4, pavement);
     box('Waterfront east entry tactile threshold', 55.7, 0.13, -4.0,
       2.3, 0.055, 3.0, stoneShadow);
     box('Station East access tactile paving edge', 56.9, 0.146, -4.0,
