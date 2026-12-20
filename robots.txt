@@ -1,3 +1,9 @@
 User-agent: *
 Allow: /
+Disallow: /vancouver-events?*yve_
+Disallow: /vancouver-events/?*yve_
+Disallow: /vancouver-music-culture?*vmc_
+Disallow: /vancouver-music-culture/?*vmc_
+Disallow: /vancouver-tech-events?*vte_
+Disallow: /vancouver-tech-events/?*vte_
 Sitemap: https://www.suzyeaston.ca/wp-sitemap.xml

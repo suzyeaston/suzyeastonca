@@ -73,8 +73,8 @@ if ( 'archive' === $filters['view'] ) {
     <?php if ( 'upcoming' === $filters['view'] && function_exists( 'suzy_telecom_panel' ) ) { suzy_telecom_panel( 'events' ); } ?>
 
     <nav class="yve__modes" aria-label="Browse upcoming or historical events">
-        <a href="<?php echo esc_url( add_query_arg( [ 'yve_view' => 'upcoming', 'yve_track' => $filters['track'], 'yve_topic' => $filters['topic'], 'yve_hood' => $filters['neighborhood'], 'yve_q' => $filters['q'] ], $base ) . '#events' ); ?>"<?php echo 'upcoming' === $filters['view'] ? ' aria-current="page"' : ''; ?>>Upcoming events</a>
-        <a href="<?php echo esc_url( add_query_arg( [ 'yve_view' => 'archive', 'yve_track' => $filters['track'], 'yve_topic' => $filters['topic'], 'yve_hood' => $filters['neighborhood'], 'yve_q' => $filters['q'] ], $base ) . '#events' ); ?>"<?php echo 'archive' === $filters['view'] ? ' aria-current="page"' : ''; ?>>Historical archive</a>
+        <a rel="nofollow" href="<?php echo esc_url( add_query_arg( [ 'yve_view' => 'upcoming', 'yve_track' => $filters['track'], 'yve_topic' => $filters['topic'], 'yve_hood' => $filters['neighborhood'], 'yve_q' => $filters['q'] ], $base ) . '#events' ); ?>"<?php echo 'upcoming' === $filters['view'] ? ' aria-current="page"' : ''; ?>>Upcoming events</a>
+        <a rel="nofollow" href="<?php echo esc_url( add_query_arg( [ 'yve_view' => 'archive', 'yve_track' => $filters['track'], 'yve_topic' => $filters['topic'], 'yve_hood' => $filters['neighborhood'], 'yve_q' => $filters['q'] ], $base ) . '#events' ); ?>"<?php echo 'archive' === $filters['view'] ? ' aria-current="page"' : ''; ?>>Historical archive</a>
     </nav>
 
     <section class="yve__mission-board" aria-labelledby="yve-mission-title">
@@ -82,7 +82,7 @@ if ( 'archive' === $filters['view'] ) {
             <div><p class="yve__kicker pixel-font">SELECT YOUR DISTRICT</p><h2 id="yve-mission-title">Mission board</h2></div>
             <div class="yve__mission-counter"><strong><?php echo (int) count( $events_all ); ?></strong> known listings</div>
         </div>
-        <a class="yve__all-missions" href="<?php echo esc_url( add_query_arg( array_merge( $base_args, [ 'yve_track'=>'all', 'yve_topic'=>'all', 'yve_q'=>'' ] ), $base ) . '#events' ); ?>"<?php echo 'all' === $filters['topic'] && 'all' === $filters['track'] ? ' aria-current="page"' : ''; ?>>00 / ALL MISSIONS</a>
+        <a class="yve__all-missions" rel="nofollow" href="<?php echo esc_url( add_query_arg( array_merge( $base_args, [ 'yve_track'=>'all', 'yve_topic'=>'all', 'yve_q'=>'' ] ), $base ) . '#events' ); ?>"<?php echo 'all' === $filters['topic'] && 'all' === $filters['track'] ? ' aria-current="page"' : ''; ?>>00 / ALL MISSIONS</a>
         <div class="yve__district-grid">
         <?php foreach ( $mission_groups as $district => $channels ) : ?>
             <section class="yve__district">
@@ -92,7 +92,7 @@ if ( 'archive' === $filters['view'] ) {
                     // Facets intentionally cross the two underlying collection tracks.
                     $channel_args = array_merge( $base_args, [ 'yve_track'=>'all', 'yve_topic'=>$channel, 'yve_q'=>'' ] );
                     ?>
-                    <a href="<?php echo esc_url( add_query_arg( $channel_args, $base ) . '#events' ); ?>"<?php echo $filters['topic'] === $channel ? ' aria-current="page"' : ''; ?>><span><?php echo esc_html( $label ); ?></span><span class="yve__channel-count" aria-label="<?php echo (int) ( $facet_counts[ $channel ] ?? 0 ); ?> known listings"><?php echo (int) ( $facet_counts[ $channel ] ?? 0 ); ?></span></a>
+                    <a rel="nofollow" href="<?php echo esc_url( add_query_arg( $channel_args, $base ) . '#events' ); ?>"<?php echo $filters['topic'] === $channel ? ' aria-current="page"' : ''; ?>><span><?php echo esc_html( $label ); ?></span><span class="yve__channel-count" aria-label="<?php echo (int) ( $facet_counts[ $channel ] ?? 0 ); ?> known listings"><?php echo (int) ( $facet_counts[ $channel ] ?? 0 ); ?></span></a>
                 <?php endforeach; ?>
                 </nav>
             </section>
@@ -106,7 +106,7 @@ if ( 'archive' === $filters['view'] ) {
         <?php if ( $hood_reset ) : ?><p class="yve__mission-note" role="status">That neighbourhood has no matching listings. Showing all matching areas instead.</p><?php endif; ?>
         <nav class="yve__zone-grid" aria-label="Neighbourhood filters">
             <?php foreach ( $active_hoods as $zone => $label ) : ?>
-                <a href="<?php echo esc_url( add_query_arg( array_merge( $base_args, [ 'yve_hood'=>$zone ] ), $base ) . '#events' ); ?>"<?php echo $filters['neighborhood'] === $zone ? ' aria-current="page"' : ''; ?>><span><?php echo esc_html( $label ); ?></span><span class="yve__channel-count"><?php echo (int) ( $hood_counts[$zone] ?? 0 ); ?></span></a>
+                <a rel="nofollow" href="<?php echo esc_url( add_query_arg( array_merge( $base_args, [ 'yve_hood'=>$zone ] ), $base ) . '#events' ); ?>"<?php echo $filters['neighborhood'] === $zone ? ' aria-current="page"' : ''; ?>><span><?php echo esc_html( $label ); ?></span><span class="yve__channel-count"><?php echo (int) ( $hood_counts[$zone] ?? 0 ); ?></span></a>
             <?php endforeach; ?>
         </nav>
         <p class="yve__mission-note">Only areas with matching listings are shown. Counts reflect the current scene, topic, date and search filters. Unidentified locations remain accessible.</p>
@@ -191,7 +191,7 @@ if ( 'archive' === $filters['view'] ) {
             </div>
             <div class="yve__filter-actions">
                 <button type="submit">Apply filters</button>
-                <a href="<?php echo esc_url( add_query_arg( [ 'yve_view' => $filters['view'] ], $base ) ); ?>">Clear</a>
+                <a rel="nofollow" href="<?php echo esc_url( add_query_arg( [ 'yve_view' => $filters['view'] ], $base ) ); ?>">Clear</a>
             </div>
         </form>
     </section>
@@ -269,9 +269,9 @@ if ( 'archive' === $filters['view'] ) {
         <?php endif; ?>
         <?php if ( $pages > 1 ) : ?>
             <nav class="yve__pagination" aria-label="Event results pages">
-                <?php if ( $page > 1 ) : ?><a href="<?php echo esc_url( $link_for_page( $page - 1 ) ); ?>">Previous page</a><?php endif; ?>
+                <?php if ( $page > 1 ) : ?><a rel="nofollow" href="<?php echo esc_url( $link_for_page( $page - 1 ) ); ?>">Previous page</a><?php endif; ?>
                 <span>Page <?php echo (int) $page; ?> of <?php echo (int) $pages; ?></span>
-                <?php if ( $page < $pages ) : ?><a href="<?php echo esc_url( $link_for_page( $page + 1 ) ); ?>">Next page</a><?php endif; ?>
+                <?php if ( $page < $pages ) : ?><a rel="nofollow" href="<?php echo esc_url( $link_for_page( $page + 1 ) ); ?>">Next page</a><?php endif; ?>
             </nav>
         <?php endif; ?>
     </section>
