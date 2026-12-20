@@ -12,7 +12,7 @@ test('analytics installer is CLI-only, official, one-time and reads back activat
   assert.match(php, /is_php_version_compatible/);
   assert.match(php, /is_wp_version_compatible/);
   assert.match(php, /new Plugin_Upgrader\(/);
-  assert.ok(php.indexOf('get_option( $provisioned )') < php.indexOf('$upgrader->install'));
+  assert.ok(php.indexOf('owner_disabled') < php.indexOf('$upgrader->install'));
   assert.match(php, /owner_disabled/);
   assert.match(php, /activate_plugin\( \$plugin \)/);
   assert.match(php, /! is_plugin_active\( \$plugin \)/);
@@ -20,15 +20,21 @@ test('analytics installer is CLI-only, official, one-time and reads back activat
   assert.doesNotMatch(php, /delete_option|deactivate_plugins|delete_plugins/);
 });
 
-test('analytics provisioning uses deployed authenticated CLI, validates output, and cleans up', () => {
-  const py = read('scripts/ensure_wordpress_public_pages.py');
-  assert.match(py, /sftp.put\(str\(ANALYTICS_SCRIPT\), analytics_stage\)/);
-  assert.match(py, /analytics_marker = "SUZY_WP_ANALYTICS:"/);
-  assert.match(read("scripts/wp_ensure_public_pages.php"), /require \$analytics_script;/);
-  assert.match(py, /analytics\.get\("active"\) is True/);
-  assert.match(py, /analytics\.get\("status"\) == "owner_disabled"/);
-  assert.match(py, /client\.exec_command\("rm -f " \+ shlex.quote\(stage\) \+ " " \+ shlex.quote\(analytics_stage\)/);
-  assert.match(read('.github/workflows/deploy-production.yml'), /run: python3 scripts\/ensure_wordpress_public_pages\.py/);
+test('analytics is isolated from theme deployment and production secrets are not exposed to PR jobs', () => {
+  const py = read('scripts/provision_site_analytics.py');
+  const workflow = read('.github/workflows/site-analytics.yml');
+  const deploy = read('.github/workflows/deploy-production.yml');
+  assert.match(py, /command -v wp/);
+  assert.match(py, /SSH authentication succeeded/);
+  assert.match(py, /wp_state\(client\)/);
+  assert.match(py, /sftp.put\(str\(LOCAL_SCRIPT\), stage\)/);
+  assert.match(py, /command\(client, "rm -f " \+ shlex.quote\(stage\)/);
+  assert.match(py, /VERIFIED: Independent Analytics active/);
+  assert.match(workflow, /github.event_name != 'pull_request' && github.ref == 'refs\/heads\/main'/);
+  assert.match(workflow, /LOUSY_SSH_HOST: \$\{\{ secrets.LOUSY_SSH_HOST \}\}/);
+  assert.match(workflow, /run: python3 -u scripts\/provision_site_analytics\.py/);
+  assert.doesNotMatch(deploy, /wp_ensure_analytics\.php|provision_site_analytics\.py/);
+  assert.doesNotMatch(read('scripts/ensure_wordpress_public_pages.py'), /ANALYTICS_SCRIPT|SUZY_WP_ANALYTICS/);
 });
 
 test('social fallback is a deployed real asset and dedicated post cards stay intact', () => {
