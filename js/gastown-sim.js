@@ -5987,7 +5987,7 @@
     const outside = (state.world && state.world.bounds &&
       typeof state.world.bounds.floorY === 'number') ? state.world.bounds.floorY : 0;
     const here = point || { x:player.position.x, z:player.position.z };
-    // Match the visual WCE ramp and both flights of the western stair exit.
+    // Match the visual WCE ramp, west staircase and raised Granville plaza.
     // All other public streets, including the raised Station East parking lot,
     // keep their existing authored heights.
     if (state.world && stationModel && stationModel.surfaceYFor &&
@@ -6048,6 +6048,16 @@
       player.position.copy(state.lastSafePosition);
       state.velocity.set(0, 0, 0);
       flashBoundaryStatus('Waterfront Station public concourse: passage ends here.');
+      return;
+    }
+
+    // The elevated Granville Square terrace is a separate public surface.
+    // Keep its parapet and private tower solid instead of snapping to Cordova.
+    if (stationModel && stationModel.isWalkableWestExitLanding &&
+        stationModel.isWalkableWestExitLanding(state.world, state.lastSafePosition)) {
+      player.position.copy(state.lastSafePosition);
+      state.velocity.set(0, 0, 0);
+      flashBoundaryStatus('Granville Square: public plaza ends here.');
       return;
     }
 
@@ -6220,7 +6230,7 @@
       if (routeSegmentEl) routeSegmentEl.textContent='Waterfront Station interior';
       if (minimapLandmarkEl) {
         minimapLandmarkEl.textContent=
-          'Historic concourse · central transit arch · west stairs · east corridor';
+          'Historic concourse · central transit arch · Granville Square stairs · east corridor';
       }
       updateMinimapContext();
       return;
