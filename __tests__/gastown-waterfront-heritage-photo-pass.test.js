@@ -345,13 +345,26 @@ test('Cordova pedestrian bridge is continuously walkable from the west stair lan
     assert.ok(model.isWalkableForecourt(world,p),'continuous walkway at '+z);
     assert.equal(model.surfaceYFor(world,p),b.deckY);
   }
-  for(const z of [5,16,35,70]){
+  for(const z of [5,16,31]){
     for(const xx of [b.x1-0.2,b.x2+0.2]){
       assert.equal(model.isWalkableForecourt(world,model.toWorld(world,xx,z)),false,'no stepping off the bridge');
     }
   }
   assert.ok(model.isWalkableCordovaBridge(world,model.toWorld(world,b.landingX1+1,b.deckEnd+8)));
-  assert.equal(model.isWalkableForecourt(world,model.toWorld(world,x,b.landingEnd+0.2)),false);
+  assert.equal(model.isWalkableForecourt(world,model.toWorld(world,x,b.cornerEnd+0.2)),false);
+  for(const z of [33,65,103]){
+    assert.equal(model.isOnCordovaBridgeSpan(world,model.toWorld(world,x,z)),false);
+    assert.ok(model.isWalkableCordovaBridge(world,model.toWorld(world,x,z)));
+    assert.equal(model.isWalkableForecourt(world,model.toWorld(world,b.landingX1-0.2,z)),false);
+    assert.equal(model.isWalkableForecourt(world,model.toWorld(world,b.landingX2+0.2,z)),false);
+  }
+  assert.ok(model.isOnCordovaBridgeSpan(world,model.toWorld(world,x,21)));
+  assert.ok(model.isWalkableForecourt(world,model.toWorld(world,b.cornerX1+1,b.landingEnd+2)));
+  assert.equal(model.isWalkableForecourt(world,model.toWorld(world,-120,73)),false);
+  assert.ok(b.deckEnd-b.deckStart<32);
+  assert.ok(root.children.some(n=>n.name==='Sinclair Centre elevated sidewalk retaining base'));
+  assert.ok(root.children.some(n=>n.name==='West Cordova roadway below pedestrian bridge'));
+  assert.ok(root.children.some(n=>n.name==='Granville and Cordova continuous district ground'));
   const deck=root.children.find(n=>n.name==='Cordova pedestrian bridge concrete deck');
   const landing=root.children.find(n=>n.name==='Granville Street public sidewalk landing');
   assert.ok(deck && landing);
@@ -369,7 +382,10 @@ test('Cordova pedestrian bridge is continuously walkable from the west stair lan
   const topY=grade.position.y+grade.geometry.args[1]/2*Math.cos(grade.rotation.x)
     -grade.geometry.args[2]/2*Math.sin(grade.rotation.x);
   assert.ok(Math.abs(topY-(b.deckY-0.14))<1e-8,'road meets the raised sidewalk');
-  assert.equal(model.granvillePublicSurfacesFor(world).length,4);
+  assert.equal(model.granvillePublicSurfacesFor(world).length,5);
+  assert.equal(model.granvilleStreetContextFor(world).roads.length,3);
+  assert.equal(model.granvilleStreetContextFor(world).buildings.length,1);
+  assert.match(read('js/gastown-sim.js'),/stationModel\.isOnCordovaBridgeSpan/);
   assert.match(read('js/gastown-sim.js'),/stationModel\.granvillePublicSurfacesFor\(state\.world\)/);
   assert.match(read('js/gastown-sim.js'),/Granville Street pedestrian connection/);
 });

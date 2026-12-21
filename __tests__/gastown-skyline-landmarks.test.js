@@ -176,3 +176,33 @@ test('W43 has a truly extruded Flatiron plan and instanced 35-floor balcony rhyt
  assert.equal(woodwards.children.filter(n=>n.name==="Woodward's replica red W sign").length,4);
  assert.ok(scene.children.flatMap(g=>g.children).length<350,'8GB laptop mesh budget');
 });
+
+test('Sinclair Centre is a four-building streetwall with the clock at the Hastings end',()=>{
+  const window={};
+  new Function('window',read('js/gastown-waterfront-station.js'))(window);
+  new Function('window',read('js/gastown-waterfront-skyline.js'))(window);
+  const station=window.GastownWaterfrontStation;
+  const g=window.GastownWaterfrontSkyline.create(stub(),world).children
+    .find(n=>n.userData.landmarkId==='sinclair-centre');
+  const s=station.sinclairBlock;
+  const expected=station.toWorld(world,(s.x1+s.x2)/2,(s.z1+s.z2)/2);
+  assert.ok(Math.hypot(g.position.x-expected.x,g.position.z-expected.z)<0.10);
+  assert.equal(g.rotation.y,station.anchorFor(world).yaw);
+  const cores=g.children.filter(n=>n.userData.heritageBuilding);
+  assert.equal(cores.length,4);
+  const find=name=>cores.find(n=>n.userData.heritageBuilding===name);
+  const federal=find('Federal Building'),post=find('Former Main Post Office');
+  assert.equal(federal.userData.storeys,7);
+  assert.ok(federal.position.x>0&&federal.position.z<0);
+  assert.ok(post.position.x>0&&post.position.z>0);
+  assert.ok(find('Winch Building').position.x<0&&find('Winch Building').position.z>0);
+  assert.ok(find('Customs Examining Warehouse').position.x<0&&find('Customs Examining Warehouse').position.z<0);
+  for(const c of cores){
+    assert.equal(c.material.length,6);
+    assert.ok(c.position.x+c.geometry.args[0]/2<=35.5);
+    assert.ok(c.position.x-c.geometry.args[0]/2>=-35.5);
+  }
+  const clock=g.children.find(n=>n.name==='Sinclair Centre post office clock tower shaft');
+  assert.ok(clock.position.x>20&&clock.position.z>30);
+  assert.ok(g.children.some(n=>n.name==='Sinclair Centre Granville glazed entrance'));
+});

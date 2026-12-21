@@ -6183,12 +6183,14 @@
         stationModel.isWalkableInterior(state.world,{x:player.position.x,z:player.position.z});
       const onGranville = state.world && stationModel && stationModel.isWalkableWestExitLanding &&
         stationModel.isWalkableWestExitLanding(state.world,player.position);
-      const onBridge = onGranville && stationModel.isWalkableCordovaBridge &&
+      const onConnection = onGranville && stationModel.isWalkableCordovaBridge &&
         stationModel.isWalkableCordovaBridge(state.world,player.position);
+      const onBridge = onConnection && stationModel.isOnCordovaBridgeSpan &&
+        stationModel.isOnCordovaBridgeSpan(state.world,player.position);
       minimapContextEl.textContent = insideHeritage
         ? 'Inside Waterfront Station · ' + facing
         : onGranville
-          ? (onBridge ? 'Granville Street pedestrian connection' : 'Granville Square') + ' · ' + facing
+          ? (onBridge ? 'Cordova pedestrian bridge' : onConnection ? 'Granville Street / Sinclair Centre' : 'Granville Square') + ' · ' + facing
           : 'Facing ' + facing + (nearest ? ' · ' + nearest.text : area ? ' · ' + area.label : '');
     }
     if (minimapModeStatusEl) {
@@ -6243,11 +6245,13 @@
     }
     if (state.world && stationModel && stationModel.isWalkableWestExitLanding &&
         stationModel.isWalkableWestExitLanding(state.world,player.position)) {
-      const onBridge=stationModel.isWalkableCordovaBridge &&
+      const onConnection=stationModel.isWalkableCordovaBridge &&
         stationModel.isWalkableCordovaBridge(state.world,player.position);
+      const onBridge=onConnection && stationModel.isOnCordovaBridgeSpan &&
+        stationModel.isOnCordovaBridgeSpan(state.world,player.position);
       minimapState.nearestGuidance=null;
-      setLandmark(onBridge?'Cordova pedestrian bridge / Granville Street':'Granville Square public plaza');
-      if(routeSegmentEl) routeSegmentEl.textContent=onBridge?'Granville Street pedestrian connection':'Granville Square';
+      setLandmark(onBridge?'Cordova pedestrian bridge':onConnection?'Granville Street / Sinclair Centre':'Granville Square public plaza');
+      if(routeSegmentEl) routeSegmentEl.textContent=onConnection?'Granville Street pedestrian connection':'Granville Square';
       if(minimapLandmarkEl) minimapLandmarkEl.textContent='Waterfront west stairs · Granville Street · West Hastings';
       updateMinimapContext();
       return;
@@ -6461,6 +6465,10 @@
     }
     if(stationModel && stationModel.granvillePublicSurfacesFor){
       stationModel.granvillePublicSurfacesFor(state.world).forEach(polygon=>polygon.forEach(collectPoint));
+    }
+    if(stationModel && stationModel.granvilleStreetContextFor){
+      const context=stationModel.granvilleStreetContextFor(state.world);
+      [...context.roads,...context.buildings].forEach(polygon=>polygon.forEach(collectPoint));
     }
     if (Array.isArray(state.world.buildings)) {
       state.world.buildings.forEach((building) => {
@@ -6848,6 +6856,10 @@
       const style = getMinimapStreetStyle(zone);
       drawPolygon(zone.polygon, metrics, pad, style.fill, style.stroke, 1.15, view, projectionOptions);
     });
+    const granvilleContext=stationModel && stationModel.granvilleStreetContextFor
+      ? stationModel.granvilleStreetContextFor(state.world) : null;
+    if(granvilleContext)granvilleContext.roads.forEach(polygon=>
+      drawPolygon(polygon,metrics,pad,'#454c55','#687380',1.0,view,projectionOptions));
     // Micro-area squares were broad gameplay triggers, NOT surveyed sites.
     // Don't cover the reference map with fictional orange blocks.
     if (!state.world.meta || !state.world.meta.gis) {
@@ -6875,6 +6887,8 @@
       drawPolygon(state.world.parkingLot.polygon, metrics, pad, '#595f62', '#eac36d', 2, view, projectionOptions);
     }
 
+    if(granvilleContext)granvilleContext.buildings.forEach(polygon=>
+      drawPolygon(polygon,metrics,pad,'#9a8c7b','#dbd1bd',1.0,view,projectionOptions));
     if(stationModel && stationModel.granvillePublicSurfacesFor){
       stationModel.granvillePublicSurfacesFor(state.world).forEach(polygon=>
         drawPolygon(polygon,metrics,pad,'rgba(106,184,188,0.42)','#9cdde0',1.5,view,projectionOptions));
