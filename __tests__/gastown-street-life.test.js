@@ -25,7 +25,7 @@ test('Station East has reproducible walking characters and two interaction types
 test('the simulator includes the authored street life and never draws generic parking/heritage landmark towers', () => {
   const src = read('js/gastown-sim.js');
   const php = read('functions.php');
-  assert.match(src, /streetLife\.create\(THREE, world\)/);
+  assert.match(src, /streetLife\.create\(THREE, world, stationModel\)/);
   assert.match(src, /streetLifeScene\.update\(time \/ 1000\)/);
   assert.match(src, /interiorCommuters\.concat\(platformCommuters, stationCommuters, lotWalkers, world\.npcs \|\| \[\]\)/);
   assert.match(src, /'view_axis', 'parking', 'heritage_frontage'/);
@@ -141,3 +141,27 @@ test('Harbour Centre bus stop cycles bus dwell, alighting, boarding and next wai
   assert.equal(board.visible,true,'a new waiting queue appears for the next bus');
   assert.equal(alight.visible,false,'alighting guests have left the stop cycle');
 });
+
+test('Granville Route 10 vehicles are rendered and follow the station-owned graded turn independently of Route 3',()=>{
+  const world=JSON.parse(read('assets/world/gastown-water-street.json'));
+  const window={};
+  new Function('window',read('js/gastown-waterfront-station.js'))(window);
+  const station=window.GastownWaterfrontStation;
+  const scene=streetLife.create(makeStreetLifeThreeStub(),world,station);
+  const buses=scene.root.children.filter(n=>n.userData.route===10);
+  assert.equal(buses.length,2);
+  assert.equal(scene.root.children.filter(n=>n.userData.route===3).length,2);
+  const path=station.granvilleTrolleyPathFor(world);
+  for(const t of [0,15,32,60,84]){
+    scene.update(t);
+    buses.forEach((bus,i)=>{
+      const p=streetLife.granvilleTrolleySample(path,t,i);
+      assert.equal(bus.position.x,p.x);
+      assert.equal(bus.position.y,p.y);
+      assert.equal(bus.position.z,p.z);
+      assert.equal(bus.rotation.y,p.yaw);
+      assert.equal(bus.visible,p.visible);
+    });
+  }
+});
+
