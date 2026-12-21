@@ -19,7 +19,8 @@
       'https://www.translink.ca/translink/schedules-and-maps/skytrain',
       'https://srarch.net/projects/waterfront-station-renovation',
       'https://buzzer.translink.ca/?p=69647',
-      'https://vancurious.ca/waterfront-station'
+      'https://vancurious.ca/waterfront-station',
+      'https://vanasitwas.wordpress.com/2018/03/29/re-inventing-cpr-waterfront-station/'
     ]
   });
 
@@ -64,7 +65,7 @@
     const mainFrontage = Math.abs(localX) <= 55 && localZ >= 4.7 && localZ <= 31;
     const lotSidePassage = localX >= 52.5 && localX <= 64
       && localZ >= -10 && localZ <= 9;
-    return mainFrontage || lotSidePassage;
+    return mainFrontage || lotSidePassage || isWestExitLandingLocal(localX,localZ);
   }
 
   // A bounded, public-facing *interpretation* of the historic main hall.
@@ -79,28 +80,45 @@
     };
   }
 
-  // A single open, staff-facing public transfer route through the rear arcade.
-  // The modeled fare-paid threshold is narrative only; no actual fare is checked.
+  // West-wing staircase has the same authored profile for geometry and feet.
+  // Exterior return steps are a compact game-world connection to the flat
+  // Cordova forecourt, not a surveyed representation of Granville Square.
+  const WEST_STAIR = Object.freeze({startX:-25,tread:0.4,riser:0.16,steps:18,
+    exitX:-53.25,outerReturnZ:-1});
+  const WEST_RISE=WEST_STAIR.steps*WEST_STAIR.riser;
+  function stairCount(distance,ascending=false){
+    // At a shared tread edge use the higher surface, matching the solid riser.
+    const count=ascending ? (distance<-1e-8?0:Math.floor(distance/WEST_STAIR.tread+1e-8)+1)
+      : Math.ceil(distance/WEST_STAIR.tread-1e-8);
+    return Math.max(0,Math.min(WEST_STAIR.steps,count));
+  }
+  function isWestExitLandingLocal(x,z){
+    return x>=-56.85 && x<=(z<=-1?-53.05:-53.5) && z>=-6.15 && z<=8.0;
+  }
+  function isWalkableWestExitLanding(world,point){
+    if(!world||!world.spawn||!point)return false;
+    const {x,z}=localFor(world,point);
+    return isWestExitLandingLocal(x,z);
+  }
+
+  // Public concourse, central transit arch and both wing entries.
+  // Storefronts and the left parking vestibule remain separate destinations.
   function isWalkableInterior(world, point) {
     if (!world || !world.spawn || !point) return false;
     const { x, z } = localFor(world, point);
-    // Starbucks remains in the rear hall; the corridor shops sit outside
-    // the existing walking envelope on opposite sides of the east passage.
     const grandHall = Math.abs(x) <= 18.9 && z >= -32.2 && z <= 5.1;
     const eastPassage = x >= 18.3 && x <= 56.5 && z >= -6.15 && z <= -1.85;
-    const westCoastConnector = Math.abs(x) <= 3.3 && z >= -41.1 && z < -35.0;
-    // Photo reference: the LEFT rear arch is a separate short exit vestibule.
-    // Its illustrated transition connects to the already-modeled Station East
-    // doorway outside, rather than inventing a pedestrian rail-yard shortcut.
+    const westPassage = x <= -18.3 && x >= WEST_STAIR.exitX-0.2
+      && z >= -6.15 && z <= -1.85;
+    // Open central rear arch, then a narrower continuous ramp to WCE.
+    // SkyTrain/SeaBus are signed at this shared transit entrance; their
+    // onward tunnels and platforms are outside the current gameplay area.
+    const transitVestibule = Math.abs(x) <= 3.80 && z >= -35.0 && z <= -31.8;
+    const westCoastConnector = Math.abs(x) <= 3.3 && z >= -41.1 && z <= -35.0;
     const stationEastExitVestibule = x >= -15.5 && x <= -8.5
       && z >= -35.4 && z <= -31.5;
-    // Branch toward WCE behind the left public passage, keeping the two
-    // scenic retail bays free of misleading transit doorways.
-    // This spur is illustrative: the true fare-gated circulation differs.
-    const wceSpur = x >= -12.1 && x <= 0.5
-      && z >= -37.4 && z <= -34.6;
-    return grandHall || eastPassage || westCoastConnector ||
-      stationEastExitVestibule || wceSpur;
+    return grandHall || eastPassage || westPassage || transitVestibule ||
+      westCoastConnector || stationEastExitVestibule;
   }
 
   function isWalkableWestCoastExpress(world, point) {
@@ -116,6 +134,12 @@
   function surfaceYFor(world, point) {
     if (!world || !point) return 0;
     const local = localFor(world, point);
+    if (isWestExitLandingLocal(local.x,local.z)) {
+      return WEST_RISE-stairCount(local.z-WEST_STAIR.outerReturnZ)*WEST_STAIR.riser;
+    }
+    if (local.x<=-18.3 && local.x>=WEST_STAIR.exitX-0.2 && local.z>=-6.15 && local.z<=-1.85) {
+      return stairCount(WEST_STAIR.startX-local.x,true)*WEST_STAIR.riser;
+    }
     // An eight-metre sloped internal passage joins the 0m heritage hall
     // to the platform at -1m without a camera or character teleport.
     if (Math.abs(local.x) <= 3.3 && local.z <= -35.0 && local.z >= -41.1) {
@@ -285,7 +309,9 @@
     // *character* of the 1914 station and is not a measured interior plan.
     // The east wing is split at ground level so the side-entry corridor has
     // real visual and pedestrian continuity with the main concourse.
-    box('Red-brick CPR station body', -38, 8.1, -17, 30, 16.2, 34, brick);
+    box('Red-brick CPR station body', -38, 8.1, -20.5, 30, 16.2, 27, brick);
+    box('West wing corridor header',-38,12.8,-4,30,6.8,6,brick);
+    box('West wing Cordova edge',-38,8.1,-0.5,30,16.2,1,brick);
     for (const side of [-1, 1]) {
       if (side > 0) {
         box('CPR station east wing', 38, 8.1, -20.5, 30, 16.2, 27, brick);
@@ -294,13 +320,12 @@
       }
     }
     box('CPR station hall upper masonry', 0, 15.4, -17, 46, 2.2, 34, brick);
-    // Retain the existing left-hand public arcade and the hidden WCE spur.
-    // Centre and right rear arches are scenic retail recesses, not public doors.
-    for (const [x,width] of [[-19.45,7.1],[-6.25,4.1],[13.65,18.7]]) {
+    // Left exit, generous central transit aperture, right scenic coffee bay.
+    for (const [x,width] of [[-19.55,6.9],[-6.4,3.8],[13.7,18.6]]) {
       box('CPR station hall rear masonry', x, 7.8, -33.75, width, 15.6, 0.5, brick);
     }
-    box('Waterfront rear arcade heritage lintel', 0, 13.55, -33.75, 8.6, 4.1, 0.5, brick);
-    box('Waterfront station-side left arcade lintel', -12.0, 13.55, -33.75, 8.6, 4.1, 0.5, brick);
+    box('Waterfront rear arcade heritage lintel', 0, 13.55, -33.75, 8.8, 4.1, 0.5, brick);
+    box('Waterfront station-side left arcade lintel', -12.0, 13.55, -33.75, 8.8, 4.1, 0.5, brick);
     box('Projecting central entry block', -15.5, 7.2, -0.15, 22, 14.4, 1.2, brick);
     box('Projecting east entry block', 15.5, 7.2, -0.15, 22, 14.4, 1.2, brick);
     box('Entry block crosshead above hall', 0, 9.5, -0.15, 9, 9.3, 1.2, brick);
@@ -387,7 +412,7 @@
       box('Concourse rose frieze',side*21.27,12.25,-17,0.20,1.48,34.0,rose);
       for(let z=-30;z<=0;z+=6){
         // Keep Station East's existing side-entry bay clear.
-        if(side>0 && z===-6) continue;
+        if(z===-6) continue;
         cylinder('Waterfront hall Ionic column',side*19.9,6.52,z,0.46,0.57,11.2,hallTrim,18);
         cylinder('Waterfront hall column plinth',side*19.9,0.39,z,0.71,0.75,0.74,stone,18);
         cylinder('Waterfront hall column necking',side*19.9,11.99,z,0.62,0.47,0.30,hallTrim,18);
@@ -447,12 +472,13 @@
     // The east entrance is a deliberate open slot below its cream lintel.
     for(const side of [-1,1]){
       const surfaceX=side*21.29;
-      const segments=side<0?[[-17,34]]:[[-20.4,27.2],[-0.5,1.0]];
+      const segments=[[-20.4,27.2],[-0.5,1.0]];
       for(const [z,depth] of segments){
         box('Waterfront continuous interior plaster lining',surfaceX,6.94,z,0.18,13.88,depth,plaster);
         box('Historic hall dado wall',side*21.13,0.78,z,0.22,1.56,depth,stone);
       }
       if(side>0) box('Waterfront east entrance plaster lintel',surfaceX,10.39,-4,0.18,6.98,6.4,plaster);
+      else box('Waterfront west entrance plaster lintel',surfaceX,11.50,-4,0.18,4.76,6.4,plaster);
       for(const z of [-29,-23,-17,-11]){
         box('Waterfront ivory interior wall bay',side*21.09,5.7,z,0.17,11.4,5.9,plaster);
         box('Waterfront rose upper heritage frieze bay',side*20.99,12.2,z,0.12,1.55,5.6,rose);
@@ -464,7 +490,7 @@
       }
       // Clear sash glazing, with deep shadow reveals and smaller panes.
       // Restore the hall windows where the misplaced Rogue facade used to be.
-      const windows=side<0?[-28,-22,-16,-10,-4]:[-28,-22,-16,-10.5];
+      const windows=[-28,-22,-16,-10.5];
       for(const z of windows){
         box('Waterfront tall window shadow reveal',side*20.92,6.65,z,0.14,6.8,4.05,roseShadow);
         box('Waterfront tall station window daylight',side*20.80,6.65,z,0.09,6.25,3.60,daylight);
@@ -493,13 +519,16 @@
     box('Waterfront Cordova interior entry lintel',0,9.35,-0.91,9.1,9.1,0.18,plaster);
     box('Waterfront Cordova rose frieze',0,12.25,-1.05,42.2,1.48,0.18,rose);
     box('Waterfront Cordova ivory crown',0,13.24,-1.15,42.2,0.36,0.30,upperIvory);
-    // Northeast return wall: a separate transit passage, Starbucks and
-    // a neutral glazed bay beneath the inland-facing heritage arcade. A complete
+    // Rear wall: left exit, broad central transit entrance, Starbucks on the right. A complete
     // plaster backdrop above the door heads hides the actual brick envelope.
     box('Waterfront rear cream upper wall',0,12.04,-33.18,43.5,3.85,0.16,plaster);
-    for(const [x,w] of [[-19.35,5.8],[-6,4.65],[6,4.65],[19.35,5.8]]){
+    for(const [x,w] of [[-19.35,5.8],[-6.28,4.03],[6.28,4.03],[19.35,5.8]]){
       box('Waterfront rear plaster pier',x,5.1,-33.18,w,10.2,0.18,plaster);
       box('Waterfront rear pier stone dado',x,0.77,-33.02,w,1.54,0.19,stone);
+    }
+    for(const x of [-16.06,16.06]){
+      box('Waterfront outer rear arch plaster reveal',x,5.1,-33.17,0.82,10.2,0.20,plaster);
+      box('Waterfront outer rear arch dado reveal',x,0.77,-33.01,0.82,1.54,0.19,stone);
     }
     box('Waterfront rear rose clock frieze',0,12.28,-33.02,43.5,1.45,0.14,rose);
     box('Waterfront rear ivory molded crown',0,13.18,-32.91,43.5,0.34,0.35,upperIvory);
@@ -550,17 +579,6 @@
     }
     box('Station East left-arch vestibule ceiling',-12,7.55,-34.4,
       7.1,0.17,3.0,exitLight);
-    // Lighted transverse circulation to the existing WCE platform path.
-    // This is a film-set connector, not a claim about the actual public route.
-    box('WCE separate connecting spur terrazzo floor',-5.9,0.09,-35.25,
-      12.4,0.14,1.8,terrazzo);
-    box('WCE separate connecting spur ceiling',-5.9,5.5,-35.25,
-      12.4,0.19,1.8,exitLight);
-    box('WCE separate connecting spur back wall',-5.9,2.7,-37.55,
-      12.4,5.3,0.12,exitWall);
-    const wceSpurSign=sign('WCE TRANSFER',-5.6,4.8,-35.51,
-      4.5,0.38,'#eef6f7','bold 58px Arial, sans-serif');
-    wceSpurSign.rotation.y=Math.PI;
     box('Station East left-arch exit daylight beyond threshold',-12,3.8,-35.82,
       6.65,7.3,0.06,exitSky);
     box('Station East left-arch exterior door frame',-12,3.7,-35.72,
@@ -572,7 +590,7 @@
       5.3,0.42,'#f6f1e5','bold 62px Arial, sans-serif');
     cordovaDirection.rotation.y=Math.PI;
     root.userData.heritageInteriorPhotoPass2026=true;
-    root.userData.stationEastLotWayfinding='left rear arch beside the northeastern retail bank';
+    root.userData.stationEastLotWayfinding='left rear arch; independent of central transit entrance';
     root.userData.parkingExitInteractiveTransition=true;
     for(const z of [-25,-16,-7]){
       cylinder('Waterfront concourse pendant stem',0,12.76,z,0.065,0.065,2.35,brass,10);
@@ -605,17 +623,18 @@
     }
     const archPlaster=new THREE.MeshBasicMaterial({color:0xe8decf,side:THREE.DoubleSide});
     // Rear arch surrounds have a lower spring line and clear glazed insets.
-    // Only the left arch is a public walking route in the existing sim.
+    // Left and central arches stay unobstructed; only the right bay is retail.
     for(const x of [-12,0,12]){
-      const arch=new THREE.Mesh(new THREE.TorusGeometry(3.62,0.24,8,28,Math.PI),hallTrim);
+      const radius=x===0?4.15:3.62, spring=x===0?6.30:6.78;
+      const arch=new THREE.Mesh(new THREE.TorusGeometry(radius,0.24,8,28,Math.PI),hallTrim);
       arch.name='Historic concourse arcade arch';
-      arch.position.set(x,6.78,-32.98);
+      arch.position.set(x,spring,-32.98);
       root.add(arch);
-      archSpandrels('Waterfront rear plaster arch spandrel',x,6.78,-33.08,3.69,3.75,0,archPlaster);
+      archSpandrels('Waterfront rear plaster arch spandrel',x,spring,-33.08,radius+0.07,radius+0.17,0,archPlaster);
       for(const edge of [-1,1]){
-        cylinder('Arcade opening ivory pier',x+edge*3.7,3.4,-32.98,0.28,0.34,6.8,hallTrim,16);
+        cylinder('Arcade opening ivory pier',x+edge*(radius+0.08),spring/2,-32.98,0.28,0.34,spring,hallTrim,16);
       }
-      if(x!==-12){
+      if(x===12){
         // Recessed opaque backing behind the simulated, non-enterable shops.
         // The arched transom is tinted glass rather than a massive white slab.
         const archPane=new THREE.Shape();
@@ -635,37 +654,27 @@
       }
     }
 
-    // Keep Starbucks in the hall in the position approved by the previous
-    // playtest. The adjacent corridor shops are authored separately below.
+    // User QA: Starbucks takes the former neutral glazed bay on the right.
+    // The former cafe aperture is now the shared public transit entrance.
     const coffeeGreen=new THREE.MeshBasicMaterial({color:0x154a38});
     const coffeeWood=new THREE.MeshBasicMaterial({color:0x785440});
     const coffeeWarm=new THREE.MeshBasicMaterial({color:0xd7b78c});
     const retailDark=new THREE.MeshBasicMaterial({color:0x293438});
-    const coffeeZ=-33.23;
-    box('Waterfront Starbucks warm shop interior',0,2.94,coffeeZ,6.35,5.55,0.12,coffeeWarm);
-    box('Waterfront Starbucks timber counter',0,0.74,coffeeZ+0.35,5.8,1.48,0.45,coffeeWood);
-    box('Waterfront Starbucks espresso counter top',0,1.5,coffeeZ+0.37,6.0,0.13,0.46,retailDark);
+    const coffeeX=12,coffeeZ=-33.23;
+    box('Waterfront Starbucks warm shop interior',coffeeX,2.94,coffeeZ,6.35,5.55,0.12,coffeeWarm);
+    box('Waterfront Starbucks timber counter',coffeeX,0.74,coffeeZ+0.35,5.8,1.48,0.45,coffeeWood);
+    box('Waterfront Starbucks espresso counter top',coffeeX,1.5,coffeeZ+0.37,6.0,0.13,0.46,retailDark);
     for(const x of [-2.0,0,2.0]){
-      box('Waterfront Starbucks coffee menu board',x,3.82,coffeeZ+0.17,1.67,0.87,0.08,retailDark);
+      box('Waterfront Starbucks coffee menu board',coffeeX+x,3.82,coffeeZ+0.17,1.67,0.87,0.08,retailDark);
       for(let y=3.61;y<=4.05;y+=0.14){
-        box('Waterfront Starbucks menu lettering',x,y,coffeeZ+0.22,1.12,0.035,0.018,upperIvory);
+        box('Waterfront Starbucks menu lettering',coffeeX+x,y,coffeeZ+0.22,1.12,0.035,0.018,upperIvory);
       }
     }
-    box('Waterfront Starbucks green fascia',0,5.52,coffeeZ+0.25,6.6,0.82,0.22,coffeeGreen);
-    sign('STARBUCKS COFFEE',0,5.52,coffeeZ+0.38,6.15,0.55,'#ffffff','bold 68px Arial, sans-serif');
-    box('Waterfront shopfront glass doors',0,2.72,coffeeZ+0.55,6.24,4.37,0.075,interiorGlass);
+    box('Waterfront Starbucks green fascia',coffeeX,5.52,coffeeZ+0.25,6.6,0.82,0.22,coffeeGreen);
+    sign('STARBUCKS COFFEE',coffeeX,5.52,coffeeZ+0.38,6.15,0.55,'#ffffff','bold 68px Arial, sans-serif');
+    box('Waterfront shopfront glass doors',coffeeX,2.72,coffeeZ+0.55,6.24,4.37,0.075,interiorGlass);
     for(const x of [-3.03,0,3.03]){
-      box('Waterfront Starbucks dark shopfront mullion',x,2.72,coffeeZ+0.63,0.12,4.65,0.12,retailDark);
-    }
-    // An understated glazed heritage bay replaces the incorrect customer
-    // service facade: it is scenic rather than another invented business.
-    box('Waterfront neutral heritage bay oak backing',12,3.4,-33.23,6.4,6.55,0.12,timber);
-    box('Waterfront neutral heritage bay glazing',12,3.47,-33.03,6.18,5.95,0.09,daylightShade);
-    for(const x of [9,12,15]){
-      box('Waterfront neutral heritage bay timber mullion',x,3.44,-32.93,0.13,6.18,0.14,timber);
-    }
-    for(const y of [1.05,3.75,6.43]){
-      box('Waterfront neutral heritage bay timber rail',12,y,-32.91,6.35,0.17,0.15,timber);
+      box('Waterfront Starbucks dark shopfront mullion',coffeeX+x,2.72,coffeeZ+0.63,0.12,4.65,0.12,retailDark);
     }
     root.userData.retailLocationApproximate=true;
     // Modern transit wayfinding lives beneath the restored CPR arches.
@@ -674,18 +683,25 @@
     const transitBlue = new THREE.MeshStandardMaterial({ color: 0x266a9d, roughness: 0.66 });
     const fareBlue = new THREE.MeshStandardMaterial({ color: 0x2c7b86, roughness: 0.7 });
     const displayGlass = new THREE.MeshStandardMaterial({ color: 0x152938, roughness: 0.16, metalness: 0.15 });
-    for (const [x, label, tone] of [
-      [-12, 'STATION EAST / WCE', transitBlue]
-    ]) {
-      box('Waterfront blue directional fascia', x, 8.85, -33.0, 7.4, 1.0, 0.14, tone);
-      sign(label, x, 8.87, -32.89, 7.0, 0.55, '#ffffff', 'bold 68px Arial, sans-serif');
+    box('Waterfront blue directional fascia',-12,8.85,-33.0,7.0,1.0,0.14,transitBlue);
+    sign('STATION EAST',-12,8.87,-32.89,6.65,0.55,'#ffffff','bold 68px Arial, sans-serif');
+    box('Waterfront shared transit entrance blue fascia',0,5.80,-32.86,7.68,1.15,0.16,transitNavy);
+    sign('SKYTRAIN  /  SEABUS',0,6.00,-32.76,7.24,0.43,'#ffffff','bold 68px Arial, sans-serif');
+    sign('WEST COAST EXPRESS',0,5.56,-32.76,7.24,0.37,'#d9eaff','bold 62px Arial, sans-serif');
+    // A real portal, with the landing extended from the hall to the
+    // existing WCE ramp. The other modes are wayfinding only for now.
+    box('Waterfront shared transit entrance terrazzo landing',0,0.045,-34.425,8.5,0.09,1.15,terrazzo);
+    for(const x of [-4.26,4.26]){
+      box('Waterfront shared transit vestibule cream wall',x,2.65,-34.0,0.18,5.30,2.0,exitWall);
     }
+    box('Waterfront shared transit vestibule ceiling',0,5.27,-34.05,8.7,0.18,1.9,exitLight);
+    box('Waterfront shared transit vestibule light strip',0,5.15,-34.05,6.4,0.05,0.16,warmLight);
     sign('WATERFRONT STATION', 0, 12.0, -33.06, 8.0, 0.47,
       '#ead8bd', 'bold 66px Georgia, serif');
 
     // The hall in the photographs has visible ticketing and circulation,
     // not a black wall. These tactile machines flank a broad clear aisle.
-    for (const x of [-15, -11, 11, 15]) {
+    for (const x of [-4.6,-2.45,2.45,4.6]) {
       box('Waterfront fare gate narrow housing', x, 0.60, -27.6,
         0.47, 1.2, 1.45, stoneShadow);
       box('Waterfront Compass green fare reader', x, 1.22, -27.25,
@@ -710,7 +726,7 @@
       info.rotation.y=x<0?Math.PI/2:-Math.PI/2;
     }
 
-    // WCE connection: the existing left-arch spur leads to this illuminated
+    // WCE connection: the central shared transit arch leads to this illuminated
     // sloped passage and onto the separate commuter platform. The
     // player can walk it in both directions; no ungrounded rail-yard shortcut.
     const transferTile = new THREE.MeshStandardMaterial({ color: 0xc9d2d1, roughness: 0.85 });
@@ -720,8 +736,8 @@
       0, -0.50, -38.05, 6.2, 0.17, 6.1, transferTile);
     ramp.rotation.x = -Math.atan2(1, 6.1);
     for (const x of [-3.25, 3.25]) {
-      box('WCE access glazed corridor wall', x, 2.45, -37.25,
-        0.16, 4.9, 8.3, transferGlass);
+      box('WCE access glazed corridor wall', x, 2.45, -38.05,
+        0.16, 4.9, 6.1, transferGlass);
       box('WCE passage handrail', x * 0.92, 0.77, -38.05,
         0.08, 0.1, 6.1, transferRail).rotation.x = -Math.atan2(1, 6.1);
       for (const z of [-35.1, -36.3, -37.5, -39.2, -40.9]) {
@@ -740,7 +756,7 @@
       6.7, 0.34, 0.65, yellow);
     sign('WEST COAST EXPRESS / PLATFORMS', 0, 4.77, -37.61,
       6.4, 0.43, '#ffffff', 'bold 61px Arial, sans-serif');
-    root.userData.westCoastExpressConnection = 'illustrative left passage spur and ramp to platform';
+    root.userData.westCoastExpressConnection = 'central shared transit entrance and existing ramp to platform';
     root.userData.realStationExitUnverified = true;
     root.userData.leftArcadeSeparateFromRogue = true;
     root.userData.wceConnectionSurveyed = false;
@@ -766,6 +782,109 @@
       color:0x87aeb4,transparent:true,opacity:0.23,roughness:0.18,
       metalness:0.16,side:THREE.DoubleSide,depthWrite:false
     });
+    // Photograph of the western wing from its upper landing (Wes Hiebert,
+    // 2018) shows a tall vaulted passage, stone treads and brass handrails.
+    // Pair the existing east opening with a true west opening and a playable
+    // stair flight. Original game geometry, not measured real-world stairs.
+    const westZ=-4, westSpring=5.70, westR=2.98;
+    const westVault=new THREE.Mesh(new THREE.CylinderGeometry(westR,westR,32.5,
+      40,1,true,0,Math.PI),vaultPlaster);
+    westVault.name='Waterfront west wing continuous plaster barrel vault';
+    westVault.position.set(-37.25,westSpring,westZ);
+    westVault.rotation.z=Math.PI/2;
+    root.add(westVault);
+    box('Waterfront west wing plaster vault backing',-37.25,9.02,westZ,32.5,0.18,6.14,hallTrim);
+    archSpandrels('Waterfront west stair portal spandrel',-21.19,westSpring,westZ,3.0,3.45,Math.PI/2,archPlaster);
+    for(const side of [-1,1]){
+      const z=westZ+3*side;
+      box('Waterfront west wing cream wall',-37.25,westSpring/2,z,32.5,westSpring,0.18,entranceIvory);
+      box('Waterfront west wing spring molding',-37.25,westSpring-0.10,z-side*0.10,32.5,0.18,0.16,hallTrim);
+    }
+    const upperStart=WEST_STAIR.startX-WEST_STAIR.steps*WEST_STAIR.tread;
+    const westFloorTop=0.091;
+    box('Waterfront west stair lower hall landing',(-22.2+WEST_STAIR.startX)/2,westFloorTop-0.07,westZ,
+      Math.abs(WEST_STAIR.startX+22.2),0.14,6.18,terrazzo);
+    for(let i=0;i<WEST_STAIR.steps;i++){
+      const x=WEST_STAIR.startX-(i+0.5)*WEST_STAIR.tread;
+      const y=(i+1)*WEST_STAIR.riser;
+      box('Waterfront west stair stone tread',x,y/2,westZ,WEST_STAIR.tread,y,6.12,stone);
+      box('Waterfront west stair dark anti-slip nosing',x+WEST_STAIR.tread/2-0.032,y+0.004,westZ,
+        0.064,0.008,5.76,hallDark);
+    }
+    box('Waterfront west stair elevated interior landing',(upperStart+WEST_STAIR.exitX)/2,
+      WEST_RISE-0.08,westZ,upperStart-WEST_STAIR.exitX,0.16,6.18,terrazzo);
+    for(const x of [-21.2,-24.1,-33.2,-40.0,-46.5,-53.15]){
+      const rib=new THREE.Mesh(new THREE.TorusGeometry(2.90,0.12,10,36,Math.PI),hallTrim);
+      rib.name='Waterfront west wing cream passage arch';
+      rib.position.set(x,westSpring,westZ);rib.rotation.y=Math.PI/2;root.add(rib);
+      for(const z of [-6.86,-1.14]){
+        const base=x<upperStart?WEST_RISE:0;
+        box('Waterfront west wing molded jamb',x,(westSpring+base)/2,z,
+          0.35,westSpring-base,0.30,entranceIvory);
+      }
+    }
+    // Right/left brass rails follow the visible tread profile outside the
+    // walking width. The handrail slope is continuous across the flight.
+    for(const z of [-6.55,-1.45]){
+      const rail=box('Waterfront west staircase brass handrail',
+        (WEST_STAIR.startX+upperStart)/2,1.02+WEST_RISE/2,z,
+        Math.hypot(WEST_STAIR.steps*WEST_STAIR.tread,WEST_RISE),0.085,0.085,brass);
+      rail.rotation.z=-Math.atan2(WEST_RISE,WEST_STAIR.steps*WEST_STAIR.tread);
+      for(let i=0;i<=WEST_STAIR.steps;i+=3){
+        const x=WEST_STAIR.startX-i*WEST_STAIR.tread;
+        box('Waterfront west stair brass rail post',x,i*WEST_STAIR.riser+0.48,z,0.09,0.96,0.09,brass);
+      }
+      box('Waterfront west elevated landing handrail',-42.5,WEST_RISE+1.02,z,20,0.085,0.085,brass);
+    }
+    for(const x of [-23.6,-35.7,-43.7,-50.2]){
+      const y=x<upperStart?WEST_RISE+2.25:2.8;
+      for(const side of [-1,1]){
+        const z=westZ+side*2.64;
+        const bulb=new THREE.Mesh(new THREE.SphereGeometry(0.16,12,8),warmLight);
+        bulb.name='Waterfront west stair warm wall sconce';
+        bulb.position.set(x,y,z);root.add(bulb);
+        box('Waterfront west stair brass sconce mount',x,y-0.15,z+side*0.16,0.14,0.35,0.12,brass);
+      }
+    }
+    box('Waterfront west exit navy sign fascia',-21.1,5.20,westZ,0.14,0.68,4.72,transitNavy);
+    const westSign=sign('WEST EXIT  /  STAIRS',-21.0,5.20,westZ,4.4,0.39,'#ffffff','bold 63px Arial, sans-serif');
+    westSign.rotation.y=Math.PI/2;
+    // Open exterior doors on the elevated end, not an opaque fake window.
+    for(const z of [-6.63,-1.37]){
+      box('Waterfront west exit green outer door jamb',-53.16,WEST_RISE+1.70,z,0.20,3.4,0.16,entranceGreen);
+    }
+    box('Waterfront west exit green door head',-53.16,WEST_RISE+3.38,westZ,0.20,0.16,5.55,entranceGreen);
+    box('Waterfront west exit high glazed transom',-53.15,WEST_RISE+3.82,westZ,
+      0.055,0.71,5.38,entranceGlass);
+    // Raised outdoor landing and compact stair return into the existing
+    // flat game forecourt. This approximates the height change on the actual
+    // west side without claiming to reproduce the adjacent plaza's layout.
+    const outsideX=-55.25;
+    box('Waterfront west elevated exterior exit landing',outsideX,WEST_RISE-0.10,-4,
+      4.0,0.20,6.0,stone);
+    for(let i=0;i<WEST_STAIR.steps;i++){
+      const z=WEST_STAIR.outerReturnZ+(i+0.5)*WEST_STAIR.tread;
+      const y=WEST_RISE-(i+1)*WEST_STAIR.riser;
+      box('Waterfront west exterior return stair tread',outsideX,y/2-0.08,z,
+        4.0,y+0.16,WEST_STAIR.tread,stone);
+    }
+    box('Waterfront west exit street landing',outsideX,0.045,7.1,4.0,0.09,1.8,pavement);
+    for(const x of [-57.16,-53.24]){
+      const rail=box('Waterfront west exterior return rail',x,1.02+WEST_RISE/2,
+        WEST_STAIR.outerReturnZ+WEST_STAIR.steps*WEST_STAIR.tread/2,
+        0.08,0.08,Math.hypot(WEST_STAIR.steps*WEST_STAIR.tread,WEST_RISE),brass);
+      rail.rotation.x=Math.atan2(WEST_RISE,WEST_STAIR.steps*WEST_STAIR.tread);
+      if(x<-56) box('Waterfront west exit landing rail',x,WEST_RISE+1.02,-4,0.08,0.08,6.0,brass);
+      for(let i=0;i<=WEST_STAIR.steps;i+=3){
+        const z=WEST_STAIR.outerReturnZ+i*WEST_STAIR.tread;
+        box('Waterfront west exterior return rail post',x,WEST_RISE-i*WEST_STAIR.riser+0.48,z,0.08,0.96,0.08,brass);
+      }
+    }
+    // No west-end wall across the doorway: the landing continues to daylight.
+    box('Waterfront west exit exterior end safety rail',outsideX,WEST_RISE+1.02,-6.97,4.04,0.08,0.08,brass);
+    root.userData.westStairExitPlayable=true;
+    root.userData.westStairExitSurveyed=false;
+    root.userData.sharedTransitEntrance='central arch; existing WCE playable, SkyTrain and SeaBus signed';
     const vault = new THREE.Mesh(
       new THREE.CylinderGeometry(2.98,2.98,32.5,40,1,true,0,Math.PI),vaultPlaster);
     vault.name='Waterfront Station East continuous plaster barrel vault';
@@ -807,7 +926,7 @@
     }
     // Wall-mounted warm globes make the architectural rhythm legible without
     // adding dozens of real-time lights to the mobile-friendly scene.
-    for(const [x,side] of [[23.5,-1],[23.5,1],[31.0,-1],[36.5,1],
+    for(const [x,side] of [[23.5,1],[31.0,-1],[36.5,1],
       [36.5,-1],[45,1],[50.5,-1],[50.5,1]]){
       const z=-4+side*2.64;
       box('Station East brass sconce backplate',x,2.72,z+side*0.19,0.22,0.42,0.11,brass);
@@ -819,7 +938,7 @@
     }
     // Shallow authored storefronts are non-enterable; their face geometry
     // stays OUTSIDE the public walk envelope. One restaurant on the right,
-    // then one customer service centre farther down on the left.
+    // with one customer service centre on the left just beyond the hall.
     const rogueX=29.8, rogueZ=-1.0;
     const rogueWarm=new THREE.MeshBasicMaterial({color:0xd5ad77});
     const rogueOak=new THREE.MeshStandardMaterial({color:0x624331,roughness:0.65,
@@ -844,7 +963,7 @@
       root.add(lamp);
     }
     // Distinct blue/white transit frontage with simplified service counters.
-    const serviceX=43.7,serviceZ=-7.0;
+    const serviceX=25.1,serviceZ=-7.0;
     const serviceBlue=new THREE.MeshBasicMaterial({color:0x163c59});
     box('Waterfront customer service illuminated interior',serviceX,1.79,serviceZ+0.22,6.8,3.58,0.18,daylight);
     box('Waterfront customer service desk',serviceX,0.66,serviceZ+0.40,6.2,1.30,0.16,upperIvory);
@@ -869,7 +988,7 @@
     root.userData.rogueSidewallOrientation='right (+Z) when walking from hall toward Station East (+X)';
     root.userData.rogueSidewallBays=[rogueX-1.66,rogueX+1.66];
     root.userData.rogueDoesNotOccupyRearWall=true;
-    root.userData.retailOrientation='Starbucks in hall; Rogue on corridor right; customer service farther down corridor left';
+    root.userData.retailOrientation='Starbucks in right rear bay; customer service near hall on corridor left; Rogue on corridor right';
     root.userData.eastCorridorStyle='continuous plaster barrel vault; warm wall sconces; full-width terrazzo';
     root.userData.eastCorridorSurveyed=false;
     // Green-framed glass transom at the outer portal, matching the look of
@@ -1203,6 +1322,7 @@
     arrivalPitch: () => 0.095,
     isWalkableForecourt,
     isWalkableInterior,
+    isWalkableWestExitLanding,
     parkingExitFor,
     isAtParkingExit,
     isWalkableWestCoastExpress,
