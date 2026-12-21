@@ -46,7 +46,8 @@ rather than the elevated public plaza beside 200 Granville.
   `node --test __tests__/gastown-waterfront*.test.js` passes 32 tests,
   including a cross-model world-coordinate avatar clearance test (WCE
   geometry and coach roofs), plaza height/continuity, tower uniqueness,
-  reference point and blocked private footprint. Manual browser QA remains
+  reference point and blocked private footprint. All seven skyline landmark
+  regression tests also pass (39 total). Manual browser QA remains
   required: walk up the stairs, continue onto the public plaza, approach the
   tower, turn around and return down the stairs; check camera and train
   clearance, glazing, railings and performance.
