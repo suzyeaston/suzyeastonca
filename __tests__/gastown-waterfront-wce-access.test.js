@@ -16,25 +16,19 @@ function loadStation() {
   return win.GastownWaterfrontStation;
 }
 
-test('heritage arcade route bypasses Rogue via the left passage to the WCE apron',()=>{
+test('central transit arch leads to the WCE apron without entering the left parking exit or Starbucks',()=>{
   const station=loadStation();
-  for(let z=5;z>=-35.1;z-=0.25){
-    const pt=station.toWorld(world,-12,z);
-    assert.equal(station.isWalkableInterior(world,pt),true,'left arcade at '+z);
+  for(let z=5;z>=-41;z-=0.25){
+    const pt=station.toWorld(world,0,z);
+    assert.equal(station.isWalkableInterior(world,pt),true,'central alternating hall and transit ramp at '+z);
+    assert.equal(station.isAtParkingExit(world,pt),false,'central ramp never triggers the lot handoff');
   }
-  for(let x=-12;x<=0;x+=0.25){
-    assert.equal(station.isWalkableInterior(world,station.toWorld(world,x,-35.1)),
-      true,'behind-Rogue transfer at local x='+x);
-  }
-  for(let z=-35.1;z>=-41;z-=0.25){
-    assert.equal(station.isWalkableInterior(world,station.toWorld(world,0,z)),
-      true,'WCE ramp at local z='+z);
-  }
-  // Do not walk through either scenic rear retail front to reach the train.
-  for (const x of [0,12]) {
-    assert.equal(station.isWalkableInterior(world,station.toWorld(world,x,-33)),
-      false,'retail facade is not transit access at local x='+x);
-  }
+  assert.equal(station.isWalkableInterior(world,station.toWorld(world,12,-33)),false,
+    'Starbucks is not a public walking shortcut');
+  assert.equal(station.isWalkableInterior(world,station.toWorld(world,-6,-35.1)),false,
+    'remove behind-shop shortcut; direct central access replaces it');
+  assert.equal(station.isWalkableInterior(world,station.toWorld(world,-12,-34.5)),true,
+    'left parking-exit vestibule remains a distinct route');
   // The portal ends directly on the covered eastern WCE boarding apron.
   const exit=station.toWorld(world,0,-41);
   assert.ok(station.isWalkableWestCoastExpress(world,exit));
@@ -92,14 +86,17 @@ test('station geometry and simulator implement the actual platform access',()=>{
     'Waterfront luminous upper concourse glazing',
     'West Coast Express concourse-to-platform continuous ramp',
     'WCE access glazed corridor wall',
-    'West Coast Express fare-paid threshold canopy'
+    'West Coast Express fare-paid threshold canopy',
+    'Waterfront shared transit entrance blue fascia',
+    'Waterfront west stair stone tread'
   ];
   for(const name of names)assert.ok(station.includes(name),name);
-  assert.match(station,/if\s*\(x!==-12\)\s*\{/);
+  assert.match(station,/if\s*\(x===12\)\s*\{/);
   assert.match(station,/Concourse arch recessed opening/);
   assert.match(sim,/stationModel\.interiorCommutersFor\(world\)/);
   assert.match(sim,/stationModel\.platformCommutersFor\(world\)/);
   assert.match(sim,/stationModel\.surfaceYFor\(state\.world,here\)/);
+  assert.match(sim,/stationModel\.isWalkableWestExitLanding\(state\.world,here\)/);
   assert.match(sim,/stationModel\.isWalkableWestCoastExpress\(state\.world, point\)/);
   assert.match(wce,/root\.userData\.noPublicRailAccess=true/);
   assert.match(wce,/platformWalkableEasternApron=true/);
