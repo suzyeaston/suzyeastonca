@@ -71,8 +71,7 @@
       const offset=row*5.8;
       // West approach remains on the harbour side of the angled station;
       // the old straight western extension crossed the Cordova forecourt.
-      return [{x:-96,z:-64-offset},{x:-52,z:-43-offset},
-        {x:-20,z:-36-offset},{x:3,z:-18-offset},{x:22,z:-18-offset},
+      return [{x:-59,z:-18-offset},{x:22,z:-18-offset},
         {x:75,z:-38-offset},{x:166,z:-60-offset}];
     });
     const ties=[],fallback=[];
@@ -226,7 +225,7 @@
     ];
     root.userData.trainMotion={
       path,vehicles:trainVehicles,offsets:vehicleOffsets,
-      platformHeadDistance:130,excursion:120,
+      platformHeadDistance:73,excursion:120,
       dwellSeconds:8,runSeconds:28,endPauseSeconds:2,
       cycleSeconds:66
     };

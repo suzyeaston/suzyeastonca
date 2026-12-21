@@ -112,7 +112,7 @@
       if(item){
         const {group,b}=item;
         const cx=(b.minX+b.maxX)*0.5,cz=(b.minZ+b.maxZ)*0.5;
-        addBox(group,'320 Granville glazed public lobby',cx,6,cz,29,12,27,glassBase);
+        addBox(group,'320 Granville glazed public lobby clean orthogonal body',cx,6,cz,29,12,27,glassBase);
         for(const side of [-1,1]){
           for(let i=-5;i<=5;i++){
             addBox(group,'320 Granville lobby front mullion',cx+i*2.55,6,cz+side*13.55,.13,11.6,.16,mullion);

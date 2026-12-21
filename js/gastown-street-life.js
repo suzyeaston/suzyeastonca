@@ -65,7 +65,7 @@
   }
 
   function makeBus(THREE, route=3) {
-    const root = new THREE.Group(); root.name = 'Illustrated Route '+route+' Waterfront electric trolley (non-live)';
+    const root = new THREE.Group(); root.name = route===3?'Illustrated Route 3 Waterfront electric trolley (non-live)':'Illustrated Route '+route+' Waterfront electric trolley (non-live)';
     root.userData.route=route;
     const blue = new THREE.MeshStandardMaterial({color:0x0866ae, roughness:0.6});
     const grey = new THREE.MeshStandardMaterial({color:0xc7d1d4, roughness:0.64});
@@ -133,7 +133,7 @@
       const cx = cv.getContext('2d');
       if (cx) {
         cx.fillStyle = '#091313'; cx.fillRect(0,0,512,96);
-        cx.fillStyle = '#ffd158'; cx.font='bold 46px monospace'; cx.fillText(route+' WATERFRONT',12,65);
+        cx.fillStyle = '#ffd158'; cx.font='bold 46px monospace'; cx.fillText(route===3?'3 WATERFRONT':route+' WATERFRONT',12,65);
         const t = new THREE.CanvasTexture(cv); t.colorSpace=THREE.SRGBColorSpace;
         const board = new THREE.Mesh(new THREE.PlaneGeometry(2.12,0.34),new THREE.MeshBasicMaterial({map:t}));
         board.position.set(0,3.12,-5.48); board.rotation.y=Math.PI; root.add(board);
