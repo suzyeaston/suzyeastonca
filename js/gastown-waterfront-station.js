@@ -121,6 +121,47 @@
     cornerX1:-114,cornerEnd:123,roadX1:-85.6,roadX2:-63.5,
     deckY:WEST_RISE,clearance:0.45
   });
+  // Context blocks are illustrative streetwall envelopes, not surveyed parcels.
+  // The same rectangles drive the scenery and the minimap (scenic, not navmesh).
+  const DISTRICT_BLOCKS=Object.freeze([
+    {name:'250 Howe',rect:[-163,-132,-48,5],height:57,floors:15,style:'green'},
+    {name:'Waterfront Centre / 200 Burrard',rect:[-260,-223,-49,5],height:82,floors:21,style:'green'},
+    {name:'Fairmont Waterfront / Canada Place',rect:[-220,-188,-64,-5],height:78,floors:23,style:'green'},
+    {name:'Cordova west commercial streetwall',rect:[-260,-188,32,85],height:34,floors:8,style:'stone'},
+    {name:'Howe downtown office backdrop',rect:[-253,-196,88,118],height:92,floors:24,style:'glass'},
+    {name:'Granville south west heritage streetwall',rect:[-160,-94,144,177],height:27,floors:7,style:'stone'},
+    {name:'Granville south west office backdrop',rect:[-160,-94,181,212],height:64,floors:16,style:'glass'},
+    {name:'Bank of Commerce / 698 West Hastings',rect:[-59,-27,144,173],height:19,floors:3,style:'stone'},
+    {name:'Granville south east commercial streetwall',rect:[-59,-25,177,212],height:42,floors:10,style:'stone'},
+    {name:'Granville beyond Pender west backdrop',rect:[-160,-94,234,266],height:78,floors:20,style:'glass'},
+    {name:'Granville beyond Pender east backdrop',rect:[-59,-24,234,266],height:56,floors:14,style:'stone'}
+  ]);
+  function granvilleRoadY(z){
+    const b=CORDOVA_BRIDGE;
+    return (WEST_RISE-0.14)*Math.max(0,Math.min(1,(z-b.roadStart)/(b.streetLevelZ-b.roadStart)));
+  }
+  // Route 10 northbound uses Granville and turns east onto Cordova.
+  // The sampled right turn supplies a single alignment for the wires and bus.
+  function granvilleTrolleyLocalPath(){
+    const points=[{x:-69,z:254},{x:-69,z:112},{x:-69,z:36}];
+    for(let i=1;i<=12;i++){
+      const a=i*Math.PI/24;
+      points.push({x:-57.5-11.5*Math.cos(a),z:36-11.5*Math.sin(a)});
+    }
+    return [...points,{x:0.7,z:24.5},{x:56,z:25.7},{x:105,z:27}]
+      .map(p=>({...p,y:granvilleRoadY(p.z)}));
+  }
+  function granvilleTrolleyPathFor(world){
+    if(!world||!world.spawn)return [];
+    const west=granvilleTrolleyLocalPath().slice(0,-2).map(p=>({...toWorld(world,p.x,p.z),y:p.y}));
+    const route=world.route&&world.route.centerline;
+    if(!Array.isArray(route)||route.length<7)return west;
+    const east=route.slice(1,7).map((p,j)=>{
+      const a=route[j],b=route[j+2],dx=b.x-a.x,dz=b.z-a.z,n=Math.hypot(dx,dz)||1;
+      return {x:p.x-dz/n*3.2,z:p.z+dx/n*3.2,y:0};
+    });
+    return west.concat(east);
+  }
   function isSpanLocal(x,z){
     const b=CORDOVA_BRIDGE,e=1e-7;
     return x>=b.x1+b.clearance-e&&x<=b.x2-b.clearance+e&&z>=b.deckStart-e&&z<=b.deckEnd+e;
@@ -158,9 +199,9 @@
     if(!world||!world.spawn)return {roads:[],buildings:[]};
     const b=CORDOVA_BRIDGE,s=SINCLAIR_BLOCK;
     return {
-      roads:[[-181,0.7,12,30],[b.roadX1,b.roadX2,30,b.cornerEnd],[-181,-50,b.cornerEnd,138]]
+      roads:[[-284,0.7,16.8,27.6],[b.roadX1,b.roadX2,27.6,266],[-284,-18,b.cornerEnd,138],[-185,-165,-55,138],[-284,-263,-55,138],[-180,-18,217,230]]
         .map(rect=>rectFor(world,rect)),
-      buildings:[ [s.x1,s.x2,s.z1,s.z2] ].map(rect=>rectFor(world,rect))
+      buildings:[ [s.x1,s.x2,s.z1,s.z2],...DISTRICT_BLOCKS.map(b=>b.rect) ].map(rect=>rectFor(world,rect))
     };
   }
   function isWestExitLandingLocal(x,z){
@@ -936,6 +977,33 @@
     box('Waterfront west exit green door head',-53.16,WEST_RISE+2.62,westZ,0.20,0.16,5.55,entranceGreen);
     box('Waterfront west exit high glazed transom',-53.15,WEST_RISE+3.02,westZ,
       0.055,0.6,4.5,entranceGlass);
+    // Return the Cordova elevation's masonry rhythm around the west end.
+    // Keep the stair opening at z=-7..-1 completely clear.
+    const westSashGlass=new THREE.MeshStandardMaterial({color:0x39525b,roughness:0.27,metalness:0.25});
+    for(const [y,h] of [[1,1.7],[10.3,0.52],[15.5,0.46]]){
+      box('Waterfront west return ashlar belt',-53.15,y,-20.45,0.5,h,26.8,stoneShadow);
+    }
+    for(const z of [-31,-25.2,-19.4,-13.6]){
+      box('Waterfront west brick pilaster',-53.12,8.1,z+2.6,0.30,14.1,0.46,stoneShadow);
+      box('Waterfront west upper stone window casing',-53.17,13.58,z,0.22,3.24,2.2,stone);
+      box('Waterfront west upper sash glass',-53.32,13.58,z,0.10,2.77,1.72,westSashGlass);
+      box('Waterfront west upper sash mullion',-53.40,13.58,z,0.10,2.75,0.11,iron);
+      box('Waterfront west upper sash rail',-53.40,13.58,z,0.12,0.11,1.73,stoneShadow);
+      const radius=1.55, spring=2.35;
+      const shape=new THREE.Shape();
+      shape.moveTo(-radius,0);shape.lineTo(radius,0);shape.lineTo(radius,spring);
+      shape.absarc(0,spring,radius,0,Math.PI,false);shape.lineTo(-radius,0);
+      const pane=new THREE.Mesh(new THREE.ShapeGeometry(shape),westSashGlass);
+      pane.name='Waterfront west arched wing glazing';pane.position.set(-53.28,5.0,z);
+      pane.rotation.y=-Math.PI/2;root.add(pane);
+      const arch=new THREE.Mesh(new THREE.TorusGeometry(radius,0.13,8,24,Math.PI),stone);
+      arch.name='Waterfront west limestone window arch';arch.position.set(-53.40,5.0+spring,z);
+      arch.rotation.y=-Math.PI/2;root.add(arch);
+      for(const side of [-1,1])box('Waterfront west limestone window jamb',-53.4,5.0+spring/2,z+side*radius,0.25,spring,0.23,stone);
+      box('Waterfront west window sill',-53.42,5,z,0.4,0.22,3.4,stone);
+      box('Waterfront west arched sash mullion',-53.43,6.75,z,0.10,3.45,0.09,iron);
+    }
+    box('Waterfront west doorway stone header',-53.39,9.45,-4,0.65,0.32,6.4,stone);
     // Granville Square was built over railway tracks. Keep the podium
     // continuous at the top of the flight, not a stair down into the yard.
     // These two adjoining slabs share an edge and leave the tower approach
@@ -1003,11 +1071,18 @@
     // Ground the north/south city blocks, remove the empty blue void under
     // the building, and let the roadway extend under the short crossing.
     box('Granville and Cordova continuous district ground',-100,-1.18,72,166,2,140,foundation);
-    gradeStrip('West Cordova roadway below pedestrian bridge',-181,0.7,12,30,0,0,asphalt);
-    gradeStrip('West Cordova north sidewalk',-181,-55,7,12,0.12,0.12,plazaStone);
-    gradeStrip('West Cordova south sidewalk',-181,sc.x2,30,32,0.12,0.12,plazaStone);
-    gradeStrip('West Cordova / Granville corner pavement',sc.x2,b.roadX1,30,32,0.12,0.12,plazaStone);
-    gradeStrip('Granville intersection road apron',b.roadX1,b.roadX2,30,32,0,0,asphalt);
+    box('West Cordova district ground',-224,-1.18,43.5,120,2,197,foundation);
+    box('Granville south district ground',-100,WEST_RISE-1.14,204.5,166,2,123,foundation);
+    gradeStrip('West Cordova roadway below pedestrian bridge',-284,0.7,16.8,27.6,0,0,asphalt);
+    gradeStrip('West Cordova north sidewalk',-284,-53.25,2,16.8,0.12,0.12,plazaStone);
+    gradeStrip('West Cordova south sidewalk',-284,sc.x2,27.6,32,0.12,0.12,plazaStone);
+    // Close the viewer-facing edge of the rail podium, rather than showing
+    // the illustrative track bed protruding up through the public street.
+    box('Granville Square Cordova retaining fascia',-90.625,(WEST_RISE-0.52)/2,1.98,
+      74.75,WEST_RISE-0.52,0.32,plazaEdge);
+    gradeStrip('West Cordova station apron',-53.25,-24.55,0.2,4.8,0.12,0.12,plazaStone);
+    gradeStrip('West Cordova / Granville corner pavement',sc.x2,b.roadX1,27.6,32,0.12,0.12,plazaStone);
+    gradeStrip('Granville intersection road apron',b.roadX1,b.roadX2,27.6,32,0,0,asphalt);
     gradeStrip('Granville Street uphill roadway',b.roadX1,b.roadX2,b.roadStart,b.streetLevelZ,0,WEST_RISE-0.14,asphalt);
     gradeStrip('Granville Street level approach to Hastings',b.roadX1,b.roadX2,b.streetLevelZ,b.cornerEnd,WEST_RISE-0.14,WEST_RISE-0.14,asphalt);
     gradeStrip('Sinclair Centre west block hillside',-181,sc.x2,sc.z1,b.streetLevelZ,0.10,WEST_RISE-0.04,foundation);
@@ -1020,14 +1095,103 @@
     gradeStrip('Royal Bank upper block hillside',-57.45,-18,b.streetLevelZ,b.landingEnd,WEST_RISE-0.04,WEST_RISE-0.04,foundation);
     gradeStrip('West Hastings north sidewalk',-181,b.cornerX1,b.landingEnd,b.cornerEnd,WEST_RISE,WEST_RISE,plazaStone);
     gradeStrip('West Hastings north sidewalk east corner',b.roadX2,-50,b.landingEnd,b.cornerEnd,WEST_RISE,WEST_RISE,plazaStone);
-    gradeStrip('West Hastings cross street',-181,-50,b.cornerEnd,138,WEST_RISE-0.14,WEST_RISE-0.14,asphalt);
-    gradeStrip('West Hastings south sidewalk',-181,-50,138,143,WEST_RISE,WEST_RISE,plazaStone);
+    gradeStrip('West Hastings cross street',-284,-18,b.cornerEnd,138,WEST_RISE-0.14,WEST_RISE-0.14,asphalt);
+    gradeStrip('West Hastings south sidewalk',-284,-18,138,143,WEST_RISE,WEST_RISE,plazaStone);
+    const level=WEST_RISE-0.14;
+    gradeStrip('Howe Street north approach',-185,-165,-55,16.8,0,0,asphalt);
+    gradeStrip('Howe Street uphill roadway',-185,-165,27.6,112,0,level,asphalt);
+    gradeStrip('Howe Street approach to Hastings',-185,-165,112,123,level,level,asphalt);
+    gradeStrip('Burrard Street north approach',-284,-263,-55,16.8,0,0,asphalt);
+    gradeStrip('Burrard Street south approach',-284,-263,27.6,123,0,level,asphalt);
+    gradeStrip('Granville roadway through Hastings and towards Pender',b.roadX1,b.roadX2,138,266,level,level,asphalt);
+    gradeStrip('West Pender cross street',-180,-18,217,230,level+0.005,level+0.005,asphalt);
+    for(const [x1,x2] of [[-94,b.roadX1],[b.roadX2,-59]]){
+      gradeStrip('Granville south pedestrian sidewalk',x1,x2,143,217,WEST_RISE,WEST_RISE,plazaStone);
+      gradeStrip('Granville sidewalk beyond Pender',x1,x2,230,266,WEST_RISE,WEST_RISE,plazaStone);
+    }
+    for(let z=147;z<259;z+=8){
+      if(z>=215&&z<=232)continue;
+      box('Granville south centre lane dash',(b.roadX1+b.roadX2)/2,level+0.025,z,.12,.018,3.4,whitePaint);
+    }
+    for(const z of [141,144,214,233])box('Granville south crossing stripe',(b.roadX1+b.roadX2)/2,level+0.025,z,b.roadX2-b.roadX1-0.4,0.025,0.26,whitePaint);
+    // Original compact textured blockouts: four facades per building, no
+    // imported street-view imagery or hundreds of individually drawn windows.
+    const greenGlass=new THREE.MeshStandardMaterial({color:0x426e69,roughness:0.32,metalness:0.22});
+    function districtFacade(style,floors,bays){
+      const cv=window.document.createElement('canvas');cv.width=512;cv.height=1024;
+      const cx=cv.getContext('2d');
+      const colors=style==='stone'?['#c7bfb0','#394b50','#e6dacc']:
+        style==='green'?['#54746f','#294a4c','#91aaa1']:['#63747e','#283f50','#9bafb9'];
+      cx.fillStyle=colors[0];cx.fillRect(0,0,512,1024);
+      const w=512/bays,h=1024/floors;
+      for(let row=0;row<floors;row++)for(let col=0;col<bays;col++){
+        const x=col*w,y=row*h,trim=style==='stone'?w*.16:w*.045;
+        cx.fillStyle=colors[2];cx.fillRect(x+trim*.55,y+h*.11,w-trim*1.1,h*.74);
+        cx.fillStyle=(row+col*5)%19===0?'#8b9789':colors[1];
+        cx.fillRect(x+trim,y+h*.15,w-trim*2,h*.65);
+        if(style==='stone'){cx.fillStyle=colors[2];cx.fillRect(x+w*.49,y+h*.15,w*.03,h*.65);}
+        cx.fillStyle=colors[0];cx.fillRect(x,y+h*.84,w,h*.16);
+      }
+      const map=new THREE.CanvasTexture(cv);map.colorSpace=THREE.SRGBColorSpace;
+      return new THREE.MeshStandardMaterial({map,roughness:style==='stone'?.85:.46,metalness:style==='stone'?0:.18});
+    }
+    for(const item of DISTRICT_BLOCKS){
+      const [x1,x2,z1,z2]=item.rect,x=(x1+x2)/2,z=(z1+z2)/2,w=x2-x1,d=z2-z1;
+      const y=z1>=144?WEST_RISE:0;
+      const f=districtFacade(item.style,item.floors,Math.max(5,Math.round(w/3.5)));
+      const side=districtFacade(item.style,item.floors,Math.max(5,Math.round(d/3.5)));
+      box(item.name+' contextual building',x,y+item.height/2,z,w,item.height,d,[side,side,stoneShadow,stoneShadow,f,f]);
+      box(item.name+' roof coping',x,y+item.height+0.2,z,w+0.22,.4,d+0.22,stoneShadow);
+      box(item.name+' recessed ground floor',x,y+1.8,z2+.06,w*.88,3.25,.12,greenGlass);
+      if(item.name==='250 Howe'){
+        box('250 Howe green-glass upper setback',x+2,y+item.height+2,z,w-4,4,d-4,greenGlass);
+        for(let floor=1;floor<=item.floors;floor+=3)
+          box('250 Howe pale horizontal facade band',x,y+floor*item.height/item.floors,z2+.1,w,.18,.2,stone);
+      }
+    }
+    // Classical Bank of Commerce corner at Hastings, not another anonymous tower.
+    for(const x of [-55,-48,-41,-34]){
+      cylinder('Bank of Commerce Ionic stone column',x,WEST_RISE+6.5,143.75,.52,.59,11.2,stone,12);
+      box('Bank of Commerce column capital',x,WEST_RISE+12.18,143.75,1.35,.48,1.3,stone);
+    }
+    box('Bank of Commerce classical cornice',-43,WEST_RISE+13,143.65,32,.72,1.1,stone);
+    // Birks clock: freestanding street furniture at the southeast corner.
+    cylinder('Birks clock ornamental street post',-61.5,WEST_RISE+2.1,145.7,.10,.19,4.2,iron,12);
+    box('Birks clock dark case',-61.5,WEST_RISE+4.45,145.7,.83,.98,.83,iron);
+    for(const side of [-1,1]){
+      const dial=cylinder('Birks clock cream dial',-61.5,WEST_RISE+4.45,145.7+side*.43,.32,.32,.045,stone,24);
+      dial.rotation.x=Math.PI/2;
+      const hand=box('Birks clock hour hand',-61.5,WEST_RISE+4.53,145.7+side*.46,.035,.16,.025,iron);
+      hand.rotation.z=-.6;
+      box('Birks clock minute hand',-61.5,WEST_RISE+4.56,145.7+side*.46,.025,.21,.025,iron);
+    }
+    // Render twin contact wires using the exact same route centreline.
+    const wirePath=granvilleTrolleyLocalPath();
+    for(let i=1;i<wirePath.length-2;i++){
+      const a=wirePath[i-1],c=wirePath[i],dx=c.x-a.x,dz=c.z-a.z,dy=c.y-a.y,n=Math.hypot(dx,dz);
+      for(const offset of [-.53,.53]){
+        const wire=box('Granville route 10 trolley contact wire',(a.x+c.x)/2-dz/n*offset,
+          (a.y+c.y)/2+5.55,(a.z+c.z)/2+dx/n*offset,.045,.045,Math.hypot(n,dy)+.12,iron);
+        wire.rotation.order='YXZ';wire.rotation.y=Math.atan2(dx,dz);wire.rotation.x=-Math.atan2(dy,n);
+      }
+    }
+    for(const z of [48,81,112,151,184,209,247]){
+      const y=granvilleRoadY(z);
+      cylinder('Granville trolley span pole',-61.2,y+3.5,z,.075,.12,7,iron,10);
+      box('Granville overhead trolley span wire',-74,y+6.4,z,25.6,.035,.035,iron);
+    }
+    for(const x of [-48,-21]){
+      cylinder('Cordova trolley span pole',x,3.5,28.6,.075,.12,7,iron,10);
+      box('Cordova overhead trolley span wire',x,6.4,22.2,.035,.035,12.8,iron);
+    }
+    root.userData.granvilleDistrict={approximate:true,scenicOnly:true,buildings:DISTRICT_BLOCKS.map(b=>b.name),
+      trolleyRoute:10,trolleyWireHeight:5.55};
     // Make the intersection legible from above, with ordinary street
     // markings, north/south sidewalks, and signals instead of a gateway.
-    for(let x=-173;x<-101;x+=7.5)
-      box('Cordova centre lane marking',x,0.018,21,3.4,0.018,0.12,whitePaint);
+    for(let x=-278;x<-101;x+=7.5)
+      box('Cordova centre lane marking',x,0.018,22.2,3.4,0.018,0.12,whitePaint);
     for(let x=-49;x<-1;x+=7.5)
-      box('Cordova centre lane marking',x,0.018,21,3.4,0.018,0.12,whitePaint);
+      box('Cordova centre lane marking',x,0.018,22.2,3.4,0.018,0.12,whitePaint);
     const laneX=(b.roadX1+b.roadX2)/2;
     for(let z=39;z<b.streetLevelZ-3;z+=8){
       const dash=box('Granville uphill centre lane dash',laneX,roadTop(z)+0.025,z,0.12,0.018,3.4,whitePaint);
@@ -1037,7 +1201,7 @@
       const line=box('Granville crossing white line',laneX,roadTop(z)+0.023,z,b.roadX2-b.roadX1-0.4,0.025,0.25,whitePaint);
       if(z<b.streetLevelZ)line.rotation.x=Math.atan2(-(WEST_RISE-0.14),b.streetLevelZ-b.roadStart);
     }
-    for(const x of [-96,-99,-55,-52])box('Cordova crossing white line',x,0.025,21,0.25,0.025,17.6,whitePaint);
+    for(const x of [-96,-99,-55,-52])box('Cordova crossing white line',x,0.025,22.2,0.25,0.025,10.4,whitePaint);
     for(const x of [-94,-97,-55,-52])
       box('Hastings crossing white line',x,WEST_RISE-0.115,130.5,0.25,0.025,14.4,whitePaint);
     for(const [x,z,y] of [[-96,30,0.12],[-60,30,0.12],[-86,121,WEST_RISE],[-62,121,WEST_RISE]]){
@@ -1304,19 +1468,19 @@
     // Entrance threshold / flush pedestrian paving. Physical transit fare gates
     // are *inside* the station, not freestanding fences across Cordova Street.
     box('Stone entrance landing', 0, 0.055, 3.9, 49, 0.11, 4.8, pavement);
-    box('Cordova station forecourt', 0, 0.038, 14, 49, 0.075, 15.3, pavement);
+    box('Cordova station forecourt', 0, 0.038, 11.5, 49, 0.075, 10.3, pavement);
     // The central 49 m slab left the west/east station wings over an empty
     // background after the lot/rail grade pass. Fill ONLY the public frontage
     // close to the building; do not raise the road or bridge the lower alley.
     for (const x of [-39.75, 39.75]) {
-      box('Station wing public forecourt paving', x, 0.038, 11.4,
-        30.5, 0.075, 13.2, pavement);
+      box('Station wing public forecourt paving', x, 0.038, 10.75,
+        30.5, 0.075, 11.9, pavement);
     }
     root.userData.stationWingPavingAtStreetGrade = true;
     for (let x = -24; x <= 24; x += 4) {
-      box('Forecourt paving joint', x, 0.079, 14, 0.038, 0.008, 15.1, stoneShadow);
+      box('Forecourt paving joint', x, 0.079, 11.5, 0.038, 0.008, 10.1, stoneShadow);
     }
-    for (let z = 8; z <= 21; z += 4) {
+    for (let z = 8; z <= 16; z += 4) {
       box('Forecourt cross joint', 0, 0.079, z, 48.6, 0.008, 0.04, stoneShadow);
     }
     [-17.2, -3.5, 10.4].forEach(x => box('Landing stone seam', x, 0.12, 4.1, 0.06, 0.012, 4.1, stoneShadow));
@@ -1524,6 +1688,7 @@
     sinclairBlock: SINCLAIR_BLOCK,
     isOnCordovaBridgeSpan,
     granvilleStreetContextFor,
+    granvilleTrolleyPathFor,
     isWalkableCordovaBridge,
     granvillePublicSurfacesFor,
     anchorFor,

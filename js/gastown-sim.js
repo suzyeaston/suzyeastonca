@@ -5231,13 +5231,13 @@
       const dx=b.x-a.x,dz=b.z-a.z,n=Math.hypot(dx,dz)||1;
       return {x:-dz/n,z:dx/n};
     }
-    for(const lateral of [-4.2,4.2]){
+    for(const lateral of [-3.73,-2.67,2.67,3.73]){
       for(let i=1;i<segments.length;i++){
         const a=segments[i-1],b=segments[i],side=unitNormal(a,b);
         // Slight hanging sag at the midpoint instead of floating string.
-        const start={x:a.x+side.x*lateral,y:8.6,z:a.z+side.z*lateral};
-        const end={x:b.x+side.x*lateral,y:8.6,z:b.z+side.z*lateral};
-        const mid={x:(start.x+end.x)/2,y:8.26,z:(start.z+end.z)/2};
+        const start={x:a.x+side.x*lateral,y:5.55,z:a.z+side.z*lateral};
+        const end={x:b.x+side.x*lateral,y:5.55,z:b.z+side.z*lateral};
+        const mid={x:(start.x+end.x)/2,y:5.49,z:(start.z+end.z)/2};
         wirePositions.push(start.x,start.y,start.z,mid.x,mid.y,mid.z);
         wirePositions.push(mid.x,mid.y,mid.z,end.x,end.y,end.z);
       }
@@ -6755,14 +6755,6 @@
     };
   }
 
-  function getFacingLabel(heading) {
-    const angle = Math.atan2(heading.x, heading.z);
-    if (angle > -Math.PI / 4 && angle <= Math.PI / 4) return 'north';
-    if (angle > Math.PI / 4 && angle <= (3 * Math.PI) / 4) return 'east';
-    if (angle <= -Math.PI / 4 && angle > (-3 * Math.PI) / 4) return 'west';
-    return 'south';
-  }
-
   function getActiveNpcCounts() {
     return (state.npcs || []).reduce((acc, npc) => {
       acc[npc.role] = (acc[npc.role] || 0) + 1;
@@ -8204,7 +8196,7 @@
         ['station pedestrians', addNpcs],
         ['animated street life', (world) => {
           if (streetLife) {
-            streetLifeScene = streetLife.create(THREE, world);
+            streetLifeScene = streetLife.create(THREE, world, stationModel);
             if (streetLifeScene) { worldGroup.add(streetLifeScene.root); if (typeof streetLifeScene.setWeather === 'function') streetLifeScene.setWeather(state.activeWeather); if (state.hasInteracted && localAmbienceEnabled) streetLifeScene.startAudio(); }
           }
         }],

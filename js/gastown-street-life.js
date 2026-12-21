@@ -64,8 +64,9 @@
     return sprite;
   }
 
-  function makeBus(THREE) {
-    const root = new THREE.Group(); root.name = 'Illustrated Route 3 Waterfront electric trolley (non-live)';
+  function makeBus(THREE, route=3) {
+    const root = new THREE.Group(); root.name = route===3?'Illustrated Route 3 Waterfront electric trolley (non-live)':'Illustrated Route '+route+' Waterfront electric trolley (non-live)';
+    root.userData.route=route;
     const blue = new THREE.MeshStandardMaterial({color:0x0866ae, roughness:0.6});
     const grey = new THREE.MeshStandardMaterial({color:0xc7d1d4, roughness:0.64});
     const steel = new THREE.MeshStandardMaterial({color:0x454e55, roughness:0.58});
@@ -132,10 +133,10 @@
       const cx = cv.getContext('2d');
       if (cx) {
         cx.fillStyle = '#091313'; cx.fillRect(0,0,512,96);
-        cx.fillStyle = '#ffd158'; cx.font='bold 46px monospace'; cx.fillText('3 WATERFRONT',12,65);
+        cx.fillStyle = '#ffd158'; cx.font='bold 46px monospace'; cx.fillText(route===3?'3 WATERFRONT':route+' WATERFRONT',12,65);
         const t = new THREE.CanvasTexture(cv); t.colorSpace=THREE.SRGBColorSpace;
         const board = new THREE.Mesh(new THREE.PlaneGeometry(2.12,0.34),new THREE.MeshBasicMaterial({map:t}));
-        board.position.set(0,3.12,-5.48); root.add(board);
+        board.position.set(0,3.12,-5.48); board.rotation.y=Math.PI; root.add(board);
       }
     }
     // Original website house-ad, locally generated, with no third-party
@@ -395,13 +396,34 @@
     });
   }
 
-  function create(THREE, world) {
+  function granvilleTrolleySample(path,seconds,index=0){
+    if(!Array.isArray(path)||path.length<2)return null;
+    let total=0;
+    const segments=path.slice(1).map((b,i)=>{
+      const a=path[i],length=Math.hypot(b.x-a.x,b.z-a.z),from=total;
+      total+=length;return {a,b,length,from};
+    }).filter(s=>s.length>0);
+    if(!total)return null;
+    const speed=5.2,period=total/speed+6;
+    const phase=((seconds+39+index*period/2)%period+period)%period;
+    const distance=Math.min(total,phase*speed);
+    const seg=segments.find(s=>distance<=s.from+s.length)||segments[segments.length-1];
+    const t=(distance-seg.from)/seg.length,dx=seg.b.x-seg.a.x,dz=seg.b.z-seg.a.z,dy=seg.b.y-seg.a.y;
+    return {x:seg.a.x+dx*t,z:seg.a.z+dz*t,y:seg.a.y+dy*t+.12,
+      yaw:Math.atan2(-dx,-dz),pitch:Math.atan2(dy,seg.length),visible:phase<total/speed};
+  }
+  function create(THREE, world, station) {
     const root = new THREE.Group(); root.name='Station East street life';
     const ambience=makeLocalAmbience();
     // Keep the lot central aisle open: do not generate a marker pillar or lantern.
     const centerline = world && world.route && world.route.centerline;
     let buses=[], segments=[], total=0, cars=[], lotCar=null, stop=null;
     let waterCars=[], waterSegments=[], waterTotal=0;
+    const granvillePath=station&&station.granvilleTrolleyPathFor?station.granvilleTrolleyPathFor(world):[];
+    const granvilleBuses=granvillePath.length>1?[makeBus(THREE,10),makeBus(THREE,10)]:[];
+    granvilleBuses.forEach((bus,index)=>{
+      bus.name+=' / Granville northbound '+(index+1);bus.rotation.order='YXZ';root.add(bus);
+    });
     if(Array.isArray(centerline) && centerline.length>=3) {
       const first=centerline.slice(0,9);
       const points=first.map((pt,i)=>{
@@ -477,6 +499,11 @@
       mesh.rotation.y=Math.atan2(-dx,-dz)+Math.PI;
     }
     function update(seconds) {
+      granvilleBuses.forEach((bus,index)=>{
+        const sample=granvilleTrolleySample(granvillePath,seconds,index);
+        bus.position.set(sample.x,sample.y,sample.z);
+        bus.rotation.y=sample.yaw;bus.rotation.x=sample.pitch;bus.visible=sample.visible;
+      });
       // Eastbound trolleys keep right (south side) on W Cordova.
       let visiting=null;
       buses.forEach((bus,index)=>{
@@ -1011,5 +1038,5 @@
     return root;
   }
 
-  return Object.freeze({peopleFor,bubble,create,createWaterStreetDetails});
+  return Object.freeze({peopleFor,bubble,create,createWaterStreetDetails,granvilleTrolleySample});
 });

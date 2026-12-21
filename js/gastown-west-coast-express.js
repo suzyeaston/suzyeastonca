@@ -69,7 +69,9 @@
     // rail corridor. None doubles back across the eastbound freight yard.
     const routes=[0,1,2].map(row=>{
       const offset=row*5.8;
-      return [{x:-96,z:-18-offset},{x:22,z:-18-offset},
+      // West approach remains on the harbour side of the angled station;
+      // the old straight western extension crossed the Cordova forecourt.
+      return [{x:-59,z:-18-offset},{x:22,z:-18-offset},
         {x:75,z:-38-offset},{x:166,z:-60-offset}];
     });
     const ties=[],fallback=[];
@@ -122,7 +124,7 @@
     // Keep the LOWER station platform along the stopped commuter consist;
     // only roof, canopy fascia and signs need to be cut away from the hall.
     box(THREE,root,'West Coast Express Waterfront boarding platform',
-      -20,0.19,-10.35,114,0.31,9.15,concrete);
+      37,0.19,-10.35,114,0.31,9.15,concrete);
     box(THREE,root,'West Coast Express yellow tactile safety strip',
       -20,0.371,-14.65,111,0.045,0.62,yellow);
     box(THREE,root,'West Coast Express platform roof canopy',
@@ -223,7 +225,7 @@
     ];
     root.userData.trainMotion={
       path,vehicles:trainVehicles,offsets:vehicleOffsets,
-      platformHeadDistance:110,excursion:120,
+      platformHeadDistance:73,excursion:120,
       dwellSeconds:8,runSeconds:28,endPauseSeconds:2,
       cycleSeconds:66
     };

@@ -231,18 +231,37 @@
     // blue skyscraper. 16-storey scheme above an articulated classical base.
     {
       const g=newLandmark(LANDMARKS[1]);
-      block(g,'Royal Bank limestone lower commercial block',0,13,0,25,26,23,sandstone);
-      block(g,'Royal Bank Art Deco middle setback',0,36,0,21,21,19,limestone);
-      block(g,'Royal Bank tower upper setback',0,54,0,16,15,16,limestone);
+      function royalFacade(floors,bays){
+        if(!window.document||!THREE.CanvasTexture)return limestone;
+        const c=window.document.createElement('canvas');c.width=512;c.height=768;
+        const ctx=c.getContext('2d'),w=c.width/bays,h=c.height/floors;
+        ctx.fillStyle='#bfb7a6';ctx.fillRect(0,0,c.width,c.height);
+        for(let floor=0;floor<floors;floor++)for(let i=0;i<bays;i++){
+          const x=i*w,y=floor*h;
+          ctx.fillStyle='#8f8d81';ctx.fillRect(x+w*.17,y+h*.10,w*.66,h*.77);
+          ctx.fillStyle='#364951';ctx.fillRect(x+w*.22,y+h*.15,w*.56,h*.63);
+          ctx.fillStyle='#d3caba';ctx.fillRect(x+w*.48,y+h*.15,w*.04,h*.63);
+          ctx.fillRect(x+w*.12,y+h*.84,w*.76,h*.055);
+        }
+        const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;
+        return new THREE.MeshStandardMaterial({map,roughness:.81});
+      }
+      const tier=(name,y,w,h,d,floors,bays)=>{
+        const f=royalFacade(floors,bays);
+        block(g,name,0,y,0,w,h,d,[f,f,limestone,limestone,f,f]);
+        block(g,name+' cornice',0,y+h/2,0,w+.5,.32,d+.5,sandstone);
+      };
+      tier('Royal Bank limestone lower commercial block',13,25,26,23,7,7);
+      tier('Royal Bank Art Deco middle setback',36,21,21,19,6,6);
+      tier('Royal Bank tower upper setback',54,16,15,16,4,5);
       block(g,'Royal Bank flat stepped crown',0,62,0,17.5,1,17.5,bronze);
       for(const side of [-1,1]){
         for(let i=-3;i<=3;i++){
-          block(g,'Royal Bank narrow vertical window bay',i*2.7,33,
-            side*11.6,1.55,53,0.08,shadow);
+          block(g,'Royal Bank lower limestone pilaster',i*3.1,6,side*11.62,.32,10,.25,sandstone);
+          block(g,'Royal Bank lower side limestone pilaster',side*12.6,6,i*2.85,.25,10,.32,sandstone);
         }
-        for(let y=12;y<=61;y+=9){
-          block(g,'Royal Bank limestone belt course',0,y,side*11.75,25,0.25,0.16,sandstone);
-        }
+        block(g,'Royal Bank front limestone belt course',0,11.2,side*11.66,25,.34,.3,sandstone);
+        block(g,'Royal Bank side limestone belt course',side*12.65,11.2,0,.3,.34,23,sandstone);
       }
       block(g,'Royal Bank heavy stone entry canopy',0,4.5,11.9,11,0.6,1.8,granite);
     }
