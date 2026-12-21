@@ -1,6 +1,61 @@
 # Waterfront Station: concourse photo QA, December 20, 2026
 
-## Second playtest: Station East corridor correction
+## Third playtest: central transit entrance, Starbucks and west stairs
+
+This supersedes the second playtest's shop positions and left-arcade WCE
+routing. From the main hall facing the rear arches, the left arch keeps the
+existing illustrative Station East parking exit, the **center** arch becomes
+a wider shared SkyTrain / SeaBus / WCE entrance, and the **right** glazed bay
+becomes Starbucks. At the east hall connector, the Customer Service Centre
+remains on the left but moves toward the hall mouth (local x=25.1); Rogue
+remains on the right (x=29.8). These are procedural scene coordinates.
+
+### Research
+
+- [TransLink, 2022 Customer Service Centre announcement](https://www.translink.ca/news/2022/september/translink%20opens%20customer%20service%20centre%20at%20waterfront%20station) confirms the customer service centre is next to Starbucks off the Cordova entrance.
+- [TransLink, station entrance locations](https://www.translink.ca/-/media/translink/documents/schedules-and-maps/skytrain-accessible-entrance-maps/waterfront_station_elevator_map.pdf) confirms the historic station provides access to SkyTrain, SeaBus and West Coast Express. [Station guide](https://thecanadaline.com/station-guides/waterfront/) notes that a Canada Line branch is reached to the left upon entering from Cordova.
+- [Vancouver As It Was, 2018 west-wing staircase photo and history](https://vanasitwas.wordpress.com/2018/03/29/re-inventing-cpr-waterfront-station/) describes the raised west entrance and shows the view down the vaulted, railed interior passage back toward the concourse.
+- Suzy's December 20 playtest screenshot fixes the relative rear-bay
+  placement and proximity of the office to the cafe; no measured leasing
+  plan establishes the model's exact proportions.
+
+### Implementation
+
+- Remove the opaque former center shopfront and rear backing; enlarge the
+  center arch, add mode wayfinding and a continuous floor to the existing
+  playable WCE ramp. Remove the obsolete behind-shop shortcut. SkyTrain
+  and SeaBus are represented at the shared entrance but full onward tunnels,
+  platforms and transit operations are not modeled.
+- Move the complete Starbucks scenic frontage to the former window bay
+  and remove the placeholder glazing. Move the service frontage toward the
+  east corridor mouth, preserving the unobstructed walking lane and Rogue.
+- Cut an opening in the west wing opposite the east connector, add original
+  cream barrel vault and arches, an 18-tread ascending stone stair, brass
+  handrails, lighting and an elevated outdoor exit. The short descending
+  return to the existing flat game forecourt is an explicitly authored,
+  approximate connection rather than a recreation of Granville Square.
+- Share tread heights between mesh generation and ground height logic, so
+  the avatar can climb, exit and return without a teleport or flight mode.
+  Update indoor guidance; do not change the station anchor or outdoor map.
+
+### Validation
+
+- Node syntax checks for both changed scripts; 30/30 Waterfront regression
+  tests including sign order, direct center path, no legacy shortcut,
+  tread/ground height consistency, and continuous exit/return boundaries.
+- Real Three.js r160 isolated scene rays: 777 checks, 0 failures, covering
+  sign sightlines, stair treads, open central and west passages, ceilings
+  and flooring. This is not a live rendered screenshot or walkthrough.
+- Manual QA: start in the historic hall, verify the open center arch and
+  right cafe, check customer service on the left of the east connector,
+  return to the hall and climb the west steps, exit and walk back. Verify
+  visual scale and camera clearance. Exact geometry, furnishing, and
+  elevated outdoor landing shape remain approximate.
+
+## Second playtest (historical; retail and WCE routing superseded above)
+
+
+### Station East corridor correction
 
 Suzy's follow-up screenshots showed Rogue to the left of the corridor mouth,
 the customer service centre still in the main hall, and a dark, blocky

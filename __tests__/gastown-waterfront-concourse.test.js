@@ -110,7 +110,7 @@ test('expanded hall and Station East public corridor form one traversable route'
       true, 'hall blocked at local z=' + z
     );
   }
-  for (const point of [[60, -4], [38, -10], [22, -12], [0, -42], [-22, -4]]) {
+  for (const point of [[60, -4], [38, -10], [22, -12], [0, -42], [-22, -12]]) {
     assert.equal(station.isWalkableInterior(world, station.toWorld(world, ...point)), false);
   }
 });
