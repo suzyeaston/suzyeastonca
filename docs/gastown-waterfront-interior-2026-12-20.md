@@ -1,5 +1,56 @@
 # Waterfront Station: concourse photo QA, December 20, 2026
 
+## Fourth playtest: west stair clearance and Granville Square
+
+Suzy's screenshots show a freestanding WCE west boarding roof and its maroon
+supports actually intersecting the separate rotated west wing. The old
+outdoor return steps also descended into an illustrative railway apron,
+rather than the elevated public plaza beside 200 Granville.
+
+### References
+
+- [SEABC, Granville Square structural guide](https://www.seabc.ca/wordpress/files/notable_structures/Vancouver_Notable_Structures_IABSE_SEABC_2017.pdf#page=10):
+  the reinforced concrete tower and podium plaza were constructed above
+  active railway tracks; published landmark point 49.28673, -123.11239.
+- [Cadillac Fairview's current Granville Square brochure](https://assets.cadillacfairview.com/m/2d0439811405d2b7/original/2820-200-Granville-Suite-Sheet.pdf#page=2):
+  28 office floors, landscaped plaza and water feature; exterior photo
+  informs the modern glass canopy, concrete grid and street-number signage.
+- [Downtown Van public art strategy, p. 75](https://www.dtvan.ca/wp-content/uploads/2025/04/DowntownVanPAS_2025_Public_FINAL_REV01.pdf#page=75):
+  public plaza and current entrance photo.
+- [Vancouver As It Was, western wing staircase](https://vanasitwas.wordpress.com/2018/03/29/re-inventing-cpr-waterfront-station/):
+  the west doorway rose above Cordova grade around the Project 200 era.
+- [Daily Hive, October 2016](https://dailyhive.com/vancouver/vancouver-sun-province-east-vancouver-office):
+  the Vancouver Sun and Province were leaving 200 Granville for East Vancouver.
+
+### Changes and QA
+
+- Remove the west WCE canopy, both fascia beams and associated posts, not
+  just their collision. The eastern shelter, rail routes and train remain.
+- Extend the existing authored stair flight to 28 shallow treads (4.48 m
+  elevation) so the new podium slab clears the modeled WCE coach roofs.
+  Preserve the vaulted passage and brass rails; adjust jamb and sconce heights.
+- Continue into an L-shaped raised terrace with paving joints, parapets,
+  circular tree planters, reflecting pool and a walkable approach to 200
+  Granville. The obsolete return stair onto the tracks has been removed;
+  return to Cordova through the station. The tower/lobby itself is scenic.
+- Reposition the existing single Granville landmark to the structural
+  reference point (not the old address pin), orient to the station frame,
+  add a full 28-storey concrete-and-glass grid, modern glazed entrance and
+  canopy, number sign and rooftop harbour-control volume. No legacy tenant
+  branding or exact lease claims. Dimensions, approach shape, landscaping,
+  support structures and heights are approximate game geometry, not survey.
+- Keep the public station, adjoining plaza, and private tower's footprint
+  distinct in walk bounds; prevent a plaza boundary from snapping the
+  player back to Cordova or allowing a shortcut into the train yard.
+- Verify all four modified JavaScript files parse and
+  `node --test __tests__/gastown-waterfront*.test.js` passes 32 tests,
+  including a cross-model world-coordinate avatar clearance test (WCE
+  geometry and coach roofs), plaza height/continuity, tower uniqueness,
+  reference point and blocked private footprint. Manual browser QA remains
+  required: walk up the stairs, continue onto the public plaza, approach the
+  tower, turn around and return down the stairs; check camera and train
+  clearance, glazing, railings and performance.
+
 ## Third playtest: central transit entrance, Starbucks and west stairs
 
 This supersedes the second playtest's shop positions and left-arcade WCE
