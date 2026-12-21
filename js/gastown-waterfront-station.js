@@ -23,7 +23,9 @@
       'https://vanasitwas.wordpress.com/2018/03/29/re-inventing-cpr-waterfront-station/',
       'https://www.seabc.ca/wordpress/files/notable_structures/Vancouver_Notable_Structures_IABSE_SEABC_2017.pdf#page=10',
       'https://www.dtvan.ca/wp-content/uploads/2025/04/DowntownVanPAS_2025_Public_FINAL_REV01.pdf#page=75',
-      'https://assets.cadillacfairview.com/m/2d0439811405d2b7/original/2820-200-Granville-Suite-Sheet.pdf#page=2'
+      'https://assets.cadillacfairview.com/m/2d0439811405d2b7/original/2820-200-Granville-Suite-Sheet.pdf#page=2',
+      'https://vancouver.ca/files/cov/committees/dpb-report-320-granville-dp-2016-00666.pdf#page=9',
+      'https://www.straight.com/news/658516/christina-demarco-what-about-northern-end-granville-street'
     ]
   });
 
@@ -103,7 +105,34 @@
     width:32,depth:30,deckY:WEST_RISE,
     planters:[[-120,-21],[-85,-21],[-120,-38],[-85,-38],[-119,-4]]
   });
+  // The Cordova pedestrian bridge follows the WEST side of Granville,
+  // between the 320 Granville tower and Sinclair Centre. The road rises
+  // toward Hastings to meet the raised promenade, rather than a floating
+  // platform or another staircase. All dimensions are authored game metres.
+  const CORDOVA_BRIDGE=Object.freeze({
+    x1:-91,x2:-85,deckStart:1.4,deckEnd:76,landingEnd:94,
+    landingX1:-97,landingX2:-83,roadStart:32,deckY:WEST_RISE,clearance:0.45
+  });
+  function isCordovaBridgeLocal(x,z){
+    const b=CORDOVA_BRIDGE,e=1e-7;
+    return (x>=b.x1+b.clearance-e&&x<=b.x2-b.clearance+e&&z>=b.deckStart-e&&z<=b.deckEnd+e)
+      || (x>=b.landingX1+0.35-e&&x<=b.landingX2-0.35+e&&z>=b.deckEnd-e&&z<=b.landingEnd-0.35+e);
+  }
+  function isWalkableCordovaBridge(world,point){
+    if(!world||!world.spawn||!point)return false;
+    const {x,z}=localFor(world,point);
+    return isCordovaBridgeLocal(x,z);
+  }
+  function granvillePublicSurfacesFor(world){
+    if(!world||!world.spawn)return [];
+    const b=CORDOVA_BRIDGE;
+    return [
+      [-128,-53.25,-11,2],[-128,-79,-84,-11],
+      [b.x1,b.x2,2,b.deckEnd],[b.landingX1,b.landingX2,b.deckEnd,b.landingEnd]
+    ].map(([x1,x2,z1,z2])=>[[x1,z1],[x2,z1],[x2,z2],[x1,z2]].map(([x,z])=>toWorld(world,x,z)));
+  }
   function isWestExitLandingLocal(x,z){
+    if(isCordovaBridgeLocal(x,z))return true;
     const bridge=x>=-127.5&&x<=-53.05&&z>=-10.5&&z<=1.5;
     const plaza=x>=-127.5&&x<=-79.5&&z>=-83.5&&z<=-10.5;
     if(!bridge&&!plaza)return false;
@@ -909,7 +938,55 @@
         box('Granville Square railing upright',x1+(x2-x1)*t,WEST_RISE+0.75,z1+(z2-z1)*t,0.09,0.8,0.09,iron);
       }
     }
-    guard(-128,2,-53.25,2);guard(-128,-84,-128,2);
+    const b=CORDOVA_BRIDGE;
+    // Open only the actual bridge mouth in the formerly continuous rail.
+    guard(-128,2,b.x1,2);guard(b.x2,2,-53.25,2);guard(-128,-84,-128,2);
+    deck('Cordova pedestrian bridge concrete deck',b.x1,b.x2,2,b.deckEnd);
+    guard(b.x1,2,b.x1,b.deckEnd);guard(b.x2,2,b.x2,b.deckEnd);
+    // The northern part passes OVER Cordova. Supports stand behind each
+    // sidewalk, not in the street or in the pedestrian lane.
+    for(const z of [5,32,51]){
+      box('Cordova pedestrian bridge concrete pier',(b.x1+b.x2)/2,
+        (WEST_RISE-0.52)/2,z,2.8,WEST_RISE-0.52,1.25,plazaEdge);
+    }
+    deck('Granville Street public sidewalk landing',b.landingX1,b.landingX2,b.deckEnd,b.landingEnd);
+    // Preserve the city's uphill approach: a sloping street comes up under
+    // the west-side promenade, meeting it at grade near Hastings.
+    const asphalt=new THREE.MeshStandardMaterial({color:0x343b40,roughness:0.96});
+    function gradeStrip(name,x1,x2,z1,z2,y1,y2,material){
+      const theta=Math.atan2(y1-y2,z2-z1),thickness=0.20;
+      const mesh=box(name,(x1+x2)/2,(y1+y2)/2-thickness/2*Math.cos(theta),
+        (z1+z2)/2-thickness/2*Math.sin(theta),x2-x1,thickness,
+        Math.hypot(z2-z1,y2-y1),material);
+      mesh.rotation.x=theta;
+      return mesh;
+    }
+    // Scenic roadway below/across the bridge, independent of the existing
+    // civic route collision polygons. No teleport or rail-yard access.
+    gradeStrip('West Cordova roadway below pedestrian bridge',-100,0.7,12,30,0,0,asphalt);
+    gradeStrip('West Cordova north sidewalk',-100,-55,7,12,0.12,0.12,plazaStone);
+    gradeStrip('West Cordova south sidewalk',-100,-57.6,30,b.roadStart,0.12,0.12,plazaStone);
+    gradeStrip('Granville Street uphill roadway',-83,-58,b.roadStart,b.deckEnd,0,WEST_RISE-0.14,asphalt);
+    gradeStrip('Granville Street level approach to Hastings',-83,-58,b.deckEnd,98,WEST_RISE-0.14,WEST_RISE-0.14,asphalt);
+    gradeStrip('Granville Street uphill west curb',-83.3,-83,b.roadStart,b.deckEnd,0.12,WEST_RISE,plazaEdge);
+    gradeStrip('Granville Street uphill west-side sidewalk',b.landingX1,-83.3,b.roadStart,b.deckEnd,0.12,WEST_RISE-0.04,plazaStone);
+    gradeStrip('Granville Street uphill east sidewalk',-61,-57.6,b.roadStart,b.deckEnd,0.12,WEST_RISE,plazaStone);
+    gradeStrip('Granville Street east sidewalk toward Hastings',-61,-57.6,b.deckEnd,98,WEST_RISE,WEST_RISE,plazaStone);
+    // Short lane markings convey the street below rather than a blank void.
+    const lanePaint=new THREE.MeshStandardMaterial({color:0xd8bd79,roughness:0.9});
+    for(let z=36;z<b.deckEnd-3;z+=8){
+      const height=(WEST_RISE-0.14)*(z-b.roadStart)/(b.deckEnd-b.roadStart);
+      const dash=box('Granville uphill centre lane dash',-70.5,height+0.025,z,0.12,0.018,3.4,lanePaint);
+      dash.rotation.x=Math.atan2(-(WEST_RISE-0.14),b.deckEnd-b.roadStart);
+    }
+    for(let z=80;z<97;z+=8)box('Granville centre lane dash',-70.5,WEST_RISE-0.12,z,0.12,0.018,3.4,lanePaint);
+    // Sign faces the station so the new exit is easy to discover on foot.
+    const bridgeSign=sign('GRANVILLE ST  /  WEST HASTINGS',-88,WEST_RISE+2.55,2.095,5.6,0.42,'#ffffff','bold 58px Arial, sans-serif');
+    bridgeSign.rotation.y=Math.PI;
+    box('Cordova pedestrian bridge wayfinding fascia',-88,WEST_RISE+2.55,2.17,5.8,0.62,0.12,transitNavy);
+    for(const x of [b.x1+0.12,b.x2-0.12])
+      box('Cordova pedestrian bridge wayfinding post',x,WEST_RISE+1.25,2.2,0.10,2.5,0.10,iron);
+    root.userData.cordovaPedestrianBridge={...b,approximate:true,connects:'Granville Square to Granville Street toward West Hastings'};
     guard(-128,-84,-79,-84);guard(-79,-84,-79,-11);
     guard(-79,-11,-53.25,-11);
     guard(-53.25,-11,-53.25,-7);guard(-53.25,-1,-53.25,2);
@@ -1370,6 +1447,9 @@
   window.GastownWaterfrontStation = Object.freeze({
     reference: REFERENCE,
     granvilleSquare: GRANVILLE,
+    cordovaBridge: CORDOVA_BRIDGE,
+    isWalkableCordovaBridge,
+    granvillePublicSurfacesFor,
     anchorFor,
     toWorld,
     arrivalYaw,

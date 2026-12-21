@@ -4,6 +4,13 @@
  * WebGL, location permission, tracking request or third-party map scripts.
  */
 $gastown_url = home_url( '/gastown-sim/' );
+// Release checklist: update all three fields in each Gastown release PR.
+// Date is Vancouver-local; use the real PR number once GitHub assigns it.
+$gastown_dispatch = array(
+  'date' => '2026-12-20',
+  'pr'   => 0,
+  'line' => 'Built a bridge to Granville. The budget remains suspiciously low.',
+);
 ?>
 <section class="home-gastown-spotlight" aria-labelledby="home-gastown-spotlight-title">
   <div class="home-gastown-spotlight__copy">
@@ -23,6 +30,16 @@ $gastown_url = home_url( '/gastown-sim/' );
       </a>
       <p>Desktop experience · keyboard + mouse</p>
     </div>
+    <aside class="home-gastown-spotlight__dispatch" aria-label="Latest Gastown update">
+      <p class="home-gastown-spotlight__dispatch-meta">
+        <span>FIELD UPDATE</span>
+        <time datetime="<?php echo esc_attr( $gastown_dispatch['date'] ); ?>"><?php echo esc_html( $gastown_dispatch['date'] ); ?></time>
+        <?php if ( $gastown_dispatch['pr'] > 0 ) : ?>
+          <a href="<?php echo esc_url( 'https://github.com/suzyeaston/suzyeastonca/pull/' . (int) $gastown_dispatch['pr'] ); ?>">PR #<?php echo esc_html( (string) $gastown_dispatch['pr'] ); ?></a>
+        <?php endif; ?>
+      </p>
+      <p class="home-gastown-spotlight__dispatch-line"><?php echo esc_html( $gastown_dispatch['line'] ); ?></p>
+    </aside>
   </div>
   <div class="home-gastown-spotlight__visuals">
     <figure class="home-gastown-spotlight__art home-pixel-loop" data-home-motion>
