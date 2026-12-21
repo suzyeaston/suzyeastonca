@@ -159,32 +159,39 @@ test('center rear arcade is wider and leads directly to the live WCE ramp',()=>{
   assert.ok(root.userData.sharedTransitEntrance.includes('SkyTrain and SeaBus signed'));
 });
 
-test('west staircase and exterior return have continuous traversable geometry and correct tread surface heights',()=>{
+test('west staircase leads to a continuous raised Granville Square plaza above the railway',()=>{
   const {root,model}=stationScene();
   const named=n=>root.children.filter(child=>child.name===n);
   const treads=named('Waterfront west stair stone tread');
-  const returning=named('Waterfront west exterior return stair tread');
-  assert.equal(treads.length,18);
-  assert.equal(returning.length,18);
-  for(const n of [...treads,...returning]){
+  assert.equal(treads.length,28);
+  assert.equal(named('Waterfront west exterior return stair tread').length,0,
+    'do not descend from the raised plaza into the WCE yard');
+  for(const n of treads){
     const p=model.toWorld(world,n.position.x,n.position.z);
     const top=n.position.y+n.geometry.args[1]/2;
-    assert.ok(Math.abs(model.surfaceYFor(world,p)-top)<1e-8,'feet match tread surface '+n.position.x+','+n.position.z);
+    assert.ok(Math.abs(model.surfaceYFor(world,p)-top)<1e-8,'feet match tread surface '+n.position.x);
   }
-  assert.ok(treads.at(-1).position.y+treads.at(-1).geometry.args[1]/2>2.5);
-  for(let x=-18;x>=-55;x-=0.1){
+  const plaza=model.granvilleSquare;
+  assert.ok(plaza.deckY>4.4,'clear the animated WCE roof below');
+  for(let x=-18;x>=-95;x-=0.1){
     const p=model.toWorld(world,x,-4);
     assert.ok(model.isWalkableInterior(world,p)||model.isWalkableForecourt(world,p),'west exit open at '+x);
   }
-  for(let z=-4;z<=9;z+=0.1){
-    const p=model.toWorld(world,-54.5,z);
-    assert.ok(model.isWalkableForecourt(world,p),'exit links back to public forecourt at '+z);
+  for(let z=-4;z>=plaza.z+plaza.depth/2+0.5;z-=0.1){
+    const p=model.toWorld(world,plaza.x,z);
+    assert.ok(model.isWalkableWestExitLanding(world,p),'public tower approach at '+z);
+    assert.equal(model.surfaceYFor(world,p),plaza.deckY);
   }
+  for(const n of [...named('Granville Square raised station approach'),...named('Granville Square public plaza podium')]){
+    assert.ok(Math.abs(n.position.y+n.geometry.args[1]/2-plaza.deckY)<1e-8);
+  }
+  assert.equal(model.isWalkableWestExitLanding(world,model.toWorld(world,plaza.x,plaza.z)),false,'private tower blocked');
+  assert.equal(model.isWalkableWestExitLanding(world,model.toWorld(world,-129,-4)),false,'parapet bounds');
+  assert.equal(model.isWalkableWestExitLanding(world,model.toWorld(world,-120,-21)),false,'planter collision');
   assert.equal(model.isWalkableInterior(world,model.toWorld(world,-35,-12)),false);
-  assert.equal(model.isWalkableWestExitLanding(world,model.toWorld(world,-58,-4)),false);
   assert.ok(named('Waterfront west wing continuous plaster barrel vault').length===1);
   assert.ok(named('Waterfront west wing cream passage arch').length>=5);
-  assert.ok(named('WEST EXIT  /  STAIRS').length===1);
+  assert.ok(named('GRANVILLE SQUARE  /  WEST EXIT').length===1);
   assert.ok(root.userData.westStairExitPlayable);
   assert.equal(root.userData.westStairExitSurveyed,false);
   const roof=named('Waterfront west wing plaster vault backing')[0];
@@ -243,11 +250,12 @@ test('WCE canopy and blue banner no longer slice through heritage hall',()=>{
   const root=wceScene();
   const roofs=root.children.filter(n=>n.name==='West Coast Express platform roof canopy'
     || n.name==='WCE covered west boarding canopy');
-  assert.equal(roofs.length,2,'two disjoint canopies span behind the station');
+  assert.equal(roofs.length,1,'only the separate eastern canopy remains');
   const east=roofs.find(n=>n.name==='West Coast Express platform roof canopy');
   const west=roofs.find(n=>n.name==='WCE covered west boarding canopy');
   assert.ok(east.position.x-east.geometry.args[0]/2>=3);
-  assert.ok(west.position.x+west.geometry.args[0]/2<=-35);
+  assert.equal(west,undefined);
+  assert.ok(root.children.filter(n=>n.name==='Waterfront platform maroon canopy post').every(n=>n.position.x>=3));
   const sign=root.children.find(n=>n.name==='WEST COAST EXPRESS · WATERFRONT');
   assert.ok(sign && sign.position.x>=20,
     'the giant blue sign moved behind the station, outside the concourse');
@@ -255,4 +263,72 @@ test('WCE canopy and blue banner no longer slice through heritage hall',()=>{
   assert.ok(platform.geometry.args[0]>=110,
     'the below-grade stopped train retains its boarding apron');
   assert.ok(root.userData.canopyDoesNotIntersectHeritageHall);
+});
+
+
+// The prior station-only test missed the clipping because the canopy came
+// from another independently positioned model. Sample actual railway box
+// geometry in the civic frame at avatar feet, torso, and head along the
+// combined station and plaza route, including the animated train.
+test('integrated west stairs and plaza never intersect WCE roof, supports or train',()=>{
+  const {root,model}=stationScene(),wce=wceScene();
+  const boxes=wce.children.filter(n=>n.geometry&&n.geometry.args.length===3);
+  const obstacles=boxes.map(n=>({n,x:n.position.x+wce.position.x,
+    y:n.position.y+wce.position.y,z:n.position.z+wce.position.z}));
+  for(const vehicle of wce.userData.trainMotion.vehicles){
+    for(const n of vehicle.children.filter(n=>n.geometry&&n.geometry.args.length===3)){
+      obstacles.push({n,x:n.position.x+vehicle.position.x,
+        y:n.position.y+vehicle.position.y+wce.position.y,z:n.position.z+vehicle.position.z});
+    }
+  }
+  const check=(x,z)=>{
+    const p=model.toWorld(world,x,z),floor=model.surfaceYFor(world,p);
+    for(const h of [0.12,0.7,1.2,1.8,2.1]){
+      for(const o of obstacles){
+        const [w,height,d]=o.n.geometry.args,angle=o.n.rotation.y||0;
+        const dx=p.x-o.x,dz=p.z-o.z;
+        const lx=dx*Math.cos(angle)-dz*Math.sin(angle);
+        const lz=dx*Math.sin(angle)+dz*Math.cos(angle);
+        assert.ok(Math.abs(lx)>w/2||Math.abs(lz)>d/2||Math.abs(floor+h-o.y)>height/2,
+          'WCE '+o.n.name+' intersects west walk at local '+x+','+z+' height '+h);
+      }
+    }
+  };
+  for(let x=-23;x>=-95;x-=0.25)for(const z of [-5.9,-4,-2.1])check(x,z);
+  for(let z=-4;z>=-48.5;z-=0.25)check(model.granvilleSquare.x,z);
+  const deck=root.children.find(n=>n.name==='Granville Square raised station approach');
+  assert.ok(deck.position.y-deck.geometry.args[1]/2>
+    Math.max(...obstacles.filter(o=>o.n.name.includes('roof')&&o.n.name!=='West Coast Express platform roof canopy').map(o=>o.y+o.n.geometry.args[1]/2)),
+    'deck underside clears the passing coach roof');
+});
+
+test('single Granville Square tower is anchored to the raised terrace, with a 28-floor grid and public entrance',()=>{
+  const {model}=stationScene();
+  const fakeWindow={GastownWaterfrontStation:model,document:{createElement:()=>({getContext:()=>({
+    fillRect(){},clearRect(){},fillText(){}
+  })})}};
+  new Function('window',read('js/gastown-waterfront-skyline.js'))(fakeWindow);
+  const skyline=fakeWindow.GastownWaterfrontSkyline;
+  const T=three();
+  class Object3D extends T.Group{updateMatrix(){this.matrix={...this.position};}}
+  class InstancedMesh extends T.Mesh{
+    constructor(g,m,count){super(g,m);this.count=count;this.instances=[];this.instanceMatrix={needsUpdate:false};}
+    setMatrixAt(i,matrix){this.instances[i]=matrix;}
+  }
+  T.Object3D=Object3D;T.InstancedMesh=InstancedMesh;
+  const root=skyline.create(T,world);
+  const towers=root.children.filter(n=>n.userData.landmarkId==='granville-square-200');
+  assert.equal(towers.length,1,'avoid duplicate towers');
+  const tower=towers[0],ref=skyline.LANDMARKS[0];
+  const projected=skyline.project(world,ref);
+  assert.ok(Math.hypot(tower.position.x-projected.x,tower.position.z-projected.z)<0.05,'matches referenced geographic point');
+  assert.equal(tower.userData.entryElevation,model.granvilleSquare.deckY);
+  assert.equal(tower.userData.officeStoreys,28);
+  assert.equal(tower.userData.plazaConnected,true);
+  assert.equal(tower.children.filter(n=>n.name==='Granville Square front concrete floor spandrel').length,1);
+  assert.equal(tower.children.find(n=>n.name==='Granville Square front concrete floor spandrel').count,58);
+  assert.equal(tower.children.find(n=>n.name==='Granville Square side concrete grid pier').count,18);
+  assert.ok(tower.children.some(n=>n.name==='200 GRANVILLE entrance sign'));
+  assert.ok(tower.children.some(n=>n.name==='Granville Square harbour air-control room'));
+  assert.ok(tower.children.some(n=>n.name==='200 Granville glazed canopy'));
 });
