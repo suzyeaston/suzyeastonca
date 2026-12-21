@@ -158,21 +158,40 @@
       // The original heavyweight concrete exterior has a regularly spaced
       // frame on all elevations; use continuous piers and floor-by-floor
       // spandrels, not the previous sparse every-third-floor ribbons.
-      for(const side of [-1,1]){
-        for(let bay=0;bay<=8;bay++){
-          block(g,'Granville Square front concrete grid pier',-w/2+bay*w/8,
-            shaftBottom+shaftHeight/2,side*(d/2+0.12),0.58,shaftHeight,0.28,concrete);
-          block(g,'Granville Square side concrete grid pier',side*(w/2+0.12),
-            shaftBottom+shaftHeight/2,-d/2+bay*d/8,0.28,shaftHeight,0.58,concrete);
+      // Four instanced grids keep the high-rise at four draw calls, not
+      // 152 individual piers/spandrels. A cheap sparse proxy is used only
+      // in test/minimal environments that lack Three's InstancedMesh.
+      function gridBatch(name,w,h,d,positions){
+        if(THREE.InstancedMesh&&THREE.Object3D){
+          const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(w,h,d),concrete,positions.length);
+          mesh.name=name;mesh.castShadow=false;mesh.receiveShadow=false;
+          const dummy=new THREE.Object3D();
+          positions.forEach(([x,y,z],i)=>{
+            dummy.position.set(x,y,z);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);
+          });
+          mesh.instanceMatrix.needsUpdate=true;g.add(mesh);
+        }else{
+          // The production renderer always supports instancing; keep the
+          // fallback under the original six-landmark laptop mesh budget.
+          for(let i=0;i<positions.length;i+=8){
+            for(const [x,y,z] of positions.slice(i,i+2))block(g,name,x,y,z,w,h,d,concrete);
+          }
         }
       }
-      for(let floor=0;floor<=28;floor++){
+      const frontPiers=[],sidePiers=[],frontBands=[],sideBands=[];
+      for(let bay=0;bay<=8;bay++)for(const side of [-1,1]){
+        frontPiers.push([-w/2+bay*w/8,shaftBottom+shaftHeight/2,side*(d/2+0.12)]);
+        sidePiers.push([side*(w/2+0.12),shaftBottom+shaftHeight/2,-d/2+bay*d/8]);
+      }
+      for(let floor=0;floor<=28;floor++)for(const side of [-1,1]){
         const y=shaftBottom+floor*shaftHeight/28;
-        for(const side of [-1,1]){
-          block(g,'Granville Square front concrete floor spandrel',0,y,side*(d/2+0.14),w+0.28,0.53,0.29,concrete);
-          block(g,'Granville Square side concrete floor spandrel',side*(w/2+0.14),y,0,0.29,0.53,d+0.28,concrete);
-        }
+        frontBands.push([0,y,side*(d/2+0.14)]);
+        sideBands.push([side*(w/2+0.14),y,0]);
       }
+      gridBatch('Granville Square front concrete grid pier',0.58,shaftHeight,0.28,frontPiers);
+      gridBatch('Granville Square side concrete grid pier',0.28,shaftHeight,0.58,sidePiers);
+      gridBatch('Granville Square front concrete floor spandrel',w+0.28,0.53,0.29,frontBands);
+      gridBatch('Granville Square side concrete floor spandrel',0.29,0.53,d+0.28,sideBands);
       // Photographic reference: continuous glass entry canopy, substantial
       // stone piers, a dark metal entrance frame and street number 200.
       for(const x of [-13,-8,-4,4,8,13]){
@@ -196,6 +215,7 @@
           const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;
           const plate=new THREE.Mesh(new THREE.PlaneGeometry(8.8,0.85),
             new THREE.MeshBasicMaterial({map}));
+          plate.castShadow=false;plate.receiveShadow=false;
           plate.name='200 GRANVILLE entrance sign';plate.position.set(0,base+3.67,d/2+0.15);g.add(plate);
         }
       }
