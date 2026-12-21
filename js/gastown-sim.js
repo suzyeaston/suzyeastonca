@@ -6181,9 +6181,15 @@
     if (minimapContextEl) {
       const insideHeritage = state.world && stationModel && stationModel.isWalkableInterior &&
         stationModel.isWalkableInterior(state.world,{x:player.position.x,z:player.position.z});
+      const onGranville = state.world && stationModel && stationModel.isWalkableWestExitLanding &&
+        stationModel.isWalkableWestExitLanding(state.world,player.position);
+      const onBridge = onGranville && stationModel.isWalkableCordovaBridge &&
+        stationModel.isWalkableCordovaBridge(state.world,player.position);
       minimapContextEl.textContent = insideHeritage
         ? 'Inside Waterfront Station · ' + facing
-        : 'Facing ' + facing + (nearest ? ' · ' + nearest.text : area ? ' · ' + area.label : '');
+        : onGranville
+          ? (onBridge ? 'Granville Street pedestrian connection' : 'Granville Square') + ' · ' + facing
+          : 'Facing ' + facing + (nearest ? ' · ' + nearest.text : area ? ' · ' + area.label : '');
     }
     if (minimapModeStatusEl) {
       const isHeadingUp = minimapState.mode === 'heading-up';
@@ -6452,6 +6458,9 @@
     }
     if (state.world.zones && Array.isArray(state.world.zones.sidewalk)) {
       state.world.zones.sidewalk.forEach((zone) => (zone.polygon || []).forEach(collectPoint));
+    }
+    if(stationModel && stationModel.granvillePublicSurfacesFor){
+      stationModel.granvillePublicSurfacesFor(state.world).forEach(polygon=>polygon.forEach(collectPoint));
     }
     if (Array.isArray(state.world.buildings)) {
       state.world.buildings.forEach((building) => {
