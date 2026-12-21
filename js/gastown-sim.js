@@ -1693,7 +1693,7 @@
     state.nearStationSideDoor=false;
     state.nearStationParkingExit=false;
     applyStreetCameraPose();
-    setStatus('Station East surface parking (illustrative passage transition). Rogue remains inside to the right of the arch.');
+    setStatus('Station East surface parking (illustrative passage transition).');
     return true;
   }
 
@@ -1710,7 +1710,7 @@
         if (interactWithStationParkingExit(false)) return;
       }
       if(d<6.5 && !state.nearStationParkingExit) {
-        setStatus('Left heritage arch: illustrated Station East lot exit. Walk into passage or press E. Rogue is to the right.');
+        setStatus('Left heritage arch: illustrated Station East lot exit. Walk into passage or press E.');
       }
       state.nearStationParkingExit=d<6.5;
     }
@@ -5987,13 +5987,15 @@
     const outside = (state.world && state.world.bounds &&
       typeof state.world.bounds.floorY === 'number') ? state.world.bounds.floorY : 0;
     const here = point || { x:player.position.x, z:player.position.z };
-    // Match the visual sloped passage and slightly lower WCE boarding surface.
+    // Match the visual WCE ramp and both flights of the western stair exit.
     // All other public streets, including the raised Station East parking lot,
     // keep their existing authored heights.
     if (state.world && stationModel && stationModel.surfaceYFor &&
         (stationModel.isWalkableInterior(state.world,here) ||
           (stationModel.isWalkableWestCoastExpress &&
-            stationModel.isWalkableWestCoastExpress(state.world,here)))) {
+            stationModel.isWalkableWestCoastExpress(state.world,here)) ||
+          (stationModel.isWalkableWestExitLanding &&
+            stationModel.isWalkableWestExitLanding(state.world,here)))) {
       return stationModel.surfaceYFor(state.world,here);
     }
     return outside;
@@ -6218,7 +6220,7 @@
       if (routeSegmentEl) routeSegmentEl.textContent='Waterfront Station interior';
       if (minimapLandmarkEl) {
         minimapLandmarkEl.textContent=
-          'Historic concourse · left arcade to Station East (illustrative) · Rogue right';
+          'Historic concourse · central transit arch · west stairs · east corridor';
       }
       updateMinimapContext();
       return;
