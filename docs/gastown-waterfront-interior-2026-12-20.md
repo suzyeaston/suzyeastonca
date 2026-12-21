@@ -1,5 +1,35 @@
 # Waterfront Station: concourse photo QA, December 20, 2026
 
+## Second playtest: Station East corridor correction
+
+Suzy's follow-up screenshots showed Rogue to the left of the corridor mouth,
+the customer service centre still in the main hall, and a dark, blocky
+connector with visible brick above the ceiling and gaps beside the floor.
+
+### Evidence and authored orientation
+
+- [5050 Travelog, Waterfront Station photographs in lens review](https://www.5050travelog.com/camera-and-lens-reviews/sigma-17-40mm-f18-dc-art-review-fujifilm): the interior corridor image shows a high curved ceiling, repeating arches, polished floor, wall-mounted lights, restaurant signage and a bright termination.
+- [TransLink, photos of the Customer Service Centre](https://buzzer.translink.ca/2022/09/photos-translink-customer-service-centre-waterfront-station/): contemporary glazed service frontage and counter appearance; this source does not supply a measured corridor plan.
+- [Waterfront Station visitor photographs](https://www.tripadvisor.co.uk/Attraction_Review-g154943-d10117951-Reviews-Waterfront_Station-Vancouver_British_Columbia.html): timber-framed Rogue frontage and warm restaurant lighting.
+- The user's on-site familiarity is the controlling source for **which side of the corridor** the shops belong on, superseding the earlier interpretation below. Facing from the main hall toward the Station East side entrance (local +X), Rogue now sits at x=29.8 on the right (+Z), and customer service at x=43.7 on the left (-Z). These are scene coordinates, not published building measurements. Starbucks remains in the previously accepted hall bay.
+
+### Changes
+
+- Replace the low rectangular liner and clipped torus arches with a continuous cream plaster barrel vault, spaced transverse ribs, spring-line and dado moldings, warm sconces, and a genuinely open curved hall portal. The brick header underside is above the vault backing.
+- Extend the terrazzo walkway to the walls, add subtle joints and perimeter inlay, and meet the existing exterior landing without overlapping floor faces.
+- Build one continuous timber-and-glass Rogue frontage with amber dining cues and one clearly signed modern blue-and-white customer service frontage farther along the opposite wall. Remove the previous duplicate/misplaced shopfronts, reinstate the main hall windows, and restore the vacated bay as neutral glazed joinery.
+- Preserve the existing traversable public corridor, rear exit, WCE transition, exterior footprint and geographic anchor. Storefronts remain shallow non-enterable scenic geometry, not fully modeled commercial interiors or a survey.
+
+### Verification
+
+- `node --check js/gastown-waterfront-station.js`
+- `node --test __tests__/gastown-waterfront*.test.js`: 28 passing tests, including direction, sign count/facing, vault/header separation, full-width floor, exterior join and walkability.
+- Real Three.js r160 scene assembly using an external temporary test harness: 645 sampled rays, all passed after excluding intentional architectural footings on the outer edges from floor-surface failures. Verified no exposed brick above the sampled passage, covered floor, direct sightlines to both shop signs, and unobstructed central lane sightlines. This is a geometry check, not a rendered walkthrough.
+- Manual QA after merge/deploy: enter the corridor from the main hall; verify Rogue on the right and customer service farther down on the left; look up at the arches; turn back toward the heritage hall; exit and return without clipping. Confirm normal lighting, third-person camera clearance and performance on the Mac. No exact dimensions, lighting fixtures or shop furnishings have been verified by a survey. No reference photographs are embedded in the scene.
+
+## First playtest (historical; retail orientation superseded above)
+
+
 Suzy's simulator captures show an exposed masonry ceiling, isolated cream wall panels over red brick, oversize black display blocks and Starbucks on the same sidewall as Rogue. This follow-up replaces the conflicting interior layers rather than adding another layer of decoration.
 
 ## Reference and orientation
