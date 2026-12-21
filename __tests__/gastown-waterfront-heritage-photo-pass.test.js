@@ -309,7 +309,14 @@ test('single Granville Square tower is anchored to the raised terrace, with a 28
   })})}};
   new Function('window',read('js/gastown-waterfront-skyline.js'))(fakeWindow);
   const skyline=fakeWindow.GastownWaterfrontSkyline;
-  const root=skyline.create(three(),world);
+  const T=three();
+  class Object3D extends T.Group{updateMatrix(){this.matrix={...this.position};}}
+  class InstancedMesh extends T.Mesh{
+    constructor(g,m,count){super(g,m);this.count=count;this.instances=[];this.instanceMatrix={needsUpdate:false};}
+    setMatrixAt(i,matrix){this.instances[i]=matrix;}
+  }
+  T.Object3D=Object3D;T.InstancedMesh=InstancedMesh;
+  const root=skyline.create(T,world);
   const towers=root.children.filter(n=>n.userData.landmarkId==='granville-square-200');
   assert.equal(towers.length,1,'avoid duplicate towers');
   const tower=towers[0],ref=skyline.LANDMARKS[0];
@@ -318,7 +325,9 @@ test('single Granville Square tower is anchored to the raised terrace, with a 28
   assert.equal(tower.userData.entryElevation,model.granvilleSquare.deckY);
   assert.equal(tower.userData.officeStoreys,28);
   assert.equal(tower.userData.plazaConnected,true);
-  assert.equal(tower.children.filter(n=>n.name==='Granville Square front concrete floor spandrel').length,58);
+  assert.equal(tower.children.filter(n=>n.name==='Granville Square front concrete floor spandrel').length,1);
+  assert.equal(tower.children.find(n=>n.name==='Granville Square front concrete floor spandrel').count,58);
+  assert.equal(tower.children.find(n=>n.name==='Granville Square side concrete grid pier').count,18);
   assert.ok(tower.children.some(n=>n.name==='200 GRANVILLE entrance sign'));
   assert.ok(tower.children.some(n=>n.name==='Granville Square harbour air-control room'));
   assert.ok(tower.children.some(n=>n.name==='200 Granville glazed canopy'));
