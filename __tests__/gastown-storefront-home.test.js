@@ -79,3 +79,34 @@ test('Home front page features the playable simulation above small project previ
   assert.match(css, /@media \(max-width: 520px\)/);
   assert.ok(manifest.includes('"parts/home-gastown-spotlight.php"'));
 });
+
+test('Gastown portal owns a readable dark palette instead of conflicting bright backgrounds',()=>{
+  const feature=read('assets/css/home-feature-previews.css');
+  const radar=read('assets/css/home-yvr-radar-deck.css');
+  const portal=feature.match(/#homepage-content \.home-gastown-spotlight__play \{([^}]+)\}/)[1];
+  assert.match(portal,/background: linear-gradient\(110deg, #143c50, #241b3e 68%, #12172a\)/);
+  assert.match(portal,/width: 100%/);
+  assert.doesNotMatch(radar,/\.home-gastown-spotlight__play/);
+  const L=h=>{
+    const a=h.match(/../g).map(x=>parseInt(x,16)/255).map(v=>v<=0.04045?v/12.92:((v+0.055)/1.055)**2.4);
+    return .2126*a[0]+.7152*a[1]+.0722*a[2];
+  };
+  for(const fg of ['d4fff7','efafe8','adfaff','f3abf4']){
+    for(const bg of ['143c50','241b3e','12172a','1b4859','312044','1a2036']){
+      assert.ok((L(fg)+.05)/(L(bg)+.05)>=4.5,fg+' against '+bg);
+    }
+  }
+  assert.match(feature,/\.home-gastown-spotlight__play strong \{[^}]*overflow-wrap: anywhere/s);
+  assert.match(feature,/\.home-gastown-spotlight__play:focus-visible \{[^}]*outline: 3px/s);
+});
+
+test('homepage includes a dated one-line release dispatch and a GitHub PR link',()=>{
+  const spotlight=read('parts/home-gastown-spotlight.php');
+  assert.match(spotlight,/aria-label="Latest Gastown update"/);
+  assert.match(spotlight,/'date' => '\d{4}-\d{2}-\d{2}'/);
+  assert.match(spotlight,/'pr'\s*=>\s*[1-9]\d*/);
+  assert.match(spotlight,/'line' => '[^'\n]+'/);
+  assert.match(spotlight,/https:\/\/github\.com\/suzyeaston\/suzyeastonca\/pull\//);
+  assert.match(spotlight,/<time datetime=/);
+  assert.match(spotlight,/esc_html\( \$gastown_dispatch\['line'\] \)/);
+});

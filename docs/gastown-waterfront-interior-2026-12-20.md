@@ -1,5 +1,45 @@
 # Waterfront Station: concourse photo QA, December 20, 2026
 
+## Fifth playtest: Cordova pedestrian bridge to Granville
+
+The west stair exit now continues from the raised Granville Square podium
+toward the city on the elevated west-side pedestrian walkway. The City of
+Vancouver's [320 Granville development permit report, p. 9](https://vancouver.ca/files/cov/committees/dpb-report-320-granville-dp-2016-00666.pdf#page=9)
+identifies the Cordova bridge and the overpass connection with Sinclair
+Centre. A [2006 waterfront study](https://council.vancouver.ca/20060418/documents/p1.pdf#page=5)
+documents the plaza's original elevated grade; the [2016 street photo
+and description](https://www.straight.com/news/658516/christina-demarco-what-about-northern-end-granville-street)
+places the pedestrian walkway on the west side of Granville Street.
+[2018 street photography](https://viewpointvancouver.ca/2018/12/14/the-1970s-are-coming-down-parkade-division-9/)
+shows the concrete overpass in its urban context.
+
+- Open a six-metre game-scale mouth in the existing plaza parapet. Concrete
+  deck, railings, supports and paving joints cross Cordova with no intervening
+  collision or teleport. The raised pedestrian approach meets a short
+  public sidewalk beside Sinclair Centre as Granville's street grade rises.
+- Draw the adjoining roadway, curbs and uphill street grade as authored
+  context; the wider road network and Hastings beyond this landing are
+  not yet playable. Bridge width, location, railings and grades are
+  illustrative rather than surveyed; no proposal is represented as built.
+- Keep the existing 4.48 m game elevation and private tower exclusion.
+  Show the new public surface on the minimap and identify the walkway in
+  the landmark HUD. Test continuous footing, mouth clearance, edge bounds,
+  grade continuity and preservation of the existing station/WCE routes.
+- Homepage portal has one dark gradient palette with readable mint and
+  pink text in normal, hover and keyboard focus states. No extra requests
+  or scripts for the latest release note.
+
+### Gastown release checklist
+
+Every player-facing Gastown release PR updates the three fields in
+`parts/home-gastown-spotlight.php`: Vancouver-local release date, actual
+GitHub PR number (fill after creation), and one short, wry, concrete line.
+Verify the date and PR hyperlink before merging. The homepage shows only
+the latest dispatch; the PR history preserves older ones. Run the
+Gastown tests and check the portal at desktop and narrow widths. Manual
+playtest: exit west, turn cityward, cross to the Granville sidewalk,
+turn around and return to the concourse, and check the minimap.
+
 ## Fourth playtest: west stair clearance and Granville Square
 
 Suzy's screenshots show a freestanding WCE west boarding roof and its maroon

@@ -601,32 +601,92 @@
   gap: 0.75rem 1rem;
   align-items: center;
 }
+/* Single owner of the portal palette: keep copy readable on every state. */
 #homepage-content .home-gastown-spotlight__play {
-  display: inline-flex;
-  gap: 0.65rem;
+  display: flex;
+  gap: 0.7rem;
   align-items: center;
-  justify-content: center;
-  min-height: 50px;
+  justify-content: flex-start;
+  width: 100%;
+  min-width: 0;
+  min-height: 64px;
   box-sizing: border-box;
   padding: 0.85rem 1.15rem;
-  border: 1px solid #b2f3d7;
+  border: 1px solid #7cd8e8;
   border-radius: 7px;
-  color: #08231f;
-  background: #b2f3d7;
+  color: #d4fff7;
+  background: linear-gradient(110deg, #143c50, #241b3e 68%, #12172a);
+  box-shadow: 3px 3px 0 #352549, inset 0 0 18px #75c4e325;
+  text-align: left;
   text-decoration: none;
   font: 900 0.86rem/1.2 ui-monospace, Menlo, monospace;
   letter-spacing: 0.055em;
-  transition: background-color 150ms ease, transform 150ms ease;
-  white-space: nowrap;
+  transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
 }
-#homepage-content .home-gastown-spotlight__play:hover {
-  color: #071a1a;
-  background: #e6ffea;
-  transform: translateY(-2px);
+#homepage-content .home-gastown-spotlight__play > span {
+  background: transparent;
+  min-width: 0;
 }
+#homepage-content .home-gastown-spotlight__play small {
+  display: block;
+  font: 0.68rem/1.5 "IBM Plex Mono", monospace;
+  color: #efafe8;
+  margin-bottom: 0.35rem;
+  overflow-wrap: anywhere;
+}
+#homepage-content .home-gastown-spotlight__play strong {
+  display: block;
+  font: clamp(0.65rem, 1.15vw, 0.85rem)/1.6 "Press Start 2P", monospace;
+  color: #d4fff7;
+  overflow-wrap: anywhere;
+}
+#homepage-content .home-gastown-spotlight__play .home-world-gate__glyph {
+  color: #adfaff;
+  flex-shrink: 0;
+  font-size: 1.5rem;
+}
+#homepage-content .home-gastown-spotlight__play .home-world-gate__arrow {
+  color: #f3abf4;
+  margin-left: auto;
+  flex-shrink: 0;
+  font-size: 1.2rem;
+}
+#homepage-content .home-gastown-spotlight__play:hover,
+#homepage-content .home-gastown-spotlight__play:focus-visible {
+  color: #d4fff7;
+  background: linear-gradient(110deg, #1b4859, #312044 68%, #1a2036);
+  border-color: #f6a7ec;
+  box-shadow: 0 0 16px #d58bfb66;
+}
+#homepage-content .home-gastown-spotlight__play:hover { transform: translateY(-2px); }
 #homepage-content .home-gastown-spotlight__play:focus-visible {
   outline: 3px solid #f9dc8a;
   outline-offset: 4px;
+}
+#homepage-content .home-gastown-spotlight__dispatch {
+  margin-top: 1rem;
+  padding: 0.7rem 0 0.25rem 0.75rem;
+  border-left: 2px solid #7cd8e8;
+}
+#homepage-content .home-gastown-spotlight__dispatch-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem 0.6rem;
+  margin: 0 0 0.3rem;
+  color: #9db7bd;
+  font: 0.65rem/1.5 ui-monospace, Menlo, monospace;
+}
+#homepage-content .home-gastown-spotlight__dispatch-meta span { color: #8ee8da; font-weight: 700; }
+#homepage-content .home-gastown-spotlight__dispatch-meta a {
+  color: #f9dc8a;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+#homepage-content .home-gastown-spotlight__dispatch-line {
+  margin: 0;
+  color: #e4f2ef;
+  font: 0.87rem/1.5 ui-monospace, Menlo, monospace;
 }
 #homepage-content .home-gastown-spotlight__actions p {
   margin: 0;

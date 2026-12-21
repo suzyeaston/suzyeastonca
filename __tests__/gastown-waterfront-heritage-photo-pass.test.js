@@ -332,3 +332,44 @@ test('single Granville Square tower is anchored to the raised terrace, with a 28
   assert.ok(tower.children.some(n=>n.name==='Granville Square harbour air-control room'));
   assert.ok(tower.children.some(n=>n.name==='200 Granville glazed canopy'));
 });
+
+test('Cordova pedestrian bridge is continuously walkable from the west stair landing to Granville Street',()=>{
+  const {root,model}=stationScene(),b=model.cordovaBridge,x=(b.x1+b.x2)/2;
+  for(let xx=-53.25;xx>=x;xx-=0.1){
+    const p=model.toWorld(world,xx,-4);
+    assert.ok(model.isWalkableForecourt(world,p)||model.isWalkableInterior(world,p));
+    assert.ok(Math.abs(model.surfaceYFor(world,p)-b.deckY)<1e-8);
+  }
+  for(let z=-4;z<b.landingEnd-0.5;z+=0.1){
+    const p=model.toWorld(world,x,z);
+    assert.ok(model.isWalkableForecourt(world,p),'continuous walkway at '+z);
+    assert.equal(model.surfaceYFor(world,p),b.deckY);
+  }
+  for(const z of [5,16,35,70]){
+    for(const xx of [b.x1-0.2,b.x2+0.2]){
+      assert.equal(model.isWalkableForecourt(world,model.toWorld(world,xx,z)),false,'no stepping off the bridge');
+    }
+  }
+  assert.ok(model.isWalkableCordovaBridge(world,model.toWorld(world,b.landingX1+1,b.deckEnd+8)));
+  assert.equal(model.isWalkableForecourt(world,model.toWorld(world,x,b.landingEnd+0.2)),false);
+  const deck=root.children.find(n=>n.name==='Cordova pedestrian bridge concrete deck');
+  const landing=root.children.find(n=>n.name==='Granville Street public sidewalk landing');
+  assert.ok(deck && landing);
+  assert.equal(deck.position.z-deck.geometry.args[2]/2,2);
+  assert.equal(deck.position.z+deck.geometry.args[2]/2,b.deckEnd);
+  assert.equal(landing.position.z-landing.geometry.args[2]/2,b.deckEnd);
+  for(const n of [deck,landing])assert.ok(Math.abs(n.position.y+n.geometry.args[1]/2-b.deckY)<1e-8);
+  // A full-width plaza parapet must never cross the mouth of the bridge.
+  for(const rail of root.children.filter(n=>n.name==='Granville Square parapet and rail' && Math.abs(n.position.z-2)<1e-8 && Math.abs(n.rotation.y||0)<1e-8)){
+    assert.ok(rail.position.x+rail.geometry.args[0]/2<=b.x1+1e-8 ||
+      rail.position.x-rail.geometry.args[0]/2>=b.x2-1e-8,'bridge mouth is unobstructed');
+  }
+  const grade=root.children.find(n=>n.name==='Granville Street uphill roadway');
+  assert.ok(grade.rotation.x<0,'Granville street rises toward Hastings');
+  const topY=grade.position.y+grade.geometry.args[1]/2*Math.cos(grade.rotation.x)
+    -grade.geometry.args[2]/2*Math.sin(grade.rotation.x);
+  assert.ok(Math.abs(topY-(b.deckY-0.14))<1e-8,'road meets the raised sidewalk');
+  assert.equal(model.granvillePublicSurfacesFor(world).length,4);
+  assert.match(read('js/gastown-sim.js'),/stationModel\.granvillePublicSurfacesFor\(state\.world\)/);
+  assert.match(read('js/gastown-sim.js'),/Granville Street pedestrian connection/);
+});

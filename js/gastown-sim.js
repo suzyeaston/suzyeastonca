@@ -6057,7 +6057,7 @@
         stationModel.isWalkableWestExitLanding(state.world, state.lastSafePosition)) {
       player.position.copy(state.lastSafePosition);
       state.velocity.set(0, 0, 0);
-      flashBoundaryStatus('Granville Square: public plaza ends here.');
+      flashBoundaryStatus('Granville Square / Granville Street: public walkway ends here.');
       return;
     }
 
@@ -6181,9 +6181,15 @@
     if (minimapContextEl) {
       const insideHeritage = state.world && stationModel && stationModel.isWalkableInterior &&
         stationModel.isWalkableInterior(state.world,{x:player.position.x,z:player.position.z});
+      const onGranville = state.world && stationModel && stationModel.isWalkableWestExitLanding &&
+        stationModel.isWalkableWestExitLanding(state.world,player.position);
+      const onBridge = onGranville && stationModel.isWalkableCordovaBridge &&
+        stationModel.isWalkableCordovaBridge(state.world,player.position);
       minimapContextEl.textContent = insideHeritage
         ? 'Inside Waterfront Station · ' + facing
-        : 'Facing ' + facing + (nearest ? ' · ' + nearest.text : area ? ' · ' + area.label : '');
+        : onGranville
+          ? (onBridge ? 'Granville Street pedestrian connection' : 'Granville Square') + ' · ' + facing
+          : 'Facing ' + facing + (nearest ? ' · ' + nearest.text : area ? ' · ' + area.label : '');
     }
     if (minimapModeStatusEl) {
       const isHeadingUp = minimapState.mode === 'heading-up';
@@ -6232,6 +6238,17 @@
         minimapLandmarkEl.textContent=
           'Historic concourse · central transit arch · Granville Square stairs · east corridor';
       }
+      updateMinimapContext();
+      return;
+    }
+    if (state.world && stationModel && stationModel.isWalkableWestExitLanding &&
+        stationModel.isWalkableWestExitLanding(state.world,player.position)) {
+      const onBridge=stationModel.isWalkableCordovaBridge &&
+        stationModel.isWalkableCordovaBridge(state.world,player.position);
+      minimapState.nearestGuidance=null;
+      setLandmark(onBridge?'Cordova pedestrian bridge / Granville Street':'Granville Square public plaza');
+      if(routeSegmentEl) routeSegmentEl.textContent=onBridge?'Granville Street pedestrian connection':'Granville Square';
+      if(minimapLandmarkEl) minimapLandmarkEl.textContent='Waterfront west stairs · Granville Street · West Hastings';
       updateMinimapContext();
       return;
     }
@@ -6441,6 +6458,9 @@
     }
     if (state.world.zones && Array.isArray(state.world.zones.sidewalk)) {
       state.world.zones.sidewalk.forEach((zone) => (zone.polygon || []).forEach(collectPoint));
+    }
+    if(stationModel && stationModel.granvillePublicSurfacesFor){
+      stationModel.granvillePublicSurfacesFor(state.world).forEach(polygon=>polygon.forEach(collectPoint));
     }
     if (Array.isArray(state.world.buildings)) {
       state.world.buildings.forEach((building) => {
@@ -6853,6 +6873,11 @@
     }
     if (state.world.parkingLot && Array.isArray(state.world.parkingLot.polygon)) {
       drawPolygon(state.world.parkingLot.polygon, metrics, pad, '#595f62', '#eac36d', 2, view, projectionOptions);
+    }
+
+    if(stationModel && stationModel.granvillePublicSurfacesFor){
+      stationModel.granvillePublicSurfacesFor(state.world).forEach(polygon=>
+        drawPolygon(polygon,metrics,pad,'rgba(106,184,188,0.42)','#9cdde0',1.5,view,projectionOptions));
     }
 
     getCollectibleProps().forEach((prop) => {
