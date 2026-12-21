@@ -5,7 +5,8 @@
  *
  * Latitude/longitude are published address/parcel point anchors; outlines,
  * heights (unless explicitly cited) and ornament are ARTISTIC APPROXIMATIONS.
- * This is *non-collidable scenery* beyond the small walkable Gastown corridor.
+ * Tower meshes are scenic; the station module supplies the walkable raised
+ * Granville Square plaza and excludes the office footprint.
  * Ground north is -Z, east is +X. No extra axis flip.
  */
 (function (window) {
@@ -14,10 +15,10 @@
   const LANDMARKS = Object.freeze([
     Object.freeze({
       id:'granville-square-200', name:'200 Granville Square',
-      address:'200 Granville Street', lat:49.285886, lon:-123.112977,
-      style:'1973 concrete-and-bronze gridded office slab with roof control room',
-      source:'https://localhistory.vpl.ca/link/buildings1036',
-      width:25, depth:23, height:114, scenicOnly:true
+      address:'200 Granville Street', lat:49.28673, lon:-123.11239,
+      style:'1973 concrete grid office tower, raised public plaza and roof harbour control room',
+      source:'https://www.seabc.ca/wordpress/files/notable_structures/Vancouver_Notable_Structures_IABSE_SEABC_2017.pdf#page=10',
+      width:32, depth:30, height:122, scenicOnly:true
     }),
     Object.freeze({
       id:'royal-bank-675', name:'Royal Bank Tower / Six Seven Five',
@@ -134,16 +135,76 @@
       }
     }
 
-    // Vancouver's 1973 30-storey Granville Square: heavy rectilinear grid
-    // and the harbour traffic control/penthouse at the roof, not a glass spike.
+    // Granville Square is the actual destination of the west stairs.
+    // Correct the old address-pin location to the structural guide's tower
+    // point. The station module owns the raised deck and public walk bounds.
     {
-      const g=newLandmark(LANDMARKS[0]),w=25,d=23,h=112;
-      block(g,'200 Granville Square dark bronze office shaft',0,h/2+7,0,w,h,d,bronze);
-      block(g,'200 Granville Square broad plaza podium',0,6,0,29,12,27,granite);
-      officeGrid(g,'Granville Square',w,112,d,granite,bronzeGlass,30);
-      block(g,'Granville Square mechanical rooftop',0,122,0,17,6.4,14,bronze);
-      block(g,'Granville Square harbour air-control room',0,126.6,0,9,3.2,10,paleSilver);
-      block(g,'Granville Square roof line',0,128.3,0,11,0.5,12,granite);
+      const ref=LANDMARKS[0],g=newLandmark(ref),w=ref.width,d=ref.depth;
+      const station=window.GastownWaterfrontStation;
+      const plaza=station&&station.granvilleSquare;
+      const base=plaza?plaza.deckY:4.48;
+      if(plaza&&typeof station.toWorld==='function'){
+        const center=station.toWorld(world,plaza.x,plaza.z);
+        g.position.set(center.x,0,center.z);
+        g.rotation.y=station.anchorFor(world).yaw;
+      }
+      const concrete=mat(0xbcbab2,0.86),glazing=mat(0x42545b,0.28,0.19);
+      const lobbyGlass=mat(0x567078,0.25,0.18),frame=mat(0x424d50,0.48,0.25);
+      const lobbyHeight=5.4,shaftBottom=base+lobbyHeight,shaftHeight=109;
+      const roof=shaftBottom+shaftHeight;
+      block(g,'200 Granville Square podium structure below plaza',0,(base-0.5)/2,0,w,base-0.5,d,concrete);
+      block(g,'200 Granville Square recessed glass lobby',0,base+lobbyHeight/2,0,w-1.2,lobbyHeight,d-1.2,lobbyGlass);
+      block(g,'200 Granville Square dark bronze office shaft',0,shaftBottom+shaftHeight/2,0,w,shaftHeight,d,glazing);
+      // The original heavyweight concrete exterior has a regularly spaced
+      // frame on all elevations; use continuous piers and floor-by-floor
+      // spandrels, not the previous sparse every-third-floor ribbons.
+      for(const side of [-1,1]){
+        for(let bay=0;bay<=8;bay++){
+          block(g,'Granville Square front concrete grid pier',-w/2+bay*w/8,
+            shaftBottom+shaftHeight/2,side*(d/2+0.12),0.58,shaftHeight,0.28,concrete);
+          block(g,'Granville Square side concrete grid pier',side*(w/2+0.12),
+            shaftBottom+shaftHeight/2,-d/2+bay*d/8,0.28,shaftHeight,0.58,concrete);
+        }
+      }
+      for(let floor=0;floor<=28;floor++){
+        const y=shaftBottom+floor*shaftHeight/28;
+        for(const side of [-1,1]){
+          block(g,'Granville Square front concrete floor spandrel',0,y,side*(d/2+0.14),w+0.28,0.53,0.29,concrete);
+          block(g,'Granville Square side concrete floor spandrel',side*(w/2+0.14),y,0,0.29,0.53,d+0.28,concrete);
+        }
+      }
+      // Photographic reference: continuous glass entry canopy, substantial
+      // stone piers, a dark metal entrance frame and street number 200.
+      for(const x of [-13,-8,-4,4,8,13]){
+        block(g,'200 Granville lobby stone pier',x,base+lobbyHeight/2,d/2-0.08,0.7,lobbyHeight,0.8,concrete);
+      }
+      for(const x of [-3,-1,1,3]){
+        block(g,'200 Granville entrance door mullion',x,base+1.52,d/2+0.04,0.075,3.04,0.12,frame);
+      }
+      block(g,'200 Granville entrance lintel',0,base+3.12,d/2+0.04,6.1,0.17,0.12,frame);
+      block(g,'200 Granville glazed canopy',0,base+4.25,d/2+2.0,16,0.20,4.4,lobbyGlass);
+      block(g,'200 Granville canopy metal fascia',0,base+4.25,d/2+4.22,16.2,0.30,0.14,frame);
+      // Original lettering, not an embedded image of the real façade.
+      if(window.document&&window.document.createElement){
+        const canvas=window.document.createElement('canvas');
+        canvas.width=1024;canvas.height=128;
+        const ctx=canvas.getContext('2d');
+        if(ctx){
+          ctx.fillStyle='#263235';ctx.fillRect(0,0,1024,128);
+          ctx.fillStyle='#f4f5f2';ctx.font='bold 80px Arial, sans-serif';
+          ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('200 GRANVILLE',512,64);
+          const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;
+          const plate=new THREE.Mesh(new THREE.PlaneGeometry(8.8,0.85),
+            new THREE.MeshBasicMaterial({map}));
+          plate.name='200 GRANVILLE entrance sign';plate.position.set(0,base+3.67,d/2+0.15);g.add(plate);
+        }
+      }
+      block(g,'Granville Square mechanical rooftop',0,roof+2.1,0,17,4.2,14,concrete);
+      block(g,'Granville Square harbour air-control room',0,roof+5.6,0,9,2.8,10,glazing);
+      block(g,'Granville Square roof line',0,roof+7.24,0,11,0.48,12,concrete);
+      g.userData.plazaConnected=!!plaza;
+      g.userData.officeStoreys=28;
+      g.userData.entryElevation=base;
     }
 
     // The former Royal Bank's receding stone tiers, rather than a monolithic
