@@ -104,7 +104,7 @@ test('homepage includes a dated one-line release dispatch and a GitHub PR link',
   const spotlight=read('parts/home-gastown-spotlight.php');
   assert.match(spotlight,/aria-label="Latest Gastown update"/);
   assert.match(spotlight,/'date' => '\d{4}-\d{2}-\d{2}'/);
-  assert.match(spotlight,/'pr'\s*=>\s*\d+/);
+  assert.match(spotlight,/'pr'\s*=>\s*[1-9]\d*/);
   assert.match(spotlight,/'line' => '[^'\n]+'/);
   assert.match(spotlight,/https:\/\/github\.com\/suzyeaston\/suzyeastonca\/pull\//);
   assert.match(spotlight,/<time datetime=/);
