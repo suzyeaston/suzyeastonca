@@ -112,8 +112,18 @@
       if(item){
         const {group,b}=item;
         const cx=(b.minX+b.maxX)*0.5,cz=(b.minZ+b.maxZ)*0.5;
-        shell(group,'320 Granville glazed public lobby',cx,cz,31,29,12,
-          limestone,blue,3);
+        addBox(group,'320 Granville glazed public lobby',cx,6,cz,29,12,27,glassBase);
+        for(const side of [-1,1]){
+          for(let i=-5;i<=5;i++){
+            addBox(group,'320 Granville lobby front mullion',cx+i*2.55,6,cz+side*13.55,.13,11.6,.16,mullion);
+            addBox(group,'320 Granville lobby side mullion',cx+side*14.55,6,cz+i*2.36,.16,11.6,.13,mullion);
+          }
+          for(const y of [3.2,6.5,9.8]){
+            addBox(group,'320 Granville lobby front transom',cx,y,cz+side*13.55,29,.15,.14,mullion);
+            addBox(group,'320 Granville lobby side transom',cx+side*14.55,y,cz,.14,.15,27,mullion);
+          }
+        }
+        addBox(group,'320 Granville pale lobby canopy',cx,4.2,cz+14.9,29,.23,2.9,paleStone);
         addBox(group,'320 Granville 30 storey tower glass core',cx,62.5,cz,
           22,105,22,glassBase);
         for(let level=0;level<9;level++){

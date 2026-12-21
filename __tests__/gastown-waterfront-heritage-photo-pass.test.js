@@ -383,9 +383,66 @@ test('Cordova pedestrian bridge is continuously walkable from the west stair lan
     -grade.geometry.args[2]/2*Math.sin(grade.rotation.x);
   assert.ok(Math.abs(topY-(b.deckY-0.14))<1e-8,'road meets the raised sidewalk');
   assert.equal(model.granvillePublicSurfacesFor(world).length,5);
-  assert.equal(model.granvilleStreetContextFor(world).roads.length,3);
-  assert.equal(model.granvilleStreetContextFor(world).buildings.length,1);
+  assert.equal(model.granvilleStreetContextFor(world).roads.length,6);
+  assert.equal(model.granvilleStreetContextFor(world).buildings.length,12);
   assert.match(read('js/gastown-sim.js'),/stationModel\.isOnCordovaBridgeSpan/);
   assert.match(read('js/gastown-sim.js'),/stationModel\.granvillePublicSurfacesFor\(state\.world\)/);
   assert.match(read('js/gastown-sim.js'),/Granville Street pedestrian connection/);
+});
+
+
+test('bridge sightlines have continuous street surfaces, west elevation details and distinct contextual blocks',()=>{
+  const {model,root}=stationScene();
+  const child=name=>root.children.find(n=>n.name===name);
+  const road=child('West Cordova roadway below pedestrian bridge');
+  assert.ok(road.position.x-road.geometry.args[0]/2<=-284);
+  assert.ok(child('Granville roadway through Hastings and towards Pender'));
+  assert.ok(child('Howe Street north approach'));
+  assert.ok(child('Burrard Street north approach'));
+  assert.ok(child('Granville Square Cordova retaining fascia'));
+  assert.equal(root.children.filter(n=>n.name==='Waterfront west arched wing glazing').length,4);
+  assert.ok(root.children.filter(n=>n.name==='Waterfront west arched wing glazing').every(n=>n.position.z<-7));
+  for(const label of ['250 Howe','Waterfront Centre / 200 Burrard','Fairmont Waterfront / Canada Place','Bank of Commerce / 698 West Hastings']){
+    assert.ok(child(label+' contextual building'),label);
+  }
+  assert.ok(child('Birks clock ornamental street post'));
+  assert.ok(root.userData.granvilleDistrict.scenicOnly);
+  assert.equal(root.userData.granvilleDistrict.trolleyRoute,10);
+  const route=model.granvilleTrolleyPathFor(world),anchor=model.anchorFor(world);
+  const toLocal=p=>({x:(p.x-anchor.x)*Math.cos(anchor.yaw)-(p.z-anchor.z)*Math.sin(anchor.yaw),
+    z:(p.x-anchor.x)*Math.sin(anchor.yaw)+(p.z-anchor.z)*Math.cos(anchor.yaw)});
+  const start=toLocal(route[0]),end=toLocal(route[route.length-1]);
+  assert.ok(Math.abs(start.x+69)<1e-6 && start.z>230);
+  assert.ok(end.x>80 && end.z>20 && end.z<30);
+  assert.ok(route.every(p=>Number.isFinite(p.y)));
+  const wires=root.children.filter(n=>n.name==='Granville route 10 trolley contact wire');
+  assert.ok(wires.length>=30 && wires.length%2===0);
+  const street=require('../js/gastown-street-life.js');
+  let sawGranville=false,sawCordova=false,sawHidden=false;
+  for(let t=0;t<100;t+=.25){
+    const sample=street.granvilleTrolleySample(route,t);
+    assert.ok(Number.isFinite(sample.yaw)&&Number.isFinite(sample.pitch));
+    const p=toLocal(sample);
+    if(!sample.visible){sawHidden=true;continue;}
+    if(p.z>36){
+      sawGranville=true;assert.ok(Math.abs(p.x+69)<1e-6);
+      assert.ok(sample.y>=.12&&sample.y<=model.cordovaBridge.deckY);
+    }
+    if(p.x>0){sawCordova=true;assert.ok(p.z>20&&p.z<30);}
+  }
+  assert.ok(sawGranville&&sawCordova&&sawHidden);
+  assert.ok(!model.isWalkableForecourt(world,model.toWorld(world,-150,-25)), 'new blockouts are scenery only');
+  assert.equal((read('js/gastown-sim.js').match(/function getFacingLabel\(/g)||[]).length,1);
+});
+test('western WCE approach stays on the harbour side, rather than crossing Cordova',()=>{
+  const {model}=stationScene(),wce=wceScene(),a=model.anchorFor(world);
+  for(const route of wce.userData.routeTracks){
+    for(let i=0;i<route.length-1;i++){
+      for(let t=0;t<=1;t+=.05){
+        const p={x:route[i].x+(route[i+1].x-route[i].x)*t,z:route[i].z+(route[i+1].z-route[i].z)*t};
+        const localZ=(p.x-a.x)*Math.sin(a.yaw)+(p.z-a.z)*Math.cos(a.yaw);
+        assert.ok(localZ<0,'train tracks never cross the Cordova street frontage');
+      }
+    }
+  }
 });

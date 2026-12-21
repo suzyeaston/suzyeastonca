@@ -1,5 +1,65 @@
 # Waterfront Station: concourse photo QA, December 20, 2026
 
+## Seventh playtest: three viewpoints from the Cordova crossing
+
+Suzy's follow-up captures showed tracks visually intruding into the
+station frontage, Cordova ending in the inlet, and Granville ending in
+empty sky beyond Hastings. The existing bridge and west stair walkable
+bounds are deliberately unchanged.
+
+### References
+
+- [TransLink, Waterfront Station Explorer](https://buzzer.translink.ca/2015/03/skytrain-explorer-waterfront-station/):
+  the public west-door connection and pedestrian bridge.
+- [Waterfront Station, photograph from Granville and Cordova](https://transcendwebs.com/2021/01/gingerbread-2020-waterfront-station/):
+  masonry and window rhythm viewed from the west.
+- [Colliers, 250 Howe](https://www.collierscanada.com/en-ca/properties/full-floor-of-recently-renovated-office-space-available-for-sublease/can-3rd-floor-250-howe-street-vancouver-british-columbia-canada/can2010656):
+  office building on the northeast corner of Howe and Cordova.
+- [Cadillac Fairview, Waterfront Centre site plan and building](https://assets.cadillacfairview.com/m/75f86ae30b8c8473/original/Suite-250-200-Burrard-Suite-Sheet.pdf#page=2):
+  the 21-storey 200 Burrard office tower and connection to Fairmont Waterfront.
+- [VPL heritage register, Bank of Commerce](https://localhistory.vpl.ca/link/buildings1123):
+  1908, 698 West Hastings; [Vancouver Heritage Foundation, Birks clock](https://www.heritagesitefinder.ca/location/birks-clock-vancouver-bc):
+  Historic street clock now at the Hastings/Granville corner.
+- [KPF, 320 Granville](https://www.kpf.com/project/320-granville):
+  curved glazed office tower; lobby massing instead of solid gray frontage.
+- [TransLink route 10 timetable and map, effective January 5, 2026](https://infomaps.translink.ca/Public_Timetables/213/tt010.pdf):
+  northbound Granville to Cordova to Richards, with a late-weekend Seymour diversion.
+  Scene traffic is illustrative daytime service, not live vehicle tracking.
+
+### Implementation
+
+- Continue Cordova west through Howe to Burrard, add continuous sidewalks,
+  commercial block foundations and recognizable green-glazed office/hotel
+  massing; continue Granville through Hastings toward Pender with the
+  Bank of Commerce corner and Birks street clock.
+- Add the station's west return ashlar bands, dark arched sash windows,
+  pilasters and a continuous podium retaining face. Move the illustrative
+  WCE west approach to the harbour side of the station so the tracks no
+  longer run into Cordova; preserve eastern boarding access and train animation.
+- Add continuous twin contact wires and span supports, plus two illustrated
+  Route 10 electric trolleybuses traveling northbound up the game-scale
+  alignment and turning east onto Cordova. The existing Route 3 and Water
+  Street traffic remain independent; this is not a timetable or traffic solver.
+- Give 320 Granville a glass lobby and Royal Bank Tower all-elevation
+  stepped stone/window detailing; fix the duplicated compass label function.
+- New street areas beyond the previously walkable bridge/sidewalk remain
+  scenic context, and minimap footprints match the original blockouts.
+  Heights, architectural bays, intersection grades and railway alignments
+  are approximate; the geographic references are not a measured digital twin.
+  All exterior textures are original procedural artwork.
+
+### Verification
+
+- 48 Gastown Node tests: bridge continuity, retained walk bounds, west
+  window clearance, street surface extent, matching context polygons,
+  trolley route/direction/grade/wire geometry, rail approach outside Cordova,
+  existing hall and WCE access. No live WebGL walkthrough in this pass.
+- QA after release: from the bridge face east along Cordova, west toward
+  Howe/Burrard, then south along Granville. Watch the #10 trolleybus turn
+  onto Cordova; check the wire contact on the bend, the station skin,
+  WCE apron, skyline massing, and Mac frame rate. Flag any remaining sightline
+  inaccuracies for a follow-up photo-led pass.
+
 ## Sixth playtest: Cordova span and Sinclair Centre streetwall
 
 The previous model made the raised sidewalk look like a long viaduct
