@@ -29,10 +29,10 @@
     }),
     Object.freeze({
       id:'sinclair-centre', name:'Sinclair Centre former Post Office',
-      address:'757 West Hastings Street', lat:49.285968, lon:-123.113868,
-      style:'1910 Beaux-Arts stone post office and 43m clock tower',
+      address:'757 West Hastings Street', lat:49.2859953285, lon:-123.1139781864,
+      style:'Four interconnected heritage buildings, limestone Federal Building and 1910 Beaux-Arts clock tower',
       source:'https://www.sinclaircentre.com/?page_id=14',
-      width:35, depth:23, height:43, scenicOnly:true
+      width:71, depth:86, height:43, scenicOnly:true
     }),
     Object.freeze({
       id:'hastings-601', name:'601 West Hastings',
@@ -247,27 +247,139 @@
       block(g,'Royal Bank heavy stone entry canopy',0,4.5,11.9,11,0.6,1.8,granite);
     }
 
-    // Sinclair Centre's historic corner post office is four interconnected
-    // low-rise heritage structures, with the characteristic 43m clock tower.
+    // Sinclair Centre fills the entire Cordova/Granville/Hastings/Howe
+    // block. The 1937 Federal Building is the first facade encountered
+    // south of Cordova; the clock is at Hastings, not at the bridge mouth.
+    // City site plan proportions are approximate, not surveyed geometry.
     {
       const g=newLandmark(LANDMARKS[2]);
-      block(g,'Sinclair Centre Beaux-Arts stone post office block',0,11,0,35,22,23,limestone);
-      block(g,'Sinclair Centre projecting stone cornice',0,22.2,0,37,0.6,24.5,sandstone);
-      block(g,'Sinclair Centre recessed mansard roof',0,25.6,0,33,6,21,copper);
-      block(g,'Sinclair Centre interior glass atrium roof',0,29,0,15,1.0,11,blueGlass);
-      for(const side of [-1,1])for(let i=-6;i<=6;i++){
-        block(g,'Sinclair Centre tall heritage window',i*2.45,13,side*11.55,1.35,9,0.06,shadow);
+      const station=window.GastownWaterfrontStation;
+      g.rotation.y=station&&station.anchorFor?station.anchorFor(world).yaw:
+        (world.station&&Number.isFinite(world.station.yaw)?world.station.yaw:-0.7819126536);
+      const ground=-0.25;
+      // Original procedural masonry/glazing: texture the four elevations
+      // rather than making hundreds of separate window meshes.
+      function facade(bays,floors,variant){
+        if(!window.document||!THREE.CanvasTexture)return limestone;
+        const c=window.document.createElement('canvas');c.width=1024;c.height=1024;
+        const ctx=c.getContext('2d');
+        if(!ctx||!ctx.fillRect)return limestone;
+        const W=c.width,H=c.height,dx=W/bays,dy=H/floors;
+        const palette={
+          federal:['#d4cfc2','#b6b3a7','#ebe4d5','#50616a'],
+          post:['#c7b9a6','#9d9283','#e1d4bd','#384f59'],
+          winch:['#d8c7ad','#ad9f8a','#eee0c8','#455b62'],
+          customs:['#bcb4a5','#938b80','#d9d0bd','#405460']
+        }[variant];
+        const rect=(color,x,y,w,h)=>{ctx.fillStyle=color;ctx.fillRect(x,y,w,h);};
+        rect(palette[0],0,0,W,H);
+        for(let row=0;row<Math.ceil(H/25);row++){
+          rect(palette[1],0,row*25,W,1.7);
+          for(let x=(row%2)*46;x<W;x+=92)rect(palette[1],x,row*25,1.3,25);
+        }
+        for(let floor=0;floor<floors;floor++){
+          const base=floor===floors-1,top=floor*dy;
+          if(base)rect(palette[1],0,top+dy*0.06,W,dy*0.93);
+          for(let j=0;j<bays;j++){
+            const ww=dx*(variant==='federal'?0.57:0.59),xx=(j+0.5)*dx-ww/2;
+            const yy=top+dy*(base?0.12:0.19),hh=dy*(base?0.77:0.59);
+            rect(palette[2],xx-5,yy-6,ww+10,hh+11);
+            rect('#827b70',xx-2,yy-2,ww+4,hh+5);
+            if(base&&variant!=='federal'&&ctx.beginPath&&ctx.arc&&ctx.fill){
+              ctx.fillStyle=palette[2];ctx.beginPath();ctx.arc(xx+ww/2,yy+ww/2,ww/2+6,Math.PI,0);ctx.fill();
+              ctx.fillStyle=palette[3];ctx.beginPath();ctx.arc(xx+ww/2,yy+ww/2,ww/2,Math.PI,0);ctx.fill();
+              rect(palette[3],xx,yy+ww/2,ww,Math.max(1,hh-ww/2));
+            }else rect(palette[3],xx,yy,ww,hh);
+            rect('#798d92',xx+3,yy+hh*0.12,Math.max(2,ww*0.15),hh*0.70);
+            rect('#a1aaa4',xx+ww/2-1.3,yy+3,2.6,hh-6);
+            rect('#a1aaa4',xx+2,yy+hh*0.36,ww-4,2.4);
+            rect(palette[2],xx-7,yy+hh+2,ww+14,4);
+          }
+          // Horizontal belt courses and stronger stone base at street level.
+          rect(palette[1],0,top+dy-5,W,3);
+          rect(palette[2],0,top+dy-3,W,3);
+        }
+        if(variant==='federal'||variant==='winch'){
+          for(let j=0;j<=bays;j++){
+            rect(palette[1],j*dx-6,dy*0.13,12,H-dy*1.14);
+            rect(palette[2],j*dx-3,dy*0.13,5,H-dy*1.14);
+          }
+        }
+        const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;
+        if(THREE.LinearMipmapLinearFilter)map.minFilter=THREE.LinearMipmapLinearFilter;
+        return new THREE.MeshStandardMaterial({map,roughness:0.82,metalness:0.02});
       }
-      const tx=12.5,tz=7.4;
-      block(g,'Sinclair Centre post office clock tower shaft',tx,29,tz,8,23,8,sandstone);
-      block(g,'Sinclair Centre belfry cornice',tx,40.4,tz,9.3,0.7,9.3,granite);
-      cylinder(g,'Sinclair Centre historic roof dome',tx,42,tz,3.7,4.7,3.4,copper,12);
+      function building(name,x,z,w,d,h,floors,variant){
+        const side=facade(10,floors,variant),front=facade(8,floors,variant);
+        const core=block(g,'Sinclair Centre '+name+' masonry core',x,ground+h/2,z,w,h,d,
+          [side,side,limestone,limestone,front,front]);
+        core.userData={heritageBuilding:name,storeys:floors,facadeVariant:variant};
+        block(g,'Sinclair Centre '+name+' stone plinth',x,ground+0.6,z,w+0.12,1.2,d+0.12,granite);
+        block(g,'Sinclair Centre '+name+' belt course',x,ground+6.5,z,w+0.28,0.3,d+0.28,sandstone);
+        block(g,'Sinclair Centre '+name+' projecting cornice',x,ground+h-0.2,z,w+0.8,0.7,d+0.8,sandstone);
+        return core;
+      }
+      const east=18.75,west=-18.75,north=-23,south=23,w=33.5,d=40;
+      building('Federal Building',east,north,w,d,31,7,'federal');
+      building('Former Main Post Office',east,south,w,d,28,5,'post');
+      building('Customs Examining Warehouse',west,north,w,d,26,6,'customs');
+      building('Winch Building',west,south,w,d,28,5,'winch');
+      function mansard(name,x,z,h,w,d){
+        const roof=block(g,name,x,h+2.2,z,w,4.4,d,copper);
+        const pos=roof.geometry.attributes&&roof.geometry.attributes.position;
+        if(pos&&pos.getY&&pos.setX&&pos.setZ){
+          for(let i=0;i<pos.count;i++)if(pos.getY(i)>0){
+            pos.setX(i,pos.getX(i)*0.76);pos.setZ(i,pos.getZ(i)*0.76);
+          }
+          pos.needsUpdate=true;roof.geometry.computeVertexNormals();
+        }
+      }
+      mansard('Sinclair Centre post office mansard roof',east,south,27.7,w-0.8,d-0.8);
+      mansard('Sinclair Centre Winch roof',west,south,27.7,w-0.8,d-0.8);
+      block(g,'Sinclair Centre Federal Building roof parapet',east,31.1,north,w-0.5,0.85,d-0.5,limestone);
+      // Glazed cross-shaped atrium connections, including the Granville
+      // entrance between Federal and Main Post Office.
+      block(g,'Sinclair Centre interior north-south glass atrium',0,10,0,4,20,85.8,bronzeGlass);
+      block(g,'Sinclair Centre interior east-west glass atrium',0,10,0,70.8,20,6,bronzeGlass);
+      block(g,'Sinclair Centre interior glass atrium roof',0,20.35,0,70.8,0.7,6,blueGlass);
+      block(g,'Sinclair Centre Granville glazed entrance',35.48,5,0,0.20,9.6,5.7,blueGlass);
+      block(g,'Sinclair Centre Granville stone entrance canopy',35.75,7.1,0,1.0,0.36,6,sandstone);
+      block(g,'Sinclair Centre entrance mullion',35.62,5,0,0.12,9.6,0.12,bronze);
+      // The 43m tower belongs to the Hastings/Granville corner of the
+      // former Post Office. Its four faces have actual dials, not blank discs.
+      const tx=30,tz=36.5,streetElevation=4.48,clockY=streetElevation+34.0;
+      block(g,'Sinclair Centre post office clock tower shaft',tx,(26+streetElevation+39)/2,tz,
+        8.4,streetElevation+39-26,8.4,sandstone);
+      block(g,'Sinclair Centre belfry cornice',tx,streetElevation+39,tz,9.0,0.66,9.0,granite);
+      cylinder(g,'Sinclair Centre historic roof dome',tx,streetElevation+40.1,tz,3.7,4.3,1.8,copper,20);
+      cylinder(g,'Sinclair Centre curved dome crown',tx,streetElevation+41.4,tz,2.4,3.7,1.4,copper,20);
+      cylinder(g,'Sinclair Centre dome cap',tx,streetElevation+42.4,tz,0.8,2.4,0.9,copper,20);
+      let dial=clockFace;
+      if(window.document&&THREE.CanvasTexture){
+        const c=window.document.createElement('canvas');c.width=c.height=256;
+        const ctx=c.getContext('2d');
+        if(ctx&&ctx.beginPath&&ctx.arc&&ctx.stroke&&ctx.moveTo&&ctx.lineTo){
+          ctx.fillStyle='#f0e3c4';ctx.fillRect(0,0,256,256);
+          ctx.strokeStyle='#403a30';ctx.lineWidth=6;ctx.beginPath();ctx.arc(128,128,118,0,Math.PI*2);ctx.stroke();
+          for(let i=0;i<12;i++){
+            const a=i*Math.PI/6;ctx.beginPath();ctx.moveTo(128+98*Math.sin(a),128-98*Math.cos(a));
+            ctx.lineTo(128+112*Math.sin(a),128-112*Math.cos(a));ctx.stroke();
+          }
+          ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(128,128);ctx.lineTo(82,93);
+          ctx.moveTo(128,128);ctx.lineTo(175,63);ctx.stroke();
+          const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;
+          dial=new THREE.MeshStandardMaterial({map,roughness:0.67});
+        }
+      }
       for(const side of [-1,1]){
-        const front=cylinder(g,'Sinclair Centre clock face / Cordova',tx,36,tz+side*4.2,2.4,2.4,0.13,clockFace,24);
+        const front=cylinder(g,'Sinclair Centre clock face / Cordova',tx,clockY,tz+side*4.25,1.83,1.83,0.13,dial,32);
         front.rotation.x=Math.PI/2;
-        const flank=cylinder(g,'Sinclair Centre clock face / Granville',tx+side*4.2,36,tz,2.4,2.4,0.13,clockFace,24);
+        const flank=cylinder(g,'Sinclair Centre clock face / Granville',tx+side*4.25,clockY,tz,1.83,1.83,0.13,dial,32);
         flank.rotation.z=Math.PI/2;
       }
+      g.userData.sinclairBuildings=4;
+      g.userData.blockPlanApproximate=true;
+      g.userData.clockTowerPosition={x:tx,z:tz};
     }
 
     // The 2021 25-storey 601 West Hastings / Waterfront Hub tower rises

@@ -8,8 +8,8 @@ $gastown_url = home_url( '/gastown-sim/' );
 // Date is Vancouver-local; use the real PR number once GitHub assigns it.
 $gastown_dispatch = array(
   'date' => '2026-12-20',
-  'pr'   => 939,
-  'line' => 'Built a bridge to Granville. The budget remains suspiciously low.',
+  'pr'   => 940,
+  'line' => 'Shortened the bridge, grew a heritage block. Vancouver math.',
 );
 ?>
 <section class="home-gastown-spotlight" aria-labelledby="home-gastown-spotlight-title">

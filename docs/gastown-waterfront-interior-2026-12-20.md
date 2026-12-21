@@ -1,5 +1,53 @@
 # Waterfront Station: concourse photo QA, December 20, 2026
 
+## Sixth playtest: Cordova span and Sinclair Centre streetwall
+
+The previous model made the raised sidewalk look like a long viaduct
+through empty space. The pedestrian crossing spans West Cordova only;
+the continuation along the west side of Granville is a raised sidewalk
+against Sinclair Centre, and Granville rises to the Hastings intersection.
+
+- [City of Vancouver, Sinclair Centre heritage site plan (2015)](https://council.vancouver.ca/20150513/documents/cfsc3presentation.pdf#page=4):
+  the full block is four connected heritage buildings, with the 1937 Federal
+  Building at Cordova/Granville, the former Main Post Office and its clock
+  tower at Hastings/Granville, the Winch Building at Hastings/Howe and the
+  Customs Examining Warehouse at Cordova/Howe. The glazed atrium connects them.
+- [City of Vancouver, Granville extension study](https://bids.vancouver.ca/bidopp/RFP/documents/Appendix6-GranvilleExtensionREPORT.pdf#page=4):
+  the existing raised sidewalk on the west side of Granville and the street's
+  rising grade. The proposal in this historical report is not represented as built.
+- [Sinclair Centre history](https://www.sinclaircentre.com/?page_id=14):
+  the 1910 post office clock tower and four heritage buildings.
+- The [2016 Granville street views](https://www.straight.com/news/658516/christina-demarco-what-about-northern-end-granville-street)
+  and [2018 overpass photographs](https://viewpointvancouver.ca/2018/12/14/the-1970s-are-coming-down-parkade-division-9/)
+  inform the concrete sidewalk and street context.
+
+In the station's local frame, the bridge is approximately 30 m long, over
+the game-scale 18 m Cordova roadway plus abutments; the separate sidewalk
+continues alongside the streetwall to the Hastings corner. Sidewalk
+retaining wall, uphill roadway, ground fill, crosswalk markings, traffic
+signals and ordinary curbside wayfinding replace the empty gap and overhead
+game gate. A modest corner sidewalk connects to the rising street grade.
+The minimap shows the actual crossing separately from the building-backed
+walk and distinguishes the bridge from Sinclair Centre in the HUD.
+
+Four distinct procedural stone facades, seven Federal Building storeys,
+masonry window rows, cornices, mansard roofs, glass atrium, and a four-faced
+clock with dials replace the single blank box. The clock tower is at the
+Hastings end. Textures are drawn in code (no downloaded photos, no new
+dependencies). The block footprint, individual heights, grades, abutments
+and exact ornament are illustrative estimates grounded in the plan, not
+surveyed or photogrammetric. The street network is scenic; the public
+pedestrian connection to the Hastings corner is walkable.
+
+Verification: 46 passing local Node regression tests, covering the short
+span, continuous footing, rail edge, building exclusion, rising street,
+four heritage quadrants, tower placement, and unchanged WCE/Station
+walkability. Manual browser QA: walk from the west stairs to the Cordova
+span, walk along the Federal Building and atrium toward Hastings, look
+back at the plaza and inspect the street from the bridge. Confirm street
+continuity, clock silhouette, camera clearance and Mac performance.
+No live WebGL screenshot was rendered locally.
+
 ## Fifth playtest: Cordova pedestrian bridge to Granville
 
 The west stair exit now continues from the raised Granville Square podium
