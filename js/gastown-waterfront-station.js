@@ -20,7 +20,10 @@
       'https://srarch.net/projects/waterfront-station-renovation',
       'https://buzzer.translink.ca/?p=69647',
       'https://vancurious.ca/waterfront-station',
-      'https://vanasitwas.wordpress.com/2018/03/29/re-inventing-cpr-waterfront-station/'
+      'https://vanasitwas.wordpress.com/2018/03/29/re-inventing-cpr-waterfront-station/',
+      'https://www.seabc.ca/wordpress/files/notable_structures/Vancouver_Notable_Structures_IABSE_SEABC_2017.pdf#page=10',
+      'https://www.dtvan.ca/wp-content/uploads/2025/04/DowntownVanPAS_2025_Public_FINAL_REV01.pdf#page=75',
+      'https://assets.cadillacfairview.com/m/2d0439811405d2b7/original/2820-200-Granville-Suite-Sheet.pdf#page=2'
     ]
   });
 
@@ -81,10 +84,10 @@
   }
 
   // West-wing staircase has the same authored profile for geometry and feet.
-  // Exterior return steps are a compact game-world connection to the flat
-  // Cordova forecourt, not a surveyed representation of Granville Square.
-  const WEST_STAIR = Object.freeze({startX:-25,tread:0.4,riser:0.16,steps:18,
-    exitX:-53.25,outerReturnZ:-1});
+  // Continue onto the real raised Granville Square podium, with clearance
+  // for the illustrative WCE consist below. The dimensions are game-scale.
+  const WEST_STAIR = Object.freeze({startX:-25,tread:0.4,riser:0.16,steps:28,
+    exitX:-53.25});
   const WEST_RISE=WEST_STAIR.steps*WEST_STAIR.riser;
   function stairCount(distance,ascending=false){
     // At a shared tread edge use the higher surface, matching the solid riser.
@@ -92,8 +95,23 @@
       : Math.ceil(distance/WEST_STAIR.tread-1e-8);
     return Math.max(0,Math.min(WEST_STAIR.steps,count));
   }
+  // The SEABC structural guide gives the tower's landmark point. In the
+  // civic station-local frame this is approximately (-105.33,-64.13).
+  // A continuous L-shaped deck connects the west doorway to the plaza.
+  const GRANVILLE = Object.freeze({
+    lat:49.28673,lon:-123.11239, x:-105.3262,z:-64.135,
+    width:32,depth:30,deckY:WEST_RISE,
+    planters:[[-120,-21],[-85,-21],[-120,-38],[-85,-38],[-119,-4]]
+  });
   function isWestExitLandingLocal(x,z){
-    return x>=-56.85 && x<=(z<=-1?-53.05:-53.5) && z>=-6.15 && z<=8.0;
+    const bridge=x>=-127.5&&x<=-53.05&&z>=-10.5&&z<=1.5;
+    const plaza=x>=-127.5&&x<=-79.5&&z>=-83.5&&z<=-10.5;
+    if(!bridge&&!plaza)return false;
+    // Private tower and landscaping are scenery, not a walk-through shell.
+    if(Math.abs(x-GRANVILLE.x)<=GRANVILLE.width/2+0.4 &&
+      Math.abs(z-GRANVILLE.z)<=GRANVILLE.depth/2+0.4)return false;
+    if(x>=-117.4&&x<=-109.6&&z>=-33.4&&z<=-24.6)return false; // landscaped water feature
+    return !GRANVILLE.planters.some(([px,pz])=>Math.hypot(x-px,z-pz)<2.05);
   }
   function isWalkableWestExitLanding(world,point){
     if(!world||!world.spawn||!point)return false;
@@ -135,7 +153,7 @@
     if (!world || !point) return 0;
     const local = localFor(world, point);
     if (isWestExitLandingLocal(local.x,local.z)) {
-      return WEST_RISE-stairCount(local.z-WEST_STAIR.outerReturnZ)*WEST_STAIR.riser;
+      return WEST_RISE;
     }
     if (local.x<=-18.3 && local.x>=WEST_STAIR.exitX-0.2 && local.z>=-6.15 && local.z<=-1.85) {
       return stairCount(WEST_STAIR.startX-local.x,true)*WEST_STAIR.riser;
@@ -818,7 +836,7 @@
       rib.name='Waterfront west wing cream passage arch';
       rib.position.set(x,westSpring,westZ);rib.rotation.y=Math.PI/2;root.add(rib);
       for(const z of [-6.86,-1.14]){
-        const base=x<upperStart?WEST_RISE:0;
+        const base=stairCount(WEST_STAIR.startX-x,true)*WEST_STAIR.riser;
         box('Waterfront west wing molded jamb',x,(westSpring+base)/2,z,
           0.35,westSpring-base,0.30,entranceIvory);
       }
@@ -834,10 +852,11 @@
         const x=WEST_STAIR.startX-i*WEST_STAIR.tread;
         box('Waterfront west stair brass rail post',x,i*WEST_STAIR.riser+0.48,z,0.09,0.96,0.09,brass);
       }
-      box('Waterfront west elevated landing handrail',-42.5,WEST_RISE+1.02,z,20,0.085,0.085,brass);
+      box('Waterfront west elevated landing handrail',(upperStart+WEST_STAIR.exitX)/2,
+        WEST_RISE+1.02,z,upperStart-WEST_STAIR.exitX,0.085,0.085,brass);
     }
     for(const x of [-23.6,-35.7,-43.7,-50.2]){
-      const y=x<upperStart?WEST_RISE+2.25:2.8;
+      const y=stairCount(WEST_STAIR.startX-x,true)*WEST_STAIR.riser+1.85;
       for(const side of [-1,1]){
         const z=westZ+side*2.64;
         const bulb=new THREE.Mesh(new THREE.SphereGeometry(0.16,12,8),warmLight);
@@ -847,41 +866,75 @@
       }
     }
     box('Waterfront west exit navy sign fascia',-21.1,5.20,westZ,0.14,0.68,4.72,transitNavy);
-    const westSign=sign('WEST EXIT  /  STAIRS',-21.0,5.20,westZ,4.4,0.39,'#ffffff','bold 63px Arial, sans-serif');
+    const westSign=sign('GRANVILLE SQUARE  /  WEST EXIT',-21.0,5.20,westZ,4.4,0.39,'#ffffff','bold 63px Arial, sans-serif');
     westSign.rotation.y=Math.PI/2;
     // Open exterior doors on the elevated end, not an opaque fake window.
     for(const z of [-6.63,-1.37]){
-      box('Waterfront west exit green outer door jamb',-53.16,WEST_RISE+1.70,z,0.20,3.4,0.16,entranceGreen);
+      box('Waterfront west exit green outer door jamb',-53.16,WEST_RISE+1.30,z,0.20,2.6,0.16,entranceGreen);
     }
-    box('Waterfront west exit green door head',-53.16,WEST_RISE+3.38,westZ,0.20,0.16,5.55,entranceGreen);
-    box('Waterfront west exit high glazed transom',-53.15,WEST_RISE+3.82,westZ,
-      0.055,0.71,5.38,entranceGlass);
-    // Raised outdoor landing and compact stair return into the existing
-    // flat game forecourt. This approximates the height change on the actual
-    // west side without claiming to reproduce the adjacent plaza's layout.
-    const outsideX=-55.25;
-    box('Waterfront west elevated exterior exit landing',outsideX,WEST_RISE-0.10,-4,
-      4.0,0.20,6.0,stone);
-    for(let i=0;i<WEST_STAIR.steps;i++){
-      const z=WEST_STAIR.outerReturnZ+(i+0.5)*WEST_STAIR.tread;
-      const y=WEST_RISE-(i+1)*WEST_STAIR.riser;
-      box('Waterfront west exterior return stair tread',outsideX,y/2-0.08,z,
-        4.0,y+0.16,WEST_STAIR.tread,stone);
-    }
-    box('Waterfront west exit street landing',outsideX,0.045,7.1,4.0,0.09,1.8,pavement);
-    for(const x of [-57.16,-53.24]){
-      const rail=box('Waterfront west exterior return rail',x,1.02+WEST_RISE/2,
-        WEST_STAIR.outerReturnZ+WEST_STAIR.steps*WEST_STAIR.tread/2,
-        0.08,0.08,Math.hypot(WEST_STAIR.steps*WEST_STAIR.tread,WEST_RISE),brass);
-      rail.rotation.x=Math.atan2(WEST_RISE,WEST_STAIR.steps*WEST_STAIR.tread);
-      if(x<-56) box('Waterfront west exit landing rail',x,WEST_RISE+1.02,-4,0.08,0.08,6.0,brass);
-      for(let i=0;i<=WEST_STAIR.steps;i+=3){
-        const z=WEST_STAIR.outerReturnZ+i*WEST_STAIR.tread;
-        box('Waterfront west exterior return rail post',x,WEST_RISE-i*WEST_STAIR.riser+0.48,z,0.08,0.96,0.08,brass);
+    box('Waterfront west exit green door head',-53.16,WEST_RISE+2.62,westZ,0.20,0.16,5.55,entranceGreen);
+    box('Waterfront west exit high glazed transom',-53.15,WEST_RISE+3.02,westZ,
+      0.055,0.6,4.5,entranceGlass);
+    // Granville Square was built over railway tracks. Keep the podium
+    // continuous at the top of the flight, not a stair down into the yard.
+    // These two adjoining slabs share an edge and leave the tower approach
+    // open; the separate skyline model owns the single 200 Granville tower.
+    const plazaStone=new THREE.MeshStandardMaterial({color:0xb9b7af,roughness:0.86});
+    const plazaEdge=new THREE.MeshStandardMaterial({color:0x8e9392,roughness:0.77});
+    const planterMat=new THREE.MeshStandardMaterial({color:0xaaa9a2,roughness:0.88});
+    const foliage=new THREE.MeshStandardMaterial({color:0x526d40,roughness:0.94});
+    const deck=(name,x1,x2,z1,z2)=>{
+      box(name,(x1+x2)/2,WEST_RISE-0.26,(z1+z2)/2,x2-x1,0.52,z2-z1,plazaStone);
+      // Fine paving joints instead of a texture stretched over the entire plaza.
+      for(let x=x1+3;x<x2-0.1;x+=3){
+        box('Granville Square paving joint',x,WEST_RISE+0.006,(z1+z2)/2,
+          0.025,0.009,z2-z1-0.08,plazaEdge);
+      }
+      for(let z=z1+3;z<z2-0.1;z+=3){
+        box('Granville Square paving joint',(x1+x2)/2,WEST_RISE+0.007,z,
+          x2-x1-0.08,0.009,0.025,plazaEdge);
+      }
+    };
+    deck('Granville Square raised station approach',-128,-53.25,-11,2);
+    deck('Granville Square public plaza podium',-128,-79,-84,-11);
+    function guard(x1,z1,x2,z2){
+      const length=Math.hypot(x2-x1,z2-z1),mx=(x1+x2)/2,mz=(z1+z2)/2;
+      const yaw=-Math.atan2(z2-z1,x2-x1);
+      for(const [y,h,d,mat] of [[0.24,0.48,0.30,plazaEdge],[1.12,0.08,0.10,iron]]){
+        const beam=box('Granville Square parapet and rail',mx,WEST_RISE+y,mz,length,h,d,mat);
+        beam.rotation.y=yaw;
+      }
+      for(let i=0;i<=Math.ceil(length/3);i++){
+        const t=i/Math.ceil(length/3);
+        box('Granville Square railing upright',x1+(x2-x1)*t,WEST_RISE+0.75,z1+(z2-z1)*t,0.09,0.8,0.09,iron);
       }
     }
-    // No west-end wall across the doorway: the landing continues to daylight.
-    box('Waterfront west exit exterior end safety rail',outsideX,WEST_RISE+1.02,-6.97,4.04,0.08,0.08,brass);
+    guard(-128,2,-53.25,2);guard(-128,-84,-128,2);
+    guard(-128,-84,-79,-84);guard(-79,-84,-79,-11);
+    guard(-79,-11,-53.25,-11);
+    guard(-53.25,-11,-53.25,-7);guard(-53.25,-1,-53.25,2);
+    for(const [x,z] of GRANVILLE.planters){
+      cylinder('Granville Square circular concrete planter',x,WEST_RISE+0.42,z,1.8,1.9,0.84,planterMat,24);
+      cylinder('Granville Square planter soil',x,WEST_RISE+0.85,z,1.63,1.63,0.07,hallDark,20);
+      cylinder('Granville Square young tree trunk',x,WEST_RISE+2.1,z,0.10,0.17,2.6,hallDark,10);
+      const crown=new THREE.Mesh(new THREE.SphereGeometry(1.65,12,8),foliage);
+      crown.name='Granville Square young tree canopy';crown.position.set(x,WEST_RISE+3.7,z);root.add(crown);
+      cylinder('Granville Square circular bench surround',x,WEST_RISE+0.49,z,1.94,1.94,0.13,brass,24);
+    }
+    // A shallow landscaped reflecting pool is a recognizable amenity
+    // in the property brochure. Keep it clear of the main approach.
+    box('Granville Square raised reflecting pool stone basin',-113.5,WEST_RISE+0.28,-29,7.0,0.56,8.0,planterMat);
+    box('Granville Square reflective water surface',-113.5,WEST_RISE+0.57,-29,6.45,0.035,7.45,
+      new THREE.MeshStandardMaterial({color:0x67939a,roughness:0.19,metalness:0.20}));
+    // Podium support is scenic and away from the passenger-track envelope.
+    for(const [x,z] of [[-126,-76],[-81,-76],[-126,-47],[-81,-47],[-126,-14]]){
+      box('Granville Square reinforced concrete podium support',x,(WEST_RISE-2.52)/2,z,1.3,WEST_RISE+1.48,1.3,plazaEdge);
+    }
+    box('Granville Square wayfinding blade',-70,WEST_RISE+1.48,-10.9,5.8,0.62,0.12,transitNavy);
+    sign('200 GRANVILLE  /  PLAZA',-70,WEST_RISE+1.48,-10.82,5.5,0.41,'#ffffff','bold 60px Arial, sans-serif');
+    // The landmark itself is rendered once by GastownWaterfrontSkyline.
+    root.userData.granvilleSquarePlaza={deckY:WEST_RISE,approximate:true,
+      tower:{lat:GRANVILLE.lat,lon:GRANVILLE.lon},returnVia:'Waterfront west stairway'};
     root.userData.westStairExitPlayable=true;
     root.userData.westStairExitSurveyed=false;
     root.userData.sharedTransitEntrance='central arch; existing WCE playable, SkyTrain and SeaBus signed';
@@ -1316,6 +1369,7 @@
 
   window.GastownWaterfrontStation = Object.freeze({
     reference: REFERENCE,
+    granvilleSquare: GRANVILLE,
     anchorFor,
     toWorld,
     arrivalYaw,
