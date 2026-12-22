@@ -3,7 +3,7 @@ title: "Two Solstices and One Wrong Beer"
 slug: two-solstices-one-wrong-beer
 series: "Meanwhile / December 2026"
 status: publish
-published_at: "2026-12-22 01:00:00"
+published_at: "2026-12-22 00:30:00"
 category: "notes / ideas"
 excerpt: "A solstice listening session with uncleweed and winterkeep, Steve Reich, Vancouver's early web scene, and a spectacularly inaccurate beer pairing."
 featured_image: solstice-hair.webp
