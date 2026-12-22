@@ -31,17 +31,17 @@ Wrong brewery, wrong beer, correct general concept of salt. Sorry, Dave lol.
 <div style="display:flex;flex-wrap:wrap;gap:1rem;align-items:flex-start;margin:1.5rem 0">
 <div style="flex:1 1 220px;min-width:0">
 
-<!-- PHOTO: parallel-49-salty-scot.jpg | Blue can of Parallel 49 Salty Scot sea salted caramel Scotch ale beside a glass of beer. | The recommendation: Parallel 49 Salty Scot. Product photo via Untappd. -->
+<!-- PHOTO: parallel-49-salty-scot-can.jpg | Single blue 473 mL can of Parallel 49 Salty Scot sea salted caramel Scotch ale on white. | The recommendation: Parallel 49 Salty Scot. Product photo via Wine and Beyond. -->
 
 </div>
 <div style="flex:1 1 220px;min-width:0">
 
-<!-- PHOTO: steamworks-salted-chocolate-porter.jpg | Two Steamworks Salted Chocolate Porter cans surrounded by chocolate and sea salt. | What I bought: Steamworks Salted Chocolate Porter. Photo: Elise Palmer via The Northwest Beer Guide. -->
+<!-- PHOTO: steamworks-salted-chocolate-porter-can.jpg | Single blue and orange 473 mL can of Steamworks Salted Chocolate Porter on white. | What I bought: Steamworks Salted Chocolate Porter. Product photo via BC Liquor Stores. -->
 
 </div>
 </div>
 
-[Salty Scot photo source](https://untappd.com/b/parallel-49-brewing-company-salty-scot/259380) · [Porter photo source](https://www.northwestbeerguide.com/wbg-2022-data/steamworks-salted-chocolate-porter) · [Steamworks beer info](https://steamworks.com/beer_product/salted-chocolate-porter/)
+[Salty Scot photo source](https://www.wineandbeyond.ca/products/parallel-49-salty-scot-caramel-scotch-ale-473ml-can-1007748) · [Porter photo source](https://www.bcliquorstores.com/product/408705) · [Steamworks beer info](https://steamworks.com/beer_product/salted-chocolate-porter/)
 
 Dinner was $8.49 worth of salmon maki from T&T. My apologies to Japan, although it wasn't bad.
 
