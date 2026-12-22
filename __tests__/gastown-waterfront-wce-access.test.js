@@ -16,49 +16,73 @@ function loadStation() {
   return win.GastownWaterfrontStation;
 }
 
-test('central transit arch leads to the WCE apron without entering the left parking exit or Starbucks',()=>{
+function local(station,x,z,y){
+  const point=station.toWorld(world,x,z);
+  if(y!==undefined)point.y=y;
+  return point;
+}
+test('central fare gates lead to a real three-way paid interchange, not directly onto WCE',()=>{
   const station=loadStation();
-  for(let z=5;z>=-41;z-=0.25){
-    const pt=station.toWorld(world,0,z);
-    assert.equal(station.isWalkableInterior(world,pt),true,'central alternating hall and transit ramp at '+z);
-    assert.equal(station.isAtParkingExit(world,pt),false,'central ramp never triggers the lot handoff');
+  for(let z=5;z>=-40;z-=0.25){
+    const pt=local(station,0,z);
+    assert.equal(station.isWalkableInterior(world,pt),true,'central hall and paid concourse '+z);
+    assert.equal(station.isAtParkingExit(world,pt),false);
+    assert.equal(station.surfaceYFor(world,pt),0);
   }
-  assert.equal(station.isWalkableInterior(world,station.toWorld(world,12,-33)),false,
-    'Starbucks is not a public walking shortcut');
-  assert.equal(station.isWalkableInterior(world,station.toWorld(world,-6,-35.1)),false,
-    'remove behind-shop shortcut; direct central access replaces it');
-  assert.equal(station.isWalkableInterior(world,station.toWorld(world,-12,-34.5)),true,
-    'left parking-exit vestibule remains a distinct route');
-  // The portal ends directly on the covered eastern WCE boarding apron.
-  const exit=station.toWorld(world,0,-41);
-  assert.ok(station.isWalkableWestCoastExpress(world,exit));
-  for(let x=exit.x;x<=30;x+=0.25){
-    assert.ok(station.isWalkableWestCoastExpress(world,{x,z:exit.z}),
-      'platform approach at world x='+x);
+  const t=station.transitInterchange;
+  for(const x of t.gateHousingX)assert.equal(station.isWalkableInterior(world,local(station,x,t.gateZ)),false);
+  for(let i=1;i<t.gateHousingX.length;i++){
+    const x=(t.gateHousingX[i]+t.gateHousingX[i-1])/2;
+    for(const dz of [-0.6,0,0.6])assert.ok(station.isWalkableInterior(world,local(station,x,t.gateZ+dz)));
   }
-  assert.equal(station.isWalkableInterior(world,station.toWorld(world,8,-41)),false,
-    'not allowed to punch through a closed rear wall');
+  assert.equal(station.isWalkableInterior(world,local(station,12,-33)),false);
+  assert.equal(station.isWalkableInterior(world,local(station,-6,-35.1)),false);
+  assert.equal(station.isWalkableInterior(world,local(station,-12,-34.5)),true);
+  assert.equal(station.isWalkableWestCoastExpress(world,local(station,0,-41)),false);
+  assert.equal(station.isWalkableInterior(world,local(station,8,-41)),false);
 });
-
-test('walkability bounds protect track bed, rail yard and heritage building',()=>{
-  const station=loadStation();
-  assert.equal(station.isWalkableWestCoastExpress(world,{x:12,z:-11}),true);
-  assert.equal(station.isWalkableWestCoastExpress(world,{x:12,z:-17}),false);
-  assert.equal(station.isWalkableWestCoastExpress(world,{x:12,z:-5}),false);
-  assert.equal(station.isWalkableWestCoastExpress(world,{x:-27,z:-9}),false,
-    'the western illustrated platform overlaps the heritage shell');
-  assert.equal(station.isWalkableInterior(world,station.toWorld(world,0,-42)),false);
-  assert.equal(station.isWalkableInterior(world,station.toWorld(world,0,10)),false);
+test('all three paths are continuous and traversable in either direction at their authored heights',()=>{
+  const m=loadStation(),t=m.transitInterchange;
+  function walk(points){
+    const samples=points.map(([x,z])=>{
+      const p=local(m,x,z);assert.ok(m.isWalkableInterior(world,p)||m.isWalkableWestCoastExpress(world,p),JSON.stringify(p));
+      p.y=m.surfaceYFor(world,p);return p;
+    });
+    for(let i=1;i<samples.length;i++){
+      assert.ok(m.canMoveTransit(world,samples[i-1],samples[i]),'forward '+i);
+      assert.ok(m.canMoveTransit(world,samples[i],samples[i-1]),'return '+i);
+      assert.ok(Math.abs(samples[i].y-samples[i-1].y)<0.25,'not a teleport '+i);
+    }
+    return samples.at(-1);
+  }
+  const steps=(n,f)=>Array.from({length:n+1},(_,i)=>f(i/n));
+  const wce=walk([...steps(24,f=>[-4*f,t.wceZ]),...steps(40,f=>[-4-3.95*f,t.wceZ-1.4*Math.min(1,3.95*f/3.6)]),[-8.05,t.wceZ-1.4]]);
+  assert.equal(wce.y,-1);
+  assert.ok(m.isWalkableWestCoastExpress(world,wce));
+  const expo=walk([...steps(20,f=>[4*f,t.expoZ]),...steps(150,f=>[4+(t.expoEnd-4-0.35)*f,t.expoZ])]);
+  assert.ok(Math.abs(expo.y+t.expoSteps*t.expoRiser)<1e-8);
+  assert.match(m.transitLabelFor(world,expo),/Expo Line/);
+  const sea=walk([...steps(160,f=>[0,-34+(t.seaEnd+34)*f]),...steps(600,f=>[t.terminalX*f,t.seaEnd+(t.terminalZ-t.seaEnd)*f]).slice(0,-2)]);
+  assert.ok(Math.abs(sea.y-t.seaSteps*t.seaRiser)<1e-8);
+  assert.match(m.transitLabelFor(world,sea),/SeaBus terminal/);
+  assert.ok(Math.hypot(sea.x+43,sea.z+139.4)<1,'overpass actually reaches the scenic terminal');
 });
-
-test('WCE transition follows continuous floor surface rather than teleporting',()=>{
-  const station=loadStation();
-  const sample=z=>station.surfaceYFor(world,station.toWorld(world,0,z));
-  assert.equal(sample(-33),0);
-  assert.ok(sample(-38)<-0.4 && sample(-38)>-0.6);
-  assert.ok(Math.abs(sample(-41)+(6/6.1))<1e-8);
-  assert.equal(station.surfaceYFor(world,{x:12,z:-10}),-1);
-  assert.equal(station.surfaceYFor(world,station.toWorld(world,0,-10)),0);
+test('walkability bounds protect track bed, rail yard, storefronts and both elevated and lower paths',()=>{
+  const m=loadStation(),t=m.transitInterchange;
+  assert.equal(m.isWalkableWestCoastExpress(world,{x:12,z:-11}),true);
+  assert.equal(m.isWalkableWestCoastExpress(world,{x:12,z:-17}),false);
+  assert.equal(m.isWalkableWestCoastExpress(world,{x:12,z:-5}),false);
+  assert.equal(m.isWalkableWestCoastExpress(world,{x:-27,z:-9}),false);
+  assert.equal(m.isWalkableInterior(world,local(m,5,-42)),false);
+  assert.equal(m.isWalkableInterior(world,local(m,0,10)),false);
+  assert.equal(m.isWalkableInterior(world,local(m,t.expoEnd+1,t.expoZ)),false);
+  assert.equal(m.isWalkableInterior(world,local(m,4,-55)),false);
+  assert.equal(m.canMoveTransit(world,local(m,0,-46,m.surfaceYFor(world,local(m,0,-46))),local(m,4,-46,-1)),false);
+  // WCE apron below the approach retains its distinct floor; no jump onto bridge.
+  const under=local(m,0,-46,-1);
+  assert.ok(m.isWalkableWestCoastExpress(world,under));
+  assert.equal(m.surfaceYFor(world,under),-1);
+  assert.ok(m.surfaceYFor(world,local(m,0,-46))>2);
 });
 
 test('interior and platform crowds occupy authored walking regions',()=>{
@@ -84,9 +108,9 @@ test('station geometry and simulator implement the actual platform access',()=>{
     'Waterfront ticket machine enclosure',
     'Waterfront fare gate narrow housing',
     'Waterfront luminous upper concourse glazing',
-    'West Coast Express concourse-to-platform continuous ramp',
-    'WCE access glazed corridor wall',
-    'West Coast Express fare-paid threshold canopy',
+    'West Coast Express diagonal access stair tread',
+    'SeaBus elevated pedestrian bridge deck',
+    'Expo Line descending stair tread',
     'Waterfront shared transit entrance blue fascia',
     'Waterfront west stair stone tread'
   ];

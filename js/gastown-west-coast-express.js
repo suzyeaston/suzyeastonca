@@ -117,9 +117,9 @@
     // Scene geometry has no surveyed platform footprint. The old -77..+37
     // west-to-east canopy cut directly THROUGH the rotated heritage hall:
     // a giant blue WCE sign appeared suspended inside the main concourse.
-    // Stage the visible boarding apron only east of x=3, clear of the
-    // station's rear wall. Tracks and train route remain independent.
-    const apronWest=3,apronEast=78,apronWidth=apronEast-apronWest;
+    // Stage the visible boarding apron only east of x=32, clear of the
+    // new paid interchange, stairs and covered SeaBus bridge. Tracks and train route remain independent.
+    const apronWest=32,apronEast=78,apronWidth=apronEast-apronWest;
     const apronMid=(apronWest+apronEast)/2;
     // Keep the LOWER station platform along the stopped commuter consist;
     // only roof, canopy fascia and signs need to be cut away from the hall.
@@ -132,7 +132,7 @@
     // The raised western wing and Granville Square podium now shelter
     // the west tracks. The old free-standing west canopy crossed the rotated
     // staircase at head height; remove its roof, fascia AND support posts.
-    for(const x of [7,23,40,57,74]){
+    for(const x of [34,47,60,74]){
       for(const z of [-6.7,-13.1]){
         box(THREE,root,'Waterfront platform maroon canopy post',
           x,3.02,z,0.27,5.75,0.27,maroon);
@@ -140,23 +140,23 @@
     }
     box(THREE,root,'Waterfront platform south fascia',apronMid,5.57,-5.8,apronWidth,0.4,0.25,maroon);
     box(THREE,root,'Waterfront platform rail-facing fascia',apronMid,5.57,-14.9,apronWidth,0.4,0.25,maroon);
-    sign(THREE,root,'WEST COAST EXPRESS · WATERFRONT',26,5.05,-5.64,17.5,0.85);
+    sign(THREE,root,'WEST COAST EXPRESS · WATERFRONT',43,5.05,-5.64,17.5,0.85);
     // Visible passenger route from the heritage rear arch lands at the
     // eastern boarding apron near x=6, z=-9 (world coordinates). These are
     // light, authored platform cues, never a shortcut across the tracks.
-    for(const x of [2,8,14,20,26,32]){
+    for(const x of [34,42,50,58,66,74]){
       box(THREE,root,'WCE east platform canopy skylight edge',
         x,5.73,-8.9,0.14,0.10,7.7,steelWeb);
     }
     box(THREE,root,'WCE transfer arrival navy information board',
-      8,3.9,-5.75,12.2,0.94,0.12,navy);
+      43,3.9,-5.75,12.2,0.94,0.12,navy);
     sign(THREE,root,'WATERFRONT / WEST COAST EXPRESS',
-      8,3.9,-5.64,11.7,0.6);
+      43,3.9,-5.64,11.7,0.6);
     box(THREE,root,'WCE transfer accessibility information kiosk',
-      20,1.25,-6.75,1.25,2.5,0.65,blue);
+      35,1.25,-6.75,1.25,2.5,0.65,blue);
     box(THREE,root,'WCE transfer platform information display',
-      20,1.85,-6.40,0.96,0.63,0.08,glass);
-    for(const x of [16,57]){
+      35,1.85,-6.40,0.96,0.63,0.08,glass);
+    for(const x of [42,57]){
       box(THREE,root,'WCE platform bench seat',x,0.92,-7.8,3.25,0.18,0.65,navy);
       for(const leg of [-1.1,1.1]){
         box(THREE,root,'WCE platform bench leg',x+leg,0.56,-7.8,0.14,0.67,0.12,steelWeb);

@@ -584,22 +584,24 @@
 
     const stationWhite=standard(THREE,0xe1e5e3,0.76);
     const glass=standard(THREE,0x5f8494,0.38,0.16);
-    const rust=standard(THREE,0x7b4b42,0.83);
     const terminal=new THREE.Group();
     terminal.name='Waterfront SeaBus south terminal building';
-    terminal.position.set(-43,0,-148);
+    terminal.position.set(-43,4.2,-148);
+    // Passenger approach now reaches the upper departure level; the lower
+    // sheltered pier and ferry remain at their existing water-side grade.
     box(THREE,terminal,'SeaBus terminal white roof',0,6,0,46,1.1,23,stationWhite);
     box(THREE,terminal,'SeaBus terminal glass departure hall',0,3.25,0,41,5.2,17,glass);
-    box(THREE,terminal,'SeaBus terminal sheltered pier',0,0.9,-15,42,1.4,27,stationWhite);
+    box(THREE,terminal,'SeaBus terminal sheltered pier',0,-3.3,-15,42,1.4,27,stationWhite);
     for(const x of [-18,-9,0,9,18]){
       box(THREE,terminal,'SeaBus terminal white roof truss',x,6.6,0,0.35,1,21,stationWhite);
     }
     root.add(terminal);
-    box(THREE,root,'Waterfront Station red elevated transfer walkway',
-      -38,11,-93,78,5,8,rust);
-    for(const x of [-74,-53,-32,-11]){
-      box(THREE,root,'Red bridge open truss bay',x,12,-88.6,1.3,7.1,0.25,rust);
+    // The original scenic red block never connected to the passenger
+    // concourse. A continuous covered overpass is now authored by station.
+    for(const x of [-18,18])for(const z of [-6,6]){
+      box(THREE,terminal,'SeaBus raised terminal foundation pier',x,-2.0,z,1.35,5.0,1.35,stationWhite);
     }
+    root.userData.seaBusTerminalLinkedToStation=true;
     root.userData.hasFreightYard=true;
   }
 

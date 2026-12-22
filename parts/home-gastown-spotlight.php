@@ -7,9 +7,9 @@ $gastown_url = home_url( '/gastown-sim/' );
 // Release checklist: update all three fields in each Gastown release PR.
 // Date is Vancouver-local; use the real PR number once GitHub assigns it.
 $gastown_dispatch = array(
-  'date' => '2026-12-20',
-  'pr'   => 941,
-  'line' => 'Added a trolleybus and removed the ocean from Cordova. Civic progress.',
+  'date' => '2026-12-21',
+  'pr'   => 942,
+  'line' => 'Waterfront has transfers now. Your simulated Compass balance is thriving.',
 );
 ?>
 <section class="home-gastown-spotlight" aria-labelledby="home-gastown-spotlight-title">
