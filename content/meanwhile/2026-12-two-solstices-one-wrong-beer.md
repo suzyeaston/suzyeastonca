@@ -18,7 +18,7 @@ Yesterday morning I took to the internet with a pressing astronomical question.
 
 Dave Olson ([@uncleweed](https://x.com/uncleweed)), who I met through [Kris Krüg](https://kriskrug.co/) this past summer, replied from Japan that he'd released an album with an ambient soundscape sorcerer in the Southern Hemisphere. Two solstices in one.
 
-Somewhere between asking Dave for a beer recommendation, dyeing my hair and wandering over to Steamworks, a Salty Scot became a Salted Chocolate Porter.
+Dave suggested a Salty Scot. I was dyeing my hair when I told him I'd pop by Steamworks. I came home with a Salted Chocolate Porter.
 
 <div style="max-width:480px;margin:1.5rem auto">
 
