@@ -1,5 +1,44 @@
 # Waterfront Station: concourse photo QA, December 20, 2026
 
+## Eighth playtest: paid interchange and the three public routes (December 21)
+
+User QA identified the shared transit entrance incorrectly leading
+straight to the West Coast Express platform without the public transfer
+junction. Use the player's harbour-facing orientation: WCE obliquely
+left, SeaBus forward to its covered overpass, Expo Line sharply right
+and downstairs.
+
+References:
+- [TransLink Waterfront accessible entrance map](https://www.translink.ca/-/media/translink/documents/schedules-and-maps/skytrain-accessible-entrance-maps/waterfront_station_elevator_map.pdf):
+  shared station entrance and separate public access routes.
+- [TransLink WCE Waterfront station map](https://infomaps.translink.ca/system_maps/wce_station_maps/waterfront_station.pdf):
+  public station, railway and SeaBus terminal context.
+- [TransLink Buzzer station explorer](https://buzzer.translink.ca/2015/03/skytrain-explorer-waterfront-station/):
+  historic central arch and station circulation.
+- [SeaBus covered walkway photograph](https://www.flickr.com/photos/time-to-look/51238018266/):
+  reference for the repeated covered pedestrian bridge bays over the railway.
+
+Implementation: six housing assemblies define five clear gate aisles,
+with parked glass wings, Compass readers and status panels. Walk into a
+lit paid concourse; the oblique left stairs descend to the existing WCE
+apron, straight ahead stairs reach a glazed bridge above the railway
+and connect to the existing south SeaBus terminal approach, and right
+stairs lead to a blue-tiled lower Expo entrance. The old disconnected
+decorative bridge is removed, and the WCE canopy is relocated outside
+the transfer paths. Walking heights, minimap surfaces, return routes
+and level transitions share the authored geometry; the lower platform
+remains distinct from the bridge above. Repeated bridge pieces are
+instanced to reduce WebGL draw calls.
+
+The dimensions, bends, stair count, terminal elevation, architectural
+details and fare-gate operation are approximations, not survey or
+accessibility directions. The gates are open in-game for exploration;
+there is no fare collection, live service tracking, ferry boarding or
+complete underground Expo platform yet. The separate Canada Line
+entrance is outside this pass. Verify visual fidelity and camera
+clearance in the deployed browser, especially when turning at the gate
+bank and making the return journey.
+
 ## Seventh playtest: three viewpoints from the Cordova crossing
 
 Suzy's follow-up captures showed tracks visually intruding into the

@@ -5986,8 +5986,9 @@
   function getGroundY(point) {
     const outside = (state.world && state.world.bounds &&
       typeof state.world.bounds.floorY === 'number') ? state.world.bounds.floorY : 0;
-    const here = point || { x:player.position.x, z:player.position.z };
-    // Match the visual WCE ramp, west staircase and raised Granville plaza.
+    const here = point || { x:player.position.x, z:player.position.z,
+      y:state.flight.enabled ? undefined : player.position.y };
+    // Match the transfer stairs, elevated SeaBus walkway, WCE apron and Granville plaza.
     // All other public streets, including the raised Station East parking lot,
     // keep their existing authored heights.
     if (state.world && stationModel && stationModel.surfaceYFor &&
@@ -6019,7 +6020,14 @@
       return;
     }
     const walkBounds = state.world.route.walkBounds;
-    const point = { x: player.position.x, z: player.position.z };
+    const point = { x: player.position.x, y:player.position.y, z: player.position.z };
+    if(stationModel && stationModel.canMoveTransit &&
+      !stationModel.canMoveTransit(state.world,state.lastSafePosition,point)){
+      player.position.copy(state.lastSafePosition);
+      state.velocity.set(0,0,0);
+      flashBoundaryStatus('Waterfront transit interchange: stay on the public passage.');
+      return;
+    }
     const onLot = waterfrontPlaces && waterfrontPlaces.isWalkableLot
       && waterfrontPlaces.isWalkableLot(state.world, point);
     if (isPointInPolygon(point, walkBounds)
@@ -6180,7 +6188,7 @@
     const area = state.world ? getMicroAreaForPoint(player.position, state.world) : null;
     if (minimapContextEl) {
       const insideHeritage = state.world && stationModel && stationModel.isWalkableInterior &&
-        stationModel.isWalkableInterior(state.world,{x:player.position.x,z:player.position.z});
+        stationModel.isWalkableInterior(state.world,player.position);
       const onGranville = state.world && stationModel && stationModel.isWalkableWestExitLanding &&
         stationModel.isWalkableWestExitLanding(state.world,player.position);
       const onConnection = onGranville && stationModel.isWalkableCordovaBridge &&
@@ -6188,7 +6196,7 @@
       const onBridge = onConnection && stationModel.isOnCordovaBridgeSpan &&
         stationModel.isOnCordovaBridgeSpan(state.world,player.position);
       minimapContextEl.textContent = insideHeritage
-        ? 'Inside Waterfront Station · ' + facing
+        ? ((stationModel.transitLabelFor && stationModel.transitLabelFor(state.world,player.position)) || 'Inside Waterfront Station') + ' · ' + facing
         : onGranville
           ? (onBridge ? 'Cordova pedestrian bridge' : onConnection ? 'Granville Street / Sinclair Centre' : 'Granville Square') + ' · ' + facing
           : 'Facing ' + facing + (nearest ? ' · ' + nearest.text : area ? ' · ' + area.label : '');
@@ -6231,13 +6239,14 @@
     // Suzy was standing under Waterfront's historic roof. Inside the hall,
     // show an indoor destination instead of a misleading street direction.
     if (state.world && stationModel && stationModel.isWalkableInterior &&
-        stationModel.isWalkableInterior(state.world,
-          {x:player.position.x,z:player.position.z})) {
+        stationModel.isWalkableInterior(state.world,player.position)) {
       minimapState.nearestGuidance = null;
-      setLandmark('Waterfront Station heritage concourse');
-      if (routeSegmentEl) routeSegmentEl.textContent='Waterfront Station interior';
+      const transitLabel=stationModel.transitLabelFor && stationModel.transitLabelFor(state.world,player.position);
+      setLandmark(transitLabel || 'Waterfront Station heritage concourse');
+      if (routeSegmentEl) routeSegmentEl.textContent=transitLabel || 'Waterfront Station interior';
       if (minimapLandmarkEl) {
         minimapLandmarkEl.textContent=
+          transitLabel ? 'Compass gates · SeaBus ahead · Expo Line right · West Coast Express left' :
           'Historic concourse · central transit arch · Granville Square stairs · east corridor';
       }
       updateMinimapContext();
@@ -6465,6 +6474,9 @@
     }
     if(stationModel && stationModel.granvillePublicSurfacesFor){
       stationModel.granvillePublicSurfacesFor(state.world).forEach(polygon=>polygon.forEach(collectPoint));
+    }
+    if(stationModel && stationModel.transitPublicSurfacesFor){
+      stationModel.transitPublicSurfacesFor(state.world).forEach(polygon=>polygon.forEach(collectPoint));
     }
     if(stationModel && stationModel.granvilleStreetContextFor){
       const context=stationModel.granvilleStreetContextFor(state.world);
@@ -6883,6 +6895,11 @@
       drawPolygon(polygon,metrics,pad,'#9a8c7b','#dbd1bd',1.0,view,projectionOptions));
     if(stationModel && stationModel.granvillePublicSurfacesFor){
       stationModel.granvillePublicSurfacesFor(state.world).forEach(polygon=>
+        drawPolygon(polygon,metrics,pad,'rgba(106,184,188,0.42)','#9cdde0',1.5,view,projectionOptions));
+    }
+
+    if(stationModel && stationModel.transitPublicSurfacesFor){
+      stationModel.transitPublicSurfacesFor(state.world).forEach(polygon=>
         drawPolygon(polygon,metrics,pad,'rgba(106,184,188,0.42)','#9cdde0',1.5,view,projectionOptions));
     }
 
@@ -7328,9 +7345,11 @@
   // relocation: Suzy can land vertically at her CURRENT position as long
   // as that point is part of the established walkable ground.
   function isSafeFlightLanding() {
-    return !!(state.world && isSpawnSafe({
-      x:player.position.x,z:player.position.z
-    }));
+    if(!state.world)return false;
+    const point={x:player.position.x,z:player.position.z};
+    if(stationModel && stationModel.transitLabelFor && stationModel.transitLabelFor(state.world,point))
+      return stationModel.isWalkableInterior(state.world,point);
+    return isSpawnSafe(point);
   }
 
   function updateFlightTip() {
