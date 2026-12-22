@@ -49,7 +49,10 @@
     // The previous WCE root rotated the commuter line by -45 degrees,
     // sending trains across the N-Yard and toward Station East.
     // Coordinates below are in the same +X east / +Z south frame as the yard.
-    root.position.set(0,-1.35,0);
+    // Lower the independent commuter railway below the stair-free bridge.
+    // Use the same authored apron grade and alignment as the station model.
+    const transfer=window.GastownWaterfrontStation&&window.GastownWaterfrontStation.transitInterchange;
+    root.position.set(0,(transfer?transfer.wcePlatformY:-5.5)-0.35,transfer?transfer.wceShiftZ:-12);
     root.rotation.y=0;
     const gravel=material(THREE,0x555653,0.96),
       steel=material(THREE,0xd2cec1,0.34,0.69),
@@ -232,7 +235,7 @@
     root.userData.westCoastExpress=true;
     root.userData.stagedTrainNotLive=true;
     root.userData.platformSurveyed=false;
-    root.userData.railElevation=-1.35;
+    root.userData.railElevation=root.position.y;
     root.userData.railCoordinateFrame='world-eastbound';
     root.userData.stationAnchor={x:station.x,z:station.z};
     root.userData.hasIndependentBuildingYaw=true;

@@ -49,8 +49,8 @@ test('waterfront rail yard is a recognisable east-west working freight yard',()=
  assert.equal(view.userData.seaBusTerminalLinkedToStation,true);
  const terminal=nodes.find(n=>n.name==='Waterfront SeaBus south terminal building');
  assert.ok(terminal);
- assert.ok(terminal.position.y>0,'upper departure hall aligns with the raised walkway');
- assert.equal(nodes.filter(n=>n.name==='SeaBus raised terminal foundation pier').length,4);
+ assert.ok(terminal.position.y<0,'foundation sits below the playable waiting room');
+ assert.equal(nodes.filter(n=>n.name==='SeaBus terminal foundation pile').length,4);
  assert.match(read('js/gastown-waterfront-station.js'),/SeaBus elevated pedestrian bridge deck/);
 });
 test('Canada Place sightline has sparse, single-height trains and no near-fence container wall',()=>{
@@ -80,10 +80,13 @@ test('inlet is visibly water and includes a readable, moving SeaBus',()=>{
     'SeaBus blue passenger window belt','SeaBus broad front windscreen']){
    assert.ok(ferryParts.includes(name),name+' missing');
  }
- const start=ferry.position.x;
- vista.animate(root,41.5);
- assert.notEqual(ferry.position.x,start,'SeaBus moves rather than being an inert box');
- assert.ok(Math.abs(ferry.position.x)<40,'SeaBus remains near the illustrated terminal');
+ const dock=ferry.position.z;
+ vista.animate(root,15);
+ assert.equal(ferry.position.z,dock,'docked dwell before departure');
+ vista.animate(root,44);
+ assert.ok(ferry.position.z<dock-100,'SeaBus departs into the harbour');
+ vista.animate(root,88);
+ assert.equal(ferry.position.z,dock,'SeaBus returns to the boarding hall');
 });
 test('fence camera stands back from rails so the harbour is visible',()=>{
  const places=boot().GastownWaterfrontPlaces;
@@ -153,3 +156,4 @@ test('GIS-informed waterfront ground and rail corridor continue east of Station 
   assert.equal(sleepers.geometry.position.args[0].length,9*47*2*3);
   assert.ok(nodes.length<400,'shoreline/yard detail stays inside the 8GB-Mac scene budget');
 });
+

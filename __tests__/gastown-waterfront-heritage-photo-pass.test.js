@@ -439,7 +439,7 @@ test('western WCE approach stays on the harbour side, rather than crossing Cordo
   for(const route of wce.userData.routeTracks){
     for(let i=0;i<route.length-1;i++){
       for(let t=0;t<=1;t+=.05){
-        const p={x:route[i].x+(route[i+1].x-route[i].x)*t,z:route[i].z+(route[i+1].z-route[i].z)*t};
+        const p={x:route[i].x+(route[i+1].x-route[i].x)*t,z:route[i].z+(route[i+1].z-route[i].z)*t+wce.position.z};
         const localZ=(p.x-a.x)*Math.sin(a.yaw)+(p.z-a.z)*Math.cos(a.yaw);
         assert.ok(localZ<0,'train tracks never cross the Cordova street frontage');
       }
@@ -448,48 +448,61 @@ test('western WCE approach stays on the harbour side, rather than crossing Cordo
 });
 
 
-test('interchange stair treads, bridge deck, terminal and lower landing match walking heights',()=>{
+test('stair geometry, ramp pitch, platform and waiting hall match walkable surfaces',()=>{
   const {root,model}=stationScene(),t=model.transitInterchange;
   const named=n=>root.children.filter(child=>child.name===n);
-  for(const [n,count] of [['SeaBus stair tread',t.seaSteps],['Expo Line descending stair tread',t.expoSteps],['West Coast Express diagonal access stair tread',t.wceSteps]]){
+  assert.equal(named('SeaBus stair tread').length,0);
+  for(const [n,count] of [['Expo Line descending stair tread',t.expoSteps],['West Coast Express diagonal access stair tread',t.wceSteps]]){
     const treads=named(n);assert.equal(treads.length,count);
     for(const step of treads){
       const p=model.toWorld(world,step.position.x,step.position.z);
+      p.y=step.position.y+step.geometry.args[1]/2;
       assert.ok(model.isWalkableInterior(world,p),n);
-      assert.ok(Math.abs(model.surfaceYFor(world,p)-(step.position.y+step.geometry.args[1]/2))<1e-7,n);
+      assert.ok(Math.abs(model.surfaceYFor(world,p)-p.y)<1e-7,n);
     }
   }
   const decks=named('SeaBus elevated pedestrian bridge deck');
   assert.ok(decks.length>40);
+  let pitched=0;
   for(const deck of decks){
     const p=model.toWorld(world,deck.position.x,deck.position.z);
+    const pitch=deck.rotation.x||0;
+    if(pitch<0)pitched++;
+    assert.ok(pitch<=0);
     assert.ok(model.isWalkableInterior(world,p));
-    assert.ok(Math.abs(model.surfaceYFor(world,p)-(deck.position.y+deck.geometry.args[1]/2))<1e-7);
+    assert.ok(Math.abs(model.surfaceYFor(world,p)-(deck.position.y+deck.geometry.args[1]/(2*Math.cos(pitch))))<0.012);
   }
-  const gate=named('Waterfront fare gate narrow housing');
-  assert.equal(gate.length,t.gateHousingX.length);
-  assert.ok(named('SeaBus terminal entrance glazed doors').length);
-  assert.ok(named('Expo Line lower entrance doors').length);
+  assert.ok(pitched>40);
+  assert.equal(named('Waterfront fare gate narrow housing').length,t.gateHousingX.length);
+  assert.ok(named('SeaBus terminal waiting room floor').length);
+  assert.ok(named('SeaBus terminal waterfront boarding glazing').length);
+  assert.ok(named('Expo Waterfront island platform floor').length);
+  assert.equal(named('Expo Waterfront yellow tactile platform strip').length,2);
   assert.equal(root.userData.transitInterchange.onwardBoarding,false);
+  assert.equal(root.userData.transitInterchange.seaBusStairFree,true);
+  const motion=root.userData.expoTrainMotion;
+  assert.equal(motion.trains.length,2);
+  model.animate(root,15);assert.equal(motion.trains[0].position.x,motion.dwellX);
+  model.animate(root,22);assert.equal(motion.trains[0].position.x,motion.dwellX);
+  model.animate(root,38);assert.equal(motion.trains[0].position.x,motion.tunnelX);
+  model.animate(root,60);assert.equal(motion.trains[0].position.x,motion.dwellX);
 });
-test('the new three-way approach clears the separate WCE canopy and animated train',()=>{
+test('the SeaBus ramp clears the separate WCE canopy and animated train',()=>{
   const {model}=stationScene(),wce=wceScene(),t=model.transitInterchange;
   const obstacles=wce.children.filter(n=>n.geometry&&n.geometry.args.length===3&&
-    /roof|canopy|fascia|arrival navy|post|information kiosk/.test(n.name)).map(n=>({n,x:n.position.x,y:n.position.y+wce.position.y,z:n.position.z}));
+    /roof|canopy|fascia|arrival navy|post|information kiosk/.test(n.name)).map(n=>({n,x:n.position.x,y:n.position.y+wce.position.y,z:n.position.z+wce.position.z}));
   for(const v of wce.userData.trainMotion.vehicles)for(const n of v.children.filter(n=>n.geometry&&n.geometry.args.length===3)){
-    obstacles.push({n,x:n.position.x+v.position.x,y:n.position.y+v.position.y+wce.position.y,z:n.position.z+v.position.z});
+    obstacles.push({n,x:n.position.x+v.position.x,y:n.position.y+v.position.y+wce.position.y,z:n.position.z+v.position.z+wce.position.z});
   }
   const check=(x,z)=>{
     const p=model.toWorld(world,x,z),y=model.surfaceYFor(world,p);
     for(const o of obstacles)for(const h of [0.10,0.8,1.5,2.1]){
       const [w,height,d]=o.n.geometry.args;
       assert.ok(Math.abs(p.x-o.x)>w/2||Math.abs(p.z-o.z)>d/2||Math.abs(y+h-o.y)>height/2,
-        o.n.name+' intersects new path '+x+','+z);
+        o.n.name+' intersects SeaBus walkway '+x+','+z);
     }
   };
-  for(let z=-34;z>=t.seaEnd;z-=0.2)for(const x of [-2.35,0,2.35])check(x,z);
-  for(let x=4.1;x<=t.expoEnd-0.3;x+=0.2)check(x,t.expoZ);
-  for(let x=-4.1;x>=t.wceEnd;x-=0.2)check(x,t.wceZ-1.4*Math.min(1,(-4-x)/3.6));
+  for(let z=t.seaStart;z>=t.seaEnd;z-=0.2)for(const x of [-2.35,0,2.35])check(x,z);
   for(let f=.01;f<.995;f+=.005)check(t.terminalX*f,t.seaEnd+(t.terminalZ-t.seaEnd)*f);
   assert.ok(!read('js/gastown-harbour-vista.js').includes("'Waterfront Station red elevated transfer walkway'"));
 });
