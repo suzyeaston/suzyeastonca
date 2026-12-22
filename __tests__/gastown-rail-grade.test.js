@@ -79,7 +79,7 @@ test('duplicate tracks and false railway fence crossover are absent',()=>{
  assert.equal(root.userData.crossesExistingRailway,false);
  assert.equal(root.children.filter(n=>/rail head|rail web|railway sleepers/i.test(n.name)).length,0);
 });
-test('harbour and WCE share a lower grade and parking gameplay anchors are unchanged',()=>{
+test('freight grade and parking gameplay anchors are unchanged while passenger rail clears SeaBus',()=>{
  const harbour=read('js/gastown-harbour-vista.js');
  const wce=read('js/gastown-west-coast-express.js');
  const sim=read('js/gastown-sim.js');
@@ -87,7 +87,12 @@ test('harbour and WCE share a lower grade and parking gameplay anchors are uncha
  assert.match(harbour,/node\.position\.y-=1\.35/);
  assert.match(harbour,/railStartBeyondStationEast=true/);
  assert.match(harbour,/southApronNoLongerUnderLot = true/);
- assert.match(wce,/root\.position\.set\(0,-1\.35,0\)/);
+ assert.match(wce,/root\.position\.set\(0,\(transfer\?transfer\.wcePlatformY:-5\.5\)-0\.35,transfer\?transfer\.wceShiftZ:-12\)/);
+ assert.match(harbour,/Waterfront lower passenger rail cutting/);
+ const stationWindow={};
+ new Function('window',read('js/gastown-waterfront-station.js'))(stationWindow);
+ const t=stationWindow.GastownWaterfrontStation.transitInterchange;
+ assert.ok(t.wcePlatformY<t.seaTerminalY-4,'passenger apron is separated from the descending walkway');
  assert.match(wce,/coach\.position\.set\(center,0,-18\)/);
  assert.match(sim,/safelyCreate\('Station East rail-grade transition'/);
  assert.match(read('functions.php'),/'se-gastown-rail-grade'/);
@@ -101,3 +106,4 @@ test('harbour and WCE share a lower grade and parking gameplay anchors are uncha
  assert.equal(world.parkingLot.center.x,46);
  assert.equal(world.landing.address,'375 Water Street');
 });
+

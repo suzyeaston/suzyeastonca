@@ -34,8 +34,12 @@ function inside(p,poly){
 test('passenger train uses city-grid rails north of the historic Waterfront Station',()=>{
   const root=scene();assert.ok(root);
   assert.equal(root.position.x,0);
-  assert.equal(root.position.z,0);
-  assert.equal(root.position.y,-1.35,'WCE platform below public parking level');
+  const stationWindow={};
+  new Function('window',read('js/gastown-waterfront-station.js'))(stationWindow);
+  const transfer=stationWindow.GastownWaterfrontStation.transitInterchange;
+  assert.equal(root.position.z,transfer.wceShiftZ,'passenger track offset matches access stairs');
+  assert.equal(root.position.y,transfer.wcePlatformY-0.35,'WCE rail bed clears the SeaBus ramp');
+
   assert.equal(root.rotation.y,0,'station facade yaw must not rotate railway');
   assert.equal(root.userData.stationAnchor.x,world.station.x);
   assert.equal(root.userData.stationAnchor.z,world.station.z);
@@ -59,7 +63,7 @@ test('passenger train uses city-grid rails north of the historic Waterfront Stat
   assert.equal(loco.children.find(n=>n.name==='WEST COAST EXPRESS' &&
     n.position.z<0).rotation.y,Math.PI,'opposite side branding must not be mirrored');
   const platform=root.children.find(n=>n.name==='West Coast Express Waterfront boarding platform');
-  assert.ok(platform.position.z<world.station.z,'platform north of station');
+  assert.ok(platform.position.z+root.position.z<world.station.z,'platform north of station');
   assert.ok(Math.abs(platform.position.z-loco.position.z)<9,
     'train and platform belong on opposite sides of the same boarding edge');
 
@@ -74,7 +78,7 @@ test('three WCE tracks stay parallel, turn east and miss Station East and The La
       assert.ok(b.x>a.x,'eastbound tracks do not double back');
       assert.ok(b.z<=a.z,'WCE approach does not turn back toward Water Street');
       for(let i=0;i<=100;i++){
-        const t=i/100,p={x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t};
+        const t=i/100,p={x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t+root.position.z};
         assert.equal(inside(p,world.parkingLot.polygon),false);
         assert.equal(inside(p,world.landing.footprint),false);
       }
@@ -137,3 +141,4 @@ test('track ties are batched, module is deployed, and scene failure stays isolat
   assert.match(manifest,/"js\/gastown-west-coast-express.js"/);
   assert.match(qa,/node --check js\/gastown-west-coast-express.js/);
 });
+
