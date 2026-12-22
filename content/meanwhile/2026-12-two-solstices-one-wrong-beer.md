@@ -79,7 +79,7 @@ With phasing, two musical phrases can remain unchanged while their relationship 
 
 ## Comfortable Lonely
 
-Much of the album was recorded live, with some pieces performed only once. What I appreciated about working with Albini was preserving the character of a performance rather than editing the humanity out of it. Mat improvises around recordings, capturing performances of his own in the process.
+Much of the album was recorded live, with some pieces performed only once. Recording with Albini was about getting a good take, not polishing it to death. Mat improvises around recordings, capturing performances of his own in the process.
 
 The poem associated with *Comfortable Lonely* finds the narrator on a cabin porch, surrounded by objects that recall other places. A moment of stillness on a record full of trains and coastlines. Having moved around a fair bit this year, that title hits home. Some memories are wonderful even when the chapters they belong to are complicated.
 
