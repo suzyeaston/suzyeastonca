@@ -44,8 +44,14 @@ test('waterfront rail yard is a recognisable east-west working freight yard',()=
  }
  assert.ok(nodes.filter(n=>n.name==='CP freight railcar in waterfront yard 1').length===1);
  assert.ok(nodes.filter(n=>/CP freight railcar in waterfront yard/.test(n.name)).length>=3);
- assert.ok(nodes.some(n=>n.name==='Waterfront Station red elevated transfer walkway'));
- assert.ok(nodes.some(n=>n.name==='Waterfront SeaBus south terminal building'));
+ assert.ok(!nodes.some(n=>n.name==='Waterfront Station red elevated transfer walkway'),
+   'the disconnected scenic box is replaced by the station-owned overpass');
+ assert.equal(view.userData.seaBusTerminalLinkedToStation,true);
+ const terminal=nodes.find(n=>n.name==='Waterfront SeaBus south terminal building');
+ assert.ok(terminal);
+ assert.ok(terminal.position.y>0,'upper departure hall aligns with the raised walkway');
+ assert.equal(nodes.filter(n=>n.name==='SeaBus raised terminal foundation pier').length,4);
+ assert.match(read('js/gastown-waterfront-station.js'),/SeaBus elevated pedestrian bridge deck/);
 });
 test('Canada Place sightline has sparse, single-height trains and no near-fence container wall',()=>{
   const root=boot().GastownHarbourVista.create(stub(),world);
