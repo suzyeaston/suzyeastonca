@@ -7345,11 +7345,9 @@
   // relocation: Suzy can land vertically at her CURRENT position as long
   // as that point is part of the established walkable ground.
   function isSafeFlightLanding() {
-    if(!state.world)return false;
-    const point={x:player.position.x,z:player.position.z};
-    if(stationModel && stationModel.transitLabelFor && stationModel.transitLabelFor(state.world,point))
-      return stationModel.isWalkableInterior(state.world,point);
-    return isSpawnSafe(point);
+    return !!(state.world && isSpawnSafe({
+      x:player.position.x,z:player.position.z
+    }));
   }
 
   function updateFlightTip() {
