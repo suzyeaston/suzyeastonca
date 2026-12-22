@@ -31,7 +31,10 @@
       'https://www.translink.ca/-/media/translink/documents/schedules-and-maps/skytrain-accessible-entrance-maps/waterfront_station_elevator_map.pdf',
       'https://infomaps.translink.ca/system_maps/wce_station_maps/waterfront_station.pdf',
       'https://buzzer.translink.ca/2015/03/skytrain-explorer-waterfront-station/',
-      'https://www.flickr.com/photos/time-to-look/51238018266/'
+      'https://www.flickr.com/photos/time-to-look/51238018266/',
+      'https://commons.wikimedia.org/wiki/File:Expo_Line_platform_of_Waterfront_station.jpg',
+      'https://www.translink.ca/schedules-and-maps/seabus',
+      'https://www.best.bc.ca/storiesandnews/walking-over-the-inlet-thank-you-seabus'
     ]
   });
 
@@ -225,18 +228,20 @@
     return isWestExitLandingLocal(x,z);
   }
 
-  // Game-scale public circulation, not measured engineering drawings.
-  // Facing harbourward (-Z), left is -X and the Expo stairs are +X.
+  // Game-scale public circulation; directions are relative to the player
+  // entering from the historic hall (-Z): Expo hard left, WCE ahead-left,
+  // SeaBus straight ahead. Grades are authored, not measured elevations.
   const TRANSFER=Object.freeze({
-    hallEnd:-33.0,junctionEnd:-40.0,junctionHalf:4.0,
-    seaStart:-40,seaSteps:30,seaTread:0.39,seaRiser:0.18,seaHalf:2.65,seaEnd:-66,terminalX:-126.58,terminalZ:-98.97,
-    expoStart:4,expoSteps:18,expoTread:0.55,expoRiser:0.18,expoEnd:19.5,expoZ:-37.5,expoHalf:1.95,
-    wceStart:-4,wceSteps:6,wceTread:0.60,wceRiser:1/6,wceEnd:-7.95,wceZ:-37.75,wceOffset:1.40,wceHalf:1.25,
+    hallEnd:-33,junctionEnd:-42.9,junctionHalf:4,
+    seaStart:-42.9,seaHalf:2.65,seaEnd:-66,seaBendY:-0.16,seaTerminalY:-0.85,
+    terminalX:-126.58,terminalZ:-98.97,terminalDepth:18,terminalHalf:9.3,
+    expoStart:-4,expoSteps:54,expoTread:0.32,expoRiser:0.20,expoEnd:-25,
+    expoZ:-35.35,expoHalf:1.75,expoPlatformEnd:-78,expoPlatformHalf:3.75,
+    wceStart:-4,wceSteps:29,wceTread:0.52,wceRiser:5.5/29,wceEnd:-20.1,
+    wceZ:-41,wceOffset:0.15,wceHalf:1.25,wceShiftZ:-12,wcePlatformY:-5.5,
     gateZ:-29.1,gateHousingX:Object.freeze([-3.85,-2.35,-0.8,0.8,2.35,3.85])
   });
-  const SEA_TOP=TRANSFER.seaSteps*TRANSFER.seaRiser;
-  const SEA_STAIR_END=TRANSFER.seaStart-TRANSFER.seaSteps*TRANSFER.seaTread;
-  const EXPO_STAIR_END=TRANSFER.expoStart+TRANSFER.expoSteps*TRANSFER.expoTread;
+  const EXPO_STAIR_END=TRANSFER.expoStart-TRANSFER.expoSteps*TRANSFER.expoTread;
   const EXPO_BOTTOM=-TRANSFER.expoSteps*TRANSFER.expoRiser;
   const WCE_STAIR_END=TRANSFER.wceStart-TRANSFER.wceSteps*TRANSFER.wceTread;
   function transferSteps(distance,tread,count){
@@ -246,27 +251,46 @@
     const t=Math.max(0,Math.min(1,(TRANSFER.wceStart-x)/(TRANSFER.wceSteps*TRANSFER.wceTread)));
     return TRANSFER.wceZ-t*TRANSFER.wceOffset;
   }
-  // Continue from the straight approach toward the existing harbour scene's
-  // south SeaBus terminal. Distance along the bridge is game-scale.
   const SEA_LINK=Object.freeze((()=>{
     const dx=TRANSFER.terminalX,dz=TRANSFER.terminalZ-TRANSFER.seaEnd,length=Math.hypot(dx,dz);
     return {dx,dz,length,ux:dx/length,uz:dz/length,yaw:Math.atan2(-dx,-dz)};
   })());
+  const clamp01=x=>Math.max(0,Math.min(1,x));
+  function seaStraightY(z){
+    const t=TRANSFER;
+    // Level turning pad at the bend prevents a lip between pitched slabs.
+    return t.seaBendY*clamp01((t.seaStart-z)/(t.seaStart-t.seaEnd-2.84));
+  }
+  function seaLinkY(distance){
+    const t=TRANSFER;
+    return t.seaBendY+(t.seaTerminalY-t.seaBendY)*clamp01((distance-2.84)/(SEA_LINK.length-2.84));
+  }
   function seaLinkSample(distance,offset=0){
     const a=SEA_LINK;
     return {x:a.ux*distance-a.uz*offset,z:TRANSFER.seaEnd+a.uz*distance+a.ux*offset};
   }
-  function seaLinkRegion(x,z){
+  function seaLinkCoordinates(x,z){
     const a=SEA_LINK,dz=z-TRANSFER.seaEnd;
-    const along=x*a.ux+dz*a.uz,across=-x*a.uz+dz*a.ux;
-    if(along>=-0.01&&along<=a.length-0.25+1e-7&&Math.abs(across)<=TRANSFER.seaHalf+1e-7)
-      return along>=a.length-7?'terminal':'sea-link';
+    return {along:x*a.ux+dz*a.uz,across:-x*a.uz+dz*a.ux};
+  }
+  function seaLinkRegion(x,z){
+    const t=TRANSFER,{along,across}=seaLinkCoordinates(x,z);
+    if(along>=SEA_LINK.length-1e-7&&along<=SEA_LINK.length+t.terminalDepth-0.55&&Math.abs(across)<=t.terminalHalf)
+      return 'terminal';
+    if(along>=-0.01&&along<=SEA_LINK.length+1e-7&&Math.abs(across)<=t.seaHalf+1e-7)return 'sea-link';
     return null;
   }
-  function transitRegionLocal(x,z){
+  function transitRegionLocal(x,z,y){
     const t=TRANSFER,e=1e-7;
-    if(x>=t.wceEnd-e&&x<t.wceStart-e&&Math.abs(z-wceCenterZ(x))<=t.wceHalf+e)return 'wce';
-    if(x>t.expoStart+e&&x<=t.expoEnd-0.25+e&&Math.abs(z-t.expoZ)<=t.expoHalf+e)return 'expo';
+    if(x>=t.wceEnd-e&&x<t.wceStart-e&&Math.abs(z-wceCenterZ(x))<=t.wceHalf+e
+      &&(!Number.isFinite(y)||Math.abs(y+transferSteps(t.wceStart-x,t.wceTread,t.wceSteps)*t.wceRiser)<0.7))return 'wce';
+    if(x<t.expoStart-e&&x>=t.expoEnd-e&&Math.abs(z-t.expoZ)<=t.expoHalf+e
+      &&(!Number.isFinite(y)||Math.abs(y+transferSteps(t.expoStart-x,t.expoTread,t.expoSteps)*t.expoRiser)<0.7))return 'expo';
+    // The island platform is below the WCE apron / street. A walker on
+    // the upper level cannot snap down to it merely by crossing its plan.
+    if(x<=t.expoEnd+e&&x>=t.expoPlatformEnd&&Math.abs(z-t.expoZ)<=t.expoPlatformHalf
+      &&(!Number.isFinite(y)||y<=EXPO_BOTTOM+0.7)
+      &&!([-37,-49,-61,-72].some(cx=>Math.abs(x-cx)<1.25)&&Math.abs(Math.abs(z-t.expoZ)-2.75)<0.50))return 'expo-platform';
     if(z<t.seaStart-e&&z>=t.seaEnd-e&&Math.abs(x)<=t.seaHalf+e)return 'sea';
     const link=seaLinkRegion(x,z);if(link)return link;
     if(Math.abs(x)<=2.65&&Math.abs(z-t.seaEnd)<=2.65)return 'sea-link';
@@ -276,33 +300,40 @@
   }
   function transferFloor(x,z,region){
     const t=TRANSFER;
-    if(region==='sea')return transferSteps(t.seaStart-z,t.seaTread,t.seaSteps)*t.seaRiser;
-    if(region==='terminal'||region==='sea-link')return SEA_TOP;
-    if(region==='expo')return -transferSteps(x-t.expoStart,t.expoTread,t.expoSteps)*t.expoRiser;
+    if(region==='sea')return seaStraightY(z);
+    if(region==='sea-link')return seaLinkY(seaLinkCoordinates(x,z).along);
+    if(region==='terminal')return t.seaTerminalY;
+    if(region==='expo-platform')return EXPO_BOTTOM;
+    if(region==='expo')return -transferSteps(t.expoStart-x,t.expoTread,t.expoSteps)*t.expoRiser;
     if(region==='wce')return -transferSteps(t.wceStart-x,t.wceTread,t.wceSteps)*t.wceRiser;
     return 0;
+  }
+  function rawWceApron(world,point){
+    const t=TRANSFER,z=point.z-t.wceShiftZ;
+    return point.x>=-19.6&&point.x<=35&&z>=-13.9&&z<=-5.75;
   }
   function transitRegionFor(world,point){
     if(!world||!point)return null;
     const {x,z}=localFor(world,point);
-    const region=transitRegionLocal(x,z);
-    // At the actual grade-separated crossing, the WCE apron runs below
-    // the SeaBus approach. A caller with feet at platform level stays there.
-    if(region==='sea'&&point.y<=-0.85&&isWalkableWestCoastExpress(world,point))return null;
+    const region=transitRegionLocal(x,z,point.y);
+    if(rawWceApron(world,point)&&Number.isFinite(point.y)&&Math.abs(point.y-TRANSFER.wcePlatformY)<0.7&&
+      (['sea','sea-link','junction'].includes(region)||(region==='expo'&&Math.abs(transferFloor(x,z,region)-point.y)>0.7)))return null;
     return region;
   }
   function transitLabelFor(world,point){
     return ({gates:'Waterfront Compass fare gates',junction:'Waterfront transit interchange',
-      wce:'West Coast Express access',expo:'Expo Line stairs / lower entrance',
-      sea:'SeaBus overpass walkway','sea-link':'SeaBus overpass walkway',terminal:'SeaBus terminal approach'})[transitRegionFor(world,point)]||null;
+      wce:'West Coast Express access',expo:'Expo Line stairs','expo-platform':'Waterfront Expo Line platform',
+      sea:'SeaBus sloping walkway','sea-link':'SeaBus sloping walkway',terminal:'Waterfront SeaBus waiting terminal'})[transitRegionFor(world,point)]||null;
   }
   function transitPublicSurfacesFor(world){
     const t=TRANSFER;
+    const sw=(a,b,w)=>[seaLinkSample(a,-w),seaLinkSample(b,-w),seaLinkSample(b,w),seaLinkSample(a,w)].map(p=>[p.x,p.z]);
     return [
-      [[-4,-31.8],[4,-31.8],[4,-40],[-4,-40]],
+      [[-4,-31.8],[4,-31.8],[4,t.junctionEnd],[-4,t.junctionEnd]],
       [[-t.seaHalf,t.seaStart],[t.seaHalf,t.seaStart],[t.seaHalf,t.seaEnd],[-t.seaHalf,t.seaEnd]],
-      [seaLinkSample(0,-t.seaHalf),seaLinkSample(SEA_LINK.length,-t.seaHalf),seaLinkSample(SEA_LINK.length,t.seaHalf),seaLinkSample(0,t.seaHalf)].map(p=>[p.x,p.z]),
+      sw(0,SEA_LINK.length,t.seaHalf),sw(SEA_LINK.length,SEA_LINK.length+t.terminalDepth,t.terminalHalf),
       [[t.expoStart,t.expoZ-t.expoHalf],[t.expoEnd,t.expoZ-t.expoHalf],[t.expoEnd,t.expoZ+t.expoHalf],[t.expoStart,t.expoZ+t.expoHalf]],
+      [[t.expoEnd,t.expoZ-t.expoPlatformHalf],[t.expoPlatformEnd,t.expoZ-t.expoPlatformHalf],[t.expoPlatformEnd,t.expoZ+t.expoPlatformHalf],[t.expoEnd,t.expoZ+t.expoPlatformHalf]],
       [[t.wceStart,t.wceZ-t.wceHalf],[t.wceEnd,wceCenterZ(t.wceEnd)-t.wceHalf],[t.wceEnd,wceCenterZ(t.wceEnd)+t.wceHalf],[t.wceStart,t.wceZ+t.wceHalf]]
     ].map(poly=>poly.map(([x,z])=>toWorld(world,x,z)));
   }
@@ -312,24 +343,21 @@
     const region=transitRegionFor(world,point);
     // The compact gate housings are solid, but every open aisle is walkable.
     if(Math.abs(z-TRANSFER.gateZ)<0.86&&TRANSFER.gateHousingX.some(gx=>Math.abs(x-gx)<0.34))return false;
-    const grandHall = Math.abs(x) <= 18.9 && z >= -32.2 && z <= 5.1;
+    const grandHall = Math.abs(x) <= 18.9 && z >= -32.2 && z <= 5.1 && (!Number.isFinite(point.y)||point.y>-0.7);
     const eastPassage = x >= 18.3 && x <= 56.5 && z >= -6.15 && z <= -1.85;
     const westPassage = x <= -18.3 && x >= WEST_STAIR.exitX-0.2
       && z >= -6.15 && z <= -1.85;
     const stationEastExitVestibule = x >= -15.5 && x <= -8.5
       && z >= -35.4 && z <= -31.5;
-    return grandHall || eastPassage || westPassage || !!region || stationEastExitVestibule;
+    return !!region || (grandHall || eastPassage || westPassage || stationEastExitVestibule) && (!Number.isFinite(point.y)||point.y>-0.7);
   }
 
   function isWalkableWestCoastExpress(world, point) {
     if (!world || !world.spawn || !point) return false;
-    const local = localFor(world, point);
-    if(!(point.x>=-19.6&&point.x<=35&&point.z>=-13.9&&point.z<=-5.75&&local.z<=-35.0))return false;
-    const region=transitRegionLocal(local.x,local.z);
-    // Do not let the old broad platform polygon open shortcuts through
-    // the new walls. Under the rising overpass keep only full headroom.
-    if(region==='junction'||region==='expo')return false;
-    if(region==='sea'&&transferFloor(local.x,local.z,region)<1.65)return false;
+    if(!rawWceApron(world,point))return false;
+    const {x,z}=localFor(world,point),region=transitRegionLocal(x,z,point.y);
+    if(region==='expo-platform'||region==='wce'||(region==='expo'&&(!Number.isFinite(point.y)||Math.abs(transferFloor(x,z,region)-point.y)<0.7)))return false;
+    if(Number.isFinite(point.y)&&Math.abs(point.y-TRANSFER.wcePlatformY)>0.7)return false;
     return true;
   }
 
@@ -343,7 +371,7 @@
     const region=transitRegionFor(world,point);
     if(region)return transferFloor(local.x,local.z,region);
     if(isWalkableInterior(world,point))return 0;
-    return isWalkableWestCoastExpress(world, point) ? -1 : 0;
+    return isWalkableWestCoastExpress(world, point) ? TRANSFER.wcePlatformY : 0;
   }
   function canMoveTransit(world,from,to){
     if(!world||!from||!to)return true;
@@ -351,8 +379,10 @@
     if(!a&&!b)return true;
     // Walking across a rail or through a wall must never snap between levels.
     if(Math.abs(to.y-from.y)>0.66)return false;
-    if(a&&!b&&from.y!==-1&&!isWalkableInterior(world,to))return a==='wce'&&isWalkableWestCoastExpress(world,to);
+    if(a&&!b&&!isWalkableInterior(world,to))return a==='wce'&&isWalkableWestCoastExpress(world,to);
     if(!a&&b&&!isWalkableInterior(world,from))return b==='wce'&&isWalkableWestCoastExpress(world,from);
+    if(a==='expo-platform'&&b!=='expo-platform'&&b!=='expo')return false;
+    if(b==='expo-platform'&&a!=='expo-platform'&&a!=='expo')return false;
     return true;
   }
 
@@ -369,7 +399,7 @@
   }
 
   function isAtParkingExit(world, point) {
-    if (!world || !point) return false;
+    if (!world || !point || (Number.isFinite(point.y)&&Math.abs(point.y)>0.7)) return false;
     const {x,z}=localFor(world,point);
     return x >= -15.3 && x <= -8.7 && z <= -34.0 && z >= -35.4;
   }
@@ -929,15 +959,18 @@
       info.rotation.y=x<0?Math.PI/2:-Math.PI/2;
     }
 
-    // Three distinct public routes: WCE left, SeaBus straight, Expo right.
+    // Three public routes: Expo hard left, WCE ahead-left, SeaBus straight.
     const t=TRANSFER, transferTile=new THREE.MeshStandardMaterial({color:0xc6c5bc,roughness:0.86});
     const transferRail=new THREE.MeshStandardMaterial({color:0x78868c,roughness:0.42,metalness:0.45});
     const transferWall=new THREE.MeshBasicMaterial({color:0xe3e3df});
     const transferDado=new THREE.MeshBasicMaterial({color:0x9aadb4});
     const transferGlass=new THREE.MeshBasicMaterial({color:0xc0dce3,transparent:true,opacity:0.24,depthWrite:false,side:THREE.DoubleSide});
     const transferCeiling=new THREE.MeshBasicMaterial({color:0xe6e6df});
+    const seaSteel=new THREE.MeshBasicMaterial({color:0x874847});
+    const seaCeiling=new THREE.MeshBasicMaterial({color:0xd9d1a5});
     const stepEdge=new THREE.MeshBasicMaterial({color:0x666d6b});
     const lightStrip=new THREE.MeshBasicMaterial({color:0xfff7e4});
+    const transitYellow=new THREE.MeshBasicMaterial({color:0xe9bd35});
     const floorBox=(name,x,y,z,w,d,mat=transferTile)=>box(name,x,y-0.13,z,w,0.26,d,mat);
     const blade=(label,x,y,z,w,angle=0,color=transitNavy)=>{
       const board=box('Waterfront transfer directional sign',x,y,z,w,0.62,0.12,color);
@@ -945,145 +978,219 @@
       const face=sign(label,x+Math.sin(angle)*0.075,y,z+Math.cos(angle)*0.075,w-0.22,0.43,'#ffffff','bold 62px Arial, sans-serif');
       face.rotation.y=angle;
     };
-    floorBox('Waterfront shared transit entrance terrazzo landing',0,0,-36.85,8.5,6.3);
-    box('Waterfront paid interchange ceiling',0,4.45,-36.85,8.7,0.22,6.3,transferCeiling);
-    for(const z of [-34.5,-36.5,-38.6]){
+    const junctionDepth=-33.7-t.junctionEnd,junctionMid=(t.junctionEnd-33.7)/2;
+    floorBox('Waterfront shared transit entrance terrazzo landing',0,0,junctionMid,8.5,junctionDepth);
+    box('Waterfront paid interchange ceiling',0,4.45,junctionMid,8.7,0.22,junctionDepth,transferCeiling);
+    for(let z=-34.5;z>t.junctionEnd;z-=2){
       box('Waterfront paid interchange strip light',0,4.30,z,5.8,0.06,0.15,lightStrip);
       for(const x of [-3.8,3.8])box('Waterfront interchange tiled floor border',x,0.013,z,0.16,0.025,1.85,transferDado);
     }
-    // Split the side walls around the two genuine openings.
-    for(const x of [-4.19,4.19]){
-      const cz=x<0?t.wceZ:t.expoZ,half=x<0?1.62:2.15;
-      for(const [a,b] of [[-40,cz-half], [cz+half,-33.7]]){
-        if(b>a)box('Waterfront interchange cream return wall',x,2.21,(a+b)/2,0.19,4.42,b-a,transferWall);
-      }
-      box('Waterfront interchange side opening header',x,3.98,cz,0.19,0.85,half*2,transferWall);
+    // Two openings along the same left-hand wall, not mirrored store doors.
+    const openings=[[t.wceZ-1.48,t.wceZ+1.48],[t.expoZ-1.98,t.expoZ+1.98]];
+    let edge=t.junctionEnd;
+    for(const [a,b] of openings){
+      if(a>edge)box('Waterfront interchange cream return wall',-4.19,2.21,(a+edge)/2,0.19,4.42,a-edge,transferWall);
+      box('Waterfront interchange side opening header',-4.19,3.98,(a+b)/2,0.19,0.85,b-a,transferWall);
+      edge=b;
     }
-    for(const x of [-3.45,3.45])box('Waterfront SeaBus approach entrance pier',x,2.21,-40,1.18,4.42,0.15,transferWall);
-    blade('↖  WEST COAST EXPRESS',-2.35,3.59,-37.08,3.45);
-    blade('↑  SEABUS',0,3.65,-39.92,4.6);
-    blade('EXPO LINE  ↘',2.35,3.59,-37.08,3.45,0,transitBlue);
-    // SeaBus pedestrian overpass: climb clear of the animated railway,
-    // then follow repetitive glazed steel bays to the terminal entrance.
-    for(let i=0;i<t.seaSteps;i++){
-      const z=t.seaStart-(i+0.5)*t.seaTread,y=(i+1)*t.seaRiser;
-      floorBox('SeaBus stair tread',0,y,z,5.56,t.seaTread);
-      box('SeaBus stair contrasting nosing',0,y+0.008,z+t.seaTread/2-0.025,5.55,0.018,0.055,stepEdge);
-    }
-    const bayLength=2.75;
-    function seaBay(a,b,y1,y2,isStair){
-      const z=(a+b)/2,y=(y1+y2)/2,d=a-b,tilt=Math.atan2(y2-y1,d);
-      const pitched=(name,x,cy,w,h,mat)=>{
-        const m=box(name,x,cy,z,w,h,Math.hypot(d,y2-y1),mat);
-        m.rotation.x=tilt;return m;
+    if(edge<-33.7)box('Waterfront interchange cream return wall',-4.19,2.21,(edge-33.7)/2,0.19,4.42,-33.7-edge,transferWall);
+    box('Waterfront interchange cream return wall',4.19,2.21,junctionMid,0.19,4.42,junctionDepth,transferWall);
+    for(const x of [-3.45,3.45])box('Waterfront SeaBus approach entrance pier',x,2.21,t.seaStart,1.18,4.42,0.15,transferWall);
+    blade('←  EXPO LINE',-1.95,3.70,-34.2,3.55,0,transitBlue);
+    blade('↖  WEST COAST EXPRESS',-1.92,3.70,-39.2,3.55);
+    blade('↑  SEABUS',1.94,3.70,-34.2,3.55);
+    blade('SEABUS  /  LONSDALE QUAY',0,3.17,t.seaStart,5.4);
+
+    // Continuous descending covered overpass. One height function drives
+    // the pitch of the floor, roof, glazing and the player's feet.
+    const link=SEA_LINK,bayLength=3.4;
+    function seaBay(a,b,sample,height,yaw,sidePanels=true){
+      const y1=height(a),y2=height(b),y=(y1+y2)/2,d=b-a,tilt=Math.atan2(y2-y1,d);
+      const part=(name,offset,cy,w,h,mat,length=d)=>{
+        const v=sample((a+b)/2,offset);
+        const mesh=box(name,v.x,cy,v.z,w,h,Math.hypot(length,(y2-y1)*length/d),mat);
+        mesh.rotation.order='YXZ';mesh.rotation.x=tilt;mesh.rotation.y=yaw;
+        return mesh;
       };
-      pitched('SeaBus covered walkway roof',0,y+3.62,5.88,0.23,transferCeiling);
-      pitched('SeaBus walkway overhead strip light',0,y+3.47,0.20,0.065,lightStrip);
-      for(const x of [-2.84,2.84]){
-        pitched('SeaBus overpass pale lower panel',x,y+0.48,0.14,0.96,transferWall);
-        pitched('SeaBus overpass glazed side panel',x,y+2.17,0.09,2.38,transferGlass);
-        pitched('SeaBus overpass handrail',x*0.94,y+1.05,0.09,0.10,transferRail);
-        box('SeaBus glazed walkway structural mullion',x,y1+1.77,a,0.15,3.54,0.15,transferRail);
-      }
-      if(!isStair){
-        floorBox('SeaBus elevated pedestrian bridge deck',0,y,z,5.68,d);
-        box('SeaBus bridge deck expansion joint',0,y+0.008,a,5.46,0.016,0.045,stepEdge);
+      part('SeaBus elevated pedestrian bridge deck',0,y-0.13/Math.cos(tilt),5.68,0.26,transferTile,d+0.015);
+      part('SeaBus covered walkway roof',0,y+3.62,5.88,0.23,seaCeiling,d+0.02);
+      part('SeaBus walkway overhead strip light',0,y+3.47,0.20,0.065,lightStrip,d*0.66);
+      for(const side of [-1,1]){
+        const off=side*2.84;
+        if(sidePanels){
+          part('SeaBus overpass pale lower panel',off,y+0.48,0.14,0.96,transferWall);
+          part('SeaBus overpass glazed side panel',off,y+2.17,0.09,2.38,transferGlass);
+          part('SeaBus overpass handrail',side*2.67,y+1.05,0.09,0.10,transferRail);
+          const v=sample(a,off);
+          box('SeaBus glazed walkway structural mullion',v.x,y1+1.77,v.z,0.15,3.54,0.15,seaSteel);
+        }
+        part('SeaBus overpass underdeck structural girder',side*2.45,y-0.37,0.22,0.48,transferRail);
       }
     }
-    for(let i=0;i<5;i++){
-      const a=t.seaStart+(SEA_STAIR_END-t.seaStart)*i/5,b=t.seaStart+(SEA_STAIR_END-t.seaStart)*(i+1)/5;
-      seaBay(a,b,SEA_TOP*i/5,SEA_TOP*(i+1)/5,true);
-    }
-    for(let a=SEA_STAIR_END;a>t.seaEnd+1e-8;){
-      const b=Math.max(t.seaEnd,a-bayLength);
-      // The bend opens into a wider junction, not a wall across the turn.
-      if(b===t.seaEnd){
-        floorBox('SeaBus overpass turning landing',0,SEA_TOP,t.seaEnd,5.68,5.68);
-        box('SeaBus overpass turning roof',0,SEA_TOP+3.62,t.seaEnd,5.88,0.23,5.88,transferCeiling);
-      }else seaBay(a,b,SEA_TOP,SEA_TOP,false);
+    const straightLen=t.seaStart-t.seaEnd-2.84;
+    for(let a=0;a<straightLen-1e-8;){
+      const b=Math.min(straightLen,a+bayLength);
+      seaBay(a,b,(d,off)=>({x:off,z:t.seaStart-d}),d=>seaStraightY(t.seaStart-d),0);
       a=b;
     }
-    // Link the covered overpass to the existing scenic SeaBus terminal,
-    // replacing the previous disconnected red box in the harbour scene.
-    const link=SEA_LINK;
-    for(let a=0;a<link.length-1e-7;){
-      const b=Math.min(link.length,a+bayLength),p=seaLinkSample((a+b)/2),d=b-a;
-      const part=(name,offset,y,w,h,depth,mat)=>{
-        const v=seaLinkSample((a+b)/2,offset);
-        const mesh=box(name,v.x,y,v.z,w,h,depth,mat);mesh.rotation.y=link.yaw;return mesh;
-      };
-      part('SeaBus elevated pedestrian bridge deck',0,SEA_TOP-0.13,5.68,0.26,d,transferTile);
-      part('SeaBus covered walkway roof',0,SEA_TOP+3.62,5.88,0.23,d,transferCeiling);
-      part('SeaBus walkway overhead strip light',0,SEA_TOP+3.47,0.20,0.065,d*0.65,lightStrip);
-      for(const side of [-1,1]){
-        const offset=side*2.84;
-        // First bay shares the square turning landing, with no diagonal
-        // glass or steel across either of the two adjoining routes.
-        if(a>0){
-          part('SeaBus overpass pale lower panel',offset,SEA_TOP+0.48,0.14,0.96,d,transferWall);
-          part('SeaBus overpass glazed side panel',offset,SEA_TOP+2.17,0.09,2.38,d,transferGlass);
-          part('SeaBus overpass handrail',side*2.67,SEA_TOP+1.05,0.09,0.10,d,transferRail);
-          const v=seaLinkSample(a,offset);
-          box('SeaBus glazed walkway structural mullion',v.x,SEA_TOP+1.77,v.z,0.15,3.54,0.15,transferRail);
-        }
-        part('SeaBus overpass underdeck structural girder',side*2.45,SEA_TOP-0.37,0.22,0.48,d,transferRail);
-      }
-      // Piles on the northern end, not in the active WCE track corridor.
+    floorBox('SeaBus overpass turning landing',0,t.seaBendY,t.seaEnd,5.68,5.68);
+    box('SeaBus overpass turning roof',0,t.seaBendY+3.62,t.seaEnd,5.88,0.23,5.88,seaCeiling);
+    // The outer corner is guarded while the two inner openings stay clear.
+    box('SeaBus turn end guard',0,t.seaBendY+0.58,t.seaEnd-2.84,5.68,1.16,0.13,transferWall);
+    box('SeaBus turn outer guard',2.84,t.seaBendY+0.58,t.seaEnd,0.13,1.16,5.68,transferWall);
+    for(let a=0;a<link.length-1e-8;){
+      const b=a===0?2.84:Math.min(link.length,a+bayLength);
+      seaBay(a,b,seaLinkSample,seaLinkY,link.yaw,a>0);
       if(a>link.length-38&&Math.round(a/bayLength)%4===0){
         for(const off of [-2.1,2.1]){
-          const v=seaLinkSample((a+b)/2,off);
-          box('SeaBus approach concrete support',v.x,(SEA_TOP-1.7)/2,v.z,0.64,SEA_TOP+1.7,0.64,stoneShadow);
+          const v=seaLinkSample((a+b)/2,off),y=seaLinkY((a+b)/2);
+          box('SeaBus approach concrete support',v.x,(y-6.2)/2,v.z,0.64,y+6.2,0.64,stoneShadow);
         }
       }
       a=b;
     }
-    const end=seaLinkSample(link.length),endAngle=link.yaw;
-    const terminalWall=box('SeaBus terminal entrance glazed doors',end.x,SEA_TOP+1.27,end.z,5.88,2.54,0.17,transferDado);
-    terminalWall.rotation.y=endAngle;
-    for(const off of [-2.7,0,2.7]){
-      const v=seaLinkSample(link.length-0.10,off);
-      const frame=box('SeaBus terminal door frame',v.x,SEA_TOP+1.27,v.z,0.11,2.54,0.14,transferRail);
-      frame.rotation.y=endAngle;
-    }
-    const terminalSign=seaLinkSample(link.length-0.18);
-    blade('SEABUS  /  LONSDALE QUAY',terminalSign.x,SEA_TOP+3.08,terminalSign.z,5.47,endAngle);
-    // Boarding, the departure waiting hall and the ferry crossing are not simulated.
-    const returnSign=seaLinkSample(link.length-5.0);
-    blade('WATERFRONT STATION  ↑',returnSign.x,SEA_TOP+3.04,returnSign.z,5.1,endAngle+Math.PI);
-
-    // Expo Line: a hard-right departure down a tiled stair flight. Finish
-    // at a signed lower public landing; trains beyond are a future phase.
-    for(let i=0;i<t.expoSteps;i++){
-      const x=t.expoStart+(i+0.5)*t.expoTread,y=-(i+1)*t.expoRiser;
-      floorBox('Expo Line descending stair tread',x,y,t.expoZ,t.expoTread,4.18);
-      box('Expo Line stair anti-slip nosing',x-t.expoTread/2+0.027,y+0.008,t.expoZ,0.055,0.018,4.13,stepEdge);
-      for(const z of [t.expoZ-2.14,t.expoZ+2.14]){
-        box('Expo Line tiled stairwell wall',x,y+1.85,z,t.expoTread+0.02,4.1,0.18,transferWall);
-        box('Expo Line blue ceramic tile band',x,y+1.18,z+(z<t.expoZ?0.10:-0.10),t.expoTread+0.02,0.26,0.025,transitBlue);
+    // A genuine, open doorway into a walkable south terminal waiting room.
+    // The original harbour shell is replaced, not layered in front of it.
+    const end=link.length,terminalY=t.seaTerminalY,terminalHalf=t.terminalHalf+0.45,terminalDepth=t.terminalDepth;
+    const hallPart=(name,d,off,y,w,h,len,mat)=>{
+      const v=seaLinkSample(end+d,off),mesh=box(name,v.x,terminalY+y,v.z,w,h,len,mat);
+      mesh.rotation.y=link.yaw;return mesh;
+    };
+    hallPart('SeaBus terminal waiting room floor',terminalDepth/2,0,-0.13,terminalHalf*2,0.26,terminalDepth,transferTile);
+    hallPart('SeaBus terminal white waiting hall roof',terminalDepth/2,0,4.45,terminalHalf*2+0.8,0.35,terminalDepth+0.6,transferCeiling);
+    for(const side of [-1,1]){
+      const width=terminalHalf-2.84;
+      hallPart('SeaBus terminal entry glazing',0,side*(2.84+width/2),2,width,4,0.16,transferGlass);
+      hallPart('SeaBus terminal door frame',0,side*2.84,1.85,0.18,3.7,0.22,transferRail);
+      hallPart('SeaBus terminal low window wall',terminalDepth/2,side*terminalHalf,0.50,0.18,1,terminalDepth,transferWall);
+      hallPart('SeaBus terminal panorama window',terminalDepth/2,side*terminalHalf,2.58,0.12,3.16,terminalDepth,transferGlass);
+      for(let d=0;d<=terminalDepth;d+=3){
+        hallPart('SeaBus terminal steel window mullion',d,side*terminalHalf,2.2,0.19,4.4,0.18,transferRail);
+      }
+      for(const d of [4,8,12]){
+        hallPart('SeaBus terminal blue bench seat',d,side*(terminalHalf-0.35),0.52,0.56,0.16,2.6,transitBlue);
+        hallPart('SeaBus terminal blue bench back',d,side*(terminalHalf-0.12),0.87,0.13,0.62,2.6,transitBlue);
       }
     }
-    const expoRun=EXPO_STAIR_END-t.expoStart,expoTilt=Math.atan2(EXPO_BOTTOM,expoRun);
-    for(const z of [t.expoZ-2.01,t.expoZ+2.01]){
+    for(let d=2;d<terminalDepth;d+=4)hallPart('SeaBus waiting hall overhead light',d,0,4.20,13.6,0.08,0.20,lightStrip);
+    // End window and closed simulated boarding doors keep the water off limits.
+    hallPart('SeaBus terminal waterfront boarding glazing',terminalDepth,0,2.53,terminalHalf*2,3.74,0.15,transferGlass);
+    hallPart('SeaBus terminal waterfront low barrier',terminalDepth,0,0.52,terminalHalf*2,1.04,0.20,transferWall);
+    for(const off of [-terminalHalf,-4.5,0,4.5,terminalHalf])hallPart('SeaBus boarding door mullion',terminalDepth,off,2.1,0.15,4.2,0.15,transferRail);
+    for(const off of [-6,6]){
+      const v=seaLinkSample(end+terminalDepth-0.22,off);
+      blade('LONSDALE QUAY  /  WAIT HERE',v.x,terminalY+3.65,v.z,6.4,link.yaw);
+    }
+    const seaEntry=seaLinkSample(end-0.24);
+    blade('SEABUS  /  DEPARTURES',seaEntry.x,terminalY+3.12,seaEntry.z,5.4,link.yaw);
+    const seaReturn=seaLinkSample(end+1.1);
+    blade('WATERFRONT STATION  /  EXIT',seaReturn.x,terminalY+3.12,seaReturn.z,5.4,link.yaw+Math.PI);
+    const queue=seaLinkSample(end+11.5);
+    blade('NORTH VANCOUVER  ·  SIMULATED SERVICE',queue.x,terminalY+3.76,queue.z,9.4,link.yaw);
+
+    // Expo hard-left stair flight to an original underground island
+    // platform. The descent clears the WCE deck before the lower room.
+    for(let i=0;i<t.expoSteps;i++){
+      const x=t.expoStart-(i+0.5)*t.expoTread,y=-(i+1)*t.expoRiser;
+      floorBox('Expo Line descending stair tread',x,y,t.expoZ,t.expoTread,3.84);
+      box('Expo Line stair anti-slip nosing',x+t.expoTread/2-0.027,y+0.008,t.expoZ,0.055,0.018,3.81,stepEdge);
+      for(const z of [t.expoZ-1.98,t.expoZ+1.98]){
+        box('Expo Line tiled stairwell wall',x,y+1.65,z,t.expoTread+0.022,3.7,0.18,transferWall);
+        box('Expo Line blue ceramic tile band',x,y+1.18,z+(z<t.expoZ?0.10:-0.10),t.expoTread+0.022,0.26,0.025,transitBlue);
+      }
+    }
+    const expoRun=t.expoStart-EXPO_STAIR_END,expoTilt=Math.atan2(-EXPO_BOTTOM,expoRun);
+    for(const z of [t.expoZ-1.86,t.expoZ+1.86]){
       box('Expo Line stainless stair handrail',(t.expoStart+EXPO_STAIR_END)/2,EXPO_BOTTOM/2+1.03,z,Math.hypot(expoRun,EXPO_BOTTOM),0.09,0.09,transferRail).rotation.z=expoTilt;
     }
-    box('Expo Line sloped stairwell ceiling',(t.expoStart+EXPO_STAIR_END)/2,EXPO_BOTTOM/2+3.96,t.expoZ,Math.hypot(expoRun,EXPO_BOTTOM),0.20,4.54,transferCeiling).rotation.z=expoTilt;
-    for(let i=1;i<=5;i++){
-      const x=t.expoStart+expoRun*i/6,y=EXPO_BOTTOM*i/6;
-      box('Expo Line stairwell strip light',x,y+3.79,t.expoZ,0.13,0.05,2.95,lightStrip);
+    box('Expo Line sloped stairwell ceiling',(t.expoStart+EXPO_STAIR_END)/2,EXPO_BOTTOM/2+3.65,t.expoZ,Math.hypot(expoRun,EXPO_BOTTOM),0.20,4.14,transferCeiling).rotation.z=expoTilt;
+    for(let i=1;i<=10;i++){
+      const x=t.expoStart-expoRun*i/11,y=EXPO_BOTTOM*i/11;
+      box('Expo Line stairwell strip light',x,y+3.49,t.expoZ,0.13,0.05,2.95,lightStrip);
     }
-    const expoMid=(EXPO_STAIR_END+t.expoEnd)/2,expoLen=t.expoEnd-EXPO_STAIR_END;
-    floorBox('Expo Line lower entrance landing',expoMid,EXPO_BOTTOM,t.expoZ,expoLen,4.18);
-    box('Expo Line lower entrance ceiling',expoMid,EXPO_BOTTOM+3.95,t.expoZ,expoLen,0.20,4.54,transferCeiling);
-    for(const z of [t.expoZ-2.14,t.expoZ+2.14]){
-      box('Expo Line lower tiled landing wall',expoMid,EXPO_BOTTOM+1.98,z,expoLen,3.96,0.18,transferWall);
-      box('Expo Line lower entrance blue tile band',expoMid,EXPO_BOTTOM+1.15,z+(z<t.expoZ?0.10:-0.10),expoLen,0.29,0.03,transitBlue);
+    const expoMid=(EXPO_STAIR_END+t.expoEnd)/2,expoLen=EXPO_STAIR_END-t.expoEnd;
+    floorBox('Expo Line lower entrance landing',expoMid,EXPO_BOTTOM,t.expoZ,expoLen,3.84);
+    box('Expo Line lower entrance ceiling',expoMid,EXPO_BOTTOM+3.65,t.expoZ,expoLen,0.20,4.14,transferCeiling);
+    for(const z of [t.expoZ-1.98,t.expoZ+1.98]){
+      box('Expo Line lower tiled landing wall',expoMid,EXPO_BOTTOM+1.82,z,expoLen,3.65,0.18,transferWall);
+      box('Expo Line lower entrance blue tile band',expoMid,EXPO_BOTTOM+1.15,z+(z<t.expoZ?0.1:-0.1),expoLen,0.29,0.03,transitBlue);
     }
-    box('Expo Line lower entrance end wall',t.expoEnd+0.15,EXPO_BOTTOM+1.98,t.expoZ,0.2,3.96,4.5,transferWall);
-    box('Expo Line lower entrance doors',t.expoEnd-0.025,EXPO_BOTTOM+1.23,t.expoZ,0.11,2.46,3.25,displayGlass);
-    blade('EXPO LINE  /  PLATFORMS',t.expoEnd-0.13,EXPO_BOTTOM+3.14,t.expoZ,4.02,-Math.PI/2,transitBlue);
-    blade('EXPO LINE  ↓',4.03,3.35,t.expoZ,3.75,-Math.PI/2,transitBlue);
-    blade('CONCOURSE  ↑',EXPO_STAIR_END+0.12,EXPO_BOTTOM+2.98,t.expoZ,3.65,Math.PI/2);
-    // WCE: a left-oblique short flight down to the existing visible apron.
+    blade('EXPO LINE  ↓',-4.03,3.30,t.expoZ,3.72,Math.PI/2,transitBlue);
+    blade('CONCOURSE  ↑',EXPO_STAIR_END-0.12,EXPO_BOTTOM+2.98,t.expoZ,3.45,-Math.PI/2);
+    const stationStart=t.expoEnd,stationEnd=t.expoPlatformEnd-0.45,stationLen=stationStart-stationEnd,stationMid=(stationStart+stationEnd)/2;
+    const concreteWall=new THREE.MeshBasicMaterial({color:0xbdbfbb});
+    const tunnel=new THREE.MeshBasicMaterial({color:0x30383e});
+    const trackBed=new THREE.MeshBasicMaterial({color:0x515657});
+    const trainWhite=new THREE.MeshBasicMaterial({color:0xe6e9e8});
+    const trainBlue=new THREE.MeshBasicMaterial({color:0x205384});
+    const trainWindow=new THREE.MeshBasicMaterial({color:0x273e50});
+    const trackHalf=9.1,tunnelEnd=stationEnd-46;
+    floorBox('Expo Waterfront island platform floor',stationMid,EXPO_BOTTOM,t.expoZ,stationLen,8.2);
+    box('Expo Waterfront concrete station ceiling',stationMid,EXPO_BOTTOM+4.55,t.expoZ,stationLen,0.30,trackHalf*2,concreteWall);
+    box('Expo Waterfront continuous track bed',stationMid,EXPO_BOTTOM-1.23,t.expoZ,stationLen,0.28,trackHalf*2,trackBed);
+    for(const side of [-1,1]){
+      const z=t.expoZ+side*6.2;
+      box('Expo Waterfront yellow tactile platform strip',stationMid,EXPO_BOTTOM+0.012,t.expoZ+side*3.88,stationLen,0.022,0.34,transitYellow);
+      box('Expo Waterfront concrete side wall',stationMid,EXPO_BOTTOM+1.65,t.expoZ+side*trackHalf,stationLen,5.8,0.25,concreteWall);
+      box('Expo Waterfront blue ceramic wall band',stationMid,EXPO_BOTTOM+1.5,t.expoZ+side*(trackHalf-0.14),stationLen,0.30,0.05,transitBlue);
+      for(const off of [-0.72,0.72]){
+        box('Expo Line steel rail',(stationStart+tunnelEnd)/2,EXPO_BOTTOM-0.94,z+off,stationStart-tunnelEnd,0.10,0.10,transferRail);
+      }
+      for(let x=stationStart-0.5;x>tunnelEnd;x-=1.35)box('Expo Line track sleeper',x,EXPO_BOTTOM-1.02,z,0.19,0.12,2.2,stepEdge);
+      box('Expo Waterfront end wall',stationStart,EXPO_BOTTOM+1.7,t.expoZ+side*5.6,0.30,5.7,7.2,concreteWall);
+      // Dark tunnel shoulders and roof, with open mouths at the tracks.
+      box('Expo Line tunnel roof',(stationEnd+tunnelEnd)/2,EXPO_BOTTOM+3.9,z,46,0.32,4.9,tunnel);
+      for(const off of [-2.4,2.4])box('Expo Line tunnel wall',(stationEnd+tunnelEnd)/2,EXPO_BOTTOM+1.4,z+off,46,5.0,0.23,tunnel);
+      box('Expo Line tunnel portal header',stationEnd,EXPO_BOTTOM+3.7,z,0.36,1.1,4.9,tunnel);
+      const wSign=sign('WATERFRONT',stationMid,EXPO_BOTTOM+2.60,t.expoZ+side*(trackHalf-0.25),8.5,0.65,'#ffffff','bold 70px Arial, sans-serif');
+      wSign.rotation.y=side===1?Math.PI:0;
+      box('Expo Waterfront station name blue panel',stationMid,EXPO_BOTTOM+2.6,t.expoZ+side*(trackHalf-0.19),9,0.78,0.10,transitBlue);
+    }
+    box('Expo Waterfront island platform end fence',stationEnd+0.04,EXPO_BOTTOM+0.65,t.expoZ,0.12,1.3,8.15,transferRail);
+    box('Expo Waterfront dark platform end wall',stationEnd,EXPO_BOTTOM+2.8,t.expoZ,0.22,3.2,7.9,tunnel);
+    for(let x=stationStart-3;x>stationEnd+2;x-=5.5){
+      box('Expo Waterfront fluorescent ceiling light',x,EXPO_BOTTOM+4.31,t.expoZ,3.9,0.08,0.22,lightStrip);
+      for(const z of [t.expoZ-2.85,t.expoZ+2.85])box('Expo Waterfront platform overhead light',x,EXPO_BOTTOM+4.31,z,3.9,0.08,0.17,lightStrip);
+    }
+    for(const x of [-37,-49,-61,-72]){
+      box('Expo Waterfront slim concrete column',x,EXPO_BOTTOM+2.12,t.expoZ+2.75,0.42,4.24,0.42,concreteWall);
+      for(const off of [-2.75,2.75])box('Expo Waterfront platform bench seat',x,EXPO_BOTTOM+0.5,t.expoZ+off,2.2,0.13,0.55,transferRail);
+    }
+    blade('WATERFRONT  /  EXPO LINE',stationStart-1.1,EXPO_BOTTOM+3.30,t.expoZ,5.8,Math.PI/2,transitBlue);
+    blade('EXIT  /  SEABUS  /  WCE',stationStart-1.1,EXPO_BOTTOM+3.30,t.expoZ,5.8,-Math.PI/2);
+    blade('1  KING GEORGE',-40,EXPO_BOTTOM+3.25,t.expoZ-2.35,5.4,Math.PI/2,transitBlue);
+    blade('2  PRODUCTION WAY–UNIVERSITY',-42,EXPO_BOTTOM+3.25,t.expoZ+2.35,6.4,Math.PI/2,transitBlue);
+    // Train groups are procedural, short two-car consists. Park, depart,
+    // return through tunnel, and dwell again; never actual TransLink data.
+    const expoTrains=[];
+    function trainPart(group,name,x,y,z,w,h,d,mat){
+      const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+      m.name=name;m.position.set(x,y,z);group.add(m);return m;
+    }
+    for(const side of [-1,1]){
+      const train=new THREE.Group();train.name='Waterfront Expo Line simulated train '+(side<0?1:2);
+      train.position.set(-109,EXPO_BOTTOM-0.88,t.expoZ+side*6.2);root.add(train);
+      for(const c of [-7.5,7.5]){
+        trainPart(train,'SkyTrain white passenger car',c,1.66,0,14.6,2.75,2.85,trainWhite);
+        trainPart(train,'SkyTrain blue lower skirt',c,0.56,0,14.6,0.48,2.9,trainBlue);
+        trainPart(train,'SkyTrain navy roof',c,3.08,0,14.45,0.20,2.74,trainBlue);
+        for(const face of [-1,1]){
+          trainPart(train,'SkyTrain yellow belt',c,1.05,face*1.44,14.3,0.12,0.04,transitYellow);
+          for(const dx of [-5.5,-2.75,0,2.75,5.5]){
+            trainPart(train,'SkyTrain dark passenger window',c+dx,2.16,face*1.44,1.65,0.87,0.05,trainWindow);
+            if(Math.abs(dx)===2.75)trainPart(train,'SkyTrain paired sliding door seam',c+dx,1.56,face*1.46,0.04,2.05,0.04,transferRail);
+          }
+        }
+        for(const x of [c-7.32,c+7.32]){
+          trainPart(train,'SkyTrain end windscreen',x,2.16,0,0.06,1.1,2.30,trainWindow);
+          for(const z of [-0.9,0.9])trainPart(train,'SkyTrain running lamp',x,0.93,z,0.08,0.16,0.22,lightStrip);
+        }
+      }
+      expoTrains.push(train);
+    }
+    root.userData.expoTrainMotion={trains:expoTrains,cycleSeconds:48,dwellX:stationMid,tunnelX:-108};
+    // WCE ahead-left: a longer descent to its lowered apron, leaving
+    // the stair-free SeaBus walkway above the passing train.
     for(let i=0;i<t.wceSteps;i++){
       const x=t.wceStart-(i+0.5)*t.wceTread,z=wceCenterZ(x),y=-(i+1)*t.wceRiser;
       floorBox('West Coast Express diagonal access stair tread',x,y,z,t.wceTread,2.82);
@@ -1093,7 +1200,7 @@
         box('WCE access rail post',x,y+0.52,z+side*1.37,0.06,1.05,0.06,transferRail);
       }
     }
-    floorBox('West Coast Express platform access landing',(WCE_STAIR_END+t.wceEnd)/2,-1,wceCenterZ(t.wceEnd),WCE_STAIR_END-t.wceEnd,2.82);
+    floorBox('West Coast Express platform access landing',(WCE_STAIR_END+t.wceEnd)/2,t.wcePlatformY,wceCenterZ(t.wceEnd),WCE_STAIR_END-t.wceEnd,2.82);
     blade('WEST COAST EXPRESS  ↓',-4.04,3.34,t.wceZ,2.85,Math.PI/2);
     // Repeating opaque bridge parts use one unit cube per material/name
     // on WebGL, rather than hundreds of separate draw calls. Keep the
@@ -1124,14 +1231,15 @@
         root.add(instances);
       }
     }
-    root.userData.transitInterchange={approximate:true,paidGateSimulation:'open for exploration',seaBusDeckY:SEA_TOP,
-      expoLowerLandingY:EXPO_BOTTOM,westCoastExpress:'diagonal stairs to apron',onwardBoarding:false};
+    root.userData.transitInterchange={approximate:true,paidGateSimulation:'open for exploration',seaBusDeckY:t.seaTerminalY,
+      expoLowerLandingY:EXPO_BOTTOM,westCoastExpress:'ahead-left stairs to apron',onwardBoarding:false,
+      expoPlatformPlayable:true,seaBusWaitingHallPlayable:true,seaBusStairFree:true};
     root.userData.westCoastExpressConnection='central paid concourse, left-oblique steps to platform';
     root.userData.realStationExitUnverified = true;
     root.userData.leftArcadeSeparateFromRogue = true;
     root.userData.wceConnectionSurveyed = false;
     root.userData.interiorApproximate = true;
-    root.userData.publicHallOnly = true;
+    root.userData.publicHallOnly = false;
     root.userData.heritageHallReference = 'SRA renovation / TransLink 2022 customer service photos / 5050 Travelog corridor photograph / SEABC concourse photos / user screenshot QA';
     root.userData.ornamentProcedural = true;
     root.userData.interiorHallDimensions = { width: 44.4, depth: 35.7, ceiling: 14.45 };
@@ -1897,8 +2005,16 @@
       [[9,-10],[6,-8],[4,-13],[8,-15]],
       [[0,-27],[0,-30.7],[0,-35],[0,-30.7]]
     ];
+    const sea=SEA_LINK.length;
+    const waiters=[
+      [[-32,TRANSFER.expoZ,EXPO_BOTTOM],[-46,TRANSFER.expoZ,EXPO_BOTTOM],[-56,TRANSFER.expoZ,EXPO_BOTTOM]],
+      [4,8,12].map(d=>{const p=seaLinkSample(sea+d,-4.3);return [p.x,p.z,TRANSFER.seaTerminalY];}),
+      [[-44,TRANSFER.expoZ+1,EXPO_BOTTOM],[-63,TRANSFER.expoZ+1,EXPO_BOTTOM]],
+      [5,9,13].map(d=>{const p=seaLinkSample(sea+d,4.3);return [p.x,p.z,TRANSFER.seaTerminalY];})
+    ];
+    paths.splice(3,0,...waiters);
     return paths.map((route,index) => {
-      const patrol=route.map(([x,z])=>toWorld(world,x,z));
+      const patrol=route.map(([x,z,y])=>({...toWorld(world,x,z),...(Number.isFinite(y)?{y}:{})}));
       return {
         id:'waterfront-indoor-commuter-'+index,
         role:'commuter', behavior:'route_walk',
@@ -1917,10 +2033,10 @@
     const patrols = [
       [[24,-9.3],[29,-9.5],[33,-9.1]],
       [[23,-10.2],[29,-10.0],[33,-10.3]],
-      [[-3,-13.5],[-1,-13.5],[1,-13.5]]
+      [[14,-9.1],[17,-9.1],[20,-9.1]]
     ];
     return patrols.map((route,index)=>{
-      const patrol=route.map(([x,z])=>({x,z}));
+      const patrol=route.map(([x,z])=>({x,z:z+TRANSFER.wceShiftZ,y:TRANSFER.wcePlatformY}));
       return {
         id:'waterfront-wce-platform-commuter-'+index,
         role:'commuter',behavior:'route_walk',
@@ -1928,6 +2044,20 @@
         silhouetteScale:0.87+index*0.03,interactRadius:1.8,
         idleSpot:patrol[0],patrol,yaw:0.4
       };
+    });
+  }
+
+  function animate(root,seconds){
+    const motion=root&&root.userData&&root.userData.expoTrainMotion;
+    if(!motion||!Number.isFinite(seconds))return;
+    const ease=x=>x*x*(3-2*x);
+    motion.trains.forEach((train,index)=>{
+      const phase=((seconds+index*24)%motion.cycleSeconds+motion.cycleSeconds)%motion.cycleSeconds;
+      let progress=0;
+      if(phase<12)progress=ease(phase/12);
+      else if(phase<26)progress=1;
+      else if(phase<38)progress=1-ease((phase-26)/12);
+      train.position.x=motion.tunnelX+(motion.dwellX-motion.tunnelX)*progress;
     });
   }
 
@@ -1958,6 +2088,7 @@
     canMoveTransit,
     sideEntranceFor,
     create,
+    animate,
     commutersFor,
     interiorCommutersFor,
     platformCommutersFor

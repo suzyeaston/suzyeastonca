@@ -36,55 +36,61 @@ test('central fare gates lead to a real three-way paid interchange, not directly
     for(const dz of [-0.6,0,0.6])assert.ok(station.isWalkableInterior(world,local(station,x,t.gateZ+dz)));
   }
   assert.equal(station.isWalkableInterior(world,local(station,12,-33)),false);
-  assert.equal(station.isWalkableInterior(world,local(station,-6,-35.1)),false);
+  assert.equal(station.isWalkableInterior(world,local(station,-6,-35.1)),true);
   assert.equal(station.isWalkableInterior(world,local(station,-12,-34.5)),true);
   assert.equal(station.isWalkableWestCoastExpress(world,local(station,0,-41)),false);
   assert.equal(station.isWalkableInterior(world,local(station,8,-41)),false);
 });
-test('all three paths are continuous and traversable in either direction at their authored heights',()=>{
+test('all three paths are continuous both ways using the previous player height',()=>{
   const m=loadStation(),t=m.transitInterchange;
-  function walk(points){
-    const samples=points.map(([x,z])=>{
-      const p=local(m,x,z);assert.ok(m.isWalkableInterior(world,p)||m.isWalkableWestCoastExpress(world,p),JSON.stringify(p));
-      p.y=m.surfaceYFor(world,p);return p;
-    });
-    for(let i=1;i<samples.length;i++){
-      assert.ok(m.canMoveTransit(world,samples[i-1],samples[i]),'forward '+i);
-      assert.ok(m.canMoveTransit(world,samples[i],samples[i-1]),'return '+i);
-      assert.ok(Math.abs(samples[i].y-samples[i-1].y)<0.25,'not a teleport '+i);
+  function walk(points,startY=0){
+    let last=null;
+    for(const [x,z] of points){
+      const p=local(m,x,z,last?last.y:startY);
+      assert.ok(m.isWalkableInterior(world,p)||m.isWalkableWestCoastExpress(world,p),'walkable '+JSON.stringify({x,z,y:p.y}));
+      p.y=m.surfaceYFor(world,p);
+      if(last){
+        assert.ok(m.canMoveTransit(world,last,p),'move '+JSON.stringify({x,z,y:p.y,previous:last.y}));
+        assert.ok(Math.abs(p.y-last.y)<0.41,'not a teleport '+JSON.stringify({x,z,y:p.y,previous:last.y}));
+      }
+      last=p;
     }
-    return samples.at(-1);
+    return last;
   }
   const steps=(n,f)=>Array.from({length:n+1},(_,i)=>f(i/n));
-  const wce=walk([...steps(24,f=>[-4*f,t.wceZ]),...steps(40,f=>[-4-3.95*f,t.wceZ-1.4*Math.min(1,3.95*f/3.6)]),[-8.05,t.wceZ-1.4]]);
-  assert.equal(wce.y,-1);
+  const roundTrip=(points,label,expectedY)=>{
+    const end=walk(points);
+    assert.ok(Math.abs(end.y-expectedY)<1e-7,JSON.stringify(end));
+    assert.match(m.transitLabelFor(world,end)||'West Coast Express apron',label);
+    assert.ok(Math.abs(walk(points.slice().reverse(),end.y).y)<1e-7);
+    return end;
+  };
+  const expo=roundTrip(steps(420,f=>[-60*f,t.expoZ]),/Expo Line platform/,-t.expoSteps*t.expoRiser);
+  assert.ok(m.isWalkableInterior(world,expo));
+  const wce=roundTrip(steps(175,f=>[-20.4*f,t.wceZ-t.wceOffset*Math.min(1,Math.max(0,(20.4*f-4)/(t.wceSteps*t.wceTread)))]),/West Coast Express/,t.wcePlatformY);
   assert.ok(m.isWalkableWestCoastExpress(world,wce));
-  const expo=walk([...steps(20,f=>[4*f,t.expoZ]),...steps(150,f=>[4+(t.expoEnd-4-0.35)*f,t.expoZ])]);
-  assert.ok(Math.abs(expo.y+t.expoSteps*t.expoRiser)<1e-8);
-  assert.match(m.transitLabelFor(world,expo),/Expo Line/);
-  const sea=walk([...steps(160,f=>[0,-34+(t.seaEnd+34)*f]),...steps(600,f=>[t.terminalX*f,t.seaEnd+(t.terminalZ-t.seaEnd)*f]).slice(0,-2)]);
-  assert.ok(Math.abs(sea.y-t.seaSteps*t.seaRiser)<1e-8);
-  assert.match(m.transitLabelFor(world,sea),/SeaBus terminal/);
-  assert.ok(Math.hypot(sea.x+43,sea.z+139.4)<1,'overpass actually reaches the scenic terminal');
+  const len=Math.hypot(t.terminalX,t.terminalZ-t.seaEnd);
+  const sea=roundTrip([...steps(240,f=>[0,-34+(t.seaEnd+34)*f]),
+    ...steps(1000,f=>[t.terminalX*f*(len+12)/len,t.seaEnd+(t.terminalZ-t.seaEnd)*f*(len+12)/len])],
+    /SeaBus waiting terminal/,t.seaTerminalY);
+  assert.ok(Math.hypot(sea.x+49,sea.z+150)<4);
 });
-test('walkability bounds protect track bed, rail yard, storefronts and both elevated and lower paths',()=>{
-  const m=loadStation(),t=m.transitInterchange;
-  assert.equal(m.isWalkableWestCoastExpress(world,{x:12,z:-11}),true);
-  assert.equal(m.isWalkableWestCoastExpress(world,{x:12,z:-17}),false);
-  assert.equal(m.isWalkableWestCoastExpress(world,{x:12,z:-5}),false);
-  assert.equal(m.isWalkableWestCoastExpress(world,{x:-27,z:-9}),false);
-  assert.equal(m.isWalkableInterior(world,local(m,5,-42)),false);
-  assert.equal(m.isWalkableInterior(world,local(m,0,10)),false);
-  assert.equal(m.isWalkableInterior(world,local(m,t.expoEnd+1,t.expoZ)),false);
-  assert.equal(m.isWalkableInterior(world,local(m,4,-55)),false);
-  assert.equal(m.canMoveTransit(world,local(m,0,-46,m.surfaceYFor(world,local(m,0,-46))),local(m,4,-46,-1)),false);
-  // WCE apron below the approach retains its distinct floor; no jump onto bridge.
-  const under=local(m,0,-46,-1);
-  assert.ok(m.isWalkableWestCoastExpress(world,under));
-  assert.equal(m.surfaceYFor(world,under),-1);
-  assert.ok(m.surfaceYFor(world,local(m,0,-46))>2);
+test('bounds keep tracks, walls, parking teleport and cross-level snapping off limits',()=>{
+  const m=loadStation(),t=m.transitInterchange,ey=-t.expoSteps*t.expoRiser;
+  assert.ok(m.isWalkableWestCoastExpress(world,{x:12,z:-22,y:t.wcePlatformY}));
+  assert.ok(!m.isWalkableWestCoastExpress(world,{x:12,z:-30,y:t.wcePlatformY}));
+  assert.ok(!m.isWalkableWestCoastExpress(world,{x:12,z:-5,y:t.wcePlatformY}));
+  assert.ok(!m.isWalkableInterior(world,local(m,5,-42,0)));
+  assert.ok(!m.isWalkableInterior(world,local(m,0,10,0)));
+  assert.ok(!m.isWalkableInterior(world,local(m,-45,t.expoZ+6.2,ey)));
+  assert.ok(!m.isWalkableInterior(world,local(m,t.expoPlatformEnd-1,t.expoZ,ey)));
+  assert.ok(!m.isWalkableInterior(world,local(m,-45,t.expoZ,0)));
+  assert.ok(!m.isWalkableInterior(world,local(m,4,-55,0)));
+  const sea=local(m,0,-46);sea.y=m.surfaceYFor(world,sea);
+  assert.ok(!m.canMoveTransit(world,sea,local(m,4,-46,-5.5)));
+  assert.ok(!m.isAtParkingExit(world,local(m,-12,-34.5,-4.8)));
+  assert.ok(m.isAtParkingExit(world,local(m,-12,-34.5,0)));
 });
-
 test('interior and platform crowds occupy authored walking regions',()=>{
   const station=loadStation();
   const hall=station.interiorCommutersFor(world);

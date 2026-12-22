@@ -176,13 +176,28 @@
       { x: 110, z: -34 }, { x: 250, z: -74 },
       { x: 390, z: -122 }, { x: 660, z: -193 }
     ];
+    // The passenger rail cutting is lower than the nearly level SeaBus
+    // passage. Keep the eastern freight scenery at its existing grade.
+    const cuttingEdge=[corridorSouthEdge[0],corridorSouthEdge[1],{x:-90,z:-61},{x:10,z:-65},
+      {x:110,z:-77},{x:250,z:-110},corridorSouthEdge[6],corridorSouthEdge[7]];
     horizontalPatch('CPR waterfront continuous land apron (approximate GIS context)',
-      [...corridorSouthEdge, ...shore.slice().reverse()], -1.85, 0x3d4646);
+      [...cuttingEdge, ...shore.slice().reverse()], -1.85, 0x3d4646);
+    horizontalPatch('Waterfront lower passenger rail cutting',
+      [...corridorSouthEdge,...cuttingEdge.slice().reverse()],-6.45,0x464b49);
+    // Vertical retaining face along the grade transition, kept outside
+    // the covered passenger walkway and actual WCE train path.
+    for(let i=1;i<cuttingEdge.length;i++){
+      const a=cuttingEdge[i-1],b=cuttingEdge[i],dx=b.x-a.x,dz=b.z-a.z;
+      if(Math.abs(dz)<0.01&&Math.abs(dx)<0.01)continue;
+      const wall=box(THREE,root,'Waterfront railway cutting retaining wall',(a.x+b.x)/2,-4.15,(a.z+b.z)/2,
+        Math.hypot(dx,dz),4.6,0.24,standard(THREE,0x626965,0.9));
+      wall.rotation.y=Math.atan2(-dz,dx);
+    }
     root.userData.corridorSouthEdge = corridorSouthEdge;
     root.userData.southApronNoLongerUnderLot = true;
     const water = horizontalPatch('Burrard Inlet water',
       [{ x: -660, z: -1040 }, { x: 660, z: -1040 },
-        ...shore.slice().reverse()], -0.11, 0x266d91);
+        ...shore.slice().reverse()], -1.45, 0x266d91);
     root.userData.approximateShoreline = true;
     root.userData.shorelineEdge = shore;
     root.userData.waterfrontGroundContinuity = true;
@@ -194,7 +209,7 @@
       for (let col = 0; col < 13; col++) {
         const x = -370 + col * 59 + (row % 2) * 18;
         const length = 7 + ((col * 9 + row * 7) % 15);
-        ripples.push(x, -0.035, z, x + length, -0.035, z + 1.2);
+        ripples.push(x, -1.375, z, x + length, -1.375, z + 1.2);
       }
     }
     const geom = new THREE.BufferGeometry();
@@ -217,7 +232,7 @@
     for(let i=0;i<16;i++){
       const z=-148-i*13.5;
       const ribbon=box(THREE,root,'Sea surface cross-harbour reflection '+i,
-        75, -0.025, z, 140+i*5, 0.018, 0.38, waveMaterial);
+        75, -1.365, z, 140+i*5, 0.018, 0.38, waveMaterial);
       ribbon.rotation.y=0.04;
     }
   }
@@ -582,25 +597,17 @@
     root.userData.railGrade=-1.35;
     root.userData.parkingGrade=0.19;
 
-    const stationWhite=standard(THREE,0xe1e5e3,0.76);
-    const glass=standard(THREE,0x5f8494,0.38,0.16);
+    // The station model now owns the playable waiting hall; no opaque
+    // duplicate shell or raised dead-end deck can intersect its doorway.
     const terminal=new THREE.Group();
     terminal.name='Waterfront SeaBus south terminal building';
-    terminal.position.set(-43,4.2,-148);
-    // Passenger approach now reaches the upper departure level; the lower
-    // sheltered pier and ferry remain at their existing water-side grade.
-    box(THREE,terminal,'SeaBus terminal white roof',0,6,0,46,1.1,23,stationWhite);
-    box(THREE,terminal,'SeaBus terminal glass departure hall',0,3.25,0,41,5.2,17,glass);
-    box(THREE,terminal,'SeaBus terminal sheltered pier',0,-3.3,-15,42,1.4,27,stationWhite);
-    for(const x of [-18,-9,0,9,18]){
-      box(THREE,terminal,'SeaBus terminal white roof truss',x,6.6,0,0.35,1,21,stationWhite);
+    terminal.position.set(-43,-1.45,-148);
+    const stationWhite=standard(THREE,0xe1e5e3,0.76);
+    box(THREE,terminal,'SeaBus sheltered terminal pier foundation',0,-0.3,0,28,0.45,24,stationWhite);
+    for(const x of [-11,11])for(const z of [-7,7]){
+      box(THREE,terminal,'SeaBus terminal foundation pile',x,-2.4,z,1.35,4.3,1.35,stationWhite);
     }
     root.add(terminal);
-    // The original scenic red block never connected to the passenger
-    // concourse. A continuous covered overpass is now authored by station.
-    for(const x of [-18,18])for(const z of [-6,6]){
-      box(THREE,terminal,'SeaBus raised terminal foundation pier',x,-2.0,z,1.35,5.0,1.35,stationWhite);
-    }
     root.userData.seaBusTerminalLinkedToStation=true;
     root.userData.hasFreightYard=true;
   }
@@ -680,8 +687,8 @@
     const windowGlass=new THREE.MeshBasicMaterial({color:0x385b72,fog:false});
     const ferry=new THREE.Group();
     ferry.name='North Vancouver SeaBus silhouette';
-    ferry.position.set(-13,-0.02,-195);
-    ferry.rotation.y=0.20;
+    ferry.position.set(-52,-1.36,-178);
+    ferry.rotation.y=0;
     box(THREE,ferry,'SeaBus twin catamaran starboard hull',4.0,1.2,0,3.15,2.3,35,navy);
     box(THREE,ferry,'SeaBus twin catamaran port hull',-4.0,1.2,0,3.15,2.3,35,navy);
     box(THREE,ferry,'SeaBus bright white passenger deck',0,3.2,0,11.6,2.3,32,white);
@@ -708,13 +715,20 @@
     root.add(tug);
     return ferry;
   }
-  // A very slow cinematic crossing puts a real, readable SeaBus in shot.
+  // Illustrative shuttle arrival, docked dwell, departure and return.
+  // No network calls, clock-based schedules or live vessel tracking.
   function animate(root,timeSeconds) {
     const bus=root && root.userData && root.userData.seaBus;
     if(!bus||!Number.isFinite(timeSeconds))return;
-    bus.position.x = -13 + Math.sin(timeSeconds*0.045)*11;
-    bus.position.y = -0.02 + Math.sin(timeSeconds*0.8)*0.09;
-    bus.rotation.y = 0.20 + Math.sin(timeSeconds*0.03)*0.025;
+    const phase=((timeSeconds%88)+88)%88,ease=x=>x*x*(3-2*x);
+    let away=0;
+    if(phase>=20&&phase<44)away=ease((phase-20)/24);
+    else if(phase>=44&&phase<60)away=1;
+    else if(phase>=60)away=1-ease((phase-60)/28);
+    bus.position.x=-52+away*16;
+    bus.position.z=-178-away*128;
+    bus.position.y=-1.36+Math.sin(timeSeconds*0.8)*0.045;
+    bus.rotation.y=away*0.12;
   }
 
   // A public-sidewalk viewing pose across the open Station East surface lot.

@@ -1,6 +1,52 @@
 # Waterfront Station: concourse photo QA, December 20, 2026
 
-## Eighth playtest: paid interchange and the three public routes (December 21)
+## Ninth playtest: Expo hard left and stair-free SeaBus link (December 21)
+
+Suzy's latest walk-through corrects the transfer order. From the Compass
+gates, take a hard left for Expo Line; continue a little farther into the
+interchange for West Coast Express on the left; continue forward along the
+SeaBus passage. The previous pass had the Expo stair on the wrong side
+and an unnecessary flight of stairs to the covered overpass.
+
+Public visual references:
+
+- [TransLink Waterfront accessible entrance map](https://www.translink.ca/-/media/translink/documents/schedules-and-maps/skytrain-accessible-entrance-maps/waterfront_station_elevator_map.pdf)
+  and [WCE station map](https://infomaps.translink.ca/system_maps/wce_station_maps/waterfront_station.pdf):
+  confirm separate public access and the link to the SeaBus terminal. The exact turn order follows user QA, not measured plans.
+- [Expo Line platform photo](https://commons.wikimedia.org/wiki/File:Expo_Line_platform_of_Waterfront_station.jpg):
+  concrete ceiling and walls, platform markings, fluorescent lights and wayfinding.
+- [SeaBus covered walkway photo](https://www.flickr.com/photos/time-to-look/51238018266/):
+  glazed bays, reddish steel framing and harbour sightlines.
+- [BEST: Walking over the inlet](https://www.best.bc.ca/storiesandnews/walking-over-the-inlet-thank-you-seabus):
+  enclosed pedestrian walkway and waiting for the boarding doors; describes a separate escalator/elevator descent at the real terminal.
+- [TransLink SeaBus](https://www.translink.ca/schedules-and-maps/seabus):
+  the passenger ferry connects Waterfront with Lonsdale Quay.
+
+The simulator now has a continuous gently declining, glazed SeaBus
+overpass, a walkable waiting room with benches and two marked boarding
+bays, and a visible docked catamaran that departs, waits offstage and
+returns. The left Expo stair connects to a fully walkable fictional
+underground island platform with two tracks, concrete finishes, yellow
+edges, route signs, lighting, waiting commuters and two short train
+consists arriving, dwelling and departing on staggered loops.
+
+For clearance, the illustrative WCE apron and tracks shift north and
+lower in the authored game scene. The terminal descent is compressed
+into the ramp rather than reproducing the actual escalator/elevator
+arrangement; all dimensions, train lengths, signs, grades and vessel
+timing are game-scale interpretations. No live schedules, fare
+collection, boarding, tunnel travel, survey or precise facility plan.
+The Canada Line is not part of this pass. No third-party photos are
+embedded.
+
+QA: regression tests sample forward and reverse routes with prior player
+height, check ramp pitch against walking height, verify track exclusion
+and parking-exit height guards, ensure SeaBus clearance over WCE
+structures, and exercise both animation dwell/departure/return cycles.
+Manual browser playtesting is still required to confirm camera
+clearance, visual appearance and frame rate.
+
+## Eighth playtest: paid interchange (December 21; superseded above)
 
 User QA identified the shared transit entrance incorrectly leading
 straight to the West Coast Express platform without the public transfer

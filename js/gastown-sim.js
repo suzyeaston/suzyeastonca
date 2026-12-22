@@ -1667,7 +1667,8 @@
         state.flight.enabled || state.landingLab.inside) return false;
     const doorway=stationModel.parkingExitFor(state.world);
     if (!doorway) return false;
-    const here={x:player.position.x,z:player.position.z};
+    const here={x:player.position.x,y:player.position.y,z:player.position.z};
+    if(Math.abs(here.y)>0.7)return false;
     const within=Math.hypot(here.x-doorway.threshold.x,
       here.z-doorway.threshold.z) < (force ? 3.2 : 4.8);
     if (!within || (!force && (!stationModel.isAtParkingExit ||
@@ -1701,12 +1702,12 @@
     if (!stationModel || !stationModel.sideEntranceFor || !state.world) return;
     const doorway = stationModel.sideEntranceFor(state.world);
     const parkingExit=stationModel.parkingExitFor && stationModel.parkingExitFor(state.world);
-    if (parkingExit && !state.flight.enabled) {
+    if (parkingExit && !state.flight.enabled && Math.abs(player.position.y)<0.7) {
       const d=Math.hypot(player.position.x-parkingExit.threshold.x,
         player.position.z-parkingExit.threshold.z);
       if (stationModel.isAtParkingExit &&
           stationModel.isAtParkingExit(state.world,
-            {x:player.position.x,z:player.position.z})) {
+            {x:player.position.x,y:player.position.y,z:player.position.z})) {
         if (interactWithStationParkingExit(false)) return;
       }
       if(d<6.5 && !state.nearStationParkingExit) {
@@ -3988,7 +3989,7 @@
       const onRaisedLot = world.parkingLot && isPointInPolygon(start, world.parkingLot.polygon || []);
       const onPlatform = stationModel && stationModel.isWalkableWestCoastExpress
         && stationModel.isWalkableWestCoastExpress(world, start);
-      const baseY = onRaisedLot ? 0.19 : onPlatform ? -1 : 0;
+      const baseY = onRaisedLot ? 0.19 : Number.isFinite(start.y) ? start.y : onPlatform ? stationModel.surfaceYFor(world,start) : 0;
       visual.position.set(start.x, baseY, start.z);
       worldGroup.add(visual);
       // NPC dialogue remains interactive, without floating speech boxes.
@@ -5302,6 +5303,7 @@
       const stationExterior = safelyCreate('Waterfront Station', () => stationModel.create(THREE, world));
       if (stationExterior) {
         worldGroup.add(stationExterior);
+        state.waterfrontStationRoot=stationExterior;
         thirdPersonCameraBlockers.push(stationExterior);
       }
     }
@@ -6246,7 +6248,7 @@
       if (routeSegmentEl) routeSegmentEl.textContent=transitLabel || 'Waterfront Station interior';
       if (minimapLandmarkEl) {
         minimapLandmarkEl.textContent=
-          transitLabel ? 'Compass gates · SeaBus ahead · Expo Line right · West Coast Express left' :
+          transitLabel ? 'Compass gates · Expo hard left · WCE ahead-left · SeaBus ahead' :
           'Historic concourse · central transit arch · Granville Square stairs · east corridor';
       }
       updateMinimapContext();
@@ -8314,6 +8316,9 @@
         animateRain(delta);
         if (state.harbourVistaRoot && harbourVista && typeof harbourVista.animate === 'function') {
           harbourVista.animate(state.harbourVistaRoot,time/1000);
+        }
+        if(state.waterfrontStationRoot && stationModel && typeof stationModel.animate==='function'){
+          stationModel.animate(state.waterfrontStationRoot,time/1000);
         }
         // The illustrated WCE moves using the same frame clock as the buses.
         // Only the train consist moves; static platform and track never shift.

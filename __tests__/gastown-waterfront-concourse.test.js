@@ -40,7 +40,7 @@ test('station hall geometry replaces solid central mass while preserving exterio
   assert.match(s, /Concourse stone floor joint/);
   assert.match(s, /Historic concourse pendant glow/);
   assert.match(s, /root\.userData\.interiorApproximate = true/);
-  assert.match(s, /root\.userData\.publicHallOnly = true/);
+  assert.match(s, /root\.userData\.publicHallOnly = false/);
   assert.match(s, /if \(i !== 1\)/);
   assert.doesNotMatch(s, /box\('Red-brick CPR station body', 0, 8\.1, -8\.5, 106/);
 });

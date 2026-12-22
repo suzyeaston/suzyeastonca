@@ -8,8 +8,8 @@ $gastown_url = home_url( '/gastown-sim/' );
 // Date is Vancouver-local; use the real PR number once GitHub assigns it.
 $gastown_dispatch = array(
   'date' => '2026-12-21',
-  'pr'   => 942,
-  'line' => 'Waterfront has transfers now. Your simulated Compass balance is thriving.',
+  'pr'   => 943,
+  'line' => 'The SeaBus got its ramp back. The SkyTrain has a train. Please mind the simulation gap.',
 );
 ?>
 <section class="home-gastown-spotlight" aria-labelledby="home-gastown-spotlight-title">
