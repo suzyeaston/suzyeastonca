@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#13111a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="A pocket-sized, local-first instrument for recording, sampling and looping your own sounds.">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="stylesheet" href="./style.css">
+  <title>TOAST//POCKET — Ferry Mode</title>
+</head>
+<body>
+  <main>
+    <header class="masthead">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">✳</span><div><h1>TOAST<span>//</span>POCKET</h1><p>the instrument goes where you go.</p></div></div>
+      <div class="indicators"><span id="offline" class="chip" role="status">Offline setup…</span><span class="chip version">v0.1</span></div>
+    </header>
+    <section class="deck" aria-labelledby="deck-title">
+      <div class="deck-header">
+        <div><h2 id="deck-title">FERRY MODE</h2><p>Capture. Loop. Keep moving.</p></div>
+        <div class="clock"><span id="transport-state">STOPPED</span><strong id="clock" aria-hidden="true">00.0</strong></div>
+      </div>
+      <div class="waterline" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div class="transport">
+        <button type="button" id="play" class="button play-button" disabled><span aria-hidden="true">▶</span> Play loops</button>
+        <button type="button" id="record" class="button record-button"><span aria-hidden="true">●</span> Record take</button>
+        <button type="button" id="import" class="button secondary"><span aria-hidden="true">＋</span> Import audio</button>
+        <input type="file" id="files" accept="audio/*,.wav,.mp3,.m4a,.aac,.ogg,.webm,.flac" multiple hidden>
+      </div>
+      <p id="status" class="status" role="status" aria-live="polite">Start with a sound of your own. Headphones recommended.</p>
+      <p class="subtle">Up to 12 takes · 30 seconds per take · no automatic mic monitoring</p>
+    </section>
+    <section class="rack" aria-labelledby="rack-title">
+      <div class="section-heading"><div><h2 id="rack-title">SOUND BANK</h2><p>Tap a pad to mute or bring it back.</p></div><span id="count" class="counter">0 / 12</span></div>
+      <div id="takes" class="takes" aria-label="Your audio takes"></div>
+      <div id="empty" class="empty"><strong>Nothing on the deck.</strong><p>Record your voice, an instrument, or import audio you have permission to use.</p></div>
+    </section>
+    <section class="export" aria-labelledby="export-title">
+      <h2 id="export-title">KEEP THE GOOD BITS</h2>
+      <button type="button" id="export" class="button secondary" disabled>↓ Export WAV mix</button>
+      <p class="subtle">Mix prints one pass of the longest take. Shorter takes repeat. Download individual originals from their pads.</p>
+    </section>
+    <aside class="note">
+      <details>
+        <summary>Install on iPhone · offline notes</summary>
+        <p>Open in Safari, tap Share → Add to Home Screen, and turn on Open as Web App. Open the installed app once while connected and wait for “Offline ready.”</p>
+        <p>Audio stays in this browser's local storage, not in an account. A home screen app may have separate storage from Safari. Export important recordings; the browser can clear stored data. Playback and recording may stop when your phone locks or you leave the app.</p>
+        <p>Magenta is not running in this release. This is the local audio deck; genuine model inference comes later.</p>
+      </details>
+      <p class="origin">December 24, 2026 · BC Ferries<br>Conceived by Suzy Easton at the ferry terminal on her way to family for Christmas Eve.</p>
+    </aside>
+  </main>
+  <script type="module" src="./app.mjs"></script>
+</body>
+</html>
