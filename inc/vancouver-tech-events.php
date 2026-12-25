@@ -55,6 +55,22 @@ function suzy_get_vancouver_tech_event_sources(): array {
             'source' => 'Meetup Vancouver AWS',
             'format' => 'ics',
         ],
+        // Direct technical/entrepreneurial group calendars; keep explicit event dates.
+        [
+            'id' => 'meetup_vandevops', 'label' => 'Meetup: Vancouver DevOps',
+            'url' => 'https://www.meetup.com/devops-vancouver-bc-canada/events/ical/',
+            'source' => 'Meetup Vancouver DevOps', 'format' => 'ics',
+        ],
+        [
+            'id' => 'meetup_platform_engineers', 'label' => 'Meetup: Platform Engineers Vancouver',
+            'url' => 'https://www.meetup.com/platform-engineers-vancouver/events/ical/',
+            'source' => 'Meetup Platform Engineers Vancouver', 'format' => 'ics',
+        ],
+        [
+            'id' => 'meetup_van_founders', 'label' => 'Meetup: Vancouver Founders',
+            'url' => 'https://www.meetup.com/vantechfounders/events/ical/',
+            'source' => 'Meetup Vancouver Founders', 'format' => 'ics',
+        ],
         // Organizer calendars verified 2026-09-26; city discovery is not exhaustive.
         [
             'id'     => 'luma_yvr_crypto',
