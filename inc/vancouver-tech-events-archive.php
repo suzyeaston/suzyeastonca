@@ -292,10 +292,10 @@ function suzy_vte_archive_topics( array $event ): array {
     if ( preg_match( '/\b(?:developer[s]?|coding|programming|javascript|python|software|web3|blockchain|hackathon|dotnet)\b|(?<!\w)\.net\b/', $title ) ) {
         $topics[] = 'developer';
     }
-    if ( preg_match( '/\b(?:cloud|aws|azure|devops|platform engineering|kubernetes|computer networks?|infrastructure|dns|data cent(?:er|re))\b/', $title ) ) {
+    if ( preg_match( '/\b(?:cloud|aws|azure|devops|platform engineer(?:ing|s)?|kubernetes|cloud.native|infrastructure as code|terraform|site reliability|observability|computer networks?|infrastructure|dns|data cent(?:er|re))\b/', $title ) ) {
         $topics[] = 'infrastructure';
     }
-    if ( preg_match( '/\b(?:startups?|founders?|venture|investment|pitch|entrepreneurs?|business|fintech|demo day)\b/', $title ) ) {
+    if ( preg_match( '/\b(?:startups?|founders?|venture|investment|pitch|entrepreneurs?|business|fintech|demo day|freelancers?|solo business|bootstrapp(?:ed|ing))\b/', $title ) ) {
         $topics[] = 'startup';
     }
     return $topics ?: [ 'other' ];
