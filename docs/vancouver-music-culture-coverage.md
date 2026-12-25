@@ -113,3 +113,12 @@ Fixture tests cover details, location checks, bounded links, time parsing,
 deduplication and archive transition. Public source pages were checked, but
 live WordPress HTTP ingestion is not established by fixture tests; the
 upstream pages may change or block requests. Check source status after deployment.
+
+## December 25: Independent culture & cinema marquee
+
+- Expanded the conservative Vancouver venue-name allowlist (PNE Forum, Guilt & Co., Beaumont, Fortune, etc.) and bounded ICS scan. The live Quockerwodger payload could not be retrieved in the audit, so the location-filter hypothesis remains unconfirmed in production. Added December 29 fixture coverage.
+- Added explicit classical/chamber, acoustic/folk, jazz/blues, hip-hop/R&B, heavy rock, film and comedy categories; broad live music remains an umbrella. Titles, published genres and source information drive classification; don't infer from the performer alone.
+- Configured scoped automatic adapters for https://thebeaumontstudios.com/events/, Little Mountain Gallery and the Laugh Gallery, and the two box-office calendars https://riotheatretickets.ca/events/ and https://tickets.theparktheatre.ca/. Exact occurrence dates and same-host links only; no imagined weekly shows. No public-page scraping: hourly collector and existing cache. HTML adapters were written against organizer page patterns observed in public search results; live payload/WordPress ingestion requires post-merge verification.
+- Dated safety-net listings include December 29 PNE/Guilt & Co./Little Mountain Gallery/China Cloud/ANZA events; Jan 7 Graham Clark, Beaumont NYE, and classical recitals. Theatre showtimes link directly to the box office. The marquee on the upcoming hub shows up to eight upcoming rows per theatre in a seven-day window; no captured rows is not a claim of closure.
+- Directory links to Early Music Vancouver, Friends of Chamber Music, Vancouver Recital Society, VSO, Rogue Folk Club, Fortune Sound Club and Blueprint are browse-only until verified integration. 
+- VHS recurring open house remains unconfirmed for December 29: deliberately do not generate holiday recurrences.
