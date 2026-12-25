@@ -319,6 +319,16 @@ check_hub( array_keys(suzy_yvr_active_neighbourhoods([$city_only],suzy_yvr_event
 $base = ['title'=>'Two feeds','start'=>$now+3600,'url'=>'https://example.com/two'];
 $combined_location = suzy_yvr_events_merge([$base + ['location'=>'Vancouver']],[$base + ['location'=>'Z-Space','category'=>'arts']]);
 check_hub( count($combined_location) === 1 && $combined_location[0]['neighborhood'] === 'downtown', 'specific duplicate venue upgrades city-only location' );
+
+foreach ( ['classical','acoustic','hiphop','jazz','rock'] as $genre ) {
+    $gig = suzy_yvr_events_normalize(['title'=>'Evening Show','start'=>$now+3600,'url'=>'https://example.com/show','category'=>$genre],'culture');
+    check_hub(in_array('culture:'.$genre,$gig['topics'],true) && in_array('culture:music',$gig['topics'],true),'specific music facet: '.$genre);
+}
+$comedy = suzy_yvr_events_normalize(['title'=>'The Laugh Gallery with Graham Clark','start'=>$now+3600,'url'=>'https://example.com/laugh','category'=>'comedy'],'culture');
+check_hub(in_array('culture:comedy',$comedy['topics'],true) && !in_array('culture:music',$comedy['topics'],true),'comedy is discoverable without mislabelling as concert');
+$film = suzy_yvr_events_normalize(['title'=>'Dune: Part Three','start'=>$now+3600,'url'=>'https://example.com/film','category'=>'film'],'culture');
+check_hub(in_array('culture:film',$film['topics'],true) && !in_array('culture:music',$film['topics'],true),'film separate from music');
+check_hub(suzy_yvr_neighborhood('The Park Theatre, 3440 Cambie St, Vancouver')==='cambie-village','Park theatre mapped to Cambie Village');
 echo "Passed $tests unified Vancouver Events tests.\n";
 
 
