@@ -166,9 +166,14 @@ test("BC + AI is the first direct tech community calendar", () => {
 });
 
 
-test("Pixel Suzy is a real, compact guide using existing portrait and server-rendered choices", () => {
+test("Pixel Suzy is a real, compact guide using a downtown portrait and server-rendered choices", () => {
   const page = read("page-vancouver-events.php");
-  assert.match(page, /home-suzy-harbour\.png/);
+  const artwork = "assets/brand/events-suzy-granville.webp";
+  assert.ok(page.includes(artwork));
+  assert.match(page, /rainy Granville Street/);
+  assert.ok(fs.existsSync(path.join(root, artwork)), "events artwork must be present");
+  assert.ok(read("scripts/theme_deploy_manifest.py").indexOf('"' + artwork + '"') >= 0);
+  assert.ok(read("scripts/theme_deploy_manifest.py").indexOf('"' + artwork + '"') < read("scripts/theme_deploy_manifest.py").indexOf('"page-vancouver-events.php"'));
   assert.match(page, /What's up\? What should we do after work today lol\?/);
   assert.match(page, /name="yve_mood"/);
   assert.match(page, /name="yve_when"/);
