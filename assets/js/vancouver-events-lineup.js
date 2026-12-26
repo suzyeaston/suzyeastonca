@@ -154,8 +154,33 @@
     followHash();
   }
 
+  // Only when a server-rendered, opt-in trace exists. Nothing is sent or persisted.
+  function logFilterDiagnostics(doc, logger) {
+    const node = doc.getElementById("yve-filter-trace");
+    if (!node) return null;
+    let trace;
+    try { trace = JSON.parse(node.textContent); } catch (_) { return null; }
+    if (!trace || trace.schema !== "yve.filter.v1" || !Array.isArray(trace.rows) || !trace.context || typeof trace.context.mode !== "string") return null;
+    if (logger) {
+      const grouped = typeof logger.groupCollapsed === "function";
+      if (grouped) logger.groupCollapsed("[Vancouver Events] Filter QA — " + trace.context.mode);
+      if (typeof logger.info === "function") logger.info("Filter context and totals", {
+        evaluatedAt: trace.evaluated_at_local, context: trace.context, evaluated: trace.evaluated,
+        matched: trace.matched, displayed: trace.displayed, reasons: trace.reason_counts,
+        selection: trace.selection_counts, rowsOmitted: trace.rows_omitted
+      });
+      if (typeof logger.table === "function") logger.table(trace.rows.map(row => ({
+        title: row.title, start: row.start_local, neighbourhood: row.neighbourhood,
+        reason: row.reason, selection: row.selection, score: row.score, source: row.source
+      })));
+      if (grouped && typeof logger.groupEnd === "function") logger.groupEnd();
+    }
+    return trace;
+  }
+
   function startUI(win, doc) {
     initDrawers(win, doc);
+    const trace = logFilterDiagnostics(doc, win.console);
     const panel = doc.getElementById("yve-lineup");
     if (!panel) return;
     const list = doc.getElementById("yve-lineup-items");
@@ -249,6 +274,14 @@
       win.setTimeout(() => win.URL.revokeObjectURL(url), 1000);
     }
 
+    const debugDownload = doc.querySelector("[data-yve-debug-download]");
+    if (trace && debugDownload) {
+      debugDownload.hidden = false;
+      debugDownload.addEventListener("click", () => {
+        download("vancouver-events-filter-qa.json", JSON.stringify(trace, null, 2), "application/json;charset=utf-8");
+      });
+    }
+
     doc.addEventListener("click", (event) => {
       const button = event.target.closest("button[data-yve-save]");
       if (!button) return;
@@ -290,7 +323,7 @@
     render();
   }
 
-  const api = { normalizeEvent, parseSaved, escapeICSText, foldICS, makeICS, makeCSV, openDrawer };
+  const api = { normalizeEvent, parseSaved, escapeICSText, foldICS, makeICS, makeCSV, openDrawer, logFilterDiagnostics };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (root && root.document) {
     if (root.document.readyState === "loading") {

@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const root = path.resolve(__dirname, "..");
-const { normalizeEvent, parseSaved, escapeICSText, foldICS, makeICS, makeCSV, openDrawer } =
+const { normalizeEvent, parseSaved, escapeICSText, foldICS, makeICS, makeCSV, openDrawer, logFilterDiagnostics } =
   require("../assets/js/vancouver-events-lineup.js");
 
 const example = (overrides = {}) => ({
@@ -148,4 +148,20 @@ test("deep links open a native drawer, including My Lineup, without invalid sele
   assert.equal(lineupDrawer.open, true);
   assert.equal(openDrawer(doc, "#bad%"), null);
   assert.equal(openDrawer(doc, "#not-found"), null);
+});
+
+test("QA console logs only an explicit server report, with totals and actual decisions", () => {
+  const trace = {schema:"yve.filter.v1",context:{mode:"guide",when:"tonight"},evaluated_at_local:"2026-12-26T00:38:00-07:00",
+    evaluated:2,matched:1,displayed:1,reason_counts:{match:1,after_window:1},selection_counts:{shortlisted:1,excluded:1},rows_omitted:0,
+    rows:[{title:"Tonight gig",start_local:"2026-12-26T20:00:00-07:00",reason:"match",selection:"shortlisted"},
+      {title:"NYE",start_local:"2026-12-31T21:00:00-07:00",reason:"after_window",selection:"excluded"}]};
+  const calls = [];
+  const logger = {groupCollapsed:(...a)=>calls.push(["group",...a]),info:(...a)=>calls.push(["info",...a]),table:(...a)=>calls.push(["table",...a]),groupEnd:()=>calls.push(["end"])};
+  assert.equal(logFilterDiagnostics({getElementById:()=>null},logger),null);
+  assert.equal(logFilterDiagnostics({getElementById:()=>({textContent:"broken"})},logger),null);
+  assert.deepEqual(calls,[]);
+  assert.deepEqual(logFilterDiagnostics({getElementById:id=>id==="yve-filter-trace"?{textContent:JSON.stringify(trace)}:null},logger),trace);
+  assert.equal(calls[1][2].matched,1);
+  assert.equal(calls[2][1][1].reason,"after_window");
+  assert.equal(calls[3][0],"end");
 });

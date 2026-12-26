@@ -2,32 +2,56 @@
 /*
 Template Name: Vancouver Events
 */
+$filters = suzy_yvr_events_filters( $_GET );
+$scope = suzy_yvr_events_scope( $filters, $_GET );
+$debug_enabled = suzy_yvr_filter_debug_enabled( $_GET );
+if ( ( 'landing' !== $scope || $debug_enabled ) && function_exists( 'nocache_headers' ) ) { nocache_headers(); }
 get_header();
 require_once __DIR__ . '/inc/vancouver-events-weather.php';
 
-$filters = suzy_yvr_events_filters( $_GET );
-$events_all = suzy_yvr_events_records( $filters['view'] );
+// One instant for retention, filters, date windows and diagnostics.
+$weather_now = time();
+$events_all = suzy_yvr_events_records( $filters['view'], $weather_now );
 $years = 'archive' === $filters['view'] ? suzy_yvr_events_archive_years( $events_all ) : [];
-if ( 'archive' === $filters['view'] && ! in_array( $filters['year'], $years, true ) ) {
-    $filters['year'] = $years[0] ?? '';
+if ( 'archive' === $filters['view'] ) {
+    if ( '' === $filters['year'] ) { $filters['year'] = $years[0] ?? ''; }
+    elseif ( ! in_array( $filters['year'], $years, true ) ) { $years[] = $filters['year']; rsort( $years, SORT_NUMERIC ); }
 }
 $hoods = suzy_yvr_neighborhoods();
-$hood_counts = suzy_yvr_neighbourhood_counts( $events_all, $filters );
-$active_hoods = array_intersect_key( $hoods, $hood_counts );
-$hood_reset = ! isset( $active_hoods[$filters['neighborhood']] );
-if ( $hood_reset ) { $filters['neighborhood'] = 'all'; $filters['page'] = 1; }
-$events_filtered = suzy_yvr_events_filter( $events_all, $filters );
+$hood_counts = 'guide' !== $scope ? suzy_yvr_neighbourhood_counts( $events_all, $filters, $weather_now ) : [];
+$active_hoods = suzy_yvr_selected_neighbourhoods( $hoods, $hood_counts, $filters['neighborhood'] );
+$hood_empty = 'all' !== $filters['neighborhood'] && empty( $hood_counts[$filters['neighborhood']] );
+$calendar_decisions = $debug_enabled && 'calendar' === $scope ? [] : null;
+$events_filtered = 'guide' !== $scope ? suzy_yvr_events_filter( $events_all, $filters, $weather_now, $calendar_decisions ) : [];
 $per_page = suzy_yvr_events_page_size( $filters );
 $total = count( $events_filtered );
 $pages = max( 1, (int) ceil( $total / $per_page ) );
 $page = min( $filters['page'], $pages );
 $events_shown = array_slice( $events_filtered, ( $page - 1 ) * $per_page, $per_page );
 $topics = suzy_yvr_events_topics();
-$weather_now = time();
+$calendar_scope_labels = [];
+if ( 'archive' === $filters['view'] ) {
+    $calendar_scope_labels[] = '' !== $filters['year'] ? 'Year: ' . $filters['year'] : 'All archive years';
+    if ( 'all' !== $filters['month'] ) { $calendar_scope_labels[] = 'Month: ' . $filters['month']; }
+} elseif ( '' !== $filters['day'] ) {
+    $calendar_scope_labels[] = 'Starts on ' . $filters['day'] . ' (Vancouver)';
+} elseif ( 'all' !== $filters['period'] ) {
+    $period_end = $weather_now + (int) $filters['period'] * DAY_IN_SECONDS;
+    $calendar_scope_labels[] = 'Starts by ' . wp_date( 'D M j, Y · g:i a', $period_end, suzy_vte_vancouver_timezone( $period_end ) );
+} else {
+    $calendar_scope_labels[] = 'All upcoming dates';
+}
+if ( 'all' !== $filters['track'] ) { $calendar_scope_labels[] = 'tech' === $filters['track'] ? 'Tech' : 'Music & culture'; }
+if ( 'all' !== $filters['topic'] ) { $calendar_scope_labels[] = $topics[$filters['topic']]; }
+if ( 'all' !== $filters['neighborhood'] ) { $calendar_scope_labels[] = $hoods[$filters['neighborhood']]; }
+if ( 'grassroots' === $filters['focus'] ) { $calendar_scope_labels[] = 'Grassroots picks'; }
+if ( '' !== $filters['q'] ) { $calendar_scope_labels[] = 'Search: ' . $filters['q']; }
 $nye = 'upcoming' === $filters['view'] ? suzy_yvr_nye_board( $events_all, $weather_now ) : [];
 $forecast = 'upcoming' === $filters['view'] && array_filter( $events_shown, static fn( $e ) => suzy_yvr_weather_local( $e ) && $e['start'] >= $weather_now && $e['start'] < $weather_now + 7 * 86400 ) ? suzy_yvr_weather_forecast() : [];
+$timeline_filters = array_merge( $filters, [ 'track' => 'all', 'topic' => 'all', 'neighborhood' => 'all', 'focus' => 'all', 'q' => '' ] );
+$timeline_events = 'guide' !== $scope ? suzy_yvr_events_filter( $events_all, $timeline_filters, $weather_now ) : [];
 $facet_counts = [];
-foreach ( $events_all as $record ) {
+foreach ( $timeline_events as $record ) {
     foreach ( $record['topics'] as $tag ) { $facet_counts[ $tag ] = ( $facet_counts[ $tag ] ?? 0 ) + 1; }
 }
 $mission_groups = [
@@ -40,17 +64,12 @@ $base = home_url( '/vancouver-events/' );
 $guide_choice = suzy_yvr_guide_choice( $_GET );
 $guide_moods = suzy_yvr_guide_moods();
 $guide_windows = suzy_yvr_guide_windows();
-$guide_picks = [];
-if ( 'upcoming' === $filters['view'] ) {
-    $guide_picks = suzy_yvr_guide_picks( $events_all, $guide_choice['mood'], $guide_choice['when'], $weather_now );
-    // An untouched landing page can look to tomorrow when tonight's window is empty.
-    // Explicit choices are never silently changed.
-    if ( ! $guide_choice['explicit'] && ! $guide_picks ) {
-        $guide_choice['when'] = 'tomorrow';
-        $guide_picks = suzy_yvr_guide_picks( $events_all, $guide_choice['mood'], 'tomorrow', $weather_now );
-    }
-}
-$calendar_open = suzy_yvr_guide_calendar_open( $filters, $_GET );
+$guide_args = [ 'yve_mood' => $guide_choice['mood'], 'yve_when' => $guide_choice['when'] ];
+$guide_result = 'calendar' !== $scope
+    ? suzy_yvr_guide_search( $events_all, $guide_choice['mood'], $guide_choice['when'], $weather_now, 3, $debug_enabled ) : [];
+$guide_picks = $guide_result['picks'] ?? [];
+$calendar_open = 'calendar' === $scope;
+$debug_args = $debug_enabled ? [ 'yve_debug' => '1' ] : [];
 
 $base_args = [
     'yve_view' => $filters['view'], 'yve_browse' => '1',
@@ -66,6 +85,31 @@ if ( 'archive' === $filters['view'] ) {
     $base_args['yve_focus'] = $filters['focus'];
     $base_args['yve_day'] = $filters['day'];
 }
+$base_args = array_merge( $base_args, $debug_args );
+$browse_url = add_query_arg( array_merge( [ 'yve_browse' => '1' ], $debug_args ), $base );
+$discovery_url = $debug_enabled ? add_query_arg( $debug_args, $base ) : $base;
+$debug_state = 'calendar' === $scope ? array_merge( $base_args, [ 'yve_page' => $page ] ) : ( 'guide' === $scope ? $guide_args : [] );
+unset( $debug_state['yve_debug'] );
+$debug_on_url = add_query_arg( array_merge( $debug_state, [ 'yve_debug' => '1' ] ), $base ) . '#filter-diagnostics';
+$debug_off_url = ( $debug_state ? add_query_arg( $debug_state, $base ) : $base ) . ( 'calendar' === $scope ? '#events' : '#suzy-guide' );
+$trace = [];
+if ( $debug_enabled ) {
+    if ( 'calendar' === $scope ) {
+        $context = suzy_yvr_calendar_trace_context( $filters, $weather_now, $page, $pages );
+        $context['per_page'] = $per_page;
+        $trace = suzy_yvr_filter_trace( $events_all, $calendar_decisions, $events_shown, $weather_now, $context );
+    } else {
+        $context = [
+            'mode' => 'guide', 'scope' => $scope, 'mood' => $guide_choice['mood'], 'when' => $guide_choice['when'],
+            'from_inclusive_local' => suzy_yvr_filter_local_stamp( $guide_result['from'] ),
+            'until_exclusive_local' => suzy_yvr_filter_local_stamp( $guide_result['until'] ),
+            'shortlist_limit' => 3, 'one_pick_per_title' => true,
+            'wanted_topics' => $guide_moods[$guide_choice['mood']][2], 'grassroots_only' => true,
+            'excluded_neighbourhoods' => [ 'unknown', 'online', 'other' ],
+        ];
+        $trace = suzy_yvr_filter_trace( $events_all, $guide_result['decisions'], $guide_picks, $weather_now, $context );
+    }
+}
 $link_for_page = static function ( int $number ) use ( $base_args, $base ): string {
     return add_query_arg( array_merge( $base_args, [ 'yve_page' => $number ] ), $base ) . '#events';
 };
@@ -79,7 +123,7 @@ if ( 'archive' === $filters['view'] ) {
 ?>
 <main id="main-content" class="yve" role="main">
 
-    <?php if ( 'upcoming' === $filters['view'] ) : ?>
+    <?php if ( 'calendar' !== $scope ) : ?>
         <section id="suzy-guide" class="yve__guide" aria-labelledby="yve-guide-title">
             <div class="yve__guide-intro">
                 <figure class="yve__guide-portrait">
@@ -97,6 +141,7 @@ if ( 'archive' === $filters['view'] ) {
                         <p class="yve__guide-response"><?php echo esc_html( $guide_moods[$guide_choice['mood']][1] ); ?> Pick a vibe and a time.</p>
                     </header>
                     <form class="yve__guide-form" action="<?php echo esc_url( $base . '#suzy-guide' ); ?>" method="get">
+                        <?php if ( $debug_enabled ) : ?><input type="hidden" name="yve_debug" value="1"><?php endif; ?>
                         <fieldset class="yve__guide-moods">
                             <legend>What's the mood?</legend>
                             <?php foreach ( $guide_moods as $key => $mood ) : ?>
@@ -118,10 +163,11 @@ if ( 'archive' === $filters['view'] ) {
                 </div>
             </div>
             <div class="yve__guide-results" aria-labelledby="yve-guide-results-title">
-                <div class="yve__guide-results-header"><h2 id="yve-guide-results-title">Side quests</h2><span><?php echo esc_html( $guide_windows[$guide_choice['when']] ); ?> · Vancouver time</span></div>
+                <div class="yve__guide-results-header"><h2 id="yve-guide-results-title">Side quests <small><?php echo (int) $guide_result['eligible']; ?> matching starts</small></h2><span><?php echo esc_html( $guide_windows[$guide_choice['when']] ); ?> · Vancouver time</span></div>
+                <p class="yve__search-scope" role="status">Starts from <?php echo esc_html( wp_date( 'D M j, Y · g:i a', $guide_result['from'], suzy_vte_vancouver_timezone( $guide_result['from'] ) ) ); ?>, before <?php echo esc_html( wp_date( 'D M j, Y · g:i a', $guide_result['until'], suzy_vte_vancouver_timezone( $guide_result['until'] ) ) ); ?>.<?php if ( $guide_picks ) : ?> Showing <?php echo count( $guide_picks ); ?> picks (one per title).<?php endif; ?></p>
                 <?php if ( ! $guide_picks ) : ?>
-                    <p class="yve__guide-empty">Nothing promising captured for this combo. Try a different vibe or time — empty listings don't mean the city is dead.</p>
-                    <a class="yve__guide-alternative" rel="nofollow" href="<?php echo esc_url( add_query_arg( [ 'yve_when' => 'week', 'yve_mood' => $guide_choice['mood'] ], $base ) . '#suzy-guide' ); ?>">Look at the next 7 days →</a>
+                    <p class="yve__guide-empty">No captured listings match this vibe and time. Try a different mood or date — no results does not mean nothing is happening.</p>
+                    <?php if ( 'week' !== $guide_choice['when'] ) : ?><a class="yve__guide-alternative" rel="nofollow" href="<?php echo esc_url( add_query_arg( array_merge( $guide_args, $debug_args, [ 'yve_when' => 'week' ] ), $base ) . '#suzy-guide' ); ?>">Look at the next 7 days →</a><?php endif; ?>
                 <?php else : ?>
                     <div class="yve__guide-picks">
                         <?php foreach ( $guide_picks as $event ) :
@@ -145,19 +191,23 @@ if ( 'archive' === $filters['view'] ) {
             </div>
         </section>
     <?php else : ?>
-        <header class="yve__hero"><div class="yve__hero-copy"><h1>Vancouver Events Archive</h1><p class="yve__lead">The gigs and gatherings we've captured.</p></div></header>
+        <header class="yve__hero yve__search-hero"><div class="yve__hero-copy"><h1><?php echo 'archive' === $filters['view'] ? 'Vancouver Events Archive' : 'Vancouver Events'; ?></h1><p class="yve__lead"><?php echo 'archive' === $filters['view'] ? "The gigs and gatherings we've captured." : 'Search the full event index. Only matching listings appear below.'; ?></p></div></header>
     <?php endif; ?>
     <nav class="yve__jump yve__guide-jump" aria-label="Explore the city">
-        <?php if ( 'archive' === $filters['view'] ) : ?><a href="<?php echo esc_url( $base ); ?>">Back to Pixel Suzy</a><?php endif; ?>
-        <a href="#events">All listings ↓</a><a href="#filters">Search &amp; filters ↓</a><a href="#yve-lineup">♡ My lineup</a>
-        <?php if ( 'upcoming' === $filters['view'] ) : ?><a href="#cinema">Now playing ↓</a><?php endif; ?>
-        <?php if ( $nye ) : ?><a href="#new-years-eve">NYE 2026 ↓</a><?php endif; ?>
-        <?php if ( 'upcoming' === $filters['view'] ) : ?><a rel="nofollow" href="<?php echo esc_url( add_query_arg( [ 'yve_view' => 'archive' ], $base ) . '#events' ); ?>">Archive ↗</a><?php endif; ?>
+        <?php if ( 'landing' !== $scope ) : ?><a href="<?php echo esc_url( $discovery_url ); ?>">Back to Pixel Suzy ↗</a><?php endif; ?>
+        <a href="<?php echo esc_url( 'guide' === $scope ? $browse_url . '#events' : '#events' ); ?>">All listings <?php echo 'guide' === $scope ? '↗' : '↓'; ?></a>
+        <a href="<?php echo esc_url( 'guide' === $scope ? $browse_url . '#filters' : '#filters' ); ?>">Search &amp; filters <?php echo 'guide' === $scope ? '↗' : '↓'; ?></a>
+        <a href="#yve-lineup">♡ My lineup</a>
+        <?php if ( 'upcoming' === $filters['view'] ) : ?><a href="<?php echo esc_url( ( 'landing' === $scope ? '' : $discovery_url ) . '#cinema' ); ?>">Now playing <?php echo 'landing' === $scope ? '↓' : '↗'; ?></a><?php endif; ?>
+        <?php if ( $nye ) : ?><a href="<?php echo esc_url( ( 'landing' === $scope ? '' : $discovery_url ) . '#new-years-eve' ); ?>">NYE · Dec 31 <?php echo 'landing' === $scope ? '↓' : '↗'; ?></a><?php endif; ?>
+        <?php if ( 'upcoming' === $filters['view'] ) : ?><a rel="nofollow" href="<?php echo esc_url( add_query_arg( array_merge( [ 'yve_view' => 'archive' ], $debug_args ), $base ) . '#events' ); ?>">Archive ↗</a><?php endif; ?>
+        <a class="yve__diagnostics-link" rel="nofollow" href="<?php echo esc_url( $debug_enabled ? '#filter-diagnostics' : $debug_on_url ); ?>">Filter diagnostics <?php echo $debug_enabled ? '↓' : '↗'; ?></a>
     </nav>
+    <?php if ( 'landing' !== $scope ) : ?><p class="yve__scope-note">The other calendars and seasonal guides are separate views, not matches for this search.</p><?php endif; ?>
 
-    <?php if ( 'upcoming' === $filters['view'] && function_exists( 'suzy_power_panel' ) ) { suzy_power_panel( true ); } ?>
-    <?php if ( 'upcoming' === $filters['view'] && function_exists( 'suzy_transit_panel' ) ) { suzy_transit_panel( 'events' ); } ?>
-    <?php if ( 'upcoming' === $filters['view'] && function_exists( 'suzy_telecom_panel' ) ) { suzy_telecom_panel( 'events' ); } ?>
+    <?php if ( 'landing' === $scope && function_exists( 'suzy_power_panel' ) ) { suzy_power_panel( true ); } ?>
+    <?php if ( 'landing' === $scope && function_exists( 'suzy_transit_panel' ) ) { suzy_transit_panel( 'events' ); } ?>
+    <?php if ( 'landing' === $scope && function_exists( 'suzy_telecom_panel' ) ) { suzy_telecom_panel( 'events' ); } ?>
 
     <section id="yve-lineup" class="yve__lineup" aria-labelledby="yve-lineup-title">
         <details class="yve__lineup-drawer">
@@ -178,8 +228,8 @@ if ( 'archive' === $filters['view'] ) {
         <p id="yve-lineup-message" class="yve__lineup-message" role="status" aria-live="polite"></p>
     </section>
 
-    <?php if ( $nye ) : ?>
-        <details id="new-years-eve" class="yve__drawer yve__drawer--nye" data-yve-drawer><summary><span>✦ New Year's Eve 2026</span><span class="yve__drawer-meta"><?php echo count( $nye['cards'] ); ?> picks</span></summary>
+    <?php if ( 'landing' === $scope && $nye ) : ?>
+        <details id="new-years-eve" class="yve__drawer yve__drawer--nye" data-yve-drawer><summary><span>✦ New Year's Eve 2026 · Dec 31</span><span class="yve__drawer-meta">Separate guide · <?php echo count( $nye['cards'] ); ?> picks</span></summary>
         <section class="yve__nye" aria-labelledby="yve-nye-title">
             <header class="yve__nye-header">
                 <div>
@@ -229,8 +279,8 @@ if ( 'archive' === $filters['view'] ) {
         </section></details>
     <?php endif; ?>
 
-    <?php if ( 'upcoming' === $filters['view'] ) : ?>
-        <details id="cinema" class="yve__drawer yve__drawer--cinema" data-yve-drawer><summary><span>▣ Now playing</span><span class="yve__drawer-meta">Rio + Park · 7 days</span></summary>
+    <?php if ( 'landing' === $scope ) : ?>
+        <details id="cinema" class="yve__drawer yve__drawer--cinema" data-yve-drawer><summary><span>▣ Now playing</span><span class="yve__drawer-meta">Separate programme · Rio + Park · 7 days</span></summary>
         <section class="yve__marquee" aria-labelledby="yve-cinema-title">
             <header class="yve__marquee-header">
                 <h2 id="yve-cinema-title" class="pixel-font">NOW PLAYING</h2>
@@ -282,6 +332,7 @@ if ( 'archive' === $filters['view'] ) {
         </section></details>
     <?php endif; ?>
 
+    <?php if ( 'guide' !== $scope ) : ?>
     <details id="filters" class="yve__drawer" data-yve-drawer<?php echo 'archive' === $filters['view'] ? ' open' : ''; ?>><summary><span>⌕ Search &amp; filters</span><span class="yve__drawer-meta">Topics · neighbourhoods · dates</span></summary>
     <section class="yve__filter-panel" aria-labelledby="yve-filter-heading">
         <div class="yve__filter-heading">
@@ -290,6 +341,7 @@ if ( 'archive' === $filters['view'] ) {
         </div>
         <form action="<?php echo esc_url( $base . '#events' ); ?>" class="yve__filters" method="get">
             <input type="hidden" name="yve_browse" value="1"><input type="hidden" name="yve_view" value="<?php echo esc_attr( $filters['view'] ); ?>">
+            <?php if ( $debug_enabled ) : ?><input type="hidden" name="yve_debug" value="1"><?php endif; ?>
             <div class="yve__field">
                 <label for="yve-track">Scene</label>
                 <select id="yve-track" name="yve_track">
@@ -354,7 +406,7 @@ if ( 'archive' === $filters['view'] ) {
             </div>
             <div class="yve__filter-actions">
                 <button type="submit">Apply filters</button>
-                <a rel="nofollow" href="<?php echo esc_url( add_query_arg( [ 'yve_view' => $filters['view'] ], $base ) ); ?>">Clear</a>
+                <a rel="nofollow" href="<?php echo esc_url( add_query_arg( array_merge( [ 'yve_view' => $filters['view'], 'yve_browse' => '1' ], $debug_args ), $base ) . '#events' ); ?>">Clear</a>
             </div>
         </form>
     </section>
@@ -362,7 +414,7 @@ if ( 'archive' === $filters['view'] ) {
     <section class="yve__mission-board" aria-labelledby="yve-mission-title">
         <div class="yve__mission-header">
             <div><p class="yve__kicker pixel-font">SELECT YOUR DISTRICT</p><h2 id="yve-mission-title">Mission board</h2></div>
-            <div class="yve__mission-counter"><strong><?php echo (int) count( $events_all ); ?></strong> known listings</div>
+            <div class="yve__mission-counter"><strong><?php echo (int) count( $timeline_events ); ?></strong> known listings in selected dates</div>
         </div>
         <a class="yve__all-missions" rel="nofollow" href="<?php echo esc_url( add_query_arg( array_merge( $base_args, [ 'yve_track'=>'all', 'yve_topic'=>'all', 'yve_q'=>'' ] ), $base ) . '#events' ); ?>"<?php echo 'all' === $filters['topic'] && 'all' === $filters['track'] ? ' aria-current="page"' : ''; ?>>00 / ALL MISSIONS</a>
         <div class="yve__district-grid">
@@ -385,13 +437,13 @@ if ( 'archive' === $filters['view'] ) {
 
     <section class="yve__city-zones" aria-labelledby="yve-zones-title">
         <div class="yve__mission-header"><div><p class="yve__kicker pixel-font">WORLD MAP / YVR</p><h2 id="yve-zones-title">Choose your neighbourhood</h2></div></div>
-        <?php if ( $hood_reset ) : ?><p class="yve__mission-note" role="status">That neighbourhood has no matching listings. Showing all matching areas instead.</p><?php endif; ?>
+        <?php if ( $hood_empty ) : ?><p class="yve__mission-note" role="status">That neighbourhood has no matching listings. Your selection is still active.</p><?php endif; ?>
         <nav class="yve__zone-grid" aria-label="Neighbourhood filters">
             <?php foreach ( $active_hoods as $zone => $label ) : ?>
                 <a rel="nofollow" href="<?php echo esc_url( add_query_arg( array_merge( $base_args, [ 'yve_hood'=>$zone ] ), $base ) . '#events' ); ?>"<?php echo $filters['neighborhood'] === $zone ? ' aria-current="page"' : ''; ?>><span><?php echo esc_html( $label ); ?></span><span class="yve__channel-count"><?php echo (int) ( $hood_counts[$zone] ?? 0 ); ?></span></a>
             <?php endforeach; ?>
         </nav>
-        <p class="yve__mission-note">Only areas with matching listings are shown. Counts reflect the current scene, topic, date and search filters. Unidentified locations remain accessible.</p>
+        <p class="yve__mission-note">Areas with matching listings and your selected area are shown. Counts reflect the current scene, topic, date and search filters. Unidentified locations remain accessible.</p>
     </section>
 
     </details>
@@ -401,6 +453,7 @@ if ( 'archive' === $filters['view'] ) {
         <header class="yve__results-header">
             <p class="yve__kicker pixel-font"><?php echo 'archive' === $filters['view'] ? 'PAST ENCOUNTERS' : 'AVAILABLE MISSIONS'; ?></p>
             <h2 id="yve-events-title"><?php echo 'archive' === $filters['view'] ? 'Previously listed events' : 'Upcoming across Vancouver'; ?></h2>
+            <p class="yve__search-scope"><?php echo esc_html( implode( ' · ', $calendar_scope_labels ) ); ?></p>
             <p class="yve__results-count" role="status"><?php echo (int) $total; ?> matching <?php echo 1 === $total ? 'listing' : 'listings'; ?> from <?php echo (int) count( $events_all ); ?> known <?php echo 'archive' === $filters['view'] ? 'past' : 'upcoming'; ?> events.<?php if ( $total > $per_page ) : ?> Showing <?php echo (int) ( ( $page - 1 ) * $per_page + 1 ); ?>–<?php echo (int) min( $total, $page * $per_page ); ?>.<?php endif; ?></p>
         </header>
         <?php if ( 'upcoming' === $filters['view'] ) : ?>
@@ -510,6 +563,17 @@ if ( 'archive' === $filters['view'] ) {
     </section>
 
     </details>
+
+    <?php endif; ?>
+
+    <?php if ( $trace ) : ?>
+        <details id="filter-diagnostics" class="yve__drawer yve__filter-diagnostics" data-yve-drawer open>
+            <summary><span>Filter diagnostics</span><span class="yve__drawer-meta"><?php echo (int) $trace['matched']; ?> / <?php echo (int) $trace['evaluated']; ?> matched · <?php echo (int) $trace['displayed']; ?> displayed</span></summary>
+            <p>Request-local QA trace of the <?php echo esc_html( $trace['context']['mode'] ); ?> filter. Counts cover the normalized listings evaluated, not all events in Vancouver. Rows show the first failed rule or match and shortlist/page status. This trace contains no visitor identifiers or raw search text; the browser logger sends nothing.<?php if ( $trace['rows_omitted'] ) : ?> <?php echo (int) $trace['rows_omitted']; ?> event rows omitted from the bounded trace; totals still include them.<?php endif; ?></p>
+            <div class="yve__diagnostics-actions"><button type="button" data-yve-debug-download hidden>Download QA JSON</button><a href="<?php echo esc_url( $debug_off_url ); ?>">Exit diagnostics</a></div>
+            <pre id="yve-filter-trace" tabindex="0" aria-label="Filter QA JSON"><?php echo esc_html( wp_json_encode( $trace, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) ); ?></pre>
+        </details>
+    <?php endif; ?>
 
     <footer class="yve__footer">
         <details class="yve__drawer" data-yve-drawer><summary><span>Go deeper</span><span class="yve__drawer-meta">Independent source directories</span></summary>
