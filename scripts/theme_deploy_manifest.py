@@ -93,6 +93,7 @@ THEME_FILES = [
     "assets/brand/home-suzy-harbour.png",
     "assets/brand/events-suzy-granville.webp",
     "assets/brand/suzy-granville-portrait.webp",
+    "assets/brand/suzy-robson-art-gallery.webp",
     "assets/brand/home-suzy-harbour.gif",
     "assets/brand/home-gastown-night.png",
     "assets/brand/home-gastown-night.gif",

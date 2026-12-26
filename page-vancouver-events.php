@@ -68,6 +68,7 @@ $guide_args = [ 'yve_mood' => $guide_choice['mood'], 'yve_when' => $guide_choice
 $guide_result = 'calendar' !== $scope
     ? suzy_yvr_guide_search( $events_all, $guide_choice['mood'], $guide_choice['when'], $weather_now, 3, $debug_enabled ) : [];
 $guide_picks = $guide_result['picks'] ?? [];
+$guide_remaining = $guide_result['remaining'] ?? [];
 $calendar_open = 'calendar' === $scope;
 $debug_args = $debug_enabled ? [ 'yve_debug' => '1' ] : [];
 
@@ -103,7 +104,7 @@ if ( $debug_enabled ) {
             'mode' => 'guide', 'scope' => $scope, 'mood' => $guide_choice['mood'], 'when' => $guide_choice['when'],
             'from_inclusive_local' => suzy_yvr_filter_local_stamp( $guide_result['from'] ),
             'until_exclusive_local' => suzy_yvr_filter_local_stamp( $guide_result['until'] ),
-            'shortlist_limit' => 3, 'one_pick_per_title' => true,
+            'shortlist_limit' => 3, 'one_pick_per_title' => true, 'remaining_matching_starts' => count( $guide_remaining ),
             'wanted_topics' => $guide_moods[$guide_choice['mood']][2], 'grassroots_only' => true,
             'excluded_neighbourhoods' => [ 'unknown', 'online', 'other' ],
         ];
@@ -128,10 +129,10 @@ if ( 'archive' === $filters['view'] ) {
             <div class="yve__guide-intro">
                 <figure class="yve__guide-portrait">
                     <div class="yve__guide-portrait-label"><span class="pixel-font">PLAYER 1</span><span>SUZY</span></div>
-                    <img src="<?php echo esc_url( get_template_directory_uri() . '/assets/brand/suzy-granville-portrait.webp?v=1' ); ?>"
-                        width="704" height="704" decoding="async" alt="Pixel-art Suzy with lavender and blue hair, clear glasses, white headphones and her bass on rainy Granville Street, looking south toward Smithe Street with the Orpheum and Vogue signs on different blocks.">
+                    <img src="<?php echo esc_url( get_template_directory_uri() . '/assets/brand/suzy-robson-art-gallery.webp?v=2' ); ?>"
+                        width="896" height="896" decoding="async" alt="Pixel-art Suzy with lavender and blue hair, clear glasses, white headphones and a four-string bass overlooking the Robson Square ice rink toward the Vancouver Art Gallery on a rainy evening.">
                     <figcaption class="yve__guide-portrait-caption">
-                        <span>Granville &amp; Smithe</span>
+                        <span>Vancouver Art Gallery · Robson Square</span>
                     </figcaption>
                 </figure>
                 <div class="yve__guide-console">
@@ -164,9 +165,9 @@ if ( 'archive' === $filters['view'] ) {
             </div>
             <div class="yve__guide-results" aria-labelledby="yve-guide-results-title">
                 <div class="yve__guide-results-header"><h2 id="yve-guide-results-title">Side quests <small><?php echo (int) $guide_result['eligible']; ?> matching starts</small></h2><span><?php echo esc_html( $guide_windows[$guide_choice['when']] ); ?> · Vancouver time</span></div>
-                <p class="yve__search-scope" role="status">Starts from <?php echo esc_html( wp_date( 'D M j, Y · g:i a', $guide_result['from'], suzy_vte_vancouver_timezone( $guide_result['from'] ) ) ); ?>, before <?php echo esc_html( wp_date( 'D M j, Y · g:i a', $guide_result['until'], suzy_vte_vancouver_timezone( $guide_result['until'] ) ) ); ?>.<?php if ( $guide_picks ) : ?> Showing <?php echo count( $guide_picks ); ?> picks (one per title).<?php endif; ?></p>
+                <p class="yve__search-scope" role="status">Starts from <?php echo esc_html( wp_date( 'D M j, Y · g:i a', $guide_result['from'], suzy_vte_vancouver_timezone( $guide_result['from'] ) ) ); ?>, before <?php echo esc_html( wp_date( 'D M j, Y · g:i a', $guide_result['until'], suzy_vte_vancouver_timezone( $guide_result['until'] ) ) ); ?>.<?php if ( $guide_picks ) : ?> Showing <?php echo count( $guide_picks ); ?> featured picks (one per title).<?php endif; ?></p>
                 <?php if ( ! $guide_picks ) : ?>
-                    <p class="yve__guide-empty">No captured listings match this vibe and time. Try a different mood or date — no results does not mean nothing is happening.</p>
+                    <p class="yve__guide-empty">No captured Vancouver listings match this vibe and time. Try another mood or date. For Metro Vancouver, online and other listings, browse the full index.</p>
                     <?php if ( 'week' !== $guide_choice['when'] ) : ?><a class="yve__guide-alternative" rel="nofollow" href="<?php echo esc_url( add_query_arg( array_merge( $guide_args, $debug_args, [ 'yve_when' => 'week' ] ), $base ) . '#suzy-guide' ); ?>">Look at the next 7 days →</a><?php endif; ?>
                 <?php else : ?>
                     <div class="yve__guide-picks">
@@ -186,8 +187,30 @@ if ( 'archive' === $filters['view'] ) {
                             </article>
                         <?php endforeach; ?>
                     </div>
-                    <p class="yve__guide-footnote">A shortlist from captured listings, not live ticket inventory. Check with the organizer.</p>
+                    <?php if ( $guide_remaining ) : ?>
+                        <details class="yve__guide-more">
+                            <summary>See <?php echo count( $guide_remaining ); ?> more matching starts <span>In time order</span></summary>
+                            <ul class="yve__guide-more-list">
+                                <?php foreach ( $guide_remaining as $event ) :
+                                    $start = (int) $event['start'];
+                                    $tz = suzy_vte_vancouver_timezone( $start ); ?>
+                                    <li>
+                                        <time datetime="<?php echo esc_attr( gmdate( 'c', $start ) ); ?>"><?php echo esc_html( wp_date( 'D M j · g:i a', $start, $tz ) ); ?></time>
+                                        <div><a href="<?php echo esc_url( $event['url'] ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( $event['title'] ); ?> ↗</a>
+                                        <p><?php echo esc_html( $event['location'] ?: 'Location details with organizer' ); ?></p>
+                                        <?php if ( ! empty( $event['time_note'] ) ) : ?><p class="yve__guide-note"><?php echo esc_html( $event['time_note'] ); ?></p><?php endif; ?></div>
+                                        <button type="button" class="yve__save" data-yve-save data-yve-event="<?php echo esc_attr( wp_json_encode( [
+                                            'id' => $event['id'], 'title' => $event['title'], 'start' => $start, 'end' => $event['end'],
+                                            'url' => $event['url'], 'location' => $event['location'], 'source' => $event['source'], 'timeNote' => $event['time_note'],
+                                        ] ) ); ?>" aria-pressed="false">♡ Save event</button>
+                                    </li>
+                                <?php endforeach; ?>
+                            </ul>
+                        </details>
+                    <?php endif; ?>
+                    <p class="yve__guide-footnote">Captured listings, not live ticket inventory. Check with the organizer.</p>
                 <?php endif; ?>
+            <p class="yve__guide-footnote">Guide: in-person Vancouver events with a known city or neighbourhood. <a href="<?php echo esc_url( $browse_url . '#events' ); ?>">All listings</a> includes other locations and online events.</p>
             </div>
         </section>
     <?php else : ?>
@@ -568,8 +591,8 @@ if ( 'archive' === $filters['view'] ) {
 
     <?php if ( $trace ) : ?>
         <details id="filter-diagnostics" class="yve__drawer yve__filter-diagnostics" data-yve-drawer open>
-            <summary><span>Filter diagnostics</span><span class="yve__drawer-meta"><?php echo (int) $trace['matched']; ?> / <?php echo (int) $trace['evaluated']; ?> matched · <?php echo (int) $trace['displayed']; ?> displayed</span></summary>
-            <p>Request-local QA trace of the <?php echo esc_html( $trace['context']['mode'] ); ?> filter. Counts cover the normalized listings evaluated, not all events in Vancouver. Rows show the first failed rule or match and shortlist/page status. This trace contains no visitor identifiers or raw search text; the browser logger sends nothing.<?php if ( $trace['rows_omitted'] ) : ?> <?php echo (int) $trace['rows_omitted']; ?> event rows omitted from the bounded trace; totals still include them.<?php endif; ?></p>
+            <summary><span>Filter diagnostics</span><span class="yve__drawer-meta"><?php echo (int) $trace['matched']; ?> / <?php echo (int) $trace['evaluated']; ?> matched · <?php echo (int) $trace['displayed']; ?> <?php echo 'guide' === $trace['context']['mode'] ? 'featured' : 'displayed'; ?></span></summary>
+            <p>Request-local QA trace of the <?php echo esc_html( $trace['context']['mode'] ); ?> filter. Counts cover the normalized listings evaluated, not all events in Vancouver. Rows show the first failed rule or match and shortlist/page status. In guide mode, additional matches are accessible in the expandable list; the displayed count refers to featured picks. This trace contains no visitor identifiers or raw search text; the browser logger sends nothing.<?php if ( $trace['rows_omitted'] ) : ?> <?php echo (int) $trace['rows_omitted']; ?> event rows omitted from the bounded trace; totals still include them.<?php endif; ?></p>
             <div class="yve__diagnostics-actions"><button type="button" data-yve-debug-download hidden>Download QA JSON</button><a href="<?php echo esc_url( $debug_off_url ); ?>">Exit diagnostics</a></div>
             <pre id="yve-filter-trace" tabindex="0" aria-label="Filter QA JSON"><?php echo esc_html( wp_json_encode( $trace, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) ); ?></pre>
         </details>

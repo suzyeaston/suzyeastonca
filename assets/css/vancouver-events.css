@@ -1089,3 +1089,21 @@
 .yve .yve__diagnostics-actions button[hidden] {display:none}
 .yve #yve-filter-trace {font:.78rem/1.5 ui-monospace,monospace;color:#d9f9e5;background:#0b1421;border:1px solid #557d90;max-height:340px;overflow:auto;white-space:pre;margin:.75rem;padding:.75rem;max-width:calc(100% - 1.5rem)}
 .yve #yve-filter-trace:focus-visible {outline:3px solid #ffe8a6;outline-offset:2px}
+
+/* Keep all same-scope alternatives accessible without growing the initial page. */
+.yve .yve__guide-more {margin:.85rem 0 0;border:1px solid #688da3;background:#101b2b}
+.yve .yve__guide-more summary {min-height:44px;padding:.7rem;cursor:pointer;color:#b6ffe0;font:700 .84rem/1.4 system-ui,sans-serif}
+.yve .yve__guide-more summary span {float:right;color:#c4d4e1;font-size:.72rem;font-weight:500}
+.yve .yve__guide-more-list {list-style:none;margin:0;padding:0 .7rem}
+.yve .yve__guide-more-list li {display:grid;grid-template-columns:minmax(115px,auto) minmax(0,1fr) auto;gap:.6rem;align-items:start;border-top:1px solid #405367;padding:.65rem 0}
+.yve .yve__guide-more-list time {color:#ffdf91;font:700 .75rem/1.45 ui-monospace,monospace}
+.yve .yve__guide-more-list a {color:#bbffdf;font:700 .88rem/1.4 system-ui,sans-serif;overflow-wrap:anywhere;text-decoration:underline}
+.yve .yve__guide-more-list p {color:#d3e2e9;font:500 .76rem/1.4 system-ui,sans-serif;margin:.2rem 0;overflow-wrap:anywhere}
+.yve .yve__guide-more-list p.yve__guide-note {color:#ffe3ae}
+.yve .yve__guide-more-list .yve__save {min-height:44px}
+.yve .yve__guide-footnote a {color:#b6ffe0;text-decoration:underline}
+@media(max-width:620px) {
+  .yve .yve__guide-more-list li {grid-template-columns:1fr auto}
+  .yve .yve__guide-more-list time {grid-column:1/-1}
+  .yve .yve__guide-more summary span {float:none;display:block}
+}
