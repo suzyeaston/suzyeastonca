@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const root = path.resolve(__dirname, "..");
-const { normalizeEvent, parseSaved, escapeICSText, foldICS, makeICS, makeCSV } =
+const { normalizeEvent, parseSaved, escapeICSText, foldICS, makeICS, makeCSV, openDrawer } =
   require("../assets/js/vancouver-events-lineup.js");
 
 const example = (overrides = {}) => ({
@@ -133,4 +133,19 @@ test("memory card defaults to a collapsed native disclosure without hiding live 
   assert.match(tpl, /<details class="yve__lineup-drawer">/);
   assert.ok(tpl.indexOf('id="yve-lineup-message"') > tpl.indexOf("</details>"));
   assert.match(tpl, /<summary>[\s\S]*id="yve-lineup-count"/);
+});
+
+
+test("deep links open a native drawer, including My Lineup, without invalid selector errors", () => {
+  const drawer = { open: false };
+  const lineupDrawer = { open: false };
+  const target = { closest: () => drawer };
+  const lineup = { closest: () => null, querySelector: () => lineupDrawer };
+  const doc = { getElementById: (id) => ({ cinema: target, "yve-lineup": lineup }[id] || null) };
+  assert.equal(openDrawer(doc, "#cinema"), target);
+  assert.equal(drawer.open, true);
+  assert.equal(openDrawer(doc, "#yve-lineup"), lineup);
+  assert.equal(lineupDrawer.open, true);
+  assert.equal(openDrawer(doc, "#bad%"), null);
+  assert.equal(openDrawer(doc, "#not-found"), null);
 });

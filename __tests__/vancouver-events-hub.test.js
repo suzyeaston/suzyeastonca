@@ -41,8 +41,9 @@ test("hub is deployed and routed independently of the focused pages", () => {
 
 test("one accessible page supports browsing scenes, topics, dates, search and archive", () => {
   const page = read("page-vancouver-events.php");
-  assert.match(page, /<h1>Vancouver Events<\/h1>/);
-  assert.match(page, /aria-label="Browse upcoming or historical events"/);
+  assert.match(page, /<h1[^>]*>Vancouver Events<\/h1>/);
+  assert.match(page, /aria-label="Explore the city"/);
+  assert.match(page, /yve_view.*archive.*#events/);
   assert.match(page, /id="events"/);
   assert.match(page, /name="yve_view"/);
   for (const f of ["yve_track", "yve_topic", "yve_q", "yve_period", "yve_year", "yve_month"]) {
@@ -162,4 +163,21 @@ test("BC + AI is the first direct tech community calendar", () => {
   const page = read("page-vancouver-events.php");
   assert.match(page, /aria-label="Tech and hacker community sources"/);
   assert.ok(page.includes("[ 'BC + AI'=>'https://luma.com/vancouver-ai', 'DCTRL'"));
+});
+
+
+test("Pixel Suzy is a real, compact guide using existing portrait and server-rendered choices", () => {
+  const page = read("page-vancouver-events.php");
+  assert.match(page, /home-suzy-harbour\.png/);
+  assert.match(page, /What's up\? What should we do after work today lol\?/);
+  assert.match(page, /name="yve_mood"/);
+  assert.match(page, /name="yve_when"/);
+  assert.match(page, /suzy_yvr_guide_picks/);
+  assert.ok(page.indexOf('id="suzy-guide"') < page.indexOf('id="new-years-eve"'));
+  for (const id of ["new-years-eve","cinema","filters","events"]) {
+    assert.match(page, new RegExp('<details id="' + id + '"[^>]*data-yve-drawer'));
+  }
+  assert.match(page, /\$calendar_open \? ' open'/);
+  assert.match(page, /Name: Vancouver Events/);
+  assert.match(read("assets/css/vancouver-events.css"), /\.yve__guide-mood input:focus-visible/);
 });

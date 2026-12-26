@@ -415,6 +415,105 @@ function suzy_yvr_events_grassroots( array $event ): bool {
     return false;
 }
 
+
+/** A tiny rules-based city guide; no LLM guesses, no external requests or extra event records. */
+function suzy_yvr_guide_moods(): array {
+    return [
+        'wildcard' => [ 'Surprise me', 'A little bit of everything.', [] ],
+        'noise' => [ 'Make some noise', 'Let\'s find a gig.', [ 'culture:punk', 'culture:metal', 'culture:indie', 'culture:rock', 'culture:music', 'culture:hiphop', 'culture:jams', 'culture:electronic', 'culture:jazz', 'culture:acoustic', 'culture:classical' ] ],
+        'nerd' => [ 'Nerd out', 'Build something. Meet some nerds.', [ 'hacker:all', 'tech:ai', 'tech:developer', 'tech:creative', 'tech:security', 'tech:startup' ] ],
+        'weird' => [ 'Get a little weird', 'Sound art, strange rooms, good company.', [ 'culture:experimental', 'culture:music-tech', 'culture:immersive', 'culture:electronic', 'culture:arts', 'culture:ideas' ] ],
+        'film' => [ 'Go to the movies', 'Big screen, little phone.', [ 'culture:film' ] ],
+        'laugh' => [ 'Have a laugh', 'Excellent. Stand-up or improv.', [ 'culture:comedy' ] ],
+        'quiet' => [ 'Take it easy', 'A softer landing.', [ 'culture:classical', 'culture:acoustic', 'culture:jazz', 'culture:poetry', 'culture:film' ] ],
+    ];
+}
+
+function suzy_yvr_guide_windows(): array {
+    return [ 'tonight' => 'Tonight (after 5 pm)', 'tomorrow' => 'Tomorrow', 'weekend' => 'This / next weekend', 'week' => 'Next 7 days' ];
+}
+
+function suzy_yvr_guide_choice( array $input ): array {
+    $mood = is_string( $input['yve_mood'] ?? null ) ? $input['yve_mood'] : '';
+    $when = is_string( $input['yve_when'] ?? null ) ? $input['yve_when'] : '';
+    return [
+        'mood' => isset( suzy_yvr_guide_moods()[$mood] ) ? $mood : 'wildcard',
+        'when' => isset( suzy_yvr_guide_windows()[$when] ) ? $when : 'tonight',
+        'explicit' => isset( suzy_yvr_guide_windows()[$when] ),
+    ];
+}
+
+/** Half-open Vancouver-local window: overnight starts remain on their stated date. */
+function suzy_yvr_guide_window( string $when, int $now ): array {
+    $local = ( new DateTimeImmutable( '@' . $now ) )->setTimezone( suzy_vte_vancouver_timezone( $now ) );
+    $today = $local->setTime( 0, 0 );
+    if ( 'tomorrow' === $when ) {
+        $from = $today->modify( '+1 day' ); $until = $from->modify( '+1 day' );
+    } elseif ( 'weekend' === $when ) {
+        $weekday = (int) $today->format( 'N' );
+        $from = $today->modify( '-' . max( 0, $weekday - 6 ) . ' days' );
+        if ( $weekday < 6 ) { $from = $today->modify( '+' . ( 6 - $weekday ) . ' days' ); }
+        $until = $from->modify( '+2 days' );
+    } elseif ( 'week' === $when ) {
+        $from = $today; $until = $today->modify( '+7 days' );
+    } else {
+        $from = $today->setTime( 17, 0 ); $until = $today->modify( '+1 day' );
+    }
+    return [ max( $now, $from->getTimestamp() ), $until->getTimestamp() ];
+}
+
+/** Rank actual local records; keep one title per shortlist, not one result per screening. */
+function suzy_yvr_guide_picks( array $events, string $mood, string $when, int $now, int $limit = 3 ): array {
+    $moods = suzy_yvr_guide_moods();
+    $mood = isset( $moods[$mood] ) ? $mood : 'wildcard';
+    $wanted = $moods[$mood][2];
+    [ $from, $until ] = suzy_yvr_guide_window( $when, $now );
+    $candidates = [];
+    foreach ( $events as $event ) {
+        $start = (int) ( $event['start'] ?? 0 );
+        $topics = $event['topics'] ?? [];
+        if ( $start < $from || $start >= $until || ! suzy_yvr_events_grassroots( $event )
+            || in_array( $event['neighborhood'] ?? 'unknown', [ 'unknown', 'online', 'other' ], true )
+            || ( $wanted && ! array_intersect( $topics, $wanted ) ) ) { continue; }
+        // Art is a broad label shared by films. Weird is not a second cinema button.
+        if ( 'weird' === $mood && in_array( 'culture:film', $topics, true )
+            && ! array_intersect( $topics, [ 'culture:experimental', 'culture:music-tech', 'culture:immersive' ] ) ) { continue; }
+        // No corporate networking in the nerd shortlist, even if mislabeled as arts.
+        if ( 'nerd' === $mood && ! array_intersect( $topics, $wanted ) ) { continue; }
+        $candidates[] = $event;
+    }
+    $rank = static fn ( $e ) => suzy_yvr_events_home_score( $e, $now )
+        + ( in_array( 'culture:film', $e['topics'], true ) ? 12 : 0 )
+        + ( in_array( 'culture:comedy', $e['topics'], true ) ? 15 : 0 );
+    usort( $candidates, static fn ( $a, $b ) => ( $rank( $b ) <=> $rank( $a ) ) ?: ( $a['start'] <=> $b['start'] ) ?: strcmp( $a['id'], $b['id'] ) );
+    $picks = $titles = $venues = $families = [];
+    foreach ( [ true, false ] as $diverse ) {
+        foreach ( $candidates as $event ) {
+            if ( count( $picks ) >= max( 0, min( 6, $limit ) ) ) { break 2; }
+            $title = strtolower( preg_replace( '/[^\p{L}\p{N}]+/u', '', $event['title'] ) );
+            $venue = strtolower( trim( explode( ',', $event['location'] ?? '', 2 )[0] ) );
+            $topics = $event['topics'];
+            $family = array_intersect( $topics, $moods['nerd'][2] ) ? 'nerd'
+                : ( in_array( 'culture:film', $topics, true ) ? 'film'
+                    : ( in_array( 'culture:comedy', $topics, true ) ? 'laugh'
+                        : ( array_intersect( $topics, $moods['noise'][2] ) ? 'noise' : 'weird' ) ) );
+            if ( isset( $titles[$title] ) || ( $diverse && ( ( $venue && isset( $venues[$venue] ) ) || ( 'wildcard' === $mood && isset( $families[$family] ) ) ) ) ) { continue; }
+            $titles[$title] = $venues[$venue] = $families[$family] = true;
+            $picks[] = $event;
+        }
+    }
+    return $picks;
+}
+
+/** Filtered/index links remain directly browsable without opening the landing guide. */
+function suzy_yvr_guide_calendar_open( array $filters, array $input ): bool {
+    return 'archive' === ( $filters['view'] ?? '' ) || '1' === ( $input['yve_browse'] ?? '' )
+        || ! empty( $filters['day'] ) || ! empty( $filters['q'] ) || ( $filters['page'] ?? 1 ) > 1
+        || 'all' !== ( $filters['track'] ?? 'all' ) || 'all' !== ( $filters['topic'] ?? 'all' )
+        || 'all' !== ( $filters['neighborhood'] ?? 'all' ) || 'all' !== ( $filters['period'] ?? 'all' )
+        || 'all' !== ( $filters['focus'] ?? 'all' );
+}
+
 /** A chosen day is a single planning sheet, without hiding late-night events behind small pages. */
 function suzy_yvr_events_page_size( array $filters ): int {
     return 'upcoming' === ( $filters['view'] ?? '' ) && ! empty( $filters['day'] ) ? 100 : 24;

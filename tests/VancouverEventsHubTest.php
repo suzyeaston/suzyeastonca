@@ -399,6 +399,28 @@ check_hub(count(suzy_yvr_nye_board([$green,array_merge($clubhouse,['time_note'=>
 $marquee_css = file_get_contents(__DIR__ . '/../assets/css/vancouver-events.css');
 check_hub(preg_match('/\\.yve \\.yve__cinema-list h4\\s*\\{[^}]*background:\\s*transparent/s',$marquee_css)===1,'cream marquee titles explicitly override dark theme heading backgrounds');
 
+
+$guide_now = fixture_time('2026-12-31 16:00');
+check_hub(suzy_yvr_guide_window('tonight',$guide_now)===[fixture_time('2026-12-31 17:00'),fixture_time('2027-01-01 00:00')], 'guide tonight is the actual Vancouver local after-work window at the year boundary');
+check_hub(suzy_yvr_guide_window('tomorrow',$guide_now)===[fixture_time('2027-01-01 00:00'),fixture_time('2027-01-02 00:00')], 'guide tomorrow crosses into the real new year');
+check_hub(suzy_yvr_guide_window('weekend',$guide_now)===[fixture_time('2027-01-02 00:00'),fixture_time('2027-01-04 00:00')], 'guide weekend is Saturday-Sunday');
+check_hub(suzy_yvr_guide_window('weekend',fixture_time('2027-01-03 12:00'))===[fixture_time('2027-01-03 12:00'),fixture_time('2027-01-04 00:00')], 'guide on Sunday never suggests already started Saturday events');
+check_hub(suzy_yvr_guide_choice(['yve_when'=>['bad'],'yve_mood'=>'javascript:bad'])===['mood'=>'wildcard','when'=>'tonight','explicit'=>false], 'malformed guide query values fail closed');
+$guide_radio = array_merge($radio,['location'=>'DCTRL, Vancouver','neighborhood'=>'gastown','start'=>fixture_time('2026-12-31 19:00')]);
+$guide_punk = array_merge($punk,['location'=>'The Cobalt, Vancouver','neighborhood'=>'chinatown','start'=>fixture_time('2026-12-31 20:00')]);
+$guide_online = array_merge($guide_radio,['neighborhood'=>'online','id'=>'online-guide']);
+$guide_sold = array_merge($guide_punk,['time_note'=>'Sold out','id'=>'sold-guide']);
+$guide_future = array_merge($guide_punk,['start'=>fixture_time('2027-01-01 20:00'),'id'=>'tomorrow-guide']);
+$guide_fixture = [$nye_am,$nye_pm,$guide_radio,$guide_punk,$guide_online,$guide_sold,$guide_future,$generic,$healing];
+check_hub(array_column(suzy_yvr_guide_picks($guide_fixture,'nerd','tonight',$guide_now),'id')===[$guide_radio['id']], 'nerd mood includes hands-on local tech and excludes online and unrelated culture');
+check_hub(array_column(suzy_yvr_guide_picks($guide_fixture,'film','tonight',$guide_now),'id')===[$nye_pm['id']], 'film mood preserves correct evening screening identity and excludes earlier matinee');
+check_hub(array_column(suzy_yvr_guide_picks($guide_fixture,'noise','tonight',$guide_now),'id')===[$guide_punk['id']], 'noise mode excludes sold-out and wrong-date events');
+check_hub(count(suzy_yvr_guide_picks([$nye_am,$nye_pm],'film','week',$guide_now-3600))===1, 'shortlist groups identical movie titles, while full listings keep showtimes');
+$guide_wild = suzy_yvr_guide_picks($guide_fixture,'wildcard','tonight',$guide_now);
+check_hub(count($guide_wild)===3 && count(array_intersect(array_column($guide_wild,'id'),[$guide_radio['id'],$guide_punk['id'],$nye_pm['id']]))===3, 'wildcard surfaces a diverse mix, at most three actual events');
+check_hub(suzy_yvr_guide_picks($guide_fixture,'laugh','tonight',$guide_now)===[], 'empty mood stays empty rather than fabricating an event');
+check_hub(!suzy_yvr_guide_calendar_open(suzy_yvr_events_filters([]),[]) && suzy_yvr_guide_calendar_open($next_day,[]) && suzy_yvr_guide_calendar_open($archive_focus,[]) && suzy_yvr_guide_calendar_open(suzy_yvr_events_filters([]),['yve_browse'=>'1']), 'landing collapsed; date, archive and explicit browse links stay open');
+
 echo "Passed $tests unified Vancouver Events tests.\n";
 
 
