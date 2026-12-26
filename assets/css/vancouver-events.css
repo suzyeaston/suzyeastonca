@@ -962,3 +962,71 @@
 .yve .yve__source-kind{color:#c6c8d2;font-size:.78rem}
 .yve .yve__soldout{color:#ffdad0;background:#49242f;border:1px solid #ffb2a3;padding:.16rem .35rem;font-size:.75rem;font-weight:700}
 .yve .yve__scene-filters{gap:.35rem;margin:.45rem 0 .7rem}
+
+
+/* Pixel Suzy: an original, compact conversation-first landing screen. */
+.yve .yve__guide{background:linear-gradient(130deg,#101c2b,#21172c);border:2px solid #91e9cf;box-shadow:4px 4px 0 #47345d;padding:clamp(.85rem,2.4vw,1.45rem);margin:0 0 .8rem;min-width:0;scroll-margin-top:calc(var(--se-header-height,72px) + 12px)}
+.yve .yve__guide-intro{display:grid;grid-template-columns:clamp(100px,18vw,180px) minmax(0,1fr);align-items:center;gap:clamp(.8rem,2.2vw,1.5rem);margin-bottom:.8rem}
+.yve .yve__guide-portrait{margin:0;position:relative;align-self:center;padding:4px;background:#152338;border:2px solid #f8acde;box-shadow:3px 3px 0 #59385d;min-width:0}
+.yve .yve__guide-portrait img{width:100%;height:auto;aspect-ratio:1;display:block;object-fit:contain;image-rendering:pixelated}
+.yve .yve__guide-dialogue{position:relative;min-width:0;padding:clamp(.65rem,2vw,1.2rem);background:#19243a;border:1px solid #92d7ed;box-shadow:2px 2px 0 #47345d}
+.yve .yve__guide-dialogue::before{content:"";position:absolute;left:-9px;top:45%;width:14px;height:14px;transform:rotate(45deg);background:#19243a;border-left:1px solid #92d7ed;border-bottom:1px solid #92d7ed}
+.yve .yve__guide-dialogue h1{font-family:"Press Start 2P",ui-monospace,monospace;font-size:clamp(.68rem,1.5vw,1rem);font-weight:400;color:#aaffa9;line-height:1.6;letter-spacing:0;margin:0 0 .62rem;text-shadow:2px 2px 0 #385d56}
+.yve .yve__guide-speaker{font:600 .69rem/1.4 ui-monospace,monospace;color:#f9b8e3;margin:0 0 .25rem;letter-spacing:.06em}
+.yve .yve__guide-greeting{margin:.05rem 0 .45rem;color:#fff1d5;font:800 clamp(1rem,2.4vw,1.6rem)/1.3 system-ui,sans-serif;overflow-wrap:anywhere}
+.yve .yve__guide-response{margin:0;color:#c5dedf;font:500 .85rem/1.5 system-ui,sans-serif}
+.yve .yve__guide-form{display:grid;gap:.5rem;margin:0 0 .8rem}
+.yve .yve__guide-moods{border:0;padding:0;margin:0;min-width:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.4rem}
+.yve .yve__guide-moods legend{padding:0;margin:0 0 .35rem;color:#c8f1ec;font:700 .8rem/1.35 system-ui,sans-serif}
+.yve .yve__guide-mood{position:relative;min-width:0;display:flex}
+.yve .yve__guide-mood input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.yve .yve__guide-mood span{width:100%;display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;padding:.4rem .25rem;background:#101d2a;border:1px solid #6fa6b9;color:#dbf3f3;cursor:pointer;font:700 .8rem/1.25 system-ui,sans-serif;overflow-wrap:anywhere}
+.yve .yve__guide-mood input:checked + span{background:#a9f8d7;color:#122a27;border:2px solid #e6fff3;box-shadow:2px 2px 0 #477e79}
+.yve .yve__guide-mood input:focus-visible + span{outline:3px solid #ffdf90;outline-offset:2px}
+.yve .yve__guide-mood span:hover{border-color:#fff1bb}
+.yve .yve__guide-actions{display:flex;align-items:end;gap:.6rem;flex-wrap:wrap}
+.yve .yve__guide-actions .yve__field{flex:1 1 170px;max-width:340px}
+.yve .yve__guide-actions .yve__field label{font:700 .8rem/1.3 system-ui,sans-serif;color:#c8f1ec}
+.yve .yve__guide-go{min-height:44px;border:2px solid #dadea5;background:#fce6a9;color:#241a24;padding:.5rem 1rem;font:800 .85rem/1.25 system-ui,sans-serif;cursor:pointer;box-shadow:3px 3px 0 #80634e}
+.yve .yve__guide-go:hover{background:#fff3cb}
+.yve .yve__guide-results{margin-top:.85rem;border-top:1px solid #6fa6b9;padding-top:.75rem}
+.yve .yve__guide-results-header{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:.35rem;margin-bottom:.5rem}
+.yve .yve__guide-results-header h2{font:800 1.03rem/1.4 system-ui,sans-serif;color:#f3cbed;margin:0}
+.yve .yve__guide-results-header span{color:#cddee5;font:600 .75rem/1.4 system-ui,sans-serif}
+.yve .yve__guide-picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
+.yve .yve__guide-pick{display:flex;flex-direction:column;gap:.3rem;min-width:0;padding:.65rem;background:#101e2d;border:1px solid #6fa6b9;box-shadow:2px 2px 0 #2c3e59}
+.yve .yve__guide-pick time{color:#ffdf91;font:700 .76rem/1.35 ui-monospace,monospace}
+.yve .yve__guide-pick h3{font:800 .95rem/1.3 system-ui,sans-serif;color:#e7fff6;margin:0;overflow-wrap:anywhere}
+.yve .yve__guide-pick h3 a{color:#bbffdf;text-decoration:underline;text-underline-offset:2px}
+.yve .yve__guide-pick p{font:500 .78rem/1.4 system-ui,sans-serif;color:#d3e2e9;margin:0;overflow-wrap:anywhere}
+.yve .yve__guide-pick .yve__guide-note{font-size:.72rem;color:#ffe3ae}
+.yve .yve__guide-pick .yve__save{align-self:start;margin-top:auto;min-height:44px}
+.yve .yve__guide-footnote,.yve .yve__guide-empty{font:500 .78rem/1.4 system-ui,sans-serif;color:#c4d4e1;margin:.55rem 0 0}
+.yve .yve__guide-alternative{display:inline-flex;min-height:44px;align-items:center;color:#b6ffe0;font:700 .85rem/1.25 system-ui,sans-serif}
+.yve .yve__guide-jump{margin:.75rem 0}
+.yve .yve__guide-jump a{min-height:44px}
+.yve .yve__drawer{border:1px solid #6b94ac;background:#101a2b;margin:.55rem 0;scroll-margin-top:calc(var(--se-header-height,72px) + 12px);min-width:0}
+.yve .yve__drawer > summary{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;padding:.7rem .8rem;min-height:48px;cursor:pointer;background:linear-gradient(115deg,#14263a,#21192d);color:#b9ffe6;font:800 .85rem/1.4 system-ui,sans-serif;list-style:none}
+.yve .yve__drawer > summary::-webkit-details-marker{display:none}
+.yve .yve__drawer > summary::before{content:"▸";font-size:.95rem;color:#ffe6ac}
+.yve .yve__drawer[open] > summary::before{content:"▾"}
+.yve .yve__drawer > summary:focus-visible{outline:3px solid #ffe8a6;outline-offset:2px}
+.yve .yve__drawer > summary:hover{background:#263752}
+.yve .yve__drawer-meta{margin-left:auto;color:#d5ccdf;font:600 .74rem/1.35 system-ui,sans-serif}
+.yve .yve__drawer--nye > summary{border-left:4px solid #ffd77b}
+.yve .yve__drawer--cinema > summary{border-left:4px solid #f6b0d9}
+.yve .yve__drawer--calendar > summary{border-left:4px solid #a8f9db}
+.yve .yve__drawer > .yve__nye,.yve .yve__drawer > .yve__marquee,.yve .yve__drawer > .yve__filter-panel,.yve .yve__drawer > .yve__mission-board,.yve .yve__drawer > .yve__city-zones{margin:.45rem}
+.yve .yve__drawer > .yve__results{padding:.7rem}
+.yve .yve__footer .yve__drawer[open] > :not(summary){margin-left:.7rem;margin-right:.7rem}
+.yve #yve-lineup{margin:.55rem 0}
+@media(max-width:720px){
+  .yve .yve__guide-picks{grid-template-columns:1fr}
+  .yve .yve__guide-moods{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .yve .yve__guide-intro{grid-template-columns:minmax(75px,25%) minmax(0,1fr);gap:.65rem;align-items:start}
+  .yve .yve__guide-dialogue{padding:.55rem}
+  .yve .yve__guide-dialogue::before{top:25%}
+  .yve .yve__guide-go{flex:1 1 150px}
+  .yve .yve__guide-actions .yve__field{max-width:none}
+  .yve .yve__drawer-meta{margin-left:0;flex:1 1 100%;padding-left:1.2rem}
+}
