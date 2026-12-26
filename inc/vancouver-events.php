@@ -128,7 +128,7 @@ function suzy_yvr_neighborhood( string $location ): string {
         'granville-island'=>'upstart\s*(?:&|and)\s*crow|1387 railspur|improv centre',
         'kitsilano'=>'hollywood theatre|3123 w(?:est)?\.? broadway|killer ice cream|3659 w(?:est)?\.? 4th|(?:h\.?\s*r\.?\s*)?macmillan space cent(?:re|er)|space cent(?:re|er)(?=\s*(?:,|$))|vanier park|1100 chestnut|brewing august|1614 w(?:est)?\.? 3rd|the naam|2724 w(?:est)?\.? 4th|mel lehan hall|3214 w(?:est)?\.? 10th',
         'ubc'=>'chan centre|henry angus building|2053 main mall',
-        'cambie-village'=>'(?:the )?park theatre|3440 cambie',
+        'cambie-village'=>'the golden horn turkish bakery|2857 cambie|(?:the )?park theatre|3440 cambie',
         'coal-harbour'=>'and[ -]co offices|1575 w(?:est)?\.? georgia',
     ];
     foreach ( $venues as $zone => $pattern ) { if ( preg_match( '~\b(?:' . $pattern . ')\b~iu', $location ) ) { return $zone; } }
@@ -151,6 +151,32 @@ function suzy_yvr_events_normalize( array $event, string $track ): ?array {
     if ( '' === $title || $start <= 0 || ! is_array( $parts )
         || ! in_array( strtolower( (string) ( $parts['scheme'] ?? '' ) ), [ 'https', 'http' ], true )
         || empty( $parts['host'] ) ) { return null; }
+
+    // Public organizer pages confirm these exact Dec 26 Meetup occurrences.
+    // The generic discovery cards omitted the venues and mislabelled AI safety.
+    $topic_override = null;
+    $host = strtolower( (string) $parts['host'] );
+    $path = rtrim( (string) ($parts['path'] ?? ''), '/' );
+    $day = wp_date( 'Y-m-d', $start, suzy_vte_vancouver_timezone( $start ) );
+    if ( 'tech' === $track && '2026-12-26' === $day ) {
+        if ( in_array( $host, [ 'www.meetup.com', 'meetup.com' ], true ) && '/vancouver-vibe-coders/events/317726562' === $path ) {
+            $event['location'] = 'The Golden Horn Turkish Bakery & Cafe, 2857 Cambie St, Vancouver';
+            $event['source'] = 'Vancouver Vibe Coders / Meetup';
+            $event['end'] = $start + 2 * HOUR_IN_SECONDS;
+            $event['origin'] = 'verified';
+            $topic_override = [ 'tech:ai', 'tech:developer', 'tech:creative', 'hacker:build', 'hacker:all' ];
+        } elseif ( in_array( $host, [ 'www.meetup.com', 'meetup.com' ], true ) && '/vancouver-discussing-ai-safety-and-existential-risk/events/317729461' === $path ) {
+            $event['location'] = 'The Amazing Brentwood, 4567 Lougheed Hwy, Burnaby, BC';
+            $event['source'] = 'Vancouver – Discussing AI Safety and existential risk / Meetup';
+            $event['end'] = $start + 2 * HOUR_IN_SECONDS;
+            $event['origin'] = 'verified';
+            $topic_override = [ 'tech:ai' ];
+        } elseif ( 'luma.com' === $host && '/m95jkxsu' === $path && 'YG BUILD CLUB' === strtoupper( $title ) ) {
+            // Cross-disciplinary creative/project work, not a software conference.
+            $track = 'culture';
+            $event['category'] = 'arts';
+        }
+    }
 
     // Broad discovery also yields personal social listings. Keep unmistakable
     // leisure events searchable, but don't present them as software/AI meetups.
@@ -180,7 +206,7 @@ function suzy_yvr_events_normalize( array $event, string $track ): ?array {
         'neighborhood' => suzy_yvr_neighborhood( (string) ( $event['location'] ?? '' ) ),
         'source' => trim( (string) ( $event['source'] ?? 'Organizer listing' ) ),
         'tracks' => [ $track ],
-        'topics' => suzy_yvr_event_facets( $event, $track, $topic ),
+        'topics' => $topic_override ?? suzy_yvr_event_facets( $event, $track, $topic ),
         'origin' => ( ! empty( $event['curated'] ) || ( $event['origin'] ?? '' ) === 'verified' ) ? 'verified' : 'feed',
         'time_note' => trim( (string) ( $event['time_note'] ?? '' ) ),
     ];
@@ -366,7 +392,7 @@ function suzy_yvr_events_grassroots( array $event ): bool {
         'culture:indie', 'culture:rock', 'culture:classical', 'culture:acoustic', 'culture:jazz', 'culture:hiphop',
         'culture:electronic', 'culture:jams', 'culture:immersive', 'culture:film', 'culture:comedy', 'culture:poetry', 'culture:ideas',
     ] ) ) { return true; }
-    if ( in_array( 'culture:arts', $topics, true ) && preg_match( '/\b(?:arcade|glitch new years eve|board games|pinball|skate formal|variety show|gallery|exhibition|artist talk|art workshop|community showcase)\b/i', $title ) ) { return true; }
+    if ( in_array( 'culture:arts', $topics, true ) && preg_match( '/\b(?:arcade|glitch new years eve|board games|pinball|skate formal|variety show|gallery|exhibition|artist talk|art workshop|community showcase|build club)\b/i', $title ) ) { return true; }
     if ( array_intersect( $topics, [ 'tech:ai', 'tech:developer', 'tech:creative', 'tech:startup', 'tech:security' ] ) ) {
         return suzy_yvr_events_home_community( $event ) || (bool) preg_match( '/\b(?:build(?:ers?|ing)?|coding|coders?|hack(?:athon|ers?|ing)?|demo|tinker|prototype|workshop|lab|cowork(?:ing)?|maker|open.source|game dev|robotics|film club|discussion)\b/i', $title );
     }
