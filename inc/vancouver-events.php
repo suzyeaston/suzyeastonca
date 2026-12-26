@@ -1,9 +1,11 @@
 <?php
 /**
- * Vancouver Events: one read-only view over the existing tech and culture
- * collections. Never scrapes a second time or changes either source archive.
+ * Vancouver Events: one view over the existing tech and culture
+ * collections and official home-hockey schedules. The hockey owner is separate.
+ * Never scrapes the existing collections a second time or changes their archives.
  */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
+require_once __DIR__ . '/vancouver-hockey.php';
 
 function suzy_yvr_events_topics(): array {
     return [
@@ -44,11 +46,15 @@ function suzy_yvr_events_topics(): array {
         'culture:electronic' => 'Culture · Electronic & underground dance',
         'culture:jams' => 'Culture · Open mics & jams',
         'culture:immersive' => 'Culture · Immersive & audiovisual art',
+        'sports:hockey' => 'Sports · Hockey',
+        'sports:canucks' => 'Sports · Vancouver Canucks (NHL)',
+        'sports:goldeneyes' => 'Sports · Vancouver Goldeneyes (PWHL)',
     ];
 }
 
 /** Cross-scene facets use explicit titles, with tightly scoped organizer hints. */
 function suzy_yvr_event_facets( array $event, string $track, string $topic ): array {
+    if ( 'sports' === $track ) { return [ 'sports:hockey', $topic ]; }
     $title = (string) ( $event['title'] ?? '' );
     $source = (string) ( $event['source'] ?? '' );
     $tags = 'tech' === $track ? array_map( static fn ( $slug ) => 'tech:' . $slug, suzy_vte_archive_topics( $event ) ) : [ $topic ];
@@ -121,7 +127,7 @@ function suzy_yvr_neighborhood( string $location ): string {
         'mount-pleasant'=>'red gate|1965 main|pale fire|870 e(?:ast)?\.? broadway|fox cabaret|2321 main|western front|303 e(?:ast)?\.? 8th|gallery\s*@\s*artech|336 e(?:ast)?\.? 1st|anza club|heritage hall|(?:the )?beaumont studios|(?:316|326) w(?:est)?\.? 5th|eth[oọó\x{0301}]+s lab|177 e(?:ast)?\.? 3rd|la fabrique st[. -]*george|7 e(?:ast)?\.? 7th',
         'commercial-drive'=>'rio theatre|1660 e(?:ast)?\.? broadway|the cultch|wise hall|vancouver hack\s*space|1601 venables|1675 venables|1739 venables|glitch east van|vancity pinball|strange fellows|1345 clark|britannia (?:library|branch|community (?:services )?cent(?:re|er))|1661 napier|green auto(?: body)?|1822 pandora|flamingo room|1214 commercial',
         'hastings-sunrise'=>'pne forum|pacific coliseum|rollerland',
-        'downtown'=>'orpheum theatre|commodore ballroom|the pearl|the permanent|tyrant studios|vancouver convention centre|z[\s-]?space(?: vancouver)?|505 hamilton|waves coffee(?: house)?\s*[-–—]\s*howe|900 howe|thrive cowork|717 w(?:est)?\.? pender|(?:morris j\.? )?wosk centre for dialogue|580 w(?:est)?\.? hastings|frankie[\'’]?s(?: jazz club)?(?=\s*(?:,|$))|755 beatty|vogue theatre|918 granville|northeastern university\s*[-–—]?\s*vancouver|410 w(?:est)?\.? georgia|vancouver playhouse|600 hamilton|robson square|deville coffee\s*[-–—]\s*the post',
+        'downtown'=>'rogers arena|800 griffiths way|orpheum theatre|commodore ballroom|the pearl|the permanent|tyrant studios|vancouver convention centre|z[\s-]?space(?: vancouver)?|505 hamilton|waves coffee(?: house)?\s*[-–—]\s*howe|900 howe|thrive cowork|717 w(?:est)?\.? pender|(?:morris j\.? )?wosk centre for dialogue|580 w(?:est)?\.? hastings|frankie[\'’]?s(?: jazz club)?(?=\s*(?:,|$))|755 beatty|vogue theatre|918 granville|northeastern university\s*[-–—]?\s*vancouver|410 w(?:est)?\.? georgia|vancouver playhouse|600 hamilton|robson square|deville coffee\s*[-–—]\s*the post',
         'west-end'=>"st\\.? andrews?['’]?s?[\\s–—-]+wesley|(?:1012|1022) nelson|sylvia hotel",
         'yaletown'=>'roundhouse|181 roundhouse mews|provence marinaside',
         'false-creek'=>'science world|1455 quebec',
@@ -143,7 +149,7 @@ function suzy_yvr_neighborhood( string $location ): string {
 
 /** Normalize only source records that have an actual date, title and link. */
 function suzy_yvr_events_normalize( array $event, string $track ): ?array {
-    if ( ! in_array( $track, [ 'tech', 'culture' ], true ) ) { return null; }
+    if ( ! in_array( $track, [ 'tech', 'culture', 'sports' ], true ) ) { return null; }
     $title = trim( (string) ( $event['title'] ?? '' ) );
     $url = trim( (string) ( $event['url'] ?? '' ) );
     $start = (int) ( $event['start'] ?? 0 );
@@ -187,7 +193,8 @@ function suzy_yvr_events_normalize( array $event, string $track ): ?array {
     }
     $topic = 'tech' === $track
         ? 'tech:' . suzy_vte_archive_topic( $event )
-        : 'culture:' . (string) ( $event['category'] ?? 'arts' );
+        : $track . ':' . (string) ( $event['category'] ?? 'arts' );
+    if ( 'sports' === $track && ! in_array( $topic, [ 'sports:canucks', 'sports:goldeneyes' ], true ) ) { return null; }
     if ( ! isset( suzy_yvr_events_topics()[ $topic ] ) ) {
         $topic = $track . ':other';
         if ( 'culture' === $track ) { $topic = 'culture:arts'; }
@@ -213,9 +220,9 @@ function suzy_yvr_events_normalize( array $event, string $track ): ?array {
 }
 
 /** Combine identical occurrences across both feeds without losing provenance. */
-function suzy_yvr_events_merge( array $tech, array $culture ): array {
+function suzy_yvr_events_merge( array $tech, array $culture, array $sports = [] ): array {
     $combined = [];
-    foreach ( [ 'tech' => $tech, 'culture' => $culture ] as $track => $events ) {
+    foreach ( [ 'tech' => $tech, 'culture' => $culture, 'sports' => $sports ] as $track => $events ) {
         foreach ( $events as $raw ) {
             $item = is_array( $raw ) ? suzy_yvr_events_normalize( $raw, $track ) : null;
             if ( null === $item ) { continue; }
@@ -225,6 +232,12 @@ function suzy_yvr_events_merge( array $tech, array $culture ): array {
                 continue;
             }
             $prev = $combined[ $id ];
+            // The official sports schedule wins an exact cross-feed duplicate.
+            // Do not leave a hockey game in music/tech moods via generic discovery facets.
+            if ( 'sports' === $track ) {
+                $combined[ $id ] = $item;
+                continue;
+            }
             // Prefer an organizer-verified detail URL, but retain both topic
             // tags and the sources that reported the same occurrence.
             $better = $item['origin'] === 'verified' && $prev['origin'] !== 'verified';
@@ -266,7 +279,8 @@ function suzy_yvr_events_records( string $view = 'upcoming', ?int $now = null ):
         $tech = is_array( $payload['events'] ?? null ) ? $payload['events'] : [];
         $culture = suzy_vmc_events( $now );
     }
-    $events = suzy_yvr_events_merge( $tech, $culture );
+    $sports = 'archive' === $view ? [] : suzy_yvr_hockey_events();
+    $events = suzy_yvr_events_merge( $tech, $culture, $sports );
     $events = array_values( array_filter( $events, static function ( $event ) use ( $view, $now ) {
         $finish = $event['end'] > 0 ? $event['end'] : $event['start'];
         return 'archive' === $view ? $finish < $now : $finish >= $now;
@@ -398,6 +412,7 @@ function suzy_yvr_cinema_programme( array $events, string $host, ?int $now = nul
  * Generic business/networking and wellness/retail events remain in All listings.
  */
 function suzy_yvr_events_grassroots( array $event ): bool {
+    if ( in_array( 'sports', $event['tracks'] ?? [], true ) ) { return false; }
     $title = (string) ( $event['title'] ?? '' );
     if ( in_array( $event['neighborhood'] ?? '', [ 'online', 'other' ], true )
         || preg_match( '/\b(?:sold[\s-]+out|cancelled|canceled)\b/i', $title . ' ' . ( $event['time_note'] ?? '' ) )
@@ -426,6 +441,7 @@ function suzy_yvr_guide_moods(): array {
         'film' => [ 'Go to the movies', 'Big screen, little phone.', [ 'culture:film' ] ],
         'laugh' => [ 'Have a laugh', 'Excellent. Stand-up or improv.', [ 'culture:comedy' ] ],
         'quiet' => [ 'Take it easy', 'Acoustic music, jazz, books and chamber music.', [ 'culture:classical', 'culture:acoustic', 'culture:jazz', 'culture:poetry' ] ],
+        'hockey' => [ 'Hockey night', 'Canucks at Rogers Arena or Goldeneyes at the Coliseum.', [ 'sports:hockey' ] ],
     ];
 }
 
@@ -474,7 +490,10 @@ function suzy_yvr_guide_filter_reason( array $event, string $mood, array $wanted
     if ( 'unknown' === $hood ) { return 'location_unknown'; }
     if ( in_array( $hood, [ 'online', 'other' ], true ) ) { return 'not_local'; }
     if ( preg_match( '/\b(?:sold[\s-]+out|cancelled|canceled)\b/i', ( $event['title'] ?? '' ) . ' ' . ( $event['time_note'] ?? '' ) ) ) { return 'unavailable'; }
-    if ( ! suzy_yvr_events_grassroots( $event ) ) { return 'not_grassroots'; }
+    $hockey = in_array( 'sports:hockey', $topics, true );
+    if ( $hockey && ! in_array( $mood, [ 'hockey', 'wildcard' ], true ) ) { return 'mood_mismatch'; }
+    if ( 'hockey' === $mood && ! $hockey ) { return 'mood_mismatch'; }
+    if ( ! $hockey && ! suzy_yvr_events_grassroots( $event ) ) { return 'not_grassroots'; }
     if ( $wanted && ! array_intersect( $topics, $wanted ) ) { return 'mood_mismatch'; }
     // The broad arts facet is also attached to ordinary films and stand-up;
     // it is not evidence of an experimental or unusual experience on its own.
@@ -520,10 +539,10 @@ function suzy_yvr_guide_search( array $events, string $mood, string $when, int $
             $title = strtolower( preg_replace( '/[^\p{L}\p{N}]+/u', '', $event['title'] ) );
             $venue = strtolower( trim( explode( ',', $event['location'] ?? '', 2 )[0] ) );
             $topics = $event['topics'];
-            $family = array_intersect( $topics, $moods['nerd'][2] ) ? 'nerd'
+            $family = in_array( 'sports:hockey', $topics, true ) ? 'hockey' : ( array_intersect( $topics, $moods['nerd'][2] ) ? 'nerd'
                 : ( in_array( 'culture:film', $topics, true ) ? 'film'
                     : ( in_array( 'culture:comedy', $topics, true ) ? 'laugh'
-                        : ( array_intersect( $topics, $moods['noise'][2] ) ? 'noise' : 'weird' ) ) );
+                        : ( array_intersect( $topics, $moods['noise'][2] ) ? 'noise' : 'weird' ) ) ) );
             if ( isset( $titles[$title] ) || ( $diverse && ( ( $venue && isset( $venues[$venue] ) ) || ( 'wildcard' === $mood && isset( $families[$family] ) ) ) ) ) { continue; }
             $titles[$title] = $venues[$venue] = $families[$family] = true;
             $picks[] = $event;
@@ -645,7 +664,7 @@ function suzy_yvr_events_home_score( array $event, int $now, bool $community_bon
         'hacker:radio' => 36, 'hacker:hardware' => 35, 'hacker:creative' => 35, 'hacker:build' => 34,
         'hacker:games' => 34, 'hacker:robotics' => 34, 'hacker:foss' => 29, 'hacker:privacy' => 30, 'hacker:security' => 25,
         'culture:electronic' => 34, 'culture:jams' => 32, 'culture:immersive' => 33,
-        'tech:security' => 20, 'tech:infrastructure' => 18, 'tech:startup' => 12, 'tech:other' => 2,
+        'tech:security' => 20, 'tech:infrastructure' => 18, 'tech:startup' => 12, 'tech:other' => 2, 'sports:hockey' => 14,
     ];
     $score = 0;
     foreach ( $event['topics'] ?? [] as $topic ) { $score = max( $score, $weights[ $topic ] ?? 0 ); }
@@ -724,7 +743,7 @@ function suzy_yvr_events_filters( array $input ): array {
             ? trim( (string) $input[ $key ] ) : '';
     };
     $view = in_array( $read( 'yve_view' ), [ 'upcoming', 'archive' ], true ) ? $read( 'yve_view' ) : 'upcoming';
-    $track = in_array( $read( 'yve_track' ), [ 'all', 'tech', 'culture' ], true ) ? $read( 'yve_track' ) : 'all';
+    $track = in_array( $read( 'yve_track' ), [ 'all', 'tech', 'culture', 'sports' ], true ) ? $read( 'yve_track' ) : 'all';
     $topic_options = suzy_yvr_events_topics();
     $topic = isset( $topic_options[ $read( 'yve_topic' ) ] ) ? $read( 'yve_topic' ) : 'all';
     $neighborhood = isset( suzy_yvr_neighborhoods()[ $read( 'yve_hood' ) ] ) ? $read( 'yve_hood' ) : 'all';

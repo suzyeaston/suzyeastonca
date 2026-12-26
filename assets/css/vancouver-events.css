@@ -1107,3 +1107,9 @@
   .yve .yve__guide-more-list time {grid-column:1/-1}
   .yve .yve__guide-more summary span {float:none;display:block}
 }
+
+/* A distinct ice-blue scene, without team-logo assets. */
+.yve .yve__event--sports { --yve-accent: #a3d8ff; }
+.yve .yve__tag--sports { color:#d7f0ff; background:rgba(76,157,235,.17); border-color:#648ab1; }
+.yve .yve__hockey-sources { margin:.5rem 0; color:#d1e6f2; line-height:1.6; }
+.yve .yve__hockey-sources a { color:#a3d8ff; }
