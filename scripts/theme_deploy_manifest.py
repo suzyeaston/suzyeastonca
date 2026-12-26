@@ -91,6 +91,7 @@ THEME_FILES = [
     "assets/js/toast-projects-renderer.js",
     "assets/js/projects-motion.js",
     "assets/brand/home-suzy-harbour.png",
+    "assets/brand/events-suzy-granville.webp",
     "assets/brand/home-suzy-harbour.gif",
     "assets/brand/home-gastown-night.png",
     "assets/brand/home-gastown-night.gif",
