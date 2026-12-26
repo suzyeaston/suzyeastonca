@@ -196,6 +196,26 @@ function suzy_vmc_verified_events(): array {
         [ "Ziggy's Studio NYE 2027", '2026-12-31 22:00', '2027-01-01 07:00', 'Granville Entertainment District, Vancouver (location with ticket)', 'https://www.electriclove.dance/events/2026/12/22/ziggys-studio-nye', "Ziggy's Studio / Electric Love", 'electronic', 'Exact location provided by organizer to ticket holders; calendar lists 7 AM end.' ],
         [ 'Jaenga & Stylust - New Years Eve 2027', '2026-12-31 21:00', '2027-01-01 03:45', 'The Red Room, 398 Richards St, Vancouver', 'https://www.showpass.com/nye2027/', 'Digital Motion / Clearz', 'electronic', '19+; bass on PK Sound. Showpass lists 3:45 AM end.' ],
         [ 'NYE at Gorg-O-Mish', '2026-12-31 23:00', '2027-01-01 09:00', 'Gorg-O-Mish, Smithe St, Vancouver', 'https://admitone.com/events/other/community/other/nye-at-gorg-dec-31st/ZRVMP2', 'Gorg-O-Mish', 'electronic', '19+; five underground selectors.' ],
+        // Dec 25 late audit: venue, promoter or official box-office listings.
+        [ 'New Years Eve at Green Auto', '2026-12-31 20:00', '', 'Green Auto, 1822 Pandora St, Vancouver', 'https://gigpit.ca/shows/event:-WQhZTx4aFg', 'Green Auto / Gigpit', 'indie', '7 PM entry; 8 PM music. Recording on main stage; $20 advance / $25 door listed.' ],
+        [ 'DRUM N BASS NYE 2027', '2026-12-31 20:00', '2027-01-01 02:00', 'KW Studios, 111 W Hastings St, Vancouver', 'https://www.showpass.com/drum-n-bass-nye-2027/', 'KW Studios', 'electronic', '7 local DJs; 19+; $25 before fees. Limited NOTAFLOF access per organizer.' ],
+        [ 'NYE Rock n\' Roll Extravaganza with Mo\' Rida', '2026-12-31 20:00', '2027-01-01 01:00', 'Ventura Room, Vancouver', 'https://www.venturaroom.com/calendar/nye-rock-n-roll-mo-rida-2026', 'Ventura Room', 'rock', 'Doors 8 PM; David James acoustic opener; garage rock and punk; individual show ticket required.' ],
+        [ 'The Tim Sars Band – NYE', '2026-12-31 20:30', '2027-01-01 00:30', 'The Flamingo Room, 1214 Commercial Drive, Vancouver', 'https://www.flamingoroomvan.com/tfr-stage-calendar/the-tim-sars-band', 'The Flamingo Room', 'jazz', 'Calendar block 7:30 PM; music sets 8:30–9:30 and 10 PM–12:30 AM. Check reservations.' ],
+        [ 'NYE Party with the Poorboy Trio', '2026-12-31 21:00', '2027-01-01 01:00', 'Pourhouse, 162 Water St, Vancouver', 'https://www.pourhousevancouver.com/calendar', 'Pourhouse', 'jazz', 'Live swing and blues from 9 PM; $30 listed per person; dinner separately.' ],
+        [ 'Chill & Cheers New Years Eve Party', '2026-12-31 20:00', '2027-01-01 01:00', 'R&B Ale & Pizza House, 54 E 4th Ave, Vancouver', 'https://www.eventbrite.ca/e/chill-cheers-new-years-eve-party-tickets-2006449344000', 'R&B Ale & Pizza House', 'arts', 'All ages; bring board games. Food and drink included; check ticket terms.' ],
+        [ 'NYE at TIC', '2026-12-31 19:00', '', 'The Improv Centre, Granville Island, Vancouver', 'https://purchase.theimprovcentre.ca/EventAvailability?EventId=2001', 'The Improv Centre', 'comedy', 'Earlier improv show; check age guidance and ticket availability.' ],
+        [ 'NYE at TIC', '2026-12-31 21:00', '', 'The Improv Centre, Granville Island, Vancouver', 'https://purchase.theimprovcentre.ca/EventAvailability?EventId=2001', 'The Improv Centre', 'comedy', 'Earlier improv show; check age guidance and ticket availability.' ],
+        [ 'NYE at TIC', '2026-12-31 23:00', '', 'The Improv Centre, Granville Island, Vancouver', 'https://purchase.theimprovcentre.ca/EventAvailability?EventId=2001', 'The Improv Centre', 'comedy', '11 PM show is 19+ only.' ],
+        [ 'Comedy in the Forecast – Early Show', '2026-12-31 19:30', '2026-12-31 21:00', 'Forecast Coffee, 2980 Main St, Vancouver', 'https://www.eventbrite.ca/e/comedy-in-the-forecast-new-years-eve-early-show-730pm-tickets-2006118050091', 'Twins Comedy Productions', 'comedy', '6:30 PM doors; show 7:30 PM.' ],
+        [ 'Comedy in the Forecast – Late Show', '2026-12-31 22:15', '2027-01-01 00:00', 'Forecast Coffee, 2980 Main St, Vancouver', 'https://www.eventbrite.ca/e/comedy-in-the-forecast-new-years-eve-late-show-1015pm-tickets-2006119273751', 'Twins Comedy Productions', 'comedy', '9:30 PM doors; show 10:15 PM; midnight toast.' ],
+        [ 'Underground Comedy Club – The Pre-Party', '2026-12-31 19:30', '2026-12-31 21:00', 'Underground Comedy Club, 120 W Hastings St, Vancouver', 'https://www.jumpcomedy.com/e/new-years-eve-the-countdown-party/', 'Underground Comedy Club', 'comedy', '7:30 PM show; $39 early-show ticket listed.' ],
+        [ 'Underground Comedy Club – The Countdown Party', '2026-12-31 22:00', '', 'Underground Comedy Club, 120 W Hastings St, Vancouver', 'https://www.jumpcomedy.com/e/new-years-eve-the-countdown-party/', 'Underground Comedy Club', 'comedy', '10 PM comedy; ticket package options vary; check closing time.' ],
+        [ 'NYE Comedy Classic – Charlie Demers, Kelsey Hamilton & Ryan Williams', '2026-12-31 19:00', '2026-12-31 21:00', 'Lindsay Family Stage, 1585 Johnston St, Granville Island, Vancouver', 'https://www.eventbrite.ca/e/7pm-show-nye-comedy-classic-live-from-granville-island-tickets-2000899536376', 'Jokers Canada', 'comedy', 'Doors 6 PM, show 7 PM; lineup subject to change; no minors.' ],
+        [ 'Billy Dixon & His Soultrain Express – NYE', '2026-12-31 21:00', '', 'Frankie\'s Jazz Club, 755 Beatty St, Vancouver', 'https://frankiesjazzclub.turntabletickets.com/?direct=true', 'Frankie\'s Jazz Club', 'jazz', 'Sold out on official box office at audit; check for returns.' ],
+        [ 'SJS NYE – Slow Jam Sundays', '2026-12-31 21:00', '', 'Commodore Ballroom, 868 Granville St, Vancouver', 'https://www.ticketmaster.ca/sjs-nye-vancouver-british-columbia-12-31-2026/event/11006569CA2C7E55', 'Commodore Ballroom / Ticketmaster', 'hiphop', 'NYE edition on Thursday; ticket listing 9 PM; end not confirmed.' ],
+        [ 'Fortune Sound NYE 2027', '2026-12-31 21:00', '2027-01-01 04:00', 'Fortune Sound Club, 147 E Pender St, Vancouver', 'https://www.fortunesoundclub.com/events/fortune-nye-2027', 'Fortune Sound Club', 'electronic', 'Official club listing 9 PM–4 AM; check lineup and tickets.' ],
+        [ 'NEW YEARS EVE COUNTDOWN', '2026-12-31 21:00', '', 'The Pearl, 881 Granville St, Vancouver', 'https://thepearlvancouver.com/tm-event/new-years-eve-countdown/', 'The Pearl / Seoul Society', 'arts', 'Doors 9 PM; Seoul Society presents; 19+. Performer/genre not confirmed.' ],
+        [ 'Midnight Project NYE ft. Atura', '2026-12-31 21:00', '2027-01-01 03:00', 'Village Studios, 1024 Davie St, Vancouver', 'https://www.villagestudios.life/events/aturanye', 'Village Studios / Midnight Project', 'electronic', 'French house, disco and hard groove with custom lighting; 19+.' ],
         // Nearby dated community picks, not made-up recurrences.
         [ 'No AI Community Showcase', '2026-12-27 20:00', '', 'Red Gate, 1965 Main St, Vancouver', 'https://redgate.tv/tickets/', 'Red Gate Arts Society', 'music', 'Doors 8 PM; Lavender Flame, Live & Learn, Drywall Diners, Houseguest. $15.' ],
         [ 'Monday Vancouver Board Games', '2026-12-28 17:00', '2026-12-28 21:00', 'Waterfront Centre Food Court, 200 Burrard St, Vancouver', 'https://www.meetup.com/vancouverbg/events/317702945/', 'Vancouver Board Games', 'arts', 'Casual drop-in; organizer notes hosts may arrive after 5 PM.' ],
@@ -367,6 +387,26 @@ function suzy_vmc_normalize( array $event ): ?array {
         && '2026-12-09' === wp_date( 'Y-m-d', $start, suzy_vmc_tz( $start ) ) ) {
         $title = 'Willi Carlisle';
         $start = suzy_vmc_at( '2026-12-09 19:00' );
+    }
+    // NYE secondary-feed aliases verified against the organizer on Dec 25.
+    // Match the exact local date, venue and known title; never merge generic same-venue events.
+    if ( str_starts_with( (string) ( $event['source'] ?? '' ), 'Quockerwodger Media' )
+        && '2026-12-31' === wp_date( 'Y-m-d', $start, suzy_vmc_tz( $start ) ) ) {
+        $venue = (string) ( $event['location'] ?? '' );
+        $aliases = [
+            [ '/^NYE at Guilt & Co\\.?$/i', '/^Guilt & Co\\.?(?:,|$)/i', 'NYE with Dawn Pemberton & NaRai Dawn', '21:00' ],
+            [ '/^Slow Jam Sundays at Commodore Ballroom$/i', '/^Commodore Ballroom(?:,|$)/i', 'SJS NYE – Slow Jam Sundays', '21:00' ],
+            [ '/^Fortune Sound NYE 2027 at Fortune Sound Club$/i', '/^Fortune Sound Club(?:,|$)/i', 'Fortune Sound NYE 2027', '21:00' ],
+            [ '/^NEW YEARS EVE COUNTDOWN at The Pearl$/i', '/^The Pearl(?:,|$)/i', 'NEW YEARS EVE COUNTDOWN', '21:00' ],
+            [ '/^New Years Eve at Green Auto$/i', '/^Green Auto(?:,|$)/i', 'New Years Eve at Green Auto', '20:00' ],
+        ];
+        foreach ( $aliases as [ $title_pattern, $venue_pattern, $canonical, $hour ] ) {
+            if ( preg_match( $title_pattern, $title ) && preg_match( $venue_pattern, $venue ) ) {
+                $title = $canonical;
+                $start = suzy_vmc_at( '2026-12-31 ' . $hour );
+                break;
+            }
+        }
     }
     // Two dated Lobe listings verified against the show's public pages and ticket seller.
     $lobe_path = rtrim( (string) ( $parts['path'] ?? '' ), '/' );
