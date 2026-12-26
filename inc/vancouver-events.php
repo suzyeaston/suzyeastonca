@@ -120,10 +120,11 @@ function suzy_yvr_neighborhood( string $location ): string {
         'strathcona'=>'firehall arts centre|lobe(?: spatial sound(?: studio)?| studio)?(?=\s*(?:,|$))|713 e(?:ast)?\.? hastings|parker street studios|1000 parker',
         'mount-pleasant'=>'red gate|1965 main|fox cabaret|2321 main|western front|303 e(?:ast)?\.? 8th|gallery\s*@\s*artech|336 e(?:ast)?\.? 1st|anza club|heritage hall|(?:the )?beaumont studios|(?:316|326) w(?:est)?\.? 5th|eth[oọó\x{0301}]+s lab|177 e(?:ast)?\.? 3rd|la fabrique st[. -]*george|7 e(?:ast)?\.? 7th',
         'commercial-drive'=>'rio theatre|1660 e(?:ast)?\.? broadway|the cultch|wise hall|vancouver hack\s*space|1601 venables|britannia (?:library|branch|community (?:services )?cent(?:re|er))|1661 napier|green auto(?: body)?|1822 pandora|flamingo room|1214 commercial',
-        'hastings-sunrise'=>'pne forum|pacific coliseum',
+        'hastings-sunrise'=>'pne forum|pacific coliseum|rollerland',
         'downtown'=>'orpheum theatre|commodore ballroom|the pearl|the permanent|tyrant studios|vancouver convention centre|z[\s-]?space(?: vancouver)?|505 hamilton|waves coffee(?: house)?\s*[-–—]\s*howe|900 howe|thrive cowork|717 w(?:est)?\.? pender|(?:morris j\.? )?wosk centre for dialogue|580 w(?:est)?\.? hastings|frankie[\'’]?s(?: jazz club)?(?=\s*(?:,|$))|755 beatty|vogue theatre|918 granville|northeastern university\s*[-–—]?\s*vancouver|410 w(?:est)?\.? georgia|vancouver playhouse|600 hamilton|robson square|deville coffee\s*[-–—]\s*the post',
         'west-end'=>"st\\.? andrews?['’]?s?[\\s–—-]+wesley|(?:1012|1022) nelson|sylvia hotel",
         'yaletown'=>'roundhouse|181 roundhouse mews|provence marinaside',
+        'false-creek'=>'science world|1455 quebec',
         'granville-island'=>'upstart\s*(?:&|and)\s*crow|1387 railspur|improv centre',
         'kitsilano'=>'hollywood theatre|3123 w(?:est)?\.? broadway|killer ice cream|3659 w(?:est)?\.? 4th|(?:h\.?\s*r\.?\s*)?macmillan space cent(?:re|er)|space cent(?:re|er)(?=\s*(?:,|$))|vanier park|1100 chestnut|brewing august|1614 w(?:est)?\.? 3rd|the naam|2724 w(?:est)?\.? 4th|mel lehan hall|3214 w(?:est)?\.? 10th',
         'ubc'=>'chan centre|henry angus building|2053 main mall',
@@ -250,6 +251,61 @@ function suzy_yvr_events_records( string $view = 'upcoming', ?int $now = null ):
         return 'archive' === $view ? -$cmp : $cmp;
     } );
     return $events;
+}
+
+/**
+ * One independently researched seasonal edition. Match the same calendar
+ * occurrences shown elsewhere on the site, so memory-card IDs stay identical.
+ * No fabricated recurrences, sold-out offers or stale annual countdown.
+ */
+function suzy_yvr_nye_board( array $events, ?int $now = null ): array {
+    $now = $now ?? time();
+    $tz = suzy_vte_vancouver_timezone( $now );
+    $opens = ( new DateTimeImmutable( '2026-12-18 00:00', $tz ) )->getTimestamp();
+    $midnight = ( new DateTimeImmutable( '2027-01-01 00:00', $tz ) )->getTimestamp();
+    if ( $now < $opens || $now >= $midnight ) { return []; }
+
+    // Original editorial descriptions; prices are published snapshots, not inventory.
+    $picks = [
+        [ 'DIY / DJ', 'Red Gate', 'Five DJs at an independent artist-run space. $25 advance / $35 door.', [ 'https://redgate.tv/tickets/' ], '/^new years eve\b/i' ],
+        [ 'LIVE / SOUL', 'Guilt & Co.', 'Dawn Pemberton and NaRai Dawn, two vocalists and a full band; four live sets. $35 listed by the artist.', [ 'https://dawnpemberton.ca/nye-2027/' ], '/dawn pemberton/i' ],
+        [ '70MM / SCI-FI', 'The Park Theatre', 'Dune on 70mm film. Pick a screening, leave the countdown optional.', [ 'https://tickets.theparktheatre.ca/events/45998-dune-part-three-presented-in-70mm', 'https://tickets.theparktheatre.ca/events/45999-dune-part-three-presented-in-70mm' ], '/^dune: part three/i' ],
+        [ 'COMEDY / ROCK OPERA', 'Rio Theatre', 'Kids in the Hall meets rock opera, with members of the Odds and guests including Brent Butt. From $67 + fees.', [ 'https://riotheatretickets.ca/events/45899-kevin-mcdonald-superstar-a-rock-opera-new-year-s-eve-spectacular' ], '/^kevin mcdonald superstar/i' ],
+        [ 'LIVE / JAM BAND', 'The American', 'Three sets from Grateful Dead tribute GD/BC. $55 + fees.', [ 'https://www.eventbrite.ca/e/gdbc-new-years-eve-2027-the-american-in-vancouver-bc-tickets-2005109337003' ], '/^gd\/bc/i' ],
+        [ 'AV / ART PARTY', 'The Beaumont Studios', 'Four rooms, eight DJs, immersive installations. Published $47.50 Dec 26–30; $50 door.', [ 'https://thebeaumontstudios.com/event/dream-ball-nye-2027/' ], '/^dream ball/i' ],
+        [ 'SPACE / DANCE', 'Fox Cabaret', 'Cosmic decor, drag and stand-up before two floors of throwback dancing.', [ 'https://www.foxcabaret.com/monthly-calendar-list/nye202526-cpckc' ], '/^stardust soir/i' ],
+        [ 'TECHNO / AFTER HOURS', 'Vantek Warehouse', 'Four stages of warehouse techno, from 10 PM to 10 AM. Listed from $40.', [ 'https://ra.co/events/2594259' ], '/^vantek: countdown/i' ],
+        [ 'ROLL / DJ', 'Rollerland', 'Formalwear, wheels and DJ Funkybeak. Skate rentals extra.', [ 'https://ticketleader.evenue.net/events/SKDEC' ], '/new year.s eve skate formal/i' ],
+        [ 'SCIENCE / DANCE', 'Science World', 'Three music rooms, LED dancers and aerialists under the geodesic dome. This is a dance party, not a science talk.', [ 'https://twisted.ca/cirquenye/' ], '/^cirque nye/i' ],
+        [ 'EARLY / VARIETY', 'Vancouver Playhouse', 'Circus, magic and comedy; a balloon drop before 9:30 PM. All ages.', [ 'https://vancouvercivictheatres.com/events/new-years-eve-variety-show-dec-31-2026/' ], '/new year.s eve variety show/i' ],
+    ];
+    $url_key = static fn ( $url ) => strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) . rtrim( (string) wp_parse_url( $url, PHP_URL_PATH ), '/' ) );
+    $available = [];
+    foreach ( $events as $event ) {
+        $start = (int) ( $event['start'] ?? 0 );
+        $finish = max( $start, (int) ( $event['end'] ?? 0 ) );
+        if ( $finish < $now || '2026-12-31' !== wp_date( 'Y-m-d', $start, suzy_vte_vancouver_timezone( $start ) )
+            || preg_match( '/\b(?:sold[\s-]+out|cancelled|canceled)\b/i', (string) ( $event['time_note'] ?? '' ) . ' ' . (string) ( $event['title'] ?? '' ) ) ) { continue; }
+        $available[$url_key( $event['url'] ?? '' )][] = $event;
+    }
+    $cards = [];
+    foreach ( $picks as [ $scene, $venue, $description, $urls, $title_pattern ] ) {
+        $matches = [];
+        foreach ( $urls as $url ) {
+            foreach ( $available[$url_key( $url )] ?? [] as $event ) {
+                if ( ! preg_match( $title_pattern, $event['title'] ?? '' ) ) { continue; }
+                $matches[$event['id']] = $event;
+            }
+        }
+        if ( $matches ) {
+            $matches = array_values( $matches );
+            usort( $matches, static fn ( $a, $b ) => $a['start'] <=> $b['start'] );
+            $cards[] = [ 'scene' => $scene, 'venue' => $venue, 'description' => $description, 'events' => $matches ];
+        }
+    }
+    // A walk-in activity, not a midnight event. Keep it out of the source archive.
+    $arcade_closes = ( new DateTimeImmutable( '2026-12-31 22:00', $tz ) )->getTimestamp();
+    return [ 'cards' => $cards, 'arcade_open' => $now < $arcade_closes ];
 }
 
 /** Match known organizer provenance, not a title containing AI. */
