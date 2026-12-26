@@ -60,6 +60,7 @@ THEME_FILES = [
     "inc/vancouver-music-culture.php",
     "inc/vancouver-music-culture-source-parsers.php",
     "inc/vancouver-events.php",
+    "inc/vancouver-hockey.php",
     "inc/vancouver-events-weather.php",
     "inc/infrastructure-archive.php",
     "inc/power-outages.php",

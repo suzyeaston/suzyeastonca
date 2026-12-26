@@ -17,7 +17,7 @@ if ( count( $radar_events ) > 1 ) {
         <div>
             <p class="pixel-font home-event-radar__kicker">YVR / AFTER DARK</p>
             <h2 id="home-event-radar-title" class="pixel-font">VANCOUVER EVENTS</h2>
-            <p class="home-event-radar__sub">A handpicked atlas of gigs, art and technology.</p>
+            <p class="home-event-radar__sub">A handpicked atlas of gigs, art, technology and hockey.</p>
         </div>
         <svg class="home-event-radar__sprite" viewBox="0 0 48 24" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><path fill="#f5a4df" d="M20 0h8v4h4v4h8v4h4v8h-8v-4h-8v8h-8v-8h-8v4H4v-8h4V8h8V4h4z"/><path fill="#9bffdc" d="M22 4h4v8h-4zM8 12h4v4H8zm28 0h4v4h-4z"/><path fill="#f9ed82" d="M22 20h4v4h-4z"/></svg>
     </header>
@@ -36,7 +36,7 @@ if ( count( $radar_events ) > 1 ) {
             <?php foreach ( $radar_events as $index => $event ) :
                 $event_start = (int) $event['start'];
                 $tz = suzy_vte_vancouver_timezone( $event_start );
-                $scene = count( $event['tracks'] ) > 1 ? 'MIXED' : ( in_array( 'tech', $event['tracks'], true ) ? 'TECH' : 'CULTURE' );
+                $scene = count( $event['tracks'] ) > 1 ? 'MIXED' : ( in_array( 'sports', $event['tracks'], true ) ? 'HOCKEY' : ( in_array( 'tech', $event['tracks'], true ) ? 'TECH' : 'CULTURE' ) );
                 $genre = '';
                 foreach ( [ 'punk', 'metal', 'indie' ] as $key ) { if ( in_array( 'culture:' . $key, $event['topics'], true ) ) { $genre = $key; break; } }
                 $accent = $genre ?: strtolower( $scene );
@@ -68,6 +68,7 @@ if ( count( $radar_events ) > 1 ) {
     <nav class="home-event-radar__links" aria-label="Explore Vancouver event channels">
         <a href="<?php echo esc_url( home_url( '/vancouver-events/?yve_track=tech' ) ); ?>">Tech</a>
         <a href="<?php echo esc_url( home_url( '/vancouver-events/?yve_track=culture' ) ); ?>">Music &amp; culture</a>
+        <a href="<?php echo esc_url( home_url( '/vancouver-events/?yve_track=sports' ) ); ?>">Hockey</a>
         <a href="<?php echo esc_url( home_url( '/vancouver-events/?yve_view=archive' ) ); ?>">Archive</a>
     </nav>
     <p class="home-event-radar__sources">Verify listings with organizers. <a href="<?php echo esc_url( home_url( '/vancouver-tech-events/' ) ); ?>">Tech sources</a> / <a href="<?php echo esc_url( home_url( '/vancouver-music-culture/' ) ); ?>">Venue directory</a></p>
