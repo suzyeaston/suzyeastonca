@@ -329,6 +329,25 @@ check_hub(in_array('culture:comedy',$comedy['topics'],true) && !in_array('cultur
 $film = suzy_yvr_events_normalize(['title'=>'Dune: Part Three','start'=>$now+3600,'url'=>'https://example.com/film','category'=>'film'],'culture');
 check_hub(in_array('culture:film',$film['topics'],true) && !in_array('culture:music',$film['topics'],true),'film separate from music');
 check_hub(suzy_yvr_neighborhood('The Park Theatre, 3440 Cambie St, Vancouver')==='cambie-village','Park theatre mapped to Cambie Village');
+// A real NYE occurrence can be featured without creating another saved ID.
+$nye_now = fixture_time('2026-12-25 12:00');
+$nye_time = fixture_time('2026-12-31 15:30');
+$nye_park = ['title'=>'Dune: Part Three (Presented in 70mm)','category'=>'film','location'=>'The Park Theatre, Vancouver','source'=>'The Park Theatre','origin'=>'verified'];
+$nye_am = suzy_yvr_events_normalize($nye_park + ['start'=>$nye_time,'url'=>'https://tickets.theparktheatre.ca/events/45998-dune-part-three-presented-in-70mm'],'culture');
+$nye_pm = suzy_yvr_events_normalize($nye_park + ['start'=>fixture_time('2026-12-31 19:00'),'url'=>'https://tickets.theparktheatre.ca/events/45999-dune-part-three-presented-in-70mm'],'culture');
+$nye_red = suzy_yvr_events_normalize(['title'=>'NEW YEARS EVE','category'=>'electronic','location'=>'Red Gate, Vancouver','start'=>fixture_time('2026-12-31 20:00'),'url'=>'https://redgate.tv/tickets/?source=calendar'],'culture');
+$nye_other = suzy_yvr_events_normalize(['title'=>'NEW YEARS EVE','category'=>'electronic','start'=>fixture_time('2026-12-30 20:00'),'url'=>'https://redgate.tv/tickets/'],'culture');
+$nye_wrong = suzy_yvr_events_normalize(['title'=>'Unrelated show','category'=>'electronic','start'=>fixture_time('2026-12-31 20:00'),'url'=>'https://redgate.tv/tickets/'],'culture');
+$nye_cancelled = array_merge($nye_pm, ['time_note'=>'Cancelled']);
+$nye_board = suzy_yvr_nye_board([$nye_pm,$nye_am,$nye_red,$nye_other,$nye_wrong],$nye_now);
+check_hub(count($nye_board['cards'])===2 && $nye_board['arcade_open'], 'NYE board only features the sourced dates and titles, with separate arcade hours');
+check_hub($nye_board['cards'][0]['events'][0]['id']===$nye_red['id'] && count($nye_board['cards'][0]['events'])===1, 'query parameters normalize without duplicating the wrong Red Gate occurrence');
+check_hub(array_column($nye_board['cards'][1]['events'],'id')===[$nye_am['id'],$nye_pm['id']], 'Park screenings grouped but retain two original saved IDs, ordered by showtime');
+check_hub(count(suzy_yvr_nye_board([$nye_am,$nye_cancelled],$nye_now)['cards'][0]['events'])===1,'cancelled listing not featured');
+check_hub(suzy_yvr_nye_board([$nye_am],fixture_time('2026-12-31 16:00'))['cards']===[], 'expired show with no known end not featured');
+check_hub(!suzy_yvr_nye_board([$nye_am],fixture_time('2026-12-31 22:00'))['arcade_open'], 'arcade side quest disappears at closing');
+check_hub(suzy_yvr_nye_board([$nye_am],fixture_time('2027-01-01 00:00'))===[] && suzy_yvr_nye_board([$nye_am],fixture_time('2026-12-17 23:59'))===[], 'NYE edition expires at Vancouver midnight and has a bounded opening date');
+
 echo "Passed $tests unified Vancouver Events tests.\n";
 
 

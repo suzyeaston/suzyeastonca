@@ -24,6 +24,7 @@ $page = min( $filters['page'], $pages );
 $events_shown = array_slice( $events_filtered, ( $page - 1 ) * $per_page, $per_page );
 $topics = suzy_yvr_events_topics();
 $weather_now = time();
+$nye = 'upcoming' === $filters['view'] ? suzy_yvr_nye_board( $events_all, $weather_now ) : [];
 $forecast = 'upcoming' === $filters['view'] && array_filter( $events_shown, static fn( $e ) => suzy_yvr_weather_local( $e ) && $e['start'] >= $weather_now && $e['start'] < $weather_now + 7 * 86400 ) ? suzy_yvr_weather_forecast() : [];
 $facet_counts = [];
 foreach ( $events_all as $record ) {
@@ -76,6 +77,51 @@ if ( 'archive' === $filters['view'] ) {
         <a rel="nofollow" href="<?php echo esc_url( add_query_arg( [ 'yve_view' => 'upcoming', 'yve_track' => $filters['track'], 'yve_topic' => $filters['topic'], 'yve_hood' => $filters['neighborhood'], 'yve_q' => $filters['q'] ], $base ) . '#events' ); ?>"<?php echo 'upcoming' === $filters['view'] ? ' aria-current="page"' : ''; ?>>Upcoming events</a>
         <a rel="nofollow" href="<?php echo esc_url( add_query_arg( [ 'yve_view' => 'archive', 'yve_track' => $filters['track'], 'yve_topic' => $filters['topic'], 'yve_hood' => $filters['neighborhood'], 'yve_q' => $filters['q'] ], $base ) . '#events' ); ?>"<?php echo 'archive' === $filters['view'] ? ' aria-current="page"' : ''; ?>>Historical archive</a>
     </nav>
+
+    <?php if ( $nye ) : ?>
+        <section class="yve__nye" id="new-years-eve" aria-labelledby="yve-nye-title">
+            <header class="yve__nye-header">
+                <div>
+                    <p class="yve__nye-date">THU · DEC 31, 2026</p>
+                    <h2 id="yve-nye-title" class="pixel-font">NEW YEAR'S EVE // 2026</h2>
+                    <p>Ring in 2027 with DIY dancefloors, real musicians, comedy, 70mm and a few side quests.</p>
+                </div>
+                <span class="yve__nye-sprite" aria-hidden="true"></span>
+            </header>
+            <?php if ( $nye['arcade_open'] ) : ?>
+                <aside class="yve__nye-sidequest" aria-label="Daytime side quest">
+                    <div><h3>HIGH SCORE / VanCity Pinball &amp; Arcade</h3><p>Retro cabinets and pinball on Commercial Drive. Special holiday hours: 1–10 PM, 1739 Venables St. Not a midnight party.</p></div>
+                    <a href="https://vancitypinball.com/" target="_blank" rel="noopener noreferrer">Hours &amp; admission ↗</a>
+                </aside>
+            <?php endif; ?>
+            <?php if ( empty( $nye['cards'] ) ) : ?>
+                <p class="yve__nye-note">No matching upcoming picks captured. Check the organizer calendars below.</p>
+            <?php else : ?>
+                <div class="yve__nye-grid">
+                    <?php foreach ( $nye['cards'] as $pick ) : ?>
+                        <article class="yve__nye-card">
+                            <p class="yve__nye-scene"><?php echo esc_html( $pick['scene'] ); ?></p>
+                            <h3><?php echo esc_html( $pick['venue'] ); ?></h3>
+                            <p class="yve__nye-description"><?php echo esc_html( $pick['description'] ); ?></p>
+                            <?php foreach ( $pick['events'] as $event ) : ?>
+                                <div class="yve__nye-occurrence">
+                                    <time datetime="<?php echo esc_attr( gmdate( 'c', $event['start'] ) ); ?>"><?php echo esc_html( wp_date( 'g:i a', $event['start'], suzy_vte_vancouver_timezone( $event['start'] ) ) ); ?></time>
+                                    <a href="<?php echo esc_url( $event['url'] ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( $event['title'] ); ?> ↗</a>
+                                    <?php if ( $event['time_note'] ) : ?><p class="yve__nye-time"><?php echo esc_html( $event['time_note'] ); ?></p><?php endif; ?>
+                                    <button type="button" class="yve__save" data-yve-save data-yve-event="<?php echo esc_attr( wp_json_encode( [
+                                        'id' => $event['id'], 'title' => $event['title'], 'start' => $event['start'], 'end' => $event['end'],
+                                        'url' => $event['url'], 'location' => $event['location'], 'source' => $event['source'], 'timeNote' => $event['time_note'],
+                                    ] ) ); ?>" aria-pressed="false">♡ Save event</button>
+                                </div>
+                            <?php endforeach; ?>
+                        </article>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+            <p class="yve__nye-note">Hacker watchlist: no confirmed Dec 31 build night captured. Check <a href="https://www.dctrl.wtf/" target="_blank" rel="noopener noreferrer">DCTRL</a> and <a href="https://vanhack.ca/events-calendar" target="_blank" rel="noopener noreferrer">Vancouver Hack Space</a> for holiday changes.</p>
+            <p class="yve__nye-note">Organizer and artist listings checked Dec 25. Prices are published prices, not guaranteed inventory. All times Vancouver local. Check tickets, doors and availability before heading out.</p>
+        </section>
+    <?php endif; ?>
 
     <?php if ( 'upcoming' === $filters['view'] ) : ?>
         <section class="yve__marquee" id="cinema" aria-labelledby="yve-cinema-title">

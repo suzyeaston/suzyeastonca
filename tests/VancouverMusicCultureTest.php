@@ -313,6 +313,12 @@ $park = suzy_vmc_parse_cinema_html($park_fixture,$source_map['park'],suzy_vmc_at
 check_vmc(count($park)===2 && $park[0]['start']===suzy_vmc_at('2026-12-29 14:30') && $park[1]['start']===suzy_vmc_at('2026-12-29 18:00'),'Park keeps separate screening occurrences and validates weekday');
 check_vmc(suzy_vmc_cinema_ticket_url('https://evil.example/events/45992-dune','tickets.theparktheatre.ca')==='','cinema rejects foreign ticket hosts');
 check_vmc(count(array_filter($seeds,static fn($e)=>$e['title']==='The Laugh Gallery with Graham Clark' && $e['category']==='comedy'))===1,'dated Graham Clark seed present');
+$nye_seed = array_values(array_filter(suzy_vmc_dedupe($seeds),static fn($e)=>wp_date('Y-m-d',$e['start'],suzy_vmc_tz($e['start']))==='2026-12-31'));
+check_vmc(count($nye_seed)>=12,'NYE date has twelve or more independently dated culture listings');
+$nye_park = array_values(array_filter($nye_seed,static fn($e)=>str_starts_with($e['url'],'https://tickets.theparktheatre.ca/events/')));
+check_vmc(count($nye_park)===2 && $nye_park[0]['id']!==$nye_park[1]['id'],'both dated 70mm NYE screenings retain distinct occurrence IDs');
+$nye_vantek = array_values(array_filter($nye_seed,static fn($e)=>$e['title']==='VANTEK: Countdown 2027'));
+check_vmc(count($nye_vantek)===1 && $nye_vantek[0]['end']===suzy_vmc_at('2027-01-01 10:00'),'warehouse event retains official overnight end');
 echo "Passed $checks Vancouver Music & Culture checks.\n";
 
 

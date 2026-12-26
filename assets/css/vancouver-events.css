@@ -900,3 +900,33 @@
 .yve .yve__cinema a:focus-visible{outline:3px solid #ffe6a1;outline-offset:2px}
 .yve .yve__marquee-note{margin:.9rem 0 .15rem;text-align:center;font:.72rem/1.5 ui-monospace,monospace;color:#ecd7b7}
 @media(max-width:680px){.yve .yve__marquee-grid{grid-template-columns:1fr}.yve .yve__cinema{padding:.7rem}}
+
+/* NYE: a static 8-bit city cabinet, not a flashing countdown. */
+.yve .yve__nye{--nye-ink:#10192a;--nye-mint:#9bffdc;--nye-pink:#ff9bd3;--nye-gold:#ffe5a0;margin:1.4rem 3px;padding:clamp(.8rem,2vw,1.2rem);border:3px solid #5bbdba;background:#111c30;box-shadow:4px 4px 0 #271d3c,0 0 0 3px #322b50;color:#e9efff}
+.yve .yve__nye-header{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.9rem;border:2px solid #a26aac;background:repeating-linear-gradient(0deg,#261e39 0 6px,#2c2141 6px 7px);margin-bottom:.9rem}
+.yve .yve__nye-date{margin:0 0 .4rem;font:700 .77rem/1.4 ui-monospace,monospace;color:var(--nye-mint)}
+.yve .yve__nye-header h2{font:400 clamp(.9rem,2.5vw,1.42rem)/1.65 "Press Start 2P",ui-monospace,monospace;color:var(--nye-gold);margin:0;text-shadow:3px 3px #72425e;overflow-wrap:anywhere}
+.yve .yve__nye-header p:last-child{margin:.55rem 0 0;color:#e5d9ed;font-size:.86rem;line-height:1.5}
+.yve .yve__nye-sprite{flex:0 0 60px;height:68px;position:relative;image-rendering:pixelated;background:linear-gradient(#ffe5a0,#ffe5a0) 28px 4px/4px 56px no-repeat,linear-gradient(90deg,#ffe5a0,#ffe5a0) 4px 30px/52px 4px no-repeat}
+.yve .yve__nye-sprite::before{content:"";position:absolute;top:16px;left:14px;width:6px;height:6px;background:#ff9bd3;box-shadow:26px 0 #9bffdc,0 26px #9bffdc,26px 26px #ff9bd3,13px 13px #fff1cd,-10px -10px #9bffdc,36px 36px #ffe5a0}
+.yve .yve__nye-sidequest{display:flex;align-items:center;justify-content:space-between;gap:.7rem;border:2px solid #8a80d8;background:#211f42;padding:.75rem;margin-bottom:.85rem}
+.yve .yve__nye-sidequest h3{font:700 .91rem/1.45 ui-monospace,monospace;color:#d4c4ff;margin:0 0 .25rem}
+.yve .yve__nye-sidequest p{margin:0;color:#e3e3f8;font-size:.82rem}
+.yve .yve__nye-sidequest a{flex-shrink:0;color:#d4c4ff;padding:.4rem;min-height:44px;display:flex;align-items:center;font-size:.8rem;font-weight:bold}
+.yve .yve__nye-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7rem}
+.yve .yve__nye-card{--nye-accent:var(--nye-mint);min-width:0;display:flex;flex-direction:column;border:2px solid #487d86;background:#142336;box-shadow:3px 3px 0 #090f20;padding:.72rem;overflow-wrap:anywhere}
+.yve .yve__nye-card:nth-child(3n+2){--nye-accent:var(--nye-pink);border-color:#875d8c;background:#221d36}
+.yve .yve__nye-card:nth-child(3n+3){--nye-accent:var(--nye-gold);border-color:#9e8153;background:#2a2430}
+.yve .yve__nye-scene{font:700 .72rem/1.5 ui-monospace,monospace;color:var(--nye-accent);border-bottom:2px solid currentColor;padding:0 0 .4rem;margin:0 0 .5rem}
+.yve .yve__nye-card h3{margin:0 0 .3rem;color:#fff;font-size:1rem;line-height:1.35}
+.yve .yve__nye-description{color:#dbe7ef;font-size:.84rem;line-height:1.48;margin:0 0 .65rem;flex:1}
+.yve .yve__nye-occurrence{display:grid;gap:.3rem;border-top:1px solid #526079;padding:.5rem 0 0;margin-top:.35rem}
+.yve .yve__nye-occurrence time{font:700 .78rem/1.5 ui-monospace,monospace;color:var(--nye-gold)}
+.yve .yve__nye-occurrence a{color:var(--nye-accent);font-size:.86rem;line-height:1.4;font-weight:700}
+.yve .yve__nye-occurrence a:hover{text-decoration:underline}
+.yve .yve__nye-time{margin:0;color:#d0dce8;font-size:.73rem;line-height:1.4}
+.yve .yve__nye-occurrence .yve__save{margin:.1rem 0 .3rem;min-height:44px;justify-self:start}
+.yve .yve__nye a:focus-visible,.yve .yve__nye button:focus-visible{outline:3px solid #ffe5a0;outline-offset:2px}
+.yve .yve__nye-note{margin:.9rem 0 .15rem;color:#c6d3eb;font-size:.73rem;line-height:1.5}
+@media(max-width:900px){.yve .yve__nye-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.yve .yve__nye-grid{grid-template-columns:1fr}.yve .yve__nye-sidequest{align-items:flex-start;flex-direction:column}.yve .yve__nye-sprite{display:none}}
