@@ -80,13 +80,13 @@ if ( 'archive' === $filters['view'] ) {
     <?php if ( 'upcoming' === $filters['view'] ) : ?>
         <section class="yve__marquee" id="cinema" aria-labelledby="yve-cinema-title">
             <header class="yve__marquee-header">
-                <h2 id="yve-cinema-title">NOW PLAYING</h2>
+                <h2 id="yve-cinema-title" class="pixel-font">NOW PLAYING</h2>
                 <p>Keep independent cinema alive.</p>
             </header>
             <div class="yve__marquee-grid">
             <?php foreach ( [
-                'Rio Theatre' => [ 'url' => 'https://riotheatre.ca/calendar/', 'host' => 'riotheatretickets.ca', 'neighbourhood' => 'East Van · Broadway & Commercial' ],
-                'The Park Theatre' => [ 'url' => 'https://www.theparktheatre.ca/', 'host' => 'tickets.theparktheatre.ca', 'neighbourhood' => 'Cambie Village' ],
+                'Rio Theatre' => [ 'slug' => 'rio', 'url' => 'https://riotheatre.ca/calendar/', 'host' => 'riotheatretickets.ca', 'neighbourhood' => 'East Van · Broadway & Commercial' ],
+                'The Park Theatre' => [ 'slug' => 'park', 'url' => 'https://www.theparktheatre.ca/', 'host' => 'tickets.theparktheatre.ca', 'neighbourhood' => 'Cambie Village' ],
             ] as $theatre => $info ) :
                 $screenings = array_values( array_filter( $events_all, static function ( $event ) use ( $info, $weather_now ) {
                     return $event['start'] >= $weather_now && $event['start'] < $weather_now + 7 * 86400
@@ -94,7 +94,7 @@ if ( 'archive' === $filters['view'] ) {
                 } ) );
                 usort( $screenings, static fn( $a, $b ) => $a['start'] <=> $b['start'] );
             ?>
-                <article class="yve__cinema">
+                <article class="yve__cinema yve__cinema--<?php echo esc_attr( $info['slug'] ); ?>">
                     <h3><?php echo esc_html( $theatre ); ?></h3>
                     <p class="yve__cinema-location"><?php echo esc_html( $info['neighbourhood'] ); ?></p>
                     <?php if ( empty( $screenings ) ) : ?>
