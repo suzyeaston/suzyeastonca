@@ -124,7 +124,38 @@
     return "\uFEFF" + rows.map((row) => row.map(safeCSVCell).join(",")).join("\r\n") + "\r\n";
   }
 
+
+  // Jump links work with collapsed landing sections, including copied URLs
+  // and back/forward navigation. Native disclosure summaries remain usable without JS.
+  function openDrawer(doc, hash) {
+    if (typeof hash !== "string" || !hash.startsWith("#")) return null;
+    let id;
+    try { id = decodeURIComponent(hash.slice(1)); } catch (_) { return null; }
+    if (!id) return null;
+    const target = doc.getElementById(id);
+    if (!target) return null;
+    const drawer = target.closest("details[data-yve-drawer]") ||
+      (id === "yve-lineup" ? target.querySelector("details") : null);
+    if (!drawer) return null;
+    drawer.open = true;
+    return target;
+  }
+
+  function initDrawers(win, doc) {
+    doc.addEventListener("click", (event) => {
+      const link = event.target.closest('a[href^="#"]');
+      if (link) openDrawer(doc, link.getAttribute("href"));
+    });
+    const followHash = () => {
+      const target = openDrawer(doc, win.location.hash);
+      if (target) win.requestAnimationFrame(() => target.scrollIntoView({ block: "start" }));
+    };
+    win.addEventListener("hashchange", followHash);
+    followHash();
+  }
+
   function startUI(win, doc) {
+    initDrawers(win, doc);
     const panel = doc.getElementById("yve-lineup");
     if (!panel) return;
     const list = doc.getElementById("yve-lineup-items");
@@ -259,7 +290,7 @@
     render();
   }
 
-  const api = { normalizeEvent, parseSaved, escapeICSText, foldICS, makeICS, makeCSV };
+  const api = { normalizeEvent, parseSaved, escapeICSText, foldICS, makeICS, makeCSV, openDrawer };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (root && root.document) {
     if (root.document.readyState === "loading") {
