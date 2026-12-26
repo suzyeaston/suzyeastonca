@@ -16,12 +16,12 @@ get_header();
             </div>
             <figure class="home-pixel-hero__art home-pixel-loop">
                 <img
-                    src="<?php echo esc_url( get_template_directory_uri() . '/assets/brand/suzy-granville-portrait.webp?v=1' ); ?>"
-                    width="704" height="704" decoding="async"
-                    alt="Pixel-art Suzy Easton with lavender and blue hair, clear glasses, white headphones and a four-string bass on rainy Granville Street, looking south toward Smithe Street and the Orpheum and Vogue signs."
+                    src="<?php echo esc_url( get_template_directory_uri() . '/assets/brand/suzy-robson-art-gallery.webp?v=1' ); ?>"
+                    width="896" height="896" decoding="async"
+                    alt="Pixel-art Suzy with lavender and blue hair, clear glasses, white headphones and a four-string bass at Robson Square, looking toward the Vancouver Art Gallery on a rainy evening."
                 />
                 <figcaption class="home-pixel-loop__caption">
-                    <span>Granville &amp; Smithe</span>
+                    <span>Vancouver Art Gallery · Robson Square</span>
                 </figcaption>
             </figure>
         </div>

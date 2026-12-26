@@ -468,6 +468,34 @@ check_hub(count($text_matches)===4 && $text_decisions['last-minute']['reason']==
 $multi = suzy_yvr_guide_search([$nye_am,$nye_pm],'film','week',$guide_now-3600,3,true);
 check_hub($multi['eligible']===2 && count($multi['picks'])===1 && count(array_filter($multi['decisions'], static fn($d)=>$d['selection']==='duplicate_title'))===1, 'trace distinguishes matching duplicate showtime from exclusions');
 
+// Live Dec 26 QA found semantic contamination via shared arts/jams tags.
+$comedy_open_mic = suzy_yvr_events_normalize(['title'=>'Open Mic','category'=>'comedy','location'=>'Little Mountain Gallery, 110 Water St, Vancouver','start'=>fixture_time('2026-12-30 21:30'),'url'=>'https://example.com/comedy'], 'culture');
+$standup = suzy_yvr_events_normalize(['title'=>'Sunday Night Stand-Up Comedy Showcase','category'=>'comedy','location'=>'Gastown','start'=>fixture_time('2026-12-27 20:30'),'url'=>'https://example.com/standup'], 'culture');
+$lobe = suzy_yvr_events_normalize(['title'=>'4Directions Lobe Fundraiser','category'=>'music-tech','location'=>'Lobe, Vancouver','start'=>fixture_time('2026-12-30 18:30'),'url'=>'https://example.com/lobe'], 'culture');
+$ceremony = suzy_yvr_events_normalize(['title'=>"Emergence - New Year's Ceremony",'category'=>'arts','location'=>'Vancouver','time_note'=>'Alcohol-free dance and sound bath','start'=>fixture_time('2026-12-31 18:00'),'url'=>'https://example.com/emergence'], 'culture');
+$folk = suzy_yvr_events_normalize(['title'=>'Acoustic evening','category'=>'acoustic','location'=>'Vancouver','start'=>fixture_time('2026-12-26 19:00'),'url'=>'https://example.com/folk'], 'culture');
+$actual_qa_fixture = [$comedy_open_mic,$standup,$lobe,$ceremony,$kw,$nye_pm,$folk];
+$weird = suzy_yvr_guide_search($actual_qa_fixture,'weird','week',$dec26_now,3,true);
+check_hub($weird['eligible']===3 && $weird['picks'][0]['id']===$lobe['id'], 'weird prioritizes sound art and accepts explicitly unusual arts events');
+check_hub($weird['decisions'][$comedy_open_mic['id']]['reason']==='comedy_not_weird' && $weird['decisions'][$standup['id']]['reason']==='comedy_not_weird', 'ordinary comedy is not experimental art');
+$noise = suzy_yvr_guide_search($actual_qa_fixture,'noise','week',$dec26_now,3,true);
+check_hub($noise['decisions'][$comedy_open_mic['id']]['reason']==='comedy_not_music', 'comedy open mic is not a music gig');
+$quiet = suzy_yvr_guide_search($actual_qa_fixture,'quiet','week',$dec26_now,3,true);
+check_hub($quiet['eligible']===1 && $quiet['picks'][0]['id']===$folk['id'], 'quiet matches acoustic not ordinary blockbuster cinema');
+check_hub(suzy_yvr_guide_window('today',$dec26_now)===[$dec26_now,$dec27_midnight], 'today covers remaining local calendar day, including daytime');
+check_hub(suzy_yvr_guide_window('today',fixture_time('2026-12-31 20:00'))===[fixture_time('2026-12-31 20:00'),fixture_time('2027-01-01 00:00')], 'today crosses year correctly');
+$today = suzy_yvr_guide_search([$before_five,$at_five,$at_midnight],'weird','today',$dec26_now,1,true);
+check_hub($today['eligible']===2 && count($today['picks'])===1 && count($today['remaining'])===1 && $today['remaining'][0]['id']!==$today['picks'][0]['id'], 'exactly all same-window alternatives remain reachable');
+check_hub(count($multi['remaining'])===1 && $multi['remaining'][0]['id']!==$multi['picks'][0]['id'], 'alternate showtimes stay reachable without duplicated featured cards');
+foreach (array_keys(suzy_yvr_guide_moods()) as $qa_mood) {
+    foreach (array_keys(suzy_yvr_guide_windows()) as $qa_when) {
+        $qa = suzy_yvr_guide_search($actual_qa_fixture,$qa_mood,$qa_when,$dec26_now,3,true);
+        $all = array_merge($qa['picks'],$qa['remaining']);
+        check_hub(count($all)===$qa['eligible'] && count(array_unique(array_column($all,'id')))===count($all), 'all matches reachable once: '.$qa_mood.'/'.$qa_when);
+        check_hub(count(array_filter($all, static fn($e)=>$e['start'] < $qa['from'] || $e['start'] >= $qa['until']))===0, 'all visible matches respect date bounds: '.$qa_mood.'/'.$qa_when);
+    }
+}
+
 echo "Passed $tests unified Vancouver Events tests.\n";
 
 

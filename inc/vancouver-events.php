@@ -408,7 +408,7 @@ function suzy_yvr_events_grassroots( array $event ): bool {
         'culture:indie', 'culture:rock', 'culture:classical', 'culture:acoustic', 'culture:jazz', 'culture:hiphop',
         'culture:electronic', 'culture:jams', 'culture:immersive', 'culture:film', 'culture:comedy', 'culture:poetry', 'culture:ideas',
     ] ) ) { return true; }
-    if ( in_array( 'culture:arts', $topics, true ) && preg_match( '/\b(?:arcade|glitch new years eve|board games|pinball|skate formal|variety show|gallery|exhibition|artist talk|art workshop|community showcase|build club)\b/i', $title ) ) { return true; }
+    if ( in_array( 'culture:arts', $topics, true ) && preg_match( '/\b(?:arcade|glitch new years eve|board games|pinball|skate formal|variety show|gallery|exhibition|artist talk|art workshop|community showcase|build club|performance art|sound bath|projection mapping|art installation)\b/i', $title . ' ' . ( $event['time_note'] ?? '' ) ) ) { return true; }
     if ( array_intersect( $topics, [ 'tech:ai', 'tech:developer', 'tech:creative', 'tech:startup', 'tech:security' ] ) ) {
         return suzy_yvr_events_home_community( $event ) || (bool) preg_match( '/\b(?:build(?:ers?|ing)?|coding|coders?|hack(?:athon|ers?|ing)?|demo|tinker|prototype|workshop|lab|cowork(?:ing)?|maker|open.source|game dev|robotics|film club|discussion)\b/i', $title );
     }
@@ -422,15 +422,15 @@ function suzy_yvr_guide_moods(): array {
         'wildcard' => [ 'Surprise me', 'A little bit of everything.', [] ],
         'noise' => [ 'Make some noise', 'Let\'s find a gig.', [ 'culture:punk', 'culture:metal', 'culture:indie', 'culture:rock', 'culture:music', 'culture:hiphop', 'culture:jams', 'culture:electronic', 'culture:jazz', 'culture:acoustic', 'culture:classical' ] ],
         'nerd' => [ 'Nerd out', 'Build something. Meet some nerds.', [ 'hacker:all', 'tech:ai', 'tech:developer', 'tech:creative', 'tech:security', 'tech:startup' ] ],
-        'weird' => [ 'Get a little weird', 'Sound art, strange rooms, good company.', [ 'culture:experimental', 'culture:music-tech', 'culture:immersive', 'culture:electronic', 'culture:arts', 'culture:ideas' ] ],
+        'weird' => [ 'Get a little weird', 'Sound art, experimental nights, unusual spaces.', [ 'culture:experimental', 'culture:music-tech', 'culture:immersive', 'culture:electronic', 'culture:arts', 'culture:ideas' ] ],
         'film' => [ 'Go to the movies', 'Big screen, little phone.', [ 'culture:film' ] ],
         'laugh' => [ 'Have a laugh', 'Excellent. Stand-up or improv.', [ 'culture:comedy' ] ],
-        'quiet' => [ 'Take it easy', 'A softer landing.', [ 'culture:classical', 'culture:acoustic', 'culture:jazz', 'culture:poetry', 'culture:film' ] ],
+        'quiet' => [ 'Take it easy', 'Acoustic music, jazz, books and chamber music.', [ 'culture:classical', 'culture:acoustic', 'culture:jazz', 'culture:poetry' ] ],
     ];
 }
 
 function suzy_yvr_guide_windows(): array {
-    return [ 'tonight' => 'Tonight (after 5 pm)', 'tomorrow' => 'Tomorrow', 'weekend' => 'This / next weekend', 'week' => 'Next 7 days' ];
+    return [ 'tonight' => 'Tonight (after 5 pm)', 'today' => 'Today (remaining)', 'tomorrow' => 'Tomorrow', 'weekend' => 'This / next weekend', 'week' => 'Next 7 days' ];
 }
 
 function suzy_yvr_guide_choice( array $input ): array {
@@ -456,6 +456,8 @@ function suzy_yvr_guide_window( string $when, int $now ): array {
         $until = $from->modify( '+2 days' );
     } elseif ( 'week' === $when ) {
         $from = $today; $until = $today->modify( '+7 days' );
+    } elseif ( 'today' === $when ) {
+        $from = $today; $until = $today->modify( '+1 day' );
     } else {
         $from = $today->setTime( 17, 0 ); $until = $today->modify( '+1 day' );
     }
@@ -474,8 +476,18 @@ function suzy_yvr_guide_filter_reason( array $event, string $mood, array $wanted
     if ( preg_match( '/\b(?:sold[\s-]+out|cancelled|canceled)\b/i', ( $event['title'] ?? '' ) . ' ' . ( $event['time_note'] ?? '' ) ) ) { return 'unavailable'; }
     if ( ! suzy_yvr_events_grassroots( $event ) ) { return 'not_grassroots'; }
     if ( $wanted && ! array_intersect( $topics, $wanted ) ) { return 'mood_mismatch'; }
-    if ( 'weird' === $mood && in_array( 'culture:film', $topics, true )
-        && ! array_intersect( $topics, [ 'culture:experimental', 'culture:music-tech', 'culture:immersive' ] ) ) { return 'film_not_weird'; }
+    // The broad arts facet is also attached to ordinary films and stand-up;
+    // it is not evidence of an experimental or unusual experience on its own.
+    if ( 'weird' === $mood ) {
+        $experimental = array_intersect( $topics, [ 'culture:experimental', 'culture:music-tech', 'culture:immersive' ] );
+        if ( in_array( 'culture:film', $topics, true ) && ! $experimental ) { return 'film_not_weird'; }
+        if ( in_array( 'culture:comedy', $topics, true ) && ! $experimental && ! in_array( 'culture:electronic', $topics, true ) ) { return 'comedy_not_weird'; }
+        if ( ! $experimental && ! array_intersect( $topics, [ 'culture:electronic', 'culture:ideas' ] )
+            && ! preg_match( '/\b(?:arcade|pinball|board games|build club|circus|variety show|skate formal|glitch new years eve|gallery|exhibition|installation|artist talk|art workshop|community showcase|performance art|sound bath|projection mapping)\b/i', $event['title'] . ' ' . ( $event['time_note'] ?? '' ) ) ) { return 'arts_not_weird'; }
+    }
+    // Comedy open mics can carry the shared jams facet; don't turn them into gigs.
+    if ( 'noise' === $mood && in_array( 'culture:comedy', $topics, true )
+        && ! array_intersect( $topics, [ 'culture:punk', 'culture:metal', 'culture:indie', 'culture:rock', 'culture:music', 'culture:hiphop', 'culture:electronic', 'culture:jazz', 'culture:acoustic', 'culture:classical' ] ) ) { return 'comedy_not_music'; }
     return 'match';
 }
 
@@ -491,9 +503,15 @@ function suzy_yvr_guide_search( array $events, string $mood, string $when, int $
         if ( $debug ) { $decisions[$event['id']] = [ 'reason' => $reason ]; }
         if ( 'match' === $reason ) { $candidates[] = $event; }
     }
-    $rank = static fn ( $e ) => suzy_yvr_events_home_score( $e, $now )
-        + ( in_array( 'culture:film', $e['topics'], true ) ? 12 : 0 )
-        + ( in_array( 'culture:comedy', $e['topics'], true ) ? 15 : 0 );
+    $rank = static function ( $e ) use ( $now, $mood ) {
+        $topics = $e['topics'];
+        $score = suzy_yvr_events_home_score( $e, $now );
+        if ( in_array( $mood, [ 'wildcard', 'film' ], true ) && in_array( 'culture:film', $topics, true ) ) { $score += 12; }
+        if ( in_array( $mood, [ 'wildcard', 'laugh' ], true ) && in_array( 'culture:comedy', $topics, true ) ) { $score += 15; }
+        if ( 'weird' === $mood && array_intersect( $topics, [ 'culture:experimental', 'culture:music-tech', 'culture:immersive' ] ) ) { $score += 18; }
+        if ( 'noise' === $mood && array_intersect( $topics, [ 'culture:punk', 'culture:metal', 'culture:indie', 'culture:rock' ] ) ) { $score += 12; }
+        return $score;
+    };
     usort( $candidates, static fn ( $a, $b ) => ( $rank( $b ) <=> $rank( $a ) ) ?: ( $a['start'] <=> $b['start'] ) ?: strcmp( $a['id'], $b['id'] ) );
     $picks = $titles = $venues = $families = [];
     foreach ( [ true, false ] as $diverse ) {
@@ -520,7 +538,11 @@ function suzy_yvr_guide_search( array $events, string $mood, string $when, int $
                 : ( isset( $titles[$title] ) ? 'duplicate_title' : 'rank_or_diversity_limit' );
         }
     }
-    return [ 'picks' => $picks, 'eligible' => count( $candidates ), 'from' => $from, 'until' => $until, 'decisions' => $decisions ];
+    // Keep the shortlist small, but every eligible start must be reachable.
+    $picked_ids = array_fill_keys( array_column( $picks, 'id' ), true );
+    $remaining = array_values( array_filter( $candidates, static fn ( $e ) => ! isset( $picked_ids[$e['id']] ) ) );
+    usort( $remaining, static fn ( $a, $b ) => ( $a['start'] <=> $b['start'] ) ?: strcmp( $a['id'], $b['id'] ) );
+    return [ 'picks' => $picks, 'remaining' => $remaining, 'eligible' => count( $candidates ), 'from' => $from, 'until' => $until, 'decisions' => $decisions ];
 }
 
 function suzy_yvr_guide_picks( array $events, string $mood, string $when, int $now, int $limit = 3 ): array {
@@ -574,7 +596,7 @@ function suzy_yvr_filter_trace( array $events, array $decisions, array $shown, i
         $buckets[$bucket][] = [
             'id' => $id, 'title' => $event['title'], 'start_local' => suzy_yvr_filter_local_stamp( (int) $event['start'] ),
             'start_epoch' => (int) $event['start'], 'neighbourhood' => $event['neighborhood'] ?? 'unknown',
-            'topics' => $event['topics'] ?? [], 'source' => $event['source'] ?? '', 'origin' => $event['origin'] ?? '',
+            'topics' => $event['topics'] ?? [], 'tracks' => $event['tracks'] ?? [], 'source' => $event['source'] ?? '', 'origin' => $event['origin'] ?? '',
             'venue' => $event['location'] ?? '', 'time_note' => $event['time_note'] ?? '',
             'reason' => $reason, 'selection' => $selection, 'score' => $decision['score'] ?? null,
         ];

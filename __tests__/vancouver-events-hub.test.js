@@ -170,9 +170,10 @@ test("BC + AI is the first direct tech community calendar", () => {
 
 test("Pixel Suzy is a real, compact guide using a downtown portrait and server-rendered choices", () => {
   const page = read("page-vancouver-events.php");
-  const artwork = "assets/brand/suzy-granville-portrait.webp";
+  const artwork = "assets/brand/suzy-robson-art-gallery.webp";
   assert.ok(page.includes(artwork) && read('page-home.php').includes(artwork));
-  assert.match(page, /rainy Granville Street/);
+  assert.match(page, /Vancouver Art Gallery · Robson Square/);
+  assert.match(read("page-home.php"), /Vancouver Art Gallery · Robson Square/);
   assert.doesNotMatch(page, /data-home-motion|data-motion-src|suzy-granville-intro\.gif/);
   assert.doesNotMatch(page, /after work today lol/i);
   const portrait = fs.readFileSync(path.join(root, artwork));
@@ -219,4 +220,15 @@ test("filter trace is opt-in, escaped, request-local and persists across both fo
   assert.doesNotMatch(src, /error_log\(|file_put_contents\(|update_option\(/);
   assert.match(src, /suzy_yvr_events_filter_reason/);
   assert.match(src, /suzy_yvr_guide_filter_reason/);
+});
+
+test("same-scope alternatives remain accessible in a compact disclosure, with save controls", () => {
+  const page = read("page-vancouver-events.php"), src = read("inc/vancouver-events.php");
+  assert.match(page, /<details class="yve__guide-more">/);
+  assert.match(page, /foreach \( \$guide_remaining as \$event \)/);
+  assert.match(page, /yve__guide-more-list[\s\S]*data-yve-save/);
+  assert.match(src, /'remaining' => \$remaining/);
+  assert.match(src, /comedy_not_weird/);
+  assert.match(src, /comedy_not_music/);
+  assert.match(src, /'today' => 'Today \(remaining\)'/);
 });
