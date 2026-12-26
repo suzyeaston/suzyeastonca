@@ -83,7 +83,7 @@ if ( 'archive' === $filters['view'] ) {
         <section id="suzy-guide" class="yve__guide" aria-labelledby="yve-guide-title">
             <header class="yve__guide-intro">
                 <figure class="yve__guide-portrait">
-                    <img src="<?php echo esc_url( get_template_directory_uri() . '/assets/brand/events-suzy-granville.webp?v=1' ); ?>" width="627" height="627" decoding="async" alt="Pixel-art Suzy with her bass on rainy Granville Street, with the neon Orpheum and Vogue theatre signs behind her.">
+                    <img src="<?php echo esc_url( get_template_directory_uri() . '/assets/brand/events-suzy-granville.webp?v=2' ); ?>" width="627" height="627" decoding="async" alt="Pixel-art Suzy with her bass on rainy Granville Street, looking south toward Smithe Street with the blue Orpheum sign and the red Vogue sign beyond the intersection.">
                 </figure>
                 <div class="yve__guide-dialogue">
                     <h1 id="yve-guide-title" class="pixel-font">Vancouver Events</h1>
