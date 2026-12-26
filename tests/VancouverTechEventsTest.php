@@ -137,7 +137,7 @@ check(str_contains($winter, '6:00 pm'), 'historical winter date follows Vancouve
 check(str_contains($display, 'https://vanhack.ca/events-calendar'), 'maker calendar remains discoverable');
 check(str_contains($display, 'usr-XQ1OMFlMqL7Ajax'), 'DCTRL hosted events linked directly');
 check(str_contains(suzy_render_vancouver_tech_events_html([]), 'Vancouver Hack Space'), 'community links remain when feed empty');
-check(count(suzy_get_vancouver_tech_event_sources()) === 29, 'regional and data AI discovery extends organizer sources');
+check(count(suzy_get_vancouver_tech_event_sources()) === 32, 'organizer sources include platform engineers, DevOps and founders');
 $source_ids = array_column(suzy_get_vancouver_tech_event_sources(), 'id');
 $zspace = array_column(suzy_get_vancouver_tech_event_sources(), null, 'id')['luma_zspace'];
 check($zspace['calendar_api_id'] === 'cal-BaFYeEjYq1HG2Ro' && $zspace['slug'] === 'zspace', 'direct verified Z-Space calendar registered');

@@ -824,3 +824,79 @@
 .yve .yve__field-intel .yve__weather{color:#b5ffdf;border-color:#497e75}
 .yve .yve__weather-credit{font-size:.73rem;color:#bdcbd2;margin:.3rem 0 .75rem}
 .yve .yve__weather-credit a{color:#bfe5ff}
+
+/* Pixel cinema cabinet: tungsten pixels, hard edges, no flashing or gradients with soft edges. */
+.yve .yve__marquee {
+  --marquee-gold:#ffe6a1;
+  position:relative; isolation:isolate; margin:1.7rem 4px; padding:clamp(1.4rem,3vw,2rem) clamp(.8rem,2vw,1.35rem);
+  color:#ffeec9; border:3px solid #b77942; border-radius:0;
+  background:repeating-linear-gradient(0deg,#22192d 0 5px,#281b31 5px 6px);
+  box-shadow:0 0 0 3px #532842,5px 5px 0 3px #101423,inset 0 0 0 3px #101423;
+}
+.yve .yve__marquee::before,.yve .yve__marquee::after{
+  content:"";position:absolute;left:5px;right:5px;height:14px;pointer-events:none;
+  /* Each lamp is a little square sprite: bright core, amber rim, dark socket. */
+  background:
+    linear-gradient(90deg,transparent 0 7px,#fff2b5 7px 13px,transparent 13px 20px) center/20px 6px repeat-x,
+    linear-gradient(90deg,transparent 0 5px,#e9a449 5px 15px,transparent 15px 20px) center/20px 10px repeat-x,
+    linear-gradient(90deg,transparent 0 3px,#814330 3px 17px,transparent 17px 20px) center/20px 14px repeat-x,
+    #171628;
+}
+.yve .yve__marquee::before{top:4px}.yve .yve__marquee::after{bottom:4px}
+.yve .yve__marquee-header{
+  text-align:center; margin:.25rem auto 1.15rem; padding:.8rem .65rem;
+  max-width:36rem; border:2px solid #f3bc69; background:#151a2c;
+  box-shadow:4px 0 0 #7b4053,-4px 0 0 #7b4053,0 4px 0 #49263d;
+}
+.yve .yve__marquee-header h2{
+  font:400 clamp(.95rem,2.7vw,1.55rem)/1.55 "Press Start 2P",ui-monospace,monospace;
+  letter-spacing:.05em;color:var(--marquee-gold);text-shadow:2px 2px 0 #954834;margin:0;
+}
+.yve .yve__marquee-header p{margin:.4rem 0 0;color:#f5c8aa;font-size:.82rem;font-family:ui-monospace,monospace}
+.yve .yve__marquee-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.85rem}
+.yve .yve__cinema{
+  --cinema-accent:#ff9fcb;
+  --cinema-rim:#9b426d;
+  display:flex;flex-direction:column;align-items:stretch;min-width:0;
+  border:2px solid var(--cinema-rim);border-radius:0;padding:.8rem;
+  background:#101a2b;color:#fff1cf;box-shadow:3px 3px 0 #0a111d;
+}
+.yve .yve__cinema--park{--cinema-accent:#8fffe0;--cinema-rim:#388d88}
+.yve .yve__cinema h3{
+  display:flex;align-items:center;justify-content:center;text-align:center;gap:.5rem;
+  font:400 clamp(.68rem,1.55vw,.95rem)/1.65 "Press Start 2P",ui-monospace,monospace;
+  text-transform:uppercase;letter-spacing:0;margin:0;padding:.9rem .4rem;
+  color:var(--cinema-accent);background:#241b37;border:2px solid var(--cinema-accent);
+  box-shadow:inset 0 -4px 0 #13182a,3px 3px 0 #070e18;
+  overflow-wrap:anywhere;
+}
+.yve .yve__cinema--park h3{background:#142d39}
+.yve .yve__cinema h3::before,.yve .yve__cinema h3::after{
+  content:"";width:7px;height:7px;flex:0 0 7px;background:var(--cinema-accent);
+  box-shadow:0 -10px 0 -1px var(--cinema-rim),0 10px 0 -1px var(--cinema-rim);
+}
+.yve .yve__cinema-location{
+  text-align:center;font:.74rem/1.45 ui-monospace,monospace;margin:.65rem 0 .85rem;color:#bfced9;
+}
+.yve .yve__cinema-list{list-style:none;margin:0;padding:0;flex:1}
+.yve .yve__cinema-list li{
+  position:relative;display:grid;gap:.12rem;padding:.55rem .5rem .55rem 1.05rem;
+  border-top:1px solid #394959;margin:0;min-width:0;background:#162234;
+}
+.yve .yve__cinema-list li:nth-child(even){background:#121c2e}
+.yve .yve__cinema-list li::before{
+  content:"";position:absolute;left:6px;top:.75rem;width:5px;height:5px;background:var(--cinema-accent);
+}
+.yve .yve__cinema-list time{font:600 .72rem/1.35 ui-monospace,monospace;color:#ffdd95}
+.yve .yve__cinema-list a{font-size:.94rem;line-height:1.4;font-weight:700;color:#effaff;text-decoration:none;overflow-wrap:anywhere}
+.yve .yve__cinema-list a:hover{color:var(--cinema-accent);text-decoration:underline}
+.yve .yve__cinema-empty{padding:.65rem;background:#162234;color:#e9d5b0;font-size:.86rem;flex:1}
+.yve .yve__cinema-schedule{
+  display:block;text-align:center;margin-top:.85rem;min-height:44px;padding:.65rem .6rem;
+  background:var(--cinema-accent);color:#101923;border:1px solid var(--cinema-accent);border-radius:0;
+  box-shadow:3px 3px 0 var(--cinema-rim);font:700 .76rem/1.45 ui-monospace,monospace;text-decoration:none;
+}
+.yve .yve__cinema-schedule:hover{background:#fff1c9;border-color:#fff1c9}
+.yve .yve__cinema a:focus-visible{outline:3px solid #ffe6a1;outline-offset:2px}
+.yve .yve__marquee-note{margin:.9rem 0 .15rem;text-align:center;font:.72rem/1.5 ui-monospace,monospace;color:#ecd7b7}
+@media(max-width:680px){.yve .yve__marquee-grid{grid-template-columns:1fr}.yve .yve__cinema{padding:.7rem}}

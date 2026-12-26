@@ -93,12 +93,12 @@ function check_vmc($good,$message) {
     if (!$good) { fwrite(STDERR,"FAILED: $message\n"); exit(1); }
     ++$checks;
 }
-check_vmc( count(suzy_vmc_sources()) === 10, 'ten independent automatic sources including Humanitix' );
+check_vmc( count(suzy_vmc_sources()) === 15, 'fifteen configured automatic sources including Beaumont, comedy and cinema' );
 check_vmc( count(suzy_vmc_directory()) >= 10, 'organizer directory spans more than one ecosystem' );
 $directory = suzy_vmc_directory();
 $groups = suzy_vmc_directory_groups();
-check_vmc(count($directory) === 32, '32 source-checked venues and cultural calendars');
-check_vmc(count($groups) === 5, 'venues grouped into five readable cultural scenes');
+check_vmc(count($directory) === 44, '44 source-checked venues and cultural calendars');
+check_vmc(count($groups) === 8, 'venues grouped into eight readable cultural scenes');
 check_vmc(count(array_unique(array_column($directory, 'url'))) === count($directory), 'one distinct link per venue or organizer');
 foreach ($directory as $entry) {
     check_vmc(isset($groups[$entry['group']]), 'directory entry belongs to a known group');
@@ -129,15 +129,15 @@ check_vmc(suzy_vmc_infer_category('Philosophy Discussion') === 'ideas','philosop
 $music_audit = [
     [ 'Kingfisher Bluez Christmas Party - ALL AGES MATINEE at Commodore Ballroom', 'Commodore Ballroom', 'Quockerwodger Media (independent listings)', 'arts', 'indie' ],
     [ 'Kingfisher Bluez Christmas Party - 19+ EVENING SHOW at Commodore Ballroom', 'Commodore Ballroom', 'Quockerwodger Media (independent listings)', 'arts', 'indie' ],
-    [ 'Ikuko May Quartet w/ Andrew Skepasts, Steve Lloyd Smith, & Buff Allen', '2nd Floor Gastown', 'Rhythm Changes (secondary jazz listing)', 'arts', 'music' ],
+    [ 'Ikuko May Quartet w/ Andrew Skepasts, Steve Lloyd Smith, & Buff Allen', '2nd Floor Gastown', 'Rhythm Changes (secondary jazz listing)', 'arts', 'jazz' ],
     [ 'JP Carter’s Fringe Bananas', '8EAST', '8EAST / NOW Society', 'arts', 'experimental' ],
-    [ 'Meredith Louise w/ Madeleine Elkins, Elias Cerpa, Marcus Abramzik, & Arthur Delahooke', 'Guilt & Co.', 'Rhythm Changes (secondary jazz listing)', 'arts', 'music' ],
+    [ 'Meredith Louise w/ Madeleine Elkins, Elias Cerpa, Marcus Abramzik, & Arthur Delahooke', 'Guilt & Co.', 'Rhythm Changes (secondary jazz listing)', 'arts', 'jazz' ],
     [ 'UNKLE at Hollywood Theatre', 'Hollywood Theatre', 'Quockerwodger Media (independent listings)', 'arts', 'electronic' ],
     [ 'Tiny Habits at Vogue Theatre', 'Vogue Theatre', 'Quockerwodger Media (independent listings)', 'arts', 'indie' ],
     [ 'HOUSE PARTY RAVE at The Pearl', 'The Pearl', 'Quockerwodger Media (independent listings)', 'arts', 'electronic' ],
-    [ 'Steph Tolev at Vogue Theatre', 'Vogue Theatre', 'Quockerwodger Media (independent listings)', 'arts', 'arts' ],
-    [ 'Gianmarco Soresi at Vogue Theatre', 'Vogue Theatre', 'Quockerwodger Media (independent listings)', 'arts', 'arts' ],
-    [ 'Film Screening at Hollywood Theatre', 'Hollywood Theatre', 'Quockerwodger Media (independent listings)', 'music', 'arts' ],
+    [ 'Steph Tolev at Vogue Theatre', 'Vogue Theatre', 'Quockerwodger Media (independent listings)', 'arts', 'comedy' ],
+    [ 'Gianmarco Soresi at Vogue Theatre', 'Vogue Theatre', 'Quockerwodger Media (independent listings)', 'arts', 'comedy' ],
+    [ 'Film Screening at Hollywood Theatre', 'Hollywood Theatre', 'Quockerwodger Media (independent listings)', 'music', 'film' ],
     [ 'Beetle Pinning Workshop', 'Lobe', 'Lobe / spatial sound', 'music-tech', 'arts' ],
     [ 'Pet Photos with Santa', 'Roundhouse', 'Roundhouse Arts', 'arts', 'arts' ],
     [ 'Open Mic Night', 'Local room', 'Local organizer', 'arts', 'jams' ],
@@ -238,7 +238,7 @@ check_vmc($underground['events'][0]['category'] === 'indie', 'explicit ICS genre
 check_vmc(str_contains($underground['events'][0]['time_note'], 'Secondary calendar'), 'secondary calendar timing labelled');
 $genre_ical = "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nSUMMARY:Unnamed band at Vogue Theatre\r\nCATEGORIES:Metal\r\nDTSTART:20261212T030000Z\r\nLOCATION:Vogue Theatre\r\nURL:https://example.com/metal\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nSUMMARY:Unnamed comedian at Vogue Theatre\r\nCATEGORIES:Comedy\r\nDTSTART:20261212T030000Z\r\nLOCATION:Vogue Theatre\r\nURL:https://example.com/comedy\r\nEND:VEVENT\r\nEND:VCALENDAR";
 $genre_events = suzy_vmc_dedupe(suzy_vmc_parse_ical($genre_ical, suzy_vmc_sources()[7]));
-check_vmc(array_column($genre_events,'category') === ['metal','arts'], 'structured genres override misleading venue suffix and survive normalization');
+check_vmc(array_column($genre_events,'category') === ['metal','comedy'], 'structured genres override misleading venue suffix and survive normalization');
 check_vmc(suzy_vmc_infer_category('Hardcore Punk Night') === 'punk', 'punk classification');
 check_vmc(suzy_vmc_infer_category('Death Metal Night') === 'metal', 'metal classification');
 check_vmc(suzy_vmc_infer_category('Indie Sleaze Night') === 'indie', 'indie classification');
@@ -246,7 +246,7 @@ check_vmc(in_array('Pointed Sticks - Final Show', array_column($seeds,'title'), 
 $humanitix = suzy_vmc_fetch_source(suzy_vmc_sources()[8]);
 check_vmc($humanitix['status'] === 'ok' && count($humanitix['events']) === 1, 'Humanitix imports local detail and skips North Vancouver');
 check_vmc($humanitix['events'][0]['start'] === strtotime('2026-12-16T02:30:00Z'), 'Humanitix event offset retained');
-check_vmc($humanitix['events'][0]['category'] === 'music', 'folk concert classified as music');
+check_vmc($humanitix['events'][0]['category'] === 'acoustic', 'folk concert classified as acoustic');
 check_vmc(count(suzy_vmc_humanitix_links('<a href="https://evil.example/test">x</a><a href="https://events.humanitix.com/test/tickets">y</a><a href="/not-a-city-event">z</a>')) === 0, 'external and non-detail links rejected');
 check_vmc(count(suzy_vmc_humanitix_links('<a href="/local-folk-show">x</a>', true)) === 1, 'organizer relative event link supported');
 check_vmc(suzy_vmc_humanitix_time('2026-12-01') === 0, 'date-only Humanitix listing cannot invent time');
@@ -263,7 +263,7 @@ check_vmc(in_array('Twisted Poets Literary Salon',array_column(suzy_vmc_events($
 check_vmc(in_array('at the root: listening party, poetry & open mic',array_column(suzy_vmc_history($next_now),'title'),true),'archive seeds actual historical events');
 suzy_vmc_collect();
 $statuses = get_option('suzy_vmc_source_status_v1',[]);
-check_vmc(count($statuses['sources'] ?? []) === 10,'all ten sources separately report coverage');
+check_vmc(count($statuses['sources'] ?? []) === 15,'all fifteen sources separately report coverage');
 check_vmc(str_contains($statuses['sources'][1]['status'],'HTTP 403'),'blocked source represented without fabricated events');
 $live = get_option('suzy_vmc_latest_v1',[]);
 check_vmc(in_array('Local Guitar Bands', array_column($live,'title'), true), 'new ICS source reaches collector storage');
@@ -291,6 +291,28 @@ $_SERVER['REQUEST_URI']='/vancouver-music-culture-else/';
 check_vmc(!suzy_vmc_is_route(),'other routes not hijacked');
 $_SERVER['REQUEST_URI']='/vancouver-tech-events/';
 check_vmc(!suzy_vmc_is_route(),'tech calendar remains separate');
+
+foreach ( ['String Quartet Concert'=>'classical','Acoustic Folk Night'=>'acoustic','Hip-Hop Showcase'=>'hiphop','Jazz Fusion'=>'jazz','Heavy Rock Night'=>'rock','Comedy Showcase'=>'comedy','Film Screening'=>'film'] as $name=>$genre ) {
+    check_vmc(suzy_vmc_infer_category($name)===$genre,'specific category: '.$name);
+}
+$source_map = array_column(suzy_vmc_sources(),null,'id');
+$missing_ical = "BEGIN:VCALENDAR\nBEGIN:VEVENT\nSUMMARY:Ian Asher\nDTSTART:20261230T013000Z\nLOCATION:PNE Forum\nCATEGORIES:house\nURL:https://example.com/ian\nEND:VEVENT\nBEGIN:VEVENT\nSUMMARY:Ben Cai\nDTSTART:20261230T020000Z\nLOCATION:Guilt & Co.\nCATEGORIES:Jazz Fusion\nURL:https://example.com/ben\nEND:VEVENT\nBEGIN:VEVENT\nSUMMARY:Elsewhere\nDTSTART:20261230T030000Z\nLOCATION:PNE Forum\, Burnaby\nURL:https://example.com/no\nEND:VEVENT\nEND:VCALENDAR";
+$missing = suzy_vmc_parse_ical($missing_ical,$source_map['quockerwodger']);
+check_vmc(count($missing)===2 && array_column($missing,'category')===['electronic','jazz'],'December 29 bare venue aliases accepted, regional conflict rejected');
+$beaumont_html = '<h1>Dream Ball NYE 2027</h1><h2>Date &amp; time</h2><p>Thursday, December 31, 2026</p><p>9 PM – 3 AM</p><h2>Venue</h2><p>The Beaumont Studios</p>';
+$beaumont = suzy_vmc_parse_beaumont_detail($beaumont_html,'https://thebeaumontstudios.com/event/dream-ball-nye-2027/',$source_map['beaumont']);
+check_vmc(count($beaumont)===1 && $beaumont[0]['end']===suzy_vmc_at('2027-01-01 03:00'),'Beaumont explicit overnight event rolls into next day');
+check_vmc(count(suzy_vmc_beaumont_links('<a href="/event/local-show/">ok</a><a href="https://evil.example/event/wrong/">bad</a>'))===1,'Beaumont detail URLs stay organizer-local');
+$lmg = suzy_vmc_parse_lmg_detail('<h1>The Laugh Gallery with Graham Clark – January 7, 2027 at Little Mountain Gallery</h1><p>Thursday, January 7 7:30 pm Raccoon Room</p>','https://littlemountaingallery.ca/shows/the-laugh-gallery-with-graham-clark-42/',$source_map['little_mountain']);
+check_vmc(count($lmg)===1 && $lmg[0]['start']===suzy_vmc_at('2027-01-07 19:30') && $lmg[0]['category']==='comedy','explicit Graham Clark occurrence captured');
+$cinema_fixture = '<article><div>1:45pm • Tuesday, Dec 29, 2026</div><h3>Nuisance Bear</h3><p>Doors 1:15 pm | Movie 1:45 pm</p><a href="/events/46150-nuisance-bear">Find Tickets</a></article><article><div>7:00pm • Tuesday, Dec 29, 2026</div><h3>When Harry Met Sally</h3><p>Doors 6:30 pm | Movie 7:00 pm</p><a href="/events/46152-when-harry-met-sally">Find Tickets</a></article><article><h3>Unknown Show</h3><a href="/events/999-no-date">Find Tickets</a></article>';
+$cinema = suzy_vmc_parse_cinema_html($cinema_fixture,$source_map['rio'],suzy_vmc_at('2026-12-25 12:00'));
+check_vmc(count($cinema)===2 && $cinema[0]['start']===suzy_vmc_at('2026-12-29 13:45') && $cinema[0]['category']==='film','Rio per-screening time parsed without borrowing adjacent card date');
+$park_fixture = '<article><div>Tue, Dec 29, 2:30 pm</div><h3>Dune: Part Three (Presented in 70mm)</h3><p>Doors 2:00 pm | Movie 2:30 pm</p><a href="/events/45992-dune-part-three-presented-in-70mm">Find Tickets</a></article><article><div>Tue, Dec 29, 6:00 pm</div><h3>Dune: Part Three (Presented in 70mm)</h3><a href="/events/45993-dune-part-three-presented-in-70mm">Find Tickets</a></article>';
+$park = suzy_vmc_parse_cinema_html($park_fixture,$source_map['park'],suzy_vmc_at('2026-12-25 12:00'));
+check_vmc(count($park)===2 && $park[0]['start']===suzy_vmc_at('2026-12-29 14:30') && $park[1]['start']===suzy_vmc_at('2026-12-29 18:00'),'Park keeps separate screening occurrences and validates weekday');
+check_vmc(suzy_vmc_cinema_ticket_url('https://evil.example/events/45992-dune','tickets.theparktheatre.ca')==='','cinema rejects foreign ticket hosts');
+check_vmc(count(array_filter($seeds,static fn($e)=>$e['title']==='The Laugh Gallery with Graham Clark' && $e['category']==='comedy'))===1,'dated Graham Clark seed present');
 echo "Passed $checks Vancouver Music & Culture checks.\n";
 
 

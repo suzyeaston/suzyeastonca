@@ -34,6 +34,11 @@ function suzy_vmc_sources(): array {
         [ 'id' => 'quockerwodger', 'label' => 'Quockerwodger Media (independent listings)', 'url' => 'https://quockerwodger.ca/shows/', 'endpoint' => 'https://www.quockerwodger.ca/ical/shows.ics', 'kind' => 'ical', 'venue' => '', 'category' => 'music', 'city_only' => true, 'secondary' => true ],
         [ 'id' => 'humanitix_artech', 'label' => 'Gallery @ Artech (Humanitix)', 'url' => 'https://events.humanitix.com/host/gallery-at-artech', 'endpoint' => 'https://events.humanitix.com/host/gallery-at-artech', 'kind' => 'humanitix', 'category' => 'arts' ],
         [ 'id' => 'humanitix_music', 'label' => 'Humanitix Vancouver music discovery', 'url' => 'https://humanitix.com/us/events/ca--bc--vancouver/trending--music', 'endpoint' => 'https://humanitix.com/us/events/ca--bc--vancouver/trending--music', 'kind' => 'humanitix', 'category' => 'music' ],
+        [ 'id' => 'beaumont', 'label' => 'The Beaumont Studios', 'url' => 'https://thebeaumontstudios.com/events/', 'endpoint' => 'https://thebeaumontstudios.com/events/', 'kind' => 'beaumont_html', 'venue' => 'The Beaumont Studios, Vancouver', 'category' => 'arts' ],
+        [ 'id' => 'little_mountain', 'label' => 'Little Mountain Gallery', 'url' => 'https://littlemountaingallery.ca/schedule/', 'endpoint' => 'https://littlemountaingallery.ca/', 'kind' => 'lmg_html', 'venue' => 'Little Mountain Gallery, 110 Water St, Vancouver', 'category' => 'comedy' ],
+        [ 'id' => 'laugh_gallery', 'label' => 'The Laugh Gallery / Graham Clark', 'url' => 'https://littlemountaingallery.ca/laugh-gallery-comedy-vancouver/', 'endpoint' => 'https://littlemountaingallery.ca/laugh-gallery-comedy-vancouver/', 'kind' => 'lmg_html', 'venue' => 'Little Mountain Gallery, 110 Water St, Vancouver', 'category' => 'comedy' ],
+        [ 'id' => 'rio', 'label' => 'Rio Theatre', 'url' => 'https://riotheatre.ca/calendar/', 'endpoint' => 'https://riotheatretickets.ca/events/', 'kind' => 'cinema_html', 'ticket_host' => 'riotheatretickets.ca', 'venue' => 'Rio Theatre, 1660 E Broadway, Vancouver', 'category' => 'film' ],
+        [ 'id' => 'park', 'label' => 'The Park Theatre', 'url' => 'https://www.theparktheatre.ca/', 'endpoint' => 'https://tickets.theparktheatre.ca/', 'kind' => 'cinema_html', 'ticket_host' => 'tickets.theparktheatre.ca', 'venue' => 'The Park Theatre, 3440 Cambie St, Vancouver', 'category' => 'film' ],
     ];
 }
 
@@ -43,6 +48,9 @@ function suzy_vmc_directory_groups(): array {
         'sound' => 'Experimental sound & creative technology',
         'diy' => 'Independent gigs, jazz & small stages',
         'loud' => 'Punk, metal, indie & underground radio',
+        'classical' => 'Classical, chamber, acoustic & roots',
+        'beats' => 'Hip-hop, soul & electronic',
+        'comedy-cinema' => 'Comedy & independent cinema',
         'words' => 'Poetry, books, philosophy & conversations',
         'community' => 'Community arts & local festivals',
     ];
@@ -58,6 +66,18 @@ function suzy_vmc_directory(): array {
         [ 'group' => 'sound', 'label' => 'UNIT/PITT · experimental jazz and critical art', 'url' => 'https://www.unitpitt.ca/events/' ],
         [ 'group' => 'sound', 'label' => 'Music on Main · contemporary music', 'url' => 'https://www.musiconmain.ca/events/' ],
         [ 'group' => 'sound', 'label' => 'New Forms · electronic and audiovisual arts', 'url' => 'https://newformsfestival.com/' ],
+        [ 'group' => 'sound', 'label' => 'The Beaumont Studios · artist-run stages and workshops', 'url' => 'https://thebeaumontstudios.com/events/' ],
+        [ 'group' => 'diy', 'label' => 'Little Mountain Gallery · improv and independent performance', 'url' => 'https://littlemountaingallery.ca/' ],
+        [ 'group' => 'comedy-cinema', 'label' => 'The Laugh Gallery with Graham Clark', 'url' => 'https://littlemountaingallery.ca/laugh-gallery-comedy-vancouver/' ],
+        [ 'group' => 'comedy-cinema', 'label' => 'Rio Theatre · screenings and live performance', 'url' => 'https://riotheatre.ca/calendar/' ],
+        [ 'group' => 'comedy-cinema', 'label' => 'The Park Theatre · independent cinema', 'url' => 'https://www.theparktheatre.ca/' ],
+        [ 'group' => 'classical', 'label' => 'Vancouver Recital Society · solo and chamber recitals', 'url' => 'https://vanrecital.com/concerts/' ],
+        [ 'group' => 'classical', 'label' => 'Friends of Chamber Music · chamber ensembles', 'url' => 'https://friendsofchambermusic.ca/concerts/' ],
+        [ 'group' => 'classical', 'label' => 'Early Music Vancouver · historical performance', 'url' => 'https://www.earlymusic.bc.ca/Events/' ],
+        [ 'group' => 'classical', 'label' => 'Vancouver Symphony Orchestra · concert calendar', 'url' => 'https://www.vancouversymphony.ca/concerts/full-calendar/' ],
+        [ 'group' => 'classical', 'label' => 'Rogue Folk Club · acoustic, folk and roots concerts', 'url' => 'https://roguefolk.bc.ca/concerts/' ],
+        [ 'group' => 'beats', 'label' => 'Fortune Sound Club · hip-hop, R&B and club culture', 'url' => 'https://www.fortunesoundclub.com/calendar' ],
+        [ 'group' => 'beats', 'label' => 'Blueprint · electronic shows and local club nights', 'url' => 'https://thisisblueprint.com/events' ],
 
         // Prioritize local-scale performers and independent stages, not arena tours.
         [ 'group' => 'diy', 'label' => 'Red Gate Arts Society · DIY concerts and cabaret', 'url' => 'https://redgate.tv/schedule/' ],
@@ -136,6 +156,31 @@ function suzy_vmc_verified_events(): array {
         [ 'PIKETE BELL', '2026-12-19 22:00', '', 'The Pearl, 881 Granville St, Vancouver', 'https://thepearlvancouver.com/tm-event/pikete-bell/', 'The Pearl', 'music', 'Doors and show 10 PM' ],
         [ 'Bridge City Sinners', '2027-01-02 19:00', '', 'The Pearl, 881 Granville St, Vancouver', 'https://thepearlvancouver.com/tm-event/bridge-city-sinners/', 'The Pearl', 'music', 'Doors 7 PM; show 8 PM' ],
         [ 'Concrete Vehicles feat. Semi, Gnawing & Infidelity', '2027-01-22 18:30', '', 'The Pearl, 881 Granville St, Vancouver', 'https://thepearlvancouver.com/tm-event/concrete-vehicles-feat-semi-gnawing-infidelity/', 'The Pearl', 'punk', 'Doors 6:30 PM; show 7 PM' ],
+        // December 25 cross-check: individually dated public listings, not synthetic recurrences.
+        [ 'Ian Asher', '2026-12-29 18:30', '', 'PNE Forum, Vancouver', 'https://www.ticketleader.ca/events/detail/ianasher', 'TicketLeader / Blueprint', 'electronic', 'Doors and event listed at 6:30 PM' ],
+        [ 'Ben Cai', '2026-12-29 19:00', '', 'Guilt & Co., 1 Alexander St, Vancouver', 'https://tockify.com/guiltandcompany/detail/4553/1798596000000', 'Guilt & Co. / Quockerwodger', 'jazz', 'Secondary calendar start; check venue' ],
+        [ 'The Bradley McGillivray Blues Band', '2026-12-29 21:00', '', 'Guilt & Co., 1 Alexander St, Vancouver', 'https://tockify.com/guiltandcompany/detail/4554/1798603200000', 'Guilt & Co. / Quockerwodger', 'jazz', 'Secondary calendar start; check venue' ],
+        [ 'The Tuesday Show: stand-up comedy', '2026-12-29 19:00', '2026-12-29 21:00', 'China Cloud Studios, Vancouver', 'https://admitone.com/events/vancouver/community/comedy/the-tuesday-show-standup-comedy/U2EX1L', 'AdmitONE / The Tuesday Show', 'comedy', 'Doors and sign-up 7 PM; show 7:30 PM' ],
+        [ 'Improv Jam Show', '2026-12-29 19:30', '', 'Little Mountain Gallery, 110 Water St, Vancouver', 'https://littlemountaingallery.ca/shows/improv-jam-show-2026-12-29/', 'Little Mountain Gallery', 'comedy', 'Show 7:30 PM; doors 7 PM' ],
+        [ 'Small Stage: Dressed for Dance', '2026-12-29 20:00', '', 'ANZA Club, 3 W 8th Ave, Vancouver', 'https://thedancecentre.ca/event/small-stage/', 'The Dance Centre', 'arts', 'Performance 8 PM' ],
+        [ 'Dream Ball NYE 2027', '2026-12-31 21:00', '2027-01-01 03:00', 'The Beaumont Studios, Vancouver', 'https://thebeaumontstudios.com/event/dream-ball-nye-2027/', 'The Beaumont Studios', 'electronic' ],
+        [ 'Stephanie Archer Bedside Manner Tour', '2027-01-14 19:00', '2027-01-14 21:30', 'The Beaumont Studios, Vancouver', 'https://thebeaumontstudios.com/event/stephanie-archer-bedside-manner-tour/', 'The Beaumont Studios', 'poetry', 'Author conversation and book signing' ],
+        [ 'Arielle Beck, piano', '2027-01-24 15:00', '', 'Vancouver Playhouse, 600 Hamilton St, Vancouver', 'https://vanrecital.com/concert/arielle-beck-piano/', 'Vancouver Recital Society', 'classical' ],
+        [ 'Dudok Quartet (Netherlands)', '2027-01-31 15:00', '', 'Vancouver Playhouse, 600 Hamilton St, Vancouver', 'https://friendsofchambermusic.ca/concert/dudok-quartet-netherlands/', 'Friends of Chamber Music', 'classical' ],
+        [ 'The Laugh Gallery with Graham Clark', '2027-01-07 19:30', '', 'Little Mountain Gallery, 110 Water St, Vancouver', 'https://littlemountaingallery.ca/shows/the-laugh-gallery-with-graham-clark-42/', 'Little Mountain Gallery', 'comedy' ],
+        [ 'Crowd Source Comedy', '2027-01-02 19:30', '', 'Little Mountain Gallery, 110 Water St, Vancouver', 'https://littlemountaingallery.ca/shows/crowd-source-comedy-11/', 'Little Mountain Gallery', 'comedy' ],
+        [ 'You Can See Everything', '2026-12-26 13:00', '', 'Rio Theatre, 1660 E Broadway, Vancouver', 'https://riotheatretickets.ca/events/46069-you-can-see-everything', 'Rio Theatre', 'film' ],
+        [ 'Petunia & The Vipers', '2026-12-26 20:00', '', 'Rio Theatre, 1660 E Broadway, Vancouver', 'https://riotheatretickets.ca/events/45840-petunia-the-vipers', 'Rio Theatre', 'acoustic', 'Live gig: doors 7:15 PM; show 8 PM' ],
+        [ 'Nuisance Bear', '2026-12-29 13:45', '', 'Rio Theatre, 1660 E Broadway, Vancouver', 'https://riotheatretickets.ca/events/46150-nuisance-bear', 'Rio Theatre', 'film' ],
+        [ 'The Invite', '2026-12-29 16:30', '', 'Rio Theatre, 1660 E Broadway, Vancouver', 'https://riotheatretickets.ca/events/46151-the-invite', 'Rio Theatre', 'film' ],
+        [ 'When Harry Met Sally', '2026-12-29 19:00', '', 'Rio Theatre, 1660 E Broadway, Vancouver', 'https://riotheatretickets.ca/events/46152-when-harry-met-sally', 'Rio Theatre', 'film' ],
+        [ 'Behemoth!', '2026-12-29 21:30', '', 'Rio Theatre, 1660 E Broadway, Vancouver', 'https://riotheatretickets.ca/events/46153-behemoth', 'Rio Theatre', 'film' ],
+        [ 'Dune: Part Three (Presented in 70mm)', '2026-12-26 13:00', '', 'The Park Theatre, 3440 Cambie St, Vancouver', 'https://tickets.theparktheatre.ca/events/45983-dune-part-three-presented-in-70mm', 'The Park Theatre', 'film' ],
+        [ 'Dune: Part Three (Presented in 70mm)', '2026-12-26 16:30', '', 'The Park Theatre, 3440 Cambie St, Vancouver', 'https://tickets.theparktheatre.ca/events/45984-dune-part-three-presented-in-70mm', 'The Park Theatre', 'film' ],
+        [ 'Dune: Part Three (Presented in 70mm)', '2026-12-26 20:00', '', 'The Park Theatre, 3440 Cambie St, Vancouver', 'https://tickets.theparktheatre.ca/events/45985-dune-part-three-presented-in-70mm', 'The Park Theatre', 'film' ],
+        [ 'Dune: Part Three (Presented in 70mm)', '2026-12-29 14:30', '', 'The Park Theatre, 3440 Cambie St, Vancouver', 'https://tickets.theparktheatre.ca/events/45992-dune-part-three-presented-in-70mm', 'The Park Theatre', 'film' ],
+        [ 'Dune: Part Three (Presented in 70mm)', '2026-12-29 18:00', '', 'The Park Theatre, 3440 Cambie St, Vancouver', 'https://tickets.theparktheatre.ca/events/45993-dune-part-three-presented-in-70mm', 'The Park Theatre', 'film' ],
+        [ 'Dune: Part Three (Presented in 70mm)', '2026-12-29 21:30', '', 'The Park Theatre, 3440 Cambie St, Vancouver', 'https://tickets.theparktheatre.ca/events/45994-dune-part-three-presented-in-70mm', 'The Park Theatre', 'film' ],
         // Historical provenance seeds support archive QA but don't imply full coverage.
         [ 'BlackGate: contemporary acoustic & electronic music', '2026-11-03 19:30', '', 'Roundhouse, Vancouver', 'https://www.musiconmain.ca/event/blackgate/', 'Music on Main', 'music' ],
         [ 'at the root: listening party, poetry & open mic', '2026-11-10 18:30', '2026-11-10 21:30', 'Lobe, 713 E Hastings St, Vancouver', 'https://roadrunner-red-yde9.squarespace.com/new-events', 'Lobe', 'poetry' ],
@@ -155,10 +200,12 @@ function suzy_vmc_categories(): array {
         'all' => 'Everything', 'experimental' => 'Experimental & improv',
         'music-tech' => 'Music technology & sound art', 'music' => 'Live local music',
         'punk' => 'Punk, hardcore & psychobilly', 'metal' => 'Metal & heavy music',
-        'indie' => 'Indie, alternative & rock', 'electronic' => 'Electronic & underground dance',
+        'indie' => 'Indie, alternative & noise rock', 'rock' => 'Hard rock & heavy rock',
+        'classical' => 'Classical, chamber & choral', 'acoustic' => 'Acoustic, folk & roots',
+        'jazz' => 'Jazz, blues & improvising musicians', 'hiphop' => 'Hip-hop, rap & R&B', 'electronic' => 'Electronic & underground dance',
         'jams' => 'Open mics & jams',
         'poetry' => 'Poetry & literature', 'ideas' => 'Philosophy & conversations',
-        'arts' => 'Art, film & performance',
+        'arts' => 'Art & performance', 'film' => 'Cinema & film', 'comedy' => 'Stand-up, sketch & improv comedy',
     ];
 }
 
@@ -166,16 +213,23 @@ function suzy_vmc_categories(): array {
 function suzy_vmc_infer_category( string $title, string $fallback = 'arts' ): string {
     $t = html_entity_decode( $title, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
     // Explicit non-music activities must win over the source's music default.
-    if ( preg_match( '/\b(?:film screening|movie screening|stand[ -]up comedy|comedy|comedian|wrestling|wrestlecore|craft workshop|beetle pinning|photo(?:s|graphy)? workshop|art exhibition|dance workshop)\b/i', $t ) ) { return 'arts'; }
+    if ( preg_match( '/\b(?:film screening|movie screening|cinema screening)\b/i', $t ) ) { return 'film'; }
+    if ( preg_match( '/\b(?:stand[ -]up comedy|comedy|comedian|laugh gallery)\b/i', $t ) ) { return 'comedy'; }
+    if ( preg_match( '/\b(?:wrestling|wrestlecore|craft workshop|beetle pinning|photo(?:s|graphy)? workshop|art exhibition|dance workshop)\b/i', $t ) ) { return 'arts'; }
     if ( preg_match( '/\b(?:spatial (?:sound|audio)|4d\s*sound|sound art|synth(?:s|esizer(?:s)?)?|modular|listening session|turntables?|music technolog\w*|audiovisual|electroacoustic|audio lab|soundscape)\b/i', $t ) ) { return 'music-tech'; }
     if ( preg_match( '/\b(?:improv(?:isation|ised|ized)?|free jazz|experimental|sound performance|karaoke|concurrence)\b/i', $t ) ) { return 'experimental'; }
     if ( preg_match( '/\b(?:poet(?:s|ry)?|literary|author|book launch|reading|spoken word|zine|story slam)\b/i', $t ) ) { return 'poetry'; }
     if ( preg_match( '/\b(?:philosoph\w*|discussion|conversation|lecture|talk|ethics?|tolstoy|ideas|salon)\b/i', $t ) ) { return 'ideas'; }
     if ( preg_match( '/\b(?:punk|hardcore|psychobilly|post-punk|ska-punk|crust punk)\b/i', $t ) ) { return 'punk'; }
     if ( preg_match( '/\b(?:metal|metalcore|deathcore|thrash|grindcore)\b/i', $t ) ) { return 'metal'; }
+    if ( preg_match( '/\b(?:hard rock|heavy rock|stoner rock|hard rockabilly|hard rock concert)\b/i', $t ) ) { return 'rock'; }
     if ( preg_match( '/\b(?:indie|alternative rock|alt-rock|shoegaze|grunge|noise rock|garage rock|rock concert|rock band|rock and roll|rock & roll|emo)\b/i', $t ) ) { return 'indie'; }
     if ( preg_match( '/\b(?:techno|house music|hyperpop|algorave|dj sets?|drum (?:and|&) bass|electronic music|ambient music|rave)\b/i', $t ) ) { return 'electronic'; }
     if ( preg_match( '/\b(?:open mic|jam session|open jam|jazz jam|blues jam)\b/i', $t ) ) { return 'jams'; }
+    if ( preg_match( '/\b(?:classical music|classical concert|chamber music|string quartet|piano recital|violin recital|symphony|symphonic|baroque music|early music|choral|choir|opera|classical)\b/i', $t ) ) { return 'classical'; }
+    if ( preg_match( '/\b(?:hip[\s-]?hop|rap(?: music| concert| night)?|r&b|rhythm and blues|boom bap|turntablism)\b/i', $t ) ) { return 'hiphop'; }
+    if ( preg_match( '/\b(?:acoustic|folk|bluegrass|americana|singer.songwriter|celtic music|roots music)\b/i', $t ) ) { return 'acoustic'; }
+    if ( preg_match( '/\b(?:jazz|blues|bebop|hard bop|jazz fusion)\b/i', $t ) ) { return 'jazz'; }
     if ( preg_match( '/\b(?:concerts?|music|albums?|songs?|jazz|folk|gigs?|live bands?|dj|choral|choir|recital|quartet|quintet|sextet|trio|orchestra)\b/i', $t ) ) { return 'music'; }
     if ( preg_match( '/\b(?:art|film|screening|theatre|dance|gallery|exhibition|performance|festival|creative)\b/i', $t ) ) { return 'arts'; }
     return $fallback;
@@ -197,25 +251,25 @@ function suzy_vmc_record_category( array $event ): string {
     // Explicit structured source genre takes priority over title guesses.
     $genre = (string) ( $event['genre'] ?? '' );
     if ( '' !== $genre ) {
-        $hint = suzy_vmc_infer_category( $genre, '' );
+        $hint = preg_match( '/(?:^|[,;\s])(?:house|electro|edm|trance)(?:$|[,;\s])/i', $genre ) ? 'electronic' : suzy_vmc_infer_category( $genre, '' );
         if ( isset( $valid[ $hint ] ) && ! in_array( $hint, [ 'all', 'music' ], true ) ) { return $hint; }
         if ( 'music' === $hint ) { $category = 'music'; }
     }
     if ( str_starts_with( $source, 'Quockerwodger Media' ) ) {
         // Confirmed live shows and stand-up acts observed in the December audit.
         // Keep these narrow: do not infer genres from a venue or an artist substring.
-        if ( preg_match( '/^(?:Steph Tolev|Gianmarco Soresi)(?:\s|$)/i', $title ) ) { return 'arts'; }
+        if ( preg_match( '/^(?:Steph Tolev|Gianmarco Soresi)(?:\s|$)/i', $title ) ) { return 'comedy'; }
         if ( preg_match( '/^(?:Kingfisher Bluez Christmas Party|Tiny Habits|The Emo Nightmare Before Christmas)(?:\s|$)/i', $title ) ) { return 'indie'; }
         if ( preg_match( '/^(?:UNKLE|HOUSE PARTY RAVE)(?:\s|$)/i', $title ) ) { return 'electronic'; }
         if ( preg_match( '/^(?:Yaelokre|Pokey LaFarge|The Pineapple Thief|Keithmas XVII|Warm & Toasty: Tripledecker)(?:\s|$)/i', $title ) ) { return 'music'; }
         // This gig feed also carries comedy; retain explicit non-music evidence.
         $inferred = suzy_vmc_infer_category( $title, $category );
-        return 'music' === $inferred && in_array( $category, [ 'punk', 'metal', 'indie', 'electronic', 'jams' ], true ) ? $category : $inferred;
+        return 'music' === $inferred && in_array( $category, [ 'punk', 'metal', 'indie', 'rock', 'classical', 'acoustic', 'jazz', 'hiphop', 'electronic', 'jams' ], true ) ? $category : $inferred;
     }
     if ( str_starts_with( $source, 'Rhythm Changes' ) ) {
         // Jazz calendar records are concerts even when titles are only artist names.
         $hint = suzy_vmc_infer_category( $title, 'music' );
-        return in_array( $hint, [ 'experimental', 'jams' ], true ) ? $hint : 'music';
+        return in_array( $hint, [ 'experimental', 'jams' ], true ) ? $hint : 'jazz';
     }
     if ( str_starts_with( $source, '8EAST / NOW Society' ) && 'arts' === $category ) {
         return suzy_vmc_infer_category( $title, 'experimental' );
@@ -232,9 +286,9 @@ function suzy_vmc_record_category( array $event ): string {
 /** Live music is the umbrella filter, not a mutually exclusive genre. */
 function suzy_vmc_matches_category( array $event, string $category ): bool {
     $actual = (string) ( $event['category'] ?? '' );
-    if ( 'all' === $category || $actual === $category ) { return true; }
+    if ( 'all' === $category || $actual === $category || ( 'arts' === $category && in_array( $actual, [ 'film', 'comedy' ], true ) ) ) { return true; }
     if ( 'music' !== $category ) { return false; }
-    if ( in_array( $actual, [ 'punk', 'metal', 'indie', 'electronic', 'jams' ], true ) ) { return true; }
+    if ( in_array( $actual, [ 'punk', 'metal', 'indie', 'rock', 'classical', 'acoustic', 'jazz', 'hiphop', 'electronic', 'jams' ], true ) ) { return true; }
     return 'experimental' === $actual && ! preg_match( '/\bworkshops?\b/i', (string) ( $event['title'] ?? '' ) );
 }
 
@@ -282,6 +336,10 @@ function suzy_vmc_normalize( array $event ): ?array {
     // Schedule pages can link different shows to the same tickets URL and hour.
     // Retain event-specific identity for those aggregator links.
     $identity = $host . $path . '|' . $start;
+    // The official cinema ticket ID identifies one screening even if its time moves.
+    if ( in_array( $host, [ 'riotheatretickets.ca', 'tickets.theparktheatre.ca' ], true ) && preg_match( '~^/events/\d+-[a-z0-9-]+$~D', $path ) ) {
+        $identity = $host . $path;
+    }
     if ( in_array( $host, [ 'redgate.tv', 'www.redgate.tv', 'www.rhythmchanges.ca', 'rhythmchanges.ca', 'upstartandcrow.com', 'quockerwodger.ca', 'www.quockerwodger.ca' ], true ) ) {
         $identity .= '|' . strtolower( preg_replace( '/[^\\p{L}\\p{N}]+/u', '', $title ) );
     }
@@ -378,7 +436,7 @@ function suzy_vmc_fetch_source( array $source ): array {
         $response = wp_remote_get( $source['endpoint'], [
             'timeout' => 6, 'redirection' => 2,
             'limit_response_size' => 'humanitix' === $source['kind'] ? 2000000 : 1000000,
-            'headers' => [ 'Accept' => 'ical' === $source['kind'] ? 'text/calendar' : ( in_array( $source['kind'], [ 'redgate', 'jazz_html', 'humanitix' ], true ) ? 'text/html' : 'application/json' ),
+            'headers' => [ 'Accept' => 'ical' === $source['kind'] ? 'text/calendar' : ( in_array( $source['kind'], [ 'redgate', 'jazz_html', 'humanitix', 'beaumont_html', 'lmg_html', 'cinema_html' ], true ) ? 'text/html' : 'application/json' ),
                 'User-Agent' => 'SuzyMusicCultureCalendar/1.1' ],
         ] );
         if ( is_wp_error( $response ) ) {
@@ -393,6 +451,12 @@ function suzy_vmc_fetch_source( array $source ): array {
                     $events = suzy_vmc_parse_redgate_html( $body, $source );
                 } elseif ( 'humanitix' === $source['kind'] ) {
                     $events = suzy_vmc_fetch_humanitix_details( $body, $source );
+                } elseif ( 'cinema_html' === $source['kind'] ) {
+                    $events = suzy_vmc_parse_cinema_html( $body, $source );
+                } elseif ( 'lmg_html' === $source['kind'] ) {
+                    $events = suzy_vmc_fetch_lmg_details( $body, $source );
+                } elseif ( 'beaumont_html' === $source['kind'] ) {
+                    $events = suzy_vmc_fetch_beaumont_details( $body, $source );
                 } elseif ( 'jazz_html' === $source['kind'] ) {
                     $events = suzy_vmc_parse_jazz_html( $body, $source );
                 } else {
@@ -462,6 +526,13 @@ function suzy_vmc_dedupe( array $events ): array {
         $item = is_array( $event ) ? suzy_vmc_normalize( $event ) : null;
         if ( null === $item ) { continue; }
         $key = strtolower( preg_replace( '/[^\p{L}\p{N}]+/u', '', $item['title'] ) ) . ':' . (string) $item['start'];
+        // A current box-office observation supersedes an older safety-net time at the same ticket URL.
+        $host = strtolower( (string) wp_parse_url( $item['url'], PHP_URL_HOST ) );
+        if ( isset( $by_id[ $item['id'] ] ) && in_array( $host, [ 'riotheatretickets.ca', 'tickets.theparktheatre.ca' ], true ) ) {
+            $previous = $by_id[ $item['id'] ];
+            if ( 'feed' === $item['origin'] && ( 'verified' === $previous['origin'] || $item['captured_at'] >= $previous['captured_at'] ) ) { $by_id[ $item['id'] ] = $item; }
+            continue;
+        }
         $venue_key = suzy_vmc_venue_occurrence_key( $item );
         $id = $by_title_date[ $key ] ?? ( '' !== $venue_key ? ( $by_venue_occurrence[ $venue_key ] ?? null ) : null );
         if ( null !== $id ) {

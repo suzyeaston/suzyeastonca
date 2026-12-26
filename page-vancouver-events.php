@@ -31,8 +31,8 @@ foreach ( $events_all as $record ) {
 }
 $mission_groups = [
     '01 / HACKER DISTRICT' => [ 'hacker:all'=>'All hacker culture', 'hacker:security'=>'Security / CTF', 'hacker:radio'=>'Radio / mesh', 'hacker:hardware'=>'Hardware lab', 'hacker:privacy'=>'Privacy / cypherpunk', 'hacker:foss'=>'Linux / FOSS', 'hacker:games'=>'Game jams', 'hacker:robotics'=>'Robotics', 'hacker:creative'=>'Creative coding', 'hacker:build'=>'Hackathons' ],
-    '02 / AFTER DARK' => [ 'culture:music'=>'Live music', 'culture:punk'=>'Punk', 'culture:metal'=>'Metal', 'culture:indie'=>'Indie', 'culture:experimental'=>'Experimental', 'culture:electronic'=>'Electronic', 'culture:jams'=>'Jams / open mics', 'culture:music-tech'=>'Sound art', 'culture:immersive'=>'Immersive' ],
-    '03 / FUTURE CITY' => [ 'tech:ai'=>'AI', 'tech:developer'=>'Dev', 'tech:infrastructure'=>'Infrastructure', 'tech:creative'=>'Creative tech', 'culture:poetry'=>'Words', 'culture:ideas'=>'Ideas', 'culture:arts'=>'Art / film', 'tech:startup'=>'Startups' ],
+    '02 / AFTER DARK' => [ 'culture:music'=>'Live music', 'culture:punk'=>'Punk', 'culture:metal'=>'Metal', 'culture:indie'=>'Indie / noise rock', 'culture:rock'=>'Heavy rock', 'culture:classical'=>'Classical', 'culture:acoustic'=>'Acoustic / folk', 'culture:jazz'=>'Jazz / blues', 'culture:hiphop'=>'Hip-hop / R&B', 'culture:experimental'=>'Experimental', 'culture:electronic'=>'Electronic', 'culture:jams'=>'Jams / open mics', 'culture:music-tech'=>'Sound art', 'culture:immersive'=>'Immersive' ],
+    '03 / FUTURE CITY' => [ 'tech:ai'=>'AI', 'tech:developer'=>'Dev', 'tech:infrastructure'=>'Infrastructure', 'tech:creative'=>'Creative tech', 'culture:poetry'=>'Words', 'culture:ideas'=>'Ideas', 'culture:arts'=>'Art', 'culture:film'=>'Cinema', 'culture:comedy'=>'Comedy', 'tech:startup'=>'Startups' ],
 ];
 $base = home_url( '/vancouver-events/' );
 $base_args = [
@@ -76,6 +76,43 @@ if ( 'archive' === $filters['view'] ) {
         <a rel="nofollow" href="<?php echo esc_url( add_query_arg( [ 'yve_view' => 'upcoming', 'yve_track' => $filters['track'], 'yve_topic' => $filters['topic'], 'yve_hood' => $filters['neighborhood'], 'yve_q' => $filters['q'] ], $base ) . '#events' ); ?>"<?php echo 'upcoming' === $filters['view'] ? ' aria-current="page"' : ''; ?>>Upcoming events</a>
         <a rel="nofollow" href="<?php echo esc_url( add_query_arg( [ 'yve_view' => 'archive', 'yve_track' => $filters['track'], 'yve_topic' => $filters['topic'], 'yve_hood' => $filters['neighborhood'], 'yve_q' => $filters['q'] ], $base ) . '#events' ); ?>"<?php echo 'archive' === $filters['view'] ? ' aria-current="page"' : ''; ?>>Historical archive</a>
     </nav>
+
+    <?php if ( 'upcoming' === $filters['view'] ) : ?>
+        <section class="yve__marquee" id="cinema" aria-labelledby="yve-cinema-title">
+            <header class="yve__marquee-header">
+                <h2 id="yve-cinema-title" class="pixel-font">NOW PLAYING</h2>
+                <p>Keep independent cinema alive.</p>
+            </header>
+            <div class="yve__marquee-grid">
+            <?php foreach ( [
+                'Rio Theatre' => [ 'slug' => 'rio', 'url' => 'https://riotheatre.ca/calendar/', 'host' => 'riotheatretickets.ca', 'neighbourhood' => 'East Van · Broadway & Commercial' ],
+                'The Park Theatre' => [ 'slug' => 'park', 'url' => 'https://www.theparktheatre.ca/', 'host' => 'tickets.theparktheatre.ca', 'neighbourhood' => 'Cambie Village' ],
+            ] as $theatre => $info ) :
+                $screenings = array_values( array_filter( $events_all, static function ( $event ) use ( $info, $weather_now ) {
+                    return $event['start'] >= $weather_now && $event['start'] < $weather_now + 7 * 86400
+                        && strtolower( (string) wp_parse_url( $event['url'], PHP_URL_HOST ) ) === $info['host'];
+                } ) );
+                usort( $screenings, static fn( $a, $b ) => $a['start'] <=> $b['start'] );
+            ?>
+                <article class="yve__cinema yve__cinema--<?php echo esc_attr( $info['slug'] ); ?>">
+                    <h3><?php echo esc_html( $theatre ); ?></h3>
+                    <p class="yve__cinema-location"><?php echo esc_html( $info['neighbourhood'] ); ?></p>
+                    <?php if ( empty( $screenings ) ) : ?>
+                        <p class="yve__cinema-empty">No showtimes captured. Check the theatre's schedule.</p>
+                    <?php else : ?>
+                        <ul class="yve__cinema-list">
+                        <?php foreach ( array_slice( $screenings, 0, 8 ) as $screening ) : ?>
+                            <li><time datetime="<?php echo esc_attr( gmdate( 'c', $screening['start'] ) ); ?>"><?php echo esc_html( wp_date( 'D, M j · g:i a', $screening['start'], suzy_vte_vancouver_timezone( $screening['start'] ) ) ); ?></time><a href="<?php echo esc_url( $screening['url'] ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( $screening['title'] ); ?></a></li>
+                        <?php endforeach; ?>
+                        </ul>
+                    <?php endif; ?>
+                    <a class="yve__cinema-schedule" href="<?php echo esc_url( $info['url'] ); ?>" target="_blank" rel="noopener noreferrer">Full schedule &amp; tickets ↗</a>
+                </article>
+            <?php endforeach; ?>
+            </div>
+            <p class="yve__marquee-note">Next 7 days of captured box-office listings. Dates and times can change.</p>
+        </section>
+    <?php endif; ?>
 
     <section class="yve__mission-board" aria-labelledby="yve-mission-title">
         <div class="yve__mission-header">
@@ -284,11 +321,17 @@ if ( 'archive' === $filters['view'] ) {
             <a href="https://www.mikidrummer.ca/shows/vancouver-punk-shows.html" target="_blank" rel="noopener noreferrer">Punk BC ↗</a>
             <a href="https://rickshawtheatre.com/" target="_blank" rel="noopener noreferrer">Rickshaw ↗</a>
             <a href="https://quockerwodger.ca/shows/" target="_blank" rel="noopener noreferrer">Quockerwodger ↗</a>
+            <a href="https://thebeaumontstudios.com/events/" target="_blank" rel="noopener noreferrer">Beaumont Studios ↗</a>
+            <a href="https://vanrecital.com/concerts/" target="_blank" rel="noopener noreferrer">Vancouver Recital Society ↗</a>
+            <a href="https://friendsofchambermusic.ca/concerts/" target="_blank" rel="noopener noreferrer">Chamber Music ↗</a>
+            <a href="https://www.earlymusic.bc.ca/Events/" target="_blank" rel="noopener noreferrer">Early Music ↗</a>
+            <a href="https://roguefolk.bc.ca/concerts/" target="_blank" rel="noopener noreferrer">Rogue Folk ↗</a>
+            <a href="https://www.fortunesoundclub.com/calendar" target="_blank" rel="noopener noreferrer">Fortune Sound ↗</a>
         </nav>
         <h3>Tech &amp; hacker field guide / direct links</h3>
         <p>Organizer calendars and community sites. Some are browse-only; verify dates directly.</p>
         <nav class="yve__channels yve__channels--sources" aria-label="Tech and hacker community sources">
-            <?php foreach ( [ 'BC + AI'=>'https://luma.com/vancouver-ai', 'DCTRL'=>'https://luma.com/yvr', 'Vancouver Hack Space'=>'https://vanhack.ca/events-calendar', 'DC604'=>'https://luma.com/dc604', 'Vancouver Cyber Meetups'=>'https://luma.com/vancouver-cyber-meetups', 'VanLUG'=>'https://vanlug.ca/events/', 'Vancouver Mesh'=>'https://vancouvermesh.ca/', 'VECTOR'=>'https://vectorradio.ca/', 'Vancouver Tech Week'=>'https://luma.com/vantechweek', 'BSides Vancouver'=>'https://www.bsidesvancouver.com/' ] as $label => $url ) : ?>
+            <?php foreach ( [ 'BC + AI'=>'https://luma.com/vancouver-ai', 'DCTRL'=>'https://luma.com/yvr', 'Vancouver Hack Space'=>'https://vanhack.ca/events-calendar', 'DC604'=>'https://luma.com/dc604', 'Vancouver Cyber Meetups'=>'https://luma.com/vancouver-cyber-meetups', 'VanLUG'=>'https://vanlug.ca/events/', 'Vancouver Mesh'=>'https://vancouvermesh.ca/', 'VECTOR'=>'https://vectorradio.ca/', 'Vancouver Tech Week'=>'https://luma.com/vantechweek', 'BSides Vancouver'=>'https://www.bsidesvancouver.com/', 'Cloud Native Vancouver'=>'https://www.meetup.com/vancouver-cloud-native-meetup/', 'Platform Engineers'=>'https://www.meetup.com/platform-engineers-vancouver/', 'Vancouver DevOps'=>'https://www.meetup.com/devops-vancouver-bc-canada/', 'Vancouver Founders'=>'https://www.meetup.com/vantechfounders/', 'SFU VentureLabs'=>'https://venturelabs.ca/' ] as $label => $url ) : ?>
                 <a href="<?php echo esc_url( $url ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( $label ); ?> ↗</a>
             <?php endforeach; ?>
         </nav>
