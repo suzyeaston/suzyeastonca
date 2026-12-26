@@ -123,7 +123,7 @@ upstream pages may change or block requests. Check source status after deploymen
 - Directory links to Early Music Vancouver, Friends of Chamber Music, Vancouver Recital Society, VSO, Rogue Folk Club, Fortune Sound Club and Blueprint are browse-only until verified integration. 
 - VHS recurring open house remains unconfirmed for December 29: deliberately do not generate holiday recurrences.
 
-## December 25: NYE 2027 / choose your night
+## December 25: NYE 2026 / ring in 2027
 
 The upcoming hub has a seasonal, editorial New Year's Eve cabinet (Dec 18 through Vancouver-local midnight Jan 1). This is one researched 2026 edition, not a generated annual recurrence. It uses the existing normalized event IDs and save/export controls; separate Park screenings stay individually selectable. The section hides expired and explicitly cancelled/sold-out entries, but no live ticket inventory is asserted. The separately labeled VanCity Pinball holiday hours (1–10 PM Dec 31, https://vancitypinball.com/) are a walk-in activity, not an archived event. DCTRL and Vancouver Hack Space are browse links only because no dated NYE build night was confirmed.
 
