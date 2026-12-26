@@ -115,7 +115,7 @@ if ( 'archive' === $filters['view'] ) {
                 <div class="yve__guide-results-header"><h2 id="yve-guide-results-title">Here's what we've got.</h2><span><?php echo esc_html( $guide_windows[$guide_choice['when']] ); ?> · Vancouver time</span></div>
                 <?php if ( ! $guide_picks ) : ?>
                     <p class="yve__guide-empty">Nothing promising captured for this combo. Try a different vibe or time — empty listings don't mean the city is dead.</p>
-                    <a class="yve__guide-alternative" href="<?php echo esc_url( add_query_arg( [ 'yve_when' => 'week', 'yve_mood' => $guide_choice['mood'] ], $base ) . '#suzy-guide' ); ?>">Look at the next 7 days →</a>
+                    <a class="yve__guide-alternative" rel="nofollow" href="<?php echo esc_url( add_query_arg( [ 'yve_when' => 'week', 'yve_mood' => $guide_choice['mood'] ], $base ) . '#suzy-guide' ); ?>">Look at the next 7 days →</a>
                 <?php else : ?>
                     <div class="yve__guide-picks">
                         <?php foreach ( $guide_picks as $event ) :
@@ -146,7 +146,7 @@ if ( 'archive' === $filters['view'] ) {
         <a href="#events">All listings ↓</a><a href="#filters">Search &amp; filters ↓</a><a href="#yve-lineup">♡ My lineup</a>
         <?php if ( 'upcoming' === $filters['view'] ) : ?><a href="#cinema">Now playing ↓</a><?php endif; ?>
         <?php if ( $nye ) : ?><a href="#new-years-eve">NYE 2026 ↓</a><?php endif; ?>
-        <?php if ( 'upcoming' === $filters['view'] ) : ?><a href="<?php echo esc_url( add_query_arg( [ 'yve_view' => 'archive' ], $base ) . '#events' ); ?>">Archive ↗</a><?php endif; ?>
+        <?php if ( 'upcoming' === $filters['view'] ) : ?><a rel="nofollow" href="<?php echo esc_url( add_query_arg( [ 'yve_view' => 'archive' ], $base ) . '#events' ); ?>">Archive ↗</a><?php endif; ?>
     </nav>
 
     <?php if ( 'upcoming' === $filters['view'] && function_exists( 'suzy_power_panel' ) ) { suzy_power_panel( true ); } ?>
