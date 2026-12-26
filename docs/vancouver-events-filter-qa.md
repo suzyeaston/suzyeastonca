@@ -67,16 +67,25 @@ does not establish visual/mobile browser QA or live ticket availability.
 
 ## Artwork
 
-The static portrait is an original pixel-art illustration of the Art Gallery
-side of Robson Square (not the Georgia Street north façade). References:
-- https://commons.wikimedia.org/wiki/File:Vancouver_Art_Gallery_Robson_Square_from_third_floor.jpg
-- https://bcitnews.com/a-vague-future-vancouvers-art-gallery-is-on-the-move/
-- https://vancouver.ca/files/cov/plaza-stewardship-strategy.pdf
-- https://www.expedia.com/Robson-Street-Central-Vancouver.d6003176.Vacation-Attraction
+The static portrait is an original pixel-art illustration from the south side
+of Robson Square looking north toward the historic Vancouver Art Gallery.
+The rink is below Robson Street, with a shallow glass dome and street-level
+terrace behind it. The gallery is farther north, not directly at the top of
+an invented continuous staircase. The bird sculpture on the north stairs
+is Abraham Etungat's *Bird of Spring*; it is not featured in this viewpoint.
+No new sculpture or UBC/gallery storefront signage is invented.
 
-The courtyard, historic gallery building and surrounding urban architecture are
-stylized, not a survey-grade reconstruction. Both homepage and guide use the
-same static asset, with no animation.
+Layout and photographic references:
+- https://www.robsonsquare.com/about-us/
+- https://www.robsonsquare.com/app/uploads/sites/662/2024/06/Robson-Square_Facility-Rental_Info_Package-2024_v.2.pdf
+- https://council.vancouver.ca/20160420/documents/cfsc1c.pdf
+- https://covapp.vancouver.ca/PublicArtRegistry/ArtworkDetail.aspx?ArtworkId=77
+- https://www.vancouverisawesome.com/events-and-entertainment/downtown-vancouver-free-outdoor-ice-skating-rink-robson-square-open-7912616
+- https://www.getyourguide.com/vancouver-l189/yvr-layover-vancouver-city-sightseeing-private-tour-t495884/
+
+The scene remains a stylized interpretation, not a surveyed rendering. Both
+homepage and guide use the same static WebP with a new cache-busting version
+and updated descriptive alt text; no animation.
 
 For repeatable read-only post-deploy checking, run
 `python3 scripts/qa_vancouver_event_filters.py` against production (or pass

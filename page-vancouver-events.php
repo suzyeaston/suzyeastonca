@@ -129,8 +129,8 @@ if ( 'archive' === $filters['view'] ) {
             <div class="yve__guide-intro">
                 <figure class="yve__guide-portrait">
                     <div class="yve__guide-portrait-label"><span class="pixel-font">PLAYER 1</span><span>SUZY</span></div>
-                    <img src="<?php echo esc_url( get_template_directory_uri() . '/assets/brand/suzy-robson-art-gallery.webp?v=1' ); ?>"
-                        width="896" height="896" decoding="async" alt="Pixel-art Suzy with lavender and blue hair, clear glasses, white headphones and a four-string bass at Robson Square, looking toward the Vancouver Art Gallery on a rainy evening.">
+                    <img src="<?php echo esc_url( get_template_directory_uri() . '/assets/brand/suzy-robson-art-gallery.webp?v=2' ); ?>"
+                        width="896" height="896" decoding="async" alt="Pixel-art Suzy with lavender and blue hair, clear glasses, white headphones and a four-string bass overlooking the Robson Square ice rink toward the Vancouver Art Gallery on a rainy evening.">
                     <figcaption class="yve__guide-portrait-caption">
                         <span>Vancouver Art Gallery · Robson Square</span>
                     </figcaption>
