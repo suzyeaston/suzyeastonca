@@ -421,6 +421,53 @@ check_hub(count($guide_wild)===3 && count(array_intersect(array_column($guide_wi
 check_hub(suzy_yvr_guide_picks($guide_fixture,'laugh','tonight',$guide_now)===[], 'empty mood stays empty rather than fabricating an event');
 check_hub(!suzy_yvr_guide_calendar_open(suzy_yvr_events_filters([]),[]) && suzy_yvr_guide_calendar_open($next_day,[]) && suzy_yvr_guide_calendar_open($archive_focus,[]) && suzy_yvr_guide_calendar_open(suzy_yvr_events_filters([]),['yve_browse'=>'1']), 'landing collapsed; date, archive and explicit browse links stay open');
 
+// Frozen reproduction of Suzy's Dec 26 00:38 Vancouver "weird / tonight" search.
+$dec26_now = fixture_time('2026-12-26 00:38');
+$dec26_start = fixture_time('2026-12-26 17:00');
+$dec27_midnight = fixture_time('2026-12-27 00:00');
+$make_weird = static fn( $id, $title, $start ) => array_merge($kw, ['id'=>$id, 'title'=>$title, 'start'=>$start, 'end'=>0, 'neighborhood'=>'strathcona']);
+$at_five = $make_weird('at-five', 'Sound installation', $dec26_start);
+$before_five = $make_weird('before-five', 'Early sound installation', $dec26_start-1);
+$before_midnight = $make_weird('last-minute', 'Late experimental music', $dec27_midnight-1);
+$at_midnight = $make_weird('midnight', 'Midnight sound art', $dec27_midnight);
+$unrelated_nye = $make_weird('nye-date', 'NYE sound art', fixture_time('2026-12-31 21:00'));
+$wrong_mood = array_merge($guide_punk, ['id'=>'punk-not-weird', 'start'=>$dec26_start]);
+$unknown_hood = array_merge($at_five, ['id'=>'unknown-hood', 'neighborhood'=>'unknown']);
+$unavailable = array_merge($at_five, ['id'=>'unavailable', 'time_note'=>'Sold out']);
+$fixture = [$before_five, $at_five, $before_midnight, $at_midnight, $unrelated_nye, $wrong_mood, $unknown_hood, $unavailable];
+$guide_audit = suzy_yvr_guide_search($fixture, 'weird', 'tonight', $dec26_now, 3, true);
+check_hub($guide_audit['from']===$dec26_start && $guide_audit['until']===$dec27_midnight, 'Dec 26 Vancouver evening window is half-open');
+check_hub($guide_audit['eligible']===2 && count($guide_audit['picks'])===2 && count(array_intersect(array_column($guide_audit['picks'],'id'),['at-five','last-minute']))===2, 'only the two starts inside tonight match');
+check_hub($guide_audit['decisions']['before-five']['reason']==='before_window' && $guide_audit['decisions']['midnight']['reason']==='after_window' && $guide_audit['decisions']['nye-date']['reason']==='after_window', 'diagnostics explain exact date boundary exclusions');
+check_hub($guide_audit['decisions']['punk-not-weird']['reason']==='mood_mismatch' && $guide_audit['decisions']['unknown-hood']['reason']==='location_unknown' && $guide_audit['decisions']['unavailable']['reason']==='unavailable', 'diagnostics distinguish mood, location and availability exclusions');
+$no_debug = suzy_yvr_guide_search($fixture, 'weird', 'tonight', $dec26_now);
+check_hub($no_debug['picks']===$guide_audit['picks'] && $no_debug['decisions']===[], 'debug cannot change recommendations and disabled trace collects no rows');
+$trace = suzy_yvr_filter_trace($fixture, $guide_audit['decisions'], $guide_audit['picks'], $dec26_now, ['mode'=>'guide'], 2);
+check_hub($trace['evaluated']===8 && $trace['matched']===2 && $trace['displayed']===2 && array_sum($trace['reason_counts'])===8, 'every examined listing accounted for exactly once');
+check_hub($trace['rows_included']===2 && $trace['rows_omitted']===6 && array_column($trace['rows'],'selection')===['shortlisted','shortlisted'], 'bounded trace retains displayed picks first');
+check_hub($trace['evaluated_at_local']==='2026-12-26T00:38:00-07:00', 'trace includes authoritative local offset and clock');
+$empty_guide = suzy_yvr_guide_search([$unrelated_nye], 'weird', 'tonight', $dec26_now, 3, true);
+check_hub($empty_guide['picks']===[] && $empty_guide['eligible']===0, 'no-match tonight remains empty despite relevant NYE listing');
+$guide_query = ['yve_mood'=>'weird', 'yve_when'=>'tonight'];
+check_hub(suzy_yvr_events_scope(suzy_yvr_events_filters($guide_query),$guide_query)==='guide', 'explicit guide isolated from calendar and seasonal boards');
+check_hub(suzy_yvr_events_scope(suzy_yvr_events_filters([]),[])==='landing', 'landing retains independent discovery boards');
+check_hub(suzy_yvr_events_scope($next_day,$guide_query)==='calendar' && suzy_yvr_events_scope($archive_focus,$guide_query)==='calendar', 'calendar/archive wins over stray guide params');
+check_hub(suzy_yvr_filter_debug_enabled(['yve_debug'=>'1']) && !suzy_yvr_filter_debug_enabled([]) && !suzy_yvr_filter_debug_enabled(['yve_debug'=>['1']]), 'trace flag explicit and rejects array values');
+$empty_hood = suzy_yvr_events_filters(['yve_day'=>'2026-12-26','yve_hood'=>'gastown','yve_q'=>'Sound']);
+$calendar_trace = [];
+$calendar_match = suzy_yvr_events_filter($fixture,$empty_hood,$dec26_now,$calendar_trace);
+check_hub($calendar_match===[] && $calendar_trace['nye-date']['reason']==='day_mismatch' && $calendar_trace['at-five']['reason']==='neighbourhood_mismatch','empty neighbourhood does not broaden across neighbourhoods or dates');
+$selected_zones = suzy_yvr_selected_neighbourhoods(suzy_yvr_neighborhoods(),['all'=>2,'strathcona'=>2],'gastown');
+check_hub(isset($selected_zones['gastown']) && !isset($selected_zones['kitsilano']), 'selected zero-count hood remains visible');
+$ctx = suzy_yvr_calendar_trace_context($empty_hood,$dec26_now,1,1);
+check_hub(!isset($ctx['q']) && $ctx['query_bytes']===5 && $ctx['from_local']==='2026-12-26T00:00:00-07:00' && $ctx['until_exclusive_local']==='2026-12-27T00:00:00-07:00', 'calendar trace provides normalized dates but not raw free text');
+$text_decisions = [];
+$text_filter = suzy_yvr_events_filters(['yve_day'=>'2026-12-26','yve_q'=>'installation']);
+$text_matches = suzy_yvr_events_filter($fixture,$text_filter,$dec26_now,$text_decisions);
+check_hub(count($text_matches)===4 && $text_decisions['last-minute']['reason']==='text_no_match', 'text search uses actual predicate');
+$multi = suzy_yvr_guide_search([$nye_am,$nye_pm],'film','week',$guide_now-3600,3,true);
+check_hub($multi['eligible']===2 && count($multi['picks'])===1 && count(array_filter($multi['decisions'], static fn($d)=>$d['selection']==='duplicate_title'))===1, 'trace distinguishes matching duplicate showtime from exclusions');
+
 echo "Passed $tests unified Vancouver Events tests.\n";
 
 

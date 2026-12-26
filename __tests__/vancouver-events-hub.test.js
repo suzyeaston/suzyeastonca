@@ -147,13 +147,15 @@ test("neighborhood and forecast are integrated without changing archive semantic
  assert.match(read("scripts/theme_deploy_manifest.py"), /inc\/vancouver-events-weather\.php/);
 });
 
-test("world map and dropdown list only populated neighbourhoods with Canadian copy", () => {
+test("world map and dropdown keep a selected zero-match neighbourhood with Canadian copy", () => {
  const page=read("page-vancouver-events.php"), src=read("inc/vancouver-events.php");
  assert.match(page, /Choose your neighbourhood/);
  assert.match(page, /Neighbourhood filters/);
  assert.match(src, /All neighbourhoods/);
  assert.equal((page.match(/foreach \( \$active_hoods as \$zone => \$label \)/g)||[]).length,2);
- assert.match(page, /\$hood_reset/);
+ assert.match(page, /\$hood_empty/);
+ assert.match(page, /suzy_yvr_selected_neighbourhoods/);
+ assert.doesNotMatch(page, /Showing all matching areas instead/);
  assert.match(src, /function suzy_yvr_neighbourhood_counts/);
  assert.doesNotMatch(page, /Choose your neighborhood|>Neighborhood<\/label>/);
 });
@@ -183,7 +185,7 @@ test("Pixel Suzy is a real, compact guide using a downtown portrait and server-r
   assert.match(page, /What's up\? What should we do after work today\?/);
   assert.match(page, /name="yve_mood"/);
   assert.match(page, /name="yve_when"/);
-  assert.match(page, /suzy_yvr_guide_picks/);
+  assert.match(page, /suzy_yvr_guide_search/);
   assert.ok(page.indexOf('id="suzy-guide"') < page.indexOf('id="new-years-eve"'));
   for (const id of ["new-years-eve","cinema","filters","events"]) {
     assert.match(page, new RegExp('<details id="' + id + '"[^>]*data-yve-drawer'));
@@ -191,4 +193,30 @@ test("Pixel Suzy is a real, compact guide using a downtown portrait and server-r
   assert.match(page, /\$calendar_open \? ' open'/);
   assert.match(page, /Name: Vancouver Events/);
   assert.match(read("assets/css/vancouver-events.css"), /\.yve__guide-mood input:focus-visible/);
+});
+
+test("explicit searches cannot render unrelated seasonal or cinema cards", () => {
+  const page = read("page-vancouver-events.php");
+  assert.match(page, /suzy_yvr_events_scope\( \$filters, \$_GET \)/);
+  assert.match(page, /'landing' === \$scope && \$nye \) : \?>\s*<details id="new-years-eve"/);
+  assert.match(page, /'landing' === \$scope \) : \?>\s*<details id="cinema"/);
+  assert.match(page, /'guide' !== \$scope \) : \?>\s*<details id="filters"/);
+  assert.match(page, /'calendar' !== \$scope \) : \?>\s*<section id="suzy-guide"/);
+  assert.match(page, /\$guide_result\['from'\]/);
+  assert.match(page, /\$guide_result\['until'\]/);
+  assert.doesNotMatch(page, /\$guide_choice\['when'\] = 'tomorrow'/);
+  assert.match(page, /'guide' === \$scope \? \$browse_url \. '#events'/);
+});
+test("filter trace is opt-in, escaped, request-local and persists across both forms", () => {
+  const page = read("page-vancouver-events.php"), src = read("inc/vancouver-events.php");
+  assert.match(page, /suzy_yvr_filter_debug_enabled/);
+  assert.match(page, /nocache_headers\(\)/);
+  assert.equal((page.match(/<input type="hidden" name="yve_debug" value="1">/g)||[]).length,2);
+  assert.match(page, /if \( \$debug_enabled \) \{[\s\S]*suzy_yvr_filter_trace/);
+  assert.match(page, /id="yve-filter-trace"[\s\S]*esc_html\( wp_json_encode\( \$trace,/);
+  assert.match(page, /data-yve-debug-download/);
+  assert.match(src, /unset\( \$context\['q'\] \)/);
+  assert.doesNotMatch(src, /error_log\(|file_put_contents\(|update_option\(/);
+  assert.match(src, /suzy_yvr_events_filter_reason/);
+  assert.match(src, /suzy_yvr_guide_filter_reason/);
 });

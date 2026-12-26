@@ -1075,3 +1075,17 @@
   .yve .yve__guide-intro{grid-template-columns:1fr;grid-template-areas:"portrait" "dialogue" "form"}
   .yve .yve__guide-portrait{width:min(100%,210px);justify-self:center}
 }
+
+/* Search scope and request-local QA. */
+.yve .yve__guide-results-header h2 small {display:inline-block;color:#a7f3d7;font:600 .74rem/1.35 system-ui,sans-serif;margin-left:.45rem}
+.yve .yve__search-scope,.yve .yve__scope-note {color:#d2e4ed;font:500 .78rem/1.45 system-ui,sans-serif;margin:.35rem 0 .7rem;overflow-wrap:anywhere}
+.yve .yve__search-hero {padding:clamp(.75rem,2.5vw,1.45rem)}
+.yve .yve__search-hero h1 {font-size:clamp(1.5rem,3.2vw,2.3rem);margin:0 0 .3rem}
+.yve .yve__search-hero .yve__lead {font-size:.85rem;margin:0}
+.yve .yve__diagnostics-link {color:#b7c9e0}
+.yve .yve__filter-diagnostics > p {font:500 .8rem/1.45 system-ui,sans-serif;color:#c8dce6;margin:.75rem}
+.yve .yve__diagnostics-actions {display:flex;align-items:center;gap:.65rem;flex-wrap:wrap;margin:.75rem}
+.yve .yve__diagnostics-actions button,.yve .yve__diagnostics-actions a {min-height:44px;display:inline-flex;align-items:center;padding:.4rem .65rem;border:1px solid #8ab5ce;background:#101f31;color:#cfecff;font:700 .8rem/1.3 system-ui,sans-serif;cursor:pointer}
+.yve .yve__diagnostics-actions button[hidden] {display:none}
+.yve #yve-filter-trace {font:.78rem/1.5 ui-monospace,monospace;color:#d9f9e5;background:#0b1421;border:1px solid #557d90;max-height:340px;overflow:auto;white-space:pre;margin:.75rem;padding:.75rem;max-width:calc(100% - 1.5rem)}
+.yve #yve-filter-trace:focus-visible {outline:3px solid #ffe8a6;outline-offset:2px}

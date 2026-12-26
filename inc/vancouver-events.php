@@ -439,7 +439,7 @@ function suzy_yvr_guide_choice( array $input ): array {
     return [
         'mood' => isset( suzy_yvr_guide_moods()[$mood] ) ? $mood : 'wildcard',
         'when' => isset( suzy_yvr_guide_windows()[$when] ) ? $when : 'tonight',
-        'explicit' => isset( suzy_yvr_guide_windows()[$when] ),
+        'explicit' => isset( suzy_yvr_guide_windows()[$when] ) || isset( suzy_yvr_guide_moods()[$mood] ),
     ];
 }
 
@@ -462,25 +462,34 @@ function suzy_yvr_guide_window( string $when, int $now ): array {
     return [ max( $now, $from->getTimestamp() ), $until->getTimestamp() ];
 }
 
-/** Rank actual local records; keep one title per shortlist, not one result per screening. */
-function suzy_yvr_guide_picks( array $events, string $mood, string $when, int $now, int $limit = 3 ): array {
+/** First failed rule; shared by result selection and diagnostics. */
+function suzy_yvr_guide_filter_reason( array $event, string $mood, array $wanted, int $from, int $until ): string {
+    $start = (int) ( $event['start'] ?? 0 );
+    $topics = $event['topics'] ?? [];
+    if ( $start < $from ) { return 'before_window'; }
+    if ( $start >= $until ) { return 'after_window'; }
+    $hood = $event['neighborhood'] ?? 'unknown';
+    if ( 'unknown' === $hood ) { return 'location_unknown'; }
+    if ( in_array( $hood, [ 'online', 'other' ], true ) ) { return 'not_local'; }
+    if ( preg_match( '/\b(?:sold[\s-]+out|cancelled|canceled)\b/i', ( $event['title'] ?? '' ) . ' ' . ( $event['time_note'] ?? '' ) ) ) { return 'unavailable'; }
+    if ( ! suzy_yvr_events_grassroots( $event ) ) { return 'not_grassroots'; }
+    if ( $wanted && ! array_intersect( $topics, $wanted ) ) { return 'mood_mismatch'; }
+    if ( 'weird' === $mood && in_array( 'culture:film', $topics, true )
+        && ! array_intersect( $topics, [ 'culture:experimental', 'culture:music-tech', 'culture:immersive' ] ) ) { return 'film_not_weird'; }
+    return 'match';
+}
+
+/** Rank local records and count all eligible starts, with one shortlisted pick per title. */
+function suzy_yvr_guide_search( array $events, string $mood, string $when, int $now, int $limit = 3, bool $debug = false ): array {
     $moods = suzy_yvr_guide_moods();
     $mood = isset( $moods[$mood] ) ? $mood : 'wildcard';
     $wanted = $moods[$mood][2];
     [ $from, $until ] = suzy_yvr_guide_window( $when, $now );
-    $candidates = [];
+    $candidates = $decisions = [];
     foreach ( $events as $event ) {
-        $start = (int) ( $event['start'] ?? 0 );
-        $topics = $event['topics'] ?? [];
-        if ( $start < $from || $start >= $until || ! suzy_yvr_events_grassroots( $event )
-            || in_array( $event['neighborhood'] ?? 'unknown', [ 'unknown', 'online', 'other' ], true )
-            || ( $wanted && ! array_intersect( $topics, $wanted ) ) ) { continue; }
-        // Art is a broad label shared by films. Weird is not a second cinema button.
-        if ( 'weird' === $mood && in_array( 'culture:film', $topics, true )
-            && ! array_intersect( $topics, [ 'culture:experimental', 'culture:music-tech', 'culture:immersive' ] ) ) { continue; }
-        // No corporate networking in the nerd shortlist, even if mislabeled as arts.
-        if ( 'nerd' === $mood && ! array_intersect( $topics, $wanted ) ) { continue; }
-        $candidates[] = $event;
+        $reason = suzy_yvr_guide_filter_reason( $event, $mood, $wanted, $from, $until );
+        if ( $debug ) { $decisions[$event['id']] = [ 'reason' => $reason ]; }
+        if ( 'match' === $reason ) { $candidates[] = $event; }
     }
     $rank = static fn ( $e ) => suzy_yvr_events_home_score( $e, $now )
         + ( in_array( 'culture:film', $e['topics'], true ) ? 12 : 0 )
@@ -502,7 +511,20 @@ function suzy_yvr_guide_picks( array $events, string $mood, string $when, int $n
             $picks[] = $event;
         }
     }
-    return $picks;
+    if ( $debug ) {
+        $picked_ids = array_fill_keys( array_column( $picks, 'id' ), true );
+        foreach ( $candidates as $event ) {
+            $title = strtolower( preg_replace( '/[^\p{L}\p{N}]+/u', '', $event['title'] ) );
+            $decisions[$event['id']]['score'] = $rank( $event );
+            $decisions[$event['id']]['selection'] = isset( $picked_ids[$event['id']] ) ? 'shortlisted'
+                : ( isset( $titles[$title] ) ? 'duplicate_title' : 'rank_or_diversity_limit' );
+        }
+    }
+    return [ 'picks' => $picks, 'eligible' => count( $candidates ), 'from' => $from, 'until' => $until, 'decisions' => $decisions ];
+}
+
+function suzy_yvr_guide_picks( array $events, string $mood, string $when, int $now, int $limit = 3 ): array {
+    return suzy_yvr_guide_search( $events, $mood, $when, $now, $limit )['picks'];
 }
 
 /** Filtered/index links remain directly browsable without opening the landing guide. */
@@ -512,6 +534,60 @@ function suzy_yvr_guide_calendar_open( array $filters, array $input ): bool {
         || 'all' !== ( $filters['track'] ?? 'all' ) || 'all' !== ( $filters['topic'] ?? 'all' )
         || 'all' !== ( $filters['neighborhood'] ?? 'all' ) || 'all' !== ( $filters['period'] ?? 'all' )
         || 'all' !== ( $filters['focus'] ?? 'all' );
+}
+
+/** Exclusive explicit-search scopes; stale guide params may not override calendar filters. */
+function suzy_yvr_events_scope( array $filters, array $input ): string {
+    if ( suzy_yvr_guide_calendar_open( $filters, $input ) ) { return 'calendar'; }
+    return suzy_yvr_guide_choice( $input )['explicit'] ? 'guide' : 'landing';
+}
+
+function suzy_yvr_filter_debug_enabled( array $input ): bool {
+    return '1' === ( $input['yve_debug'] ?? '' );
+}
+
+function suzy_yvr_selected_neighbourhoods( array $hoods, array $counts, string $selected ): array {
+    return array_intersect_key( $hoods, $counts + [ $selected => 0 ] );
+}
+
+function suzy_yvr_filter_local_stamp( int $timestamp ): string {
+    return wp_date( 'Y-m-d\TH:i:sP', $timestamp, suzy_vte_vancouver_timezone( $timestamp ) );
+}
+
+/** Request-local trace over public normalized records, not visitor telemetry.
+ * Counts cover all evaluated records. Bounded rows prioritize displayed/matched records.
+ */
+function suzy_yvr_filter_trace( array $events, array $decisions, array $shown, int $now, array $context, int $row_limit = 500 ): array {
+    $shown_ids = array_fill_keys( array_column( $shown, 'id' ), true );
+    $counts = $selection_counts = [];
+    $buckets = [ [], [], [] ];
+    $row_limit = max( 0, min( 500, $row_limit ) );
+    foreach ( $events as $event ) {
+        $id = $event['id'];
+        $decision = $decisions[$id] ?? [ 'reason' => 'not_evaluated' ];
+        $reason = $decision['reason'];
+        $selection = $decision['selection'] ?? ( 'match' === $reason ? ( isset( $shown_ids[$id] ) ? 'shown' : 'other_page' ) : 'excluded' );
+        $counts[$reason] = ( $counts[$reason] ?? 0 ) + 1;
+        $selection_counts[$selection] = ( $selection_counts[$selection] ?? 0 ) + 1;
+        $bucket = isset( $shown_ids[$id] ) ? 0 : ( 'match' === $reason ? 1 : 2 );
+        if ( count( $buckets[$bucket] ) >= $row_limit ) { continue; }
+        $buckets[$bucket][] = [
+            'id' => $id, 'title' => $event['title'], 'start_local' => suzy_yvr_filter_local_stamp( (int) $event['start'] ),
+            'start_epoch' => (int) $event['start'], 'neighbourhood' => $event['neighborhood'] ?? 'unknown',
+            'topics' => $event['topics'] ?? [], 'source' => $event['source'] ?? '', 'origin' => $event['origin'] ?? '',
+            'venue' => $event['location'] ?? '', 'time_note' => $event['time_note'] ?? '',
+            'reason' => $reason, 'selection' => $selection, 'score' => $decision['score'] ?? null,
+        ];
+    }
+    $rows = array_slice( array_merge( ...$buckets ), 0, $row_limit );
+    return [
+        'schema' => 'yve.filter.v1', 'evaluated_at_local' => suzy_yvr_filter_local_stamp( $now ), 'evaluated_at_epoch' => $now,
+        'timezone' => 'Vancouver local (site timezone rules)', 'context' => $context,
+        'evaluated' => count( $events ), 'matched' => $counts['match'] ?? 0, 'displayed' => count( $shown ),
+        'reason_counts' => $counts, 'selection_counts' => $selection_counts,
+        'displayed_ids' => array_column( $shown, 'id' ), 'rows_included' => count( $rows ),
+        'rows_omitted' => count( $events ) - count( $rows ), 'rows' => $rows,
+    ];
 }
 
 /** A chosen day is a single planning sheet, without hiding late-night events behind small pages. */
@@ -642,35 +718,57 @@ function suzy_yvr_events_filters( array $input ): array {
     return compact( 'view', 'track', 'topic', 'neighborhood', 'period', 'year', 'month', 'q', 'page', 'focus', 'day' );
 }
 
-/** Common filters work identically on upcoming and historical listings. */
-function suzy_yvr_events_filter( array $events, array $filters, ?int $now = null ): array {
+/** First failing calendar rule. Date filtering takes precedence in diagnostics. */
+function suzy_yvr_events_filter_reason( array $event, array $filters, int $now ): string {
+    if ( 'archive' === $filters['view'] ) {
+        [ $year, $month ] = explode( '-', wp_date( 'Y-n', $event['start'], suzy_vte_vancouver_timezone( $event['start'] ) ) );
+        if ( '' !== $filters['year'] && $year !== $filters['year'] ) { return 'year_mismatch'; }
+        if ( 'all' !== $filters['month'] && $month !== $filters['month'] ) { return 'month_mismatch'; }
+    } elseif ( '' !== ( $filters['day'] ?? '' ) ) {
+        if ( $filters['day'] !== wp_date( 'Y-m-d', $event['start'], suzy_vte_vancouver_timezone( $event['start'] ) ) ) { return 'day_mismatch'; }
+    } elseif ( 'all' !== $filters['period'] && $event['start'] > $now + (int) $filters['period'] * DAY_IN_SECONDS ) {
+        return 'after_period';
+    }
+    if ( 'grassroots' === ( $filters['focus'] ?? 'all' ) && ! suzy_yvr_events_grassroots( $event ) ) { return 'not_grassroots'; }
+    if ( 'all' !== $filters['track'] && ! in_array( $filters['track'], $event['tracks'], true ) ) { return 'scene_mismatch'; }
+    if ( 'all' !== $filters['topic'] && ! in_array( $filters['topic'], $event['topics'], true ) ) { return 'topic_mismatch'; }
+    $hood = $event['neighborhood'] ?? suzy_yvr_neighborhood( (string) ( $event['location'] ?? '' ) );
+    if ( 'all' !== ( $filters['neighborhood'] ?? 'all' ) && $hood !== $filters['neighborhood'] ) { return 'neighbourhood_mismatch'; }
+    if ( '' !== $filters['q'] ) {
+        $haystack = implode( ' ', array_merge( [ $event['title'], $event['location'], $event['source'], suzy_yvr_neighborhoods()[ $hood ] ?? '' ], array_map( static fn ( $t ) => suzy_yvr_events_topics()[ $t ] ?? $t, $event['topics'] ) ) );
+        if ( false === stripos( $haystack, $filters['q'] ) ) { return 'text_no_match'; }
+    }
+    return 'match';
+}
+
+function suzy_yvr_events_filter( array $events, array $filters, ?int $now = null, ?array &$decisions = null ): array {
     $now = $now ?? time();
-    return array_values( array_filter( $events, static function ( $event ) use ( $filters, $now ) {
-        if ( 'grassroots' === ( $filters['focus'] ?? 'all' ) && ! suzy_yvr_events_grassroots( $event ) ) { return false; }
-        if ( 'all' !== $filters['track'] && ! in_array( $filters['track'], $event['tracks'], true ) ) {
-            return false;
-        }
-        if ( 'all' !== $filters['topic'] && ! in_array( $filters['topic'], $event['topics'], true ) ) {
-            return false;
-        }
-        $hood = $event['neighborhood'] ?? suzy_yvr_neighborhood( (string) ( $event['location'] ?? '' ) );
-        if ( 'all' !== ( $filters['neighborhood'] ?? 'all' ) && $hood !== $filters['neighborhood'] ) { return false; }
-        if ( '' !== $filters['q'] ) {
-            $haystack = implode( ' ', array_merge( [ $event['title'], $event['location'], $event['source'], suzy_yvr_neighborhoods()[ $hood ] ?? '' ], array_map( static fn ( $t ) => suzy_yvr_events_topics()[ $t ] ?? $t, $event['topics'] ) ) );
-            if ( false === stripos( $haystack, $filters['q'] ) ) { return false; }
-        }
-        if ( 'archive' === $filters['view'] ) {
-            $date = wp_date( 'Y-n', $event['start'], suzy_vte_vancouver_timezone( $event['start'] ) );
-            [ $year, $month ] = explode( '-', $date );
-            return ( '' === $filters['year'] || $year === $filters['year'] )
-                && ( 'all' === $filters['month'] || $month === $filters['month'] );
-        }
-        if ( '' !== ( $filters['day'] ?? '' ) ) {
-            return $filters['day'] === wp_date( 'Y-m-d', $event['start'], suzy_vte_vancouver_timezone( $event['start'] ) );
-        }
-        return 'all' === $filters['period']
-            || $event['start'] <= $now + (int) $filters['period'] * DAY_IN_SECONDS;
-    } ) );
+    $matches = [];
+    foreach ( $events as $event ) {
+        $reason = suzy_yvr_events_filter_reason( $event, $filters, $now );
+        if ( null !== $decisions ) { $decisions[$event['id']] = [ 'reason' => $reason ]; }
+        if ( 'match' === $reason ) { $matches[] = $event; }
+    }
+    return $matches;
+}
+
+/** Normalized public search state; deliberately exclude the actual free-text query. */
+function suzy_yvr_calendar_trace_context( array $filters, int $now, int $page, int $pages ): array {
+    $context = $filters;
+    $context['query_bytes'] = strlen( $context['q'] );
+    unset( $context['q'] );
+    $context['actual_page'] = $page;
+    $context['pages'] = $pages;
+    $context['mode'] = 'calendar';
+    if ( 'upcoming' === $filters['view'] && '' !== $filters['day'] ) {
+        $from = new DateTimeImmutable( $filters['day'] . ' 00:00:00', suzy_vte_vancouver_timezone( $now ) );
+        $context['from_local'] = suzy_yvr_filter_local_stamp( $from->getTimestamp() );
+        $context['until_exclusive_local'] = suzy_yvr_filter_local_stamp( $from->modify( '+1 day' )->getTimestamp() );
+        $context['period_overridden_by_day'] = true;
+    } elseif ( 'upcoming' === $filters['view'] && 'all' !== $filters['period'] ) {
+        $context['until_inclusive_local'] = suzy_yvr_filter_local_stamp( $now + (int) $filters['period'] * DAY_IN_SECONDS );
+    }
+    return $context;
 }
 
 /** Populate only neighbourhoods with matching listings, independent of the selected zone. */
