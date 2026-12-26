@@ -81,38 +81,44 @@ if ( 'archive' === $filters['view'] ) {
 
     <?php if ( 'upcoming' === $filters['view'] ) : ?>
         <section id="suzy-guide" class="yve__guide" aria-labelledby="yve-guide-title">
-            <header class="yve__guide-intro">
+            <div class="yve__guide-intro">
                 <figure class="yve__guide-portrait">
-                    <img src="<?php echo esc_url( get_template_directory_uri() . '/assets/brand/events-suzy-granville.webp?v=3' ); ?>" width="627" height="627" decoding="async" alt="Pixel-art Suzy with lavender and blue hair and her bass on rainy Granville Street, looking south toward Smithe Street with the blue Orpheum sign and the red Vogue sign beyond the intersection.">
+                    <div class="yve__guide-portrait-label"><span class="pixel-font">PLAYER 1</span><span>SUZY</span></div>
+                    <img src="<?php echo esc_url( get_template_directory_uri() . '/assets/brand/suzy-granville-portrait.webp?v=1' ); ?>"
+                        width="704" height="704" decoding="async" alt="Pixel-art Suzy with lavender and blue hair, clear glasses, white headphones and her bass on rainy Granville Street, looking south toward Smithe Street with the Orpheum and Vogue signs on different blocks.">
+                    <figcaption class="yve__guide-portrait-caption">
+                        <span>Granville &amp; Smithe</span>
+                    </figcaption>
                 </figure>
-                <div class="yve__guide-dialogue">
-                    <h1 id="yve-guide-title" class="pixel-font">Vancouver Events</h1>
-                    <p class="yve__guide-speaker">SUZY // PLAYER 1</p>
-                    <p class="yve__guide-greeting">What's up? What should we do after work today lol?</p>
-                    <p class="yve__guide-response"><?php echo esc_html( $guide_moods[$guide_choice['mood']][1] ); ?> Pick a vibe and a time.</p>
+                <div class="yve__guide-console">
+                    <header class="yve__guide-dialogue">
+                        <h1 id="yve-guide-title" class="pixel-font">Vancouver Events</h1>
+                        <p class="yve__guide-greeting">What's up? What should we do after work today?</p>
+                        <p class="yve__guide-response"><?php echo esc_html( $guide_moods[$guide_choice['mood']][1] ); ?> Pick a vibe and a time.</p>
+                    </header>
+                    <form class="yve__guide-form" action="<?php echo esc_url( $base . '#suzy-guide' ); ?>" method="get">
+                        <fieldset class="yve__guide-moods">
+                            <legend>What's the mood?</legend>
+                            <?php foreach ( $guide_moods as $key => $mood ) : ?>
+                                <label class="yve__guide-mood">
+                                    <input type="radio" name="yve_mood" value="<?php echo esc_attr( $key ); ?>"<?php echo $guide_choice['mood'] === $key ? ' checked' : ''; ?>>
+                                    <span><?php echo esc_html( $mood[0] ); ?></span>
+                                </label>
+                            <?php endforeach; ?>
+                        </fieldset>
+                        <div class="yve__guide-actions">
+                            <div class="yve__field"><label for="yve-guide-when">When?</label><select name="yve_when" id="yve-guide-when">
+                                <?php foreach ( $guide_windows as $key => $label ) : ?>
+                                    <option value="<?php echo esc_attr( $key ); ?>"<?php echo $guide_choice['when'] === $key ? ' selected' : ''; ?>><?php echo esc_html( $label ); ?></option>
+                                <?php endforeach; ?>
+                            </select></div>
+                            <button type="submit" class="yve__guide-go">Find my side quests →</button>
+                        </div>
+                    </form>
                 </div>
-            </header>
-            <form class="yve__guide-form" action="<?php echo esc_url( $base . '#suzy-guide' ); ?>" method="get">
-                <fieldset class="yve__guide-moods">
-                    <legend>What's the mood?</legend>
-                    <?php foreach ( $guide_moods as $key => $mood ) : ?>
-                        <label class="yve__guide-mood">
-                            <input type="radio" name="yve_mood" value="<?php echo esc_attr( $key ); ?>"<?php echo $guide_choice['mood'] === $key ? ' checked' : ''; ?>>
-                            <span><?php echo esc_html( $mood[0] ); ?></span>
-                        </label>
-                    <?php endforeach; ?>
-                </fieldset>
-                <div class="yve__guide-actions">
-                    <div class="yve__field"><label for="yve-guide-when">When?</label><select name="yve_when" id="yve-guide-when">
-                        <?php foreach ( $guide_windows as $key => $label ) : ?>
-                            <option value="<?php echo esc_attr( $key ); ?>"<?php echo $guide_choice['when'] === $key ? ' selected' : ''; ?>><?php echo esc_html( $label ); ?></option>
-                        <?php endforeach; ?>
-                    </select></div>
-                    <button type="submit" class="yve__guide-go">Find my side quests →</button>
-                </div>
-            </form>
+            </div>
             <div class="yve__guide-results" aria-labelledby="yve-guide-results-title">
-                <div class="yve__guide-results-header"><h2 id="yve-guide-results-title">Here's what we've got.</h2><span><?php echo esc_html( $guide_windows[$guide_choice['when']] ); ?> · Vancouver time</span></div>
+                <div class="yve__guide-results-header"><h2 id="yve-guide-results-title">Side quests</h2><span><?php echo esc_html( $guide_windows[$guide_choice['when']] ); ?> · Vancouver time</span></div>
                 <?php if ( ! $guide_picks ) : ?>
                     <p class="yve__guide-empty">Nothing promising captured for this combo. Try a different vibe or time — empty listings don't mean the city is dead.</p>
                     <a class="yve__guide-alternative" rel="nofollow" href="<?php echo esc_url( add_query_arg( [ 'yve_when' => 'week', 'yve_mood' => $guide_choice['mood'] ], $base ) . '#suzy-guide' ); ?>">Look at the next 7 days →</a>
