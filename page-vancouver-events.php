@@ -47,6 +47,8 @@ if ( 'archive' === $filters['view'] ) {
     $base_args['yve_month'] = $filters['month'];
 } else {
     $base_args['yve_period'] = $filters['period'];
+    $base_args['yve_focus'] = $filters['focus'];
+    $base_args['yve_day'] = $filters['day'];
 }
 $link_for_page = static function ( int $number ) use ( $base_args, $base ): string {
     return add_query_arg( array_merge( $base_args, [ 'yve_page' => $number ] ), $base ) . '#events';
@@ -78,6 +80,12 @@ if ( 'archive' === $filters['view'] ) {
         <a rel="nofollow" href="<?php echo esc_url( add_query_arg( [ 'yve_view' => 'archive', 'yve_track' => $filters['track'], 'yve_topic' => $filters['topic'], 'yve_hood' => $filters['neighborhood'], 'yve_q' => $filters['q'] ], $base ) . '#events' ); ?>"<?php echo 'archive' === $filters['view'] ? ' aria-current="page"' : ''; ?>>Historical archive</a>
     </nav>
 
+    <nav class="yve__jump" aria-label="Jump to a section">
+        <a href="#events">Calendar ↓</a><a href="#filters">Filters ↓</a><a href="#yve-lineup">♡ My lineup</a>
+        <?php if ( 'upcoming' === $filters['view'] ) : ?><a href="#cinema">Now playing ↓</a><?php endif; ?>
+        <?php if ( $nye ) : ?><a href="#new-years-eve">NYE 2026 ↓</a><?php endif; ?>
+    </nav>
+
     <?php if ( $nye ) : ?>
         <section class="yve__nye" id="new-years-eve" aria-labelledby="yve-nye-title">
             <header class="yve__nye-header">
@@ -97,8 +105,11 @@ if ( 'archive' === $filters['view'] ) {
             <?php if ( empty( $nye['cards'] ) ) : ?>
                 <p class="yve__nye-note">No matching upcoming picks captured. Check the organizer calendars below.</p>
             <?php else : ?>
+                <?php foreach ( [ array_slice( $nye['cards'], 0, 6 ), array_slice( $nye['cards'], 6 ) ] as $extra => $picks ) :
+                    if ( ! $picks ) { continue; }
+                    if ( $extra ) : ?><details class="yve__nye-more"><summary>Explore <?php echo count( $picks ); ?> more NYE picks</summary><?php endif; ?>
                 <div class="yve__nye-grid">
-                    <?php foreach ( $nye['cards'] as $pick ) : ?>
+                    <?php foreach ( $picks as $pick ) : ?>
                         <article class="yve__nye-card">
                             <p class="yve__nye-scene"><?php echo esc_html( $pick['scene'] ); ?></p>
                             <h3><?php echo esc_html( $pick['venue'] ); ?></h3>
@@ -117,7 +128,9 @@ if ( 'archive' === $filters['view'] ) {
                         </article>
                     <?php endforeach; ?>
                 </div>
+                <?php if ( $extra ) : ?></details><?php endif; endforeach; ?>
             <?php endif; ?>
+            <a class="yve__browse-day" rel="nofollow" href="<?php echo esc_url( add_query_arg( [ 'yve_day' => '2026-12-31' ], $base ) . '#events' ); ?>">Browse all Dec 31 listings ↓</a>
             <p class="yve__nye-note">Hacker watchlist: no confirmed Dec 31 build night captured. Check <a href="https://www.dctrl.wtf/" target="_blank" rel="noopener noreferrer">DCTRL</a> and <a href="https://vanhack.ca/events-calendar" target="_blank" rel="noopener noreferrer">Vancouver Hack Space</a> for holiday changes.</p>
             <p class="yve__nye-note">Organizer and artist listings checked Dec 25. Prices are published prices, not guaranteed inventory. All times Vancouver local. Check tickets, doors and availability before heading out.</p>
         </section>
@@ -127,36 +140,51 @@ if ( 'archive' === $filters['view'] ) {
         <section class="yve__marquee" id="cinema" aria-labelledby="yve-cinema-title">
             <header class="yve__marquee-header">
                 <h2 id="yve-cinema-title" class="pixel-font">NOW PLAYING</h2>
-                <p>Keep independent cinema alive.</p>
+                <p>Support independent cinema · Next 7 days</p>
             </header>
             <div class="yve__marquee-grid">
             <?php foreach ( [
-                'Rio Theatre' => [ 'slug' => 'rio', 'url' => 'https://riotheatre.ca/calendar/', 'host' => 'riotheatretickets.ca', 'neighbourhood' => 'East Van · Broadway & Commercial' ],
+                'Rio Theatre' => [ 'slug' => 'rio', 'url' => 'https://riotheatre.ca/calendar/', 'host' => 'riotheatretickets.ca', 'neighbourhood' => 'Broadway & Commercial' ],
                 'The Park Theatre' => [ 'slug' => 'park', 'url' => 'https://www.theparktheatre.ca/', 'host' => 'tickets.theparktheatre.ca', 'neighbourhood' => 'Cambie Village' ],
             ] as $theatre => $info ) :
-                $screenings = array_values( array_filter( $events_all, static function ( $event ) use ( $info, $weather_now ) {
-                    return $event['start'] >= $weather_now && $event['start'] < $weather_now + 7 * 86400
-                        && strtolower( (string) wp_parse_url( $event['url'], PHP_URL_HOST ) ) === $info['host'];
-                } ) );
-                usort( $screenings, static fn( $a, $b ) => $a['start'] <=> $b['start'] );
+                $programme = suzy_yvr_cinema_programme( $events_all, $info['host'], $weather_now );
             ?>
                 <article class="yve__cinema yve__cinema--<?php echo esc_attr( $info['slug'] ); ?>">
-                    <h3><?php echo esc_html( $theatre ); ?></h3>
-                    <p class="yve__cinema-location"><?php echo esc_html( $info['neighbourhood'] ); ?></p>
-                    <?php if ( empty( $screenings ) ) : ?>
+                    <header class="yve__cinema-sign"><h3><?php echo esc_html( $theatre ); ?></h3><p class="yve__cinema-location"><?php echo esc_html( $info['neighbourhood'] ); ?></p></header>
+                    <?php if ( empty( $programme ) ) : ?>
                         <p class="yve__cinema-empty">No showtimes captured. Check the theatre's schedule.</p>
                     <?php else : ?>
+                        <?php foreach ( [ array_slice( $programme, 0, 5 ), array_slice( $programme, 5 ) ] as $extra => $shows ) :
+                            if ( ! $shows ) { continue; }
+                            if ( $extra ) : ?><details class="yve__cinema-more"><summary>More shows (<?php echo count( $shows ); ?>)</summary><?php endif; ?>
                         <ul class="yve__cinema-list">
-                        <?php foreach ( array_slice( $screenings, 0, 8 ) as $screening ) : ?>
-                            <li><time datetime="<?php echo esc_attr( gmdate( 'c', $screening['start'] ) ); ?>"><?php echo esc_html( wp_date( 'D, M j · g:i a', $screening['start'], suzy_vte_vancouver_timezone( $screening['start'] ) ) ); ?></time><a href="<?php echo esc_url( $screening['url'] ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( $screening['title'] ); ?></a></li>
+                        <?php foreach ( $shows as $show ) : ?>
+                            <li>
+                                <h4><?php echo esc_html( $show['title'] ); ?></h4>
+                                <?php foreach ( $show['days'] as $day => $screenings ) : ?>
+                                    <div class="yve__cinema-day">
+                                        <span class="yve__cinema-date"><?php echo esc_html( wp_date( 'D M j', $screenings[0]['start'], suzy_vte_vancouver_timezone( $screenings[0]['start'] ) ) ); ?></span>
+                                        <div class="yve__showtimes">
+                                        <?php foreach ( $screenings as $screening ) :
+                                            $tz = suzy_vte_vancouver_timezone( $screening['start'] );
+                                            $sold_out = preg_match( '/\bsold[\s-]+out\b/i', $screening['title'] . ' ' . ( $screening['time_note'] ?? '' ) );
+                                            $label = wp_date( 'g:i a', $screening['start'], $tz );
+                                            ?>
+                                            <a href="<?php echo esc_url( $screening['url'] ); ?>" target="_blank" rel="noopener noreferrer" aria-label="<?php echo esc_attr( $show['title'] . ' — ' . wp_date( 'D M j, g:i a', $screening['start'], $tz ) . ( $sold_out ? ' — listed as sold out' : ' — box office' ) ); ?>"><time datetime="<?php echo esc_attr( gmdate( 'c', $screening['start'] ) ); ?>"><?php echo esc_html( $label ); ?></time><?php if ( $sold_out ) : ?> <span>Sold out</span><?php endif; ?></a>
+                                        <?php endforeach; ?>
+                                        </div>
+                                    </div>
+                                <?php endforeach; ?>
+                            </li>
                         <?php endforeach; ?>
                         </ul>
+                        <?php if ( $extra ) : ?></details><?php endif; endforeach; ?>
                     <?php endif; ?>
                     <a class="yve__cinema-schedule" href="<?php echo esc_url( $info['url'] ); ?>" target="_blank" rel="noopener noreferrer">Full schedule &amp; tickets ↗</a>
                 </article>
             <?php endforeach; ?>
             </div>
-            <p class="yve__marquee-note">Next 7 days of captured box-office listings. Dates and times can change.</p>
+            <p class="yve__marquee-note">Captured box-office listings · Verify showtimes and availability with the theatres.</p>
         </section>
     <?php endif; ?>
 
@@ -214,12 +242,12 @@ if ( 'archive' === $filters['view'] ) {
         <p id="yve-lineup-message" class="yve__lineup-message" role="status" aria-live="polite"></p>
     </section>
 
-    <section class="yve__filter-panel" aria-labelledby="yve-filter-heading">
+    <section id="filters" class="yve__filter-panel" aria-labelledby="yve-filter-heading">
         <div class="yve__filter-heading">
             <h2 id="yve-filter-heading" class="pixel-font">TUNE THE DIAL</h2>
-            <p>Scene / topic / neighbourhood / time / search</p>
+            <p>Scene / topic / neighbourhood / date / search</p>
         </div>
-        <form action="<?php echo esc_url( $base ); ?>" class="yve__filters" method="get">
+        <form action="<?php echo esc_url( $base . '#events' ); ?>" class="yve__filters" method="get">
             <input type="hidden" name="yve_view" value="<?php echo esc_attr( $filters['view'] ); ?>">
             <div class="yve__field">
                 <label for="yve-track">Scene</label>
@@ -259,6 +287,17 @@ if ( 'archive' === $filters['view'] ) {
                     </select>
                 </div>
             <?php else : ?>
+                <div class="yve__field">
+                    <label for="yve-focus">Discovery</label>
+                    <select id="yve-focus" name="yve_focus">
+                        <option value="all"<?php echo 'all' === $filters['focus'] ? ' selected' : ''; ?>>All listings</option>
+                        <option value="grassroots"<?php echo 'grassroots' === $filters['focus'] ? ' selected' : ''; ?>>Grassroots picks</option>
+                    </select>
+                </div>
+                <div class="yve__field">
+                    <label for="yve-day">Specific date (overrides window)</label>
+                    <input id="yve-day" type="date" name="yve_day" value="<?php echo esc_attr( $filters['day'] ); ?>">
+                </div>
                 <div class="yve__field yve__field--small">
                     <label for="yve-period">When</label>
                     <select id="yve-period" name="yve_period">
@@ -285,6 +324,17 @@ if ( 'archive' === $filters['view'] ) {
             <h2 id="yve-events-title"><?php echo 'archive' === $filters['view'] ? 'Previously listed events' : 'Upcoming across Vancouver'; ?></h2>
             <p class="yve__results-count" role="status"><?php echo (int) $total; ?> matching <?php echo 1 === $total ? 'listing' : 'listings'; ?> from <?php echo (int) count( $events_all ); ?> known <?php echo 'archive' === $filters['view'] ? 'past' : 'upcoming'; ?> events.<?php if ( $total > $per_page ) : ?> Showing <?php echo (int) ( ( $page - 1 ) * $per_page + 1 ); ?>–<?php echo (int) min( $total, $page * $per_page ); ?>.<?php endif; ?></p>
         </header>
+        <?php if ( 'upcoming' === $filters['view'] ) : ?>
+            <nav class="yve__discovery" aria-label="Discovery filters">
+                <?php foreach ( [ 'all' => 'All listings', 'grassroots' => 'Grassroots picks' ] as $focus => $label ) : ?>
+                    <a rel="nofollow" href="<?php echo esc_url( add_query_arg( array_merge( $base_args, [ 'yve_focus' => $focus ] ), $base ) . '#events' ); ?>"<?php echo $filters['focus'] === $focus ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $label ); ?></a>
+                <?php endforeach; ?>
+                <a href="#filters">Change date / filters ↑</a>
+                <?php if ( $filters['day'] ) : ?><a rel="nofollow" href="<?php echo esc_url( add_query_arg( array_merge( $base_args, [ 'yve_day' => '', 'yve_period' => 'all' ] ), $base ) . '#events' ); ?>">Clear selected date ×</a><?php endif; ?>
+            </nav>
+            <?php if ( 'grassroots' === $filters['focus'] ) : ?><p class="yve__discovery-note">A selective mix of practical tech, DIY music, cinema, comedy and creative community events. Switch to All listings for the complete index.</p><?php endif; ?>
+            <?php if ( $filters['day'] ) : ?><p class="yve__discovery-note">Selected date: <?php echo esc_html( $filters['day'] ); ?> (Vancouver local)</p><?php endif; ?>
+        <?php endif; ?>
         <?php if ( 'archive' === $filters['view'] ) : ?>
             <p class="yve__caveat">This archive counts captured listings, not everything that happened in Vancouver. A missing month means incomplete coverage, <strong>not zero events</strong>.</p>
             <?php if ( $total > 0 ) : ?>
@@ -305,17 +355,19 @@ if ( 'archive' === $filters['view'] ) {
         <?php if ( empty( $events_shown ) ) : ?>
             <p class="yve__empty">No captured listings match these filters. Try a different topic or time window. That doesn't necessarily mean there are no events in town.</p>
         <?php else : ?>
+            <?php foreach ( suzy_yvr_events_group_days( $events_shown ) as $day => $day_events ) : ?>
+            <section class="yve__day-group" aria-labelledby="yve-day-<?php echo esc_attr( $day ); ?>">
+                <h3 id="yve-day-<?php echo esc_attr( $day ); ?>" class="yve__day-heading"><?php echo esc_html( wp_date( 'l, M j, Y', $day_events[0]['start'], suzy_vte_vancouver_timezone( $day_events[0]['start'] ) ) ); ?></h3>
             <ol class="yve__event-list">
-                <?php foreach ( $events_shown as $event ) :
+                <?php foreach ( $day_events as $event ) :
                     $start = (int) $event['start'];
                     $timezone = suzy_vte_vancouver_timezone( $start );
                     $end = (int) $event['end'];
                     $crosses_days = $end > $start && wp_date( 'Y-m-d', $end - 1, suzy_vte_vancouver_timezone( $end - 1 ) ) !== wp_date( 'Y-m-d', $start, $timezone );
                     ?>
                     <li class="yve__event<?php echo in_array( 'hacker:all', $event['topics'], true ) ? ' yve__event--hacker' : ''; ?><?php echo in_array( 'tech', $event['tracks'], true ) ? ' yve__event--tech' : ' yve__event--culture'; ?><?php foreach ( [ 'punk', 'metal', 'indie' ] as $genre ) { if ( in_array( 'culture:' . $genre, $event['topics'], true ) ) { echo ' yve__event--' . esc_attr( $genre ); } } ?>">
-                        <div class="yve__event-cabinet" aria-hidden="true"><span><?php echo in_array( 'hacker:all', $event['topics'], true ) ? '⌘ HACKER' : '◆ ' . esc_html( strtoupper( implode( ' + ', $event['tracks'] ) ) ); ?></span><span><?php echo esc_html( wp_date( 'M / d', $start, $timezone ) ); ?></span></div>
                         <div class="yve__event-top">
-                            <time datetime="<?php echo esc_attr( wp_date( 'c', $start, $timezone ) ); ?>"><?php echo esc_html( wp_date( 'D, M j · g:i a', $start, $timezone ) ); ?> <?php echo $start >= 1772964000 ? 'PCT' : esc_html( wp_date( 'T', $start, $timezone ) ); ?></time>
+                            <time datetime="<?php echo esc_attr( wp_date( 'c', $start, $timezone ) ); ?>"><?php echo esc_html( wp_date( 'g:i a', $start, $timezone ) ); ?> <?php echo $start >= 1772964000 ? 'PCT' : esc_html( wp_date( 'T', $start, $timezone ) ); ?></time>
                             <div class="yve__tags">
                                 <?php foreach ( $event['tracks'] as $track ) : ?>
                                     <span class="yve__tag yve__tag--<?php echo esc_attr( $track ); ?>"><?php echo 'tech' === $track ? 'Tech' : 'Music & Culture'; ?></span>
@@ -332,7 +384,7 @@ if ( 'archive' === $filters['view'] ) {
                                 'timeNote' => $event['time_note'],
                             ] ) ); ?>" aria-pressed="false">♡ Save event</button>
                         </div>
-                        <h3><a href="<?php echo esc_url( $event['url'] ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( $event['title'] ); ?></a></h3>
+                        <h4 class="yve__event-title"><a href="<?php echo esc_url( $event['url'] ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( $event['title'] ); ?></a></h4>
                         <?php if ( $crosses_days ) : ?>
                             <p class="yve__multi-day">Through <?php echo esc_html( wp_date( 'M j, Y', $end - 1, suzy_vte_vancouver_timezone( $end - 1 ) ) ); ?></p>
                         <?php endif; ?>
@@ -341,7 +393,7 @@ if ( 'archive' === $filters['view'] ) {
                         <p class="yve__event-meta"><?php echo esc_html( $event['location'] ?: 'Location details with organizer' ); ?> <span aria-hidden="true">·</span> <?php echo esc_html( $event['source'] ); ?></p>
                         <div class="yve__topic-tags">
                             <?php foreach ( $event['topics'] as $topic ) : ?>
-                                <span><?php echo esc_html( $topics[ $topic ] ?? $topic ); ?></span>
+                                <span><?php echo esc_html( preg_replace( '/^(?:Culture|Tech|Hacker(?: culture)?)\s*·\s*/u', '', $topics[ $topic ] ?? $topic ) ); ?></span>
                             <?php endforeach; ?>
                         </div>
                         <?php if ( ! empty( $event['time_note'] ) ) : ?><p class="yve__time-note"><?php echo esc_html( $event['time_note'] ); ?></p><?php endif; ?>
@@ -349,6 +401,8 @@ if ( 'archive' === $filters['view'] ) {
                     </li>
                 <?php endforeach; ?>
             </ol>
+            </section>
+            <?php endforeach; ?>
         <?php endif; ?>
         <?php if ( $pages > 1 ) : ?>
             <nav class="yve__pagination" aria-label="Event results pages">
