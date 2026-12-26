@@ -378,6 +378,16 @@ check_hub(count(suzy_yvr_events_filter($focus_fixture,suzy_yvr_events_filters([]
 check_hub(!suzy_yvr_events_grassroots(array_merge($punk,['time_note'=>'Sold out'])),'explicitly sold-out events not surfaced in grassroots discovery');
 check_hub(suzy_yvr_events_grassroots(array_merge($generic,['topics'=>['tech:ai'],'source'=>'BC + AI Events'])),'known local community provenance can qualify a relevant event');
 
+
+$vibe = suzy_yvr_events_normalize(['title'=>'Saturday Morning Vibe & Build 🌊 (Golden Horn)','start'=>fixture_time('2026-12-26 10:00'),'url'=>'https://www.meetup.com/vancouver-vibe-coders/events/317726562/?source=search','source'=>'Meetup Search'],'tech');
+check_hub($vibe['neighborhood']==='cambie-village' && $vibe['end']===fixture_time('2026-12-26 12:00') && $vibe['origin']==='verified','organizer confirms Golden Horn cafe and event time');
+check_hub(in_array('tech:ai',$vibe['topics'],true) && suzy_yvr_events_grassroots($vibe),'known creative AI builders included in grassroots');
+$asi = suzy_yvr_events_normalize(['title'=>'ASI Existential Threat Discussion','start'=>fixture_time('2026-12-26 17:00'),'url'=>'https://www.meetup.com/vancouver-discussing-ai-safety-and-existential-risk/events/317729461/','source'=>'Meetup Search'],'tech');
+check_hub($asi['neighborhood']==='other' && $asi['topics']===['tech:ai'] && $asi['end']===fixture_time('2026-12-26 19:00'),'ASI discussion correctly labelled Burnaby and AI, not security');
+$yg = suzy_yvr_events_normalize(['title'=>'YG BUILD CLUB','start'=>fixture_time('2026-12-26 10:00'),'url'=>'https://luma.com/m95jkxsu','location'=>'Young Guns Studio, Vancouver','source'=>'Personal'],'tech');
+check_hub($yg['tracks']===['culture'] && suzy_yvr_events_grassroots($yg),'cross-disciplinary creative build club remains discoverable without falsely labelling it software engineering');
+$vibe_other = suzy_yvr_events_normalize(['title'=>'Saturday Morning Vibe & Build','start'=>fixture_time('2027-01-02 10:00'),'url'=>'https://www.meetup.com/vancouver-vibe-coders/events/317726562/','source'=>'Meetup Search'],'tech');
+check_hub($vibe_other['neighborhood']==='unknown' && $vibe_other['origin']==='feed','dated event correction cannot invent later recurring information');
 echo "Passed $tests unified Vancouver Events tests.\n";
 
 
