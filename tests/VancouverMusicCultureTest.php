@@ -314,7 +314,7 @@ check_vmc(count($park)===2 && $park[0]['start']===suzy_vmc_at('2026-12-29 14:30'
 check_vmc(suzy_vmc_cinema_ticket_url('https://evil.example/events/45992-dune','tickets.theparktheatre.ca')==='','cinema rejects foreign ticket hosts');
 check_vmc(count(array_filter($seeds,static fn($e)=>$e['title']==='The Laugh Gallery with Graham Clark' && $e['category']==='comedy'))===1,'dated Graham Clark seed present');
 $nye_seed = array_values(array_filter(suzy_vmc_dedupe($seeds),static fn($e)=>wp_date('Y-m-d',$e['start'],suzy_vmc_tz($e['start']))==='2026-12-31'));
-check_vmc(count($nye_seed)>=26,'NYE date has twenty-six or more independently dated culture listings');
+check_vmc(count($nye_seed)>=50,'NYE date has at least fifty independently dated culture listings');
 $nye_park = array_values(array_filter($nye_seed,static fn($e)=>str_starts_with($e['url'],'https://tickets.theparktheatre.ca/events/')));
 check_vmc(count($nye_park)===2 && $nye_park[0]['id']!==$nye_park[1]['id'],'both dated 70mm NYE screenings retain distinct occurrence IDs');
 $nye_vantek = array_values(array_filter($nye_seed,static fn($e)=>$e['title']==='VANTEK: Countdown 2027'));
@@ -333,6 +333,22 @@ foreach ( ['NEW YEARS EVE AT THE COBALT'=>'punk','NEW YEARS EVE BASH: Punk at St
     check_vmc(count(array_filter($nye_seed,static fn($e)=>$e['title']===$title && $e['category']===$category))===1,'grassroots NYE occurrence: '.$title);
 }
 check_vmc(count(array_filter($seeds,static fn($e)=>$e['title']==='No AI Community Showcase' && $e['category']==='music'))===1,'community music listings are not confused with AI meetups');
+
+foreach ( ['New Years Eve at Green Auto'=>'indie','DRUM N BASS NYE 2027'=>'electronic','19:69 NYE'=>'electronic','The Tim Sars Band – NYE'=>'jazz','NYE Comedy Classic – Charlie Demers, Kelsey Hamilton & Ryan Williams'=>'comedy','Platform9 x No Point Music: Into 2027'=>'electronic'] as $title=>$category ) {
+    check_vmc(count(array_filter($nye_seed,static fn($e)=>$e['title']===$title && $e['category']===$category))===1,'audited underground and local event: '.$title);
+}
+$clubhouse = array_values(array_filter($nye_seed,static fn($e)=>$e['title']==='19:69 NYE'))[0];
+check_vmc($clubhouse['end']===suzy_vmc_at('2027-01-01 08:00') && str_contains($clubhouse['location'],'private location'),'private venue is not guessed and overnight ending retained');
+$tic = array_values(array_filter($nye_seed,static fn($e)=>$e['title']==='NYE at TIC'));
+check_vmc(count($tic)===3 && count(array_unique(array_column($tic,'id')))===3,'three improv performances stay separate');
+$soldout = array_values(array_filter($nye_seed,static fn($e)=>$e['title']==='Midnight Cocktail NYE with Dane B2B DJ D.Dee'));
+check_vmc(count($soldout)===1 && str_contains($soldout[0]['time_note'],'Sold out'),'sold-out label preserved');
+$guilt = array_values(array_filter($nye_seed,static fn($e)=>$e['title']==='NYE with Dawn Pemberton & NaRai Dawn'))[0];
+$guilt_secondary = array_merge($guilt, ['title'=>'NYE at Guilt & Co','location'=>'Guilt & Co','source'=>'Quockerwodger Media (independent listings)','start'=>suzy_vmc_at('2026-12-31 20:00'),'url'=>'https://example.com/guilt','origin'=>'feed','id'=>'secondary-guilt']);
+$merged_guilt = suzy_vmc_dedupe([$guilt_secondary,$guilt]);
+check_vmc(count($merged_guilt)===1 && $merged_guilt[0]['url']===$guilt['url'] && $merged_guilt[0]['start']===suzy_vmc_at('2026-12-31 21:00'),'NYE Guilt duplicate uses artist-confirmed music start');
+check_vmc(count(suzy_vmc_dedupe([array_merge($guilt_secondary,['start'=>suzy_vmc_at('2026-12-30 20:00')]),$guilt]))===2,'dated secondary alias does not rewrite different dates');
+
 echo "Passed $checks Vancouver Music & Culture checks.\n";
 
 

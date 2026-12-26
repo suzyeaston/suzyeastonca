@@ -388,6 +388,17 @@ $yg = suzy_yvr_events_normalize(['title'=>'YG BUILD CLUB','start'=>fixture_time(
 check_hub($yg['tracks']===['culture'] && suzy_yvr_events_grassroots($yg),'cross-disciplinary creative build club remains discoverable without falsely labelling it software engineering');
 $vibe_other = suzy_yvr_events_normalize(['title'=>'Saturday Morning Vibe & Build','start'=>fixture_time('2027-01-02 10:00'),'url'=>'https://www.meetup.com/vancouver-vibe-coders/events/317726562/','source'=>'Meetup Search'],'tech');
 check_hub($vibe_other['neighborhood']==='unknown' && $vibe_other['origin']==='feed','dated event correction cannot invent later recurring information');
+
+check_hub(suzy_yvr_events_page_size($next_day)>=50 && suzy_yvr_events_page_size(suzy_yvr_events_filters([]))===24 && suzy_yvr_events_page_size($archive_focus)===24,'day plans surface late events without shrinking archive pagination');
+$green = suzy_yvr_events_normalize(['title'=>'New Years Eve at Green Auto','category'=>'indie','location'=>'Green Auto, Vancouver','start'=>fixture_time('2026-12-31 20:00'),'url'=>'https://gigpit.ca/shows/event:-WQhZTx4aFg','source'=>'Green Auto'],'culture');
+$clubhouse = suzy_yvr_events_normalize(['title'=>'19:69 NYE','category'=>'electronic','location'=>'Vancouver (private location; details with organizer)','start'=>fixture_time('2026-12-31 20:00'),'end'=>fixture_time('2027-01-01 08:00'),'url'=>'https://ra.co/events/2612293','source'=>'19:69'],'culture');
+$kw = suzy_yvr_events_normalize(['title'=>'DRUM N BASS NYE 2027','category'=>'electronic','location'=>'KW Studios, Vancouver','start'=>fixture_time('2026-12-31 20:00'),'url'=>'https://www.showpass.com/drum-n-bass-nye-2027/','source'=>'KW Studios'],'culture');
+$audited_board = suzy_yvr_nye_board([$nye_am,$kw,$clubhouse,$green],$nye_now);
+check_hub(array_column($audited_board['cards'],'venue')===['Green Auto','19:69 NYE','KW Studios','The Park Theatre'],'DIY, underground and local sound-system events lead the board');
+check_hub(count(suzy_yvr_nye_board([$green,array_merge($clubhouse,['time_note'=>'Sold out'])],$nye_now)['cards'])===1,'sold-out underground occurrence stays out of featured board');
+$marquee_css = file_get_contents(__DIR__ . '/../assets/css/vancouver-events.css');
+check_hub(preg_match('/\\.yve \\.yve__cinema-list h4\\s*\\{[^}]*background:\\s*transparent/s',$marquee_css)===1,'cream marquee titles explicitly override dark theme heading backgrounds');
+
 echo "Passed $tests unified Vancouver Events tests.\n";
 
 

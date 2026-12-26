@@ -292,16 +292,32 @@ function suzy_yvr_nye_board( array $events, ?int $now = null ): array {
 
     // Original editorial descriptions; prices are published snapshots, not inventory.
     $picks = [
+        [ 'DIY / LIVE RECORDING', 'Green Auto', 'Seven-act East Van DIY bill; music recorded on the main stage. $20 advance / $25 door listed.', [ 'https://gigpit.ca/shows/event:-WQhZTx4aFg' ], '/^new years eve at green auto/i' ],
         [ 'SPATIAL SOUND / COMMUNITY', 'Lobe & Cry Baby Hi-Fi', '35-speaker ambient and breakbeat room upstairs; Ama House collective spinning amapiano and house downstairs. $30–40 listed by the promoter.', [ 'https://lobestudio.ca/new-events/nye-party' ], '/^lucky star/i' ],
-        [ 'VINYL / ART GALLERY', 'Pale Fire', 'Luz Fleming, Stephen Murray and Stan Douglas playing records in a 50-person gallery. $20 advance only.', [ 'https://palefireprojects.com/events' ], '/^new years eve dance party/i' ],
+        [ 'UNDERGROUND / CHESS', '19:69 NYE', 'A three-floor house party with 10 DJs, a listening room and chess. Location supplied by organizer.', [ 'https://ra.co/events/2612293' ], '/^19:69 nye/i' ],
         [ 'LIVE / RAW PUNK', 'The Cobalt', 'Krash, Skraeling, Trenchraid and Brutalize. D-beat, crust and hardcore; a real loud gig.', [ 'https://www.eventbrite.ca/e/new-years-eve-at-the-cobalt-tickets-2006763322117' ], '/^new years eve at the cobalt/i' ],
+        [ 'JAZZ / LIVE HORNS', 'The Flamingo Room', 'Tim Sars Band: live brass-led music on the Drive, two sets from 8:30 PM.', [ 'https://www.flamingoroomvan.com/tfr-stage-calendar/the-tim-sars-band' ], '/^the tim sars band/i' ],
+        [ 'COMEDY / ROCK OPERA', 'Rio Theatre', 'Kids in the Hall meets rock opera, with members of the Odds and guests including Brent Butt. From $67 + fees.', [ 'https://riotheatretickets.ca/events/45899-kevin-mcdonald-superstar-a-rock-opera-new-year-s-eve-spectacular' ], '/^kevin mcdonald superstar/i' ],
+        [ 'BASS / DIY STUDIO', 'KW Studios', 'Seven Vancouver DJs, drum and bass in a community arts space. $25 listed; limited sliding-scale access.', [ 'https://www.showpass.com/drum-n-bass-nye-2027/' ], '/^drum n bass/i' ],
+        [ 'VINYL / ART GALLERY', 'Pale Fire', 'Luz Fleming, Stephen Murray and Stan Douglas playing records in a 50-person gallery. $20 advance only.', [ 'https://palefireprojects.com/events' ], '/^new years eve dance party/i' ],
+        [ 'ARCADE / SOCIAL', 'Glitch East Van', 'Retro games and a midnight countdown. $10 advance / $15 door, with $5 gameplay included.', [ 'https://www.eventbrite.ca/e/glitch-new-years-eve-party-tickets-2007037557362' ], '/^glitch new years eve/i' ],
+        [ 'LIVE / GARAGE ROCK', 'Ventura Room', 'Mo’ Rida with acoustic opener David James; garage rock, punk and rock & roll.', [ 'https://www.venturaroom.com/calendar/nye-rock-n-roll-mo-rida-2026' ], '/^nye rock/i' ],
+        [ 'JAZZ / SWING', 'Pourhouse', 'Poorboy Trio playing live swing and blues. $30 listed; dinner separate.', [ 'https://www.pourhousevancouver.com/calendar' ], '/^nye party with the poorboy/i' ],
+        [ 'BOARD GAMES / SOCIAL', 'R&B Ale & Pizza House', 'All-ages board-game night; bring your own games. Check ticket details.', [ 'https://www.eventbrite.ca/e/chill-cheers-new-years-eve-party-tickets-2006449344000' ], '/^chill & cheers/i' ],
+        [ 'IMPROV / COMEDY', 'The Improv Centre', 'Three live improv showtimes on Granville Island; 11 PM performance is 19+.', [ 'https://purchase.theimprovcentre.ca/EventAvailability?EventId=2001' ], '/^nye at tic/i' ],
+        [ 'STAND-UP / COMEDY', 'Forecast Coffee', 'Two stand-up sessions with an optional midnight toast at the late show.', [ 'https://www.eventbrite.ca/e/comedy-in-the-forecast-new-years-eve-early-show-730pm-tickets-2006118050091', 'https://www.eventbrite.ca/e/comedy-in-the-forecast-new-years-eve-late-show-1015pm-tickets-2006119273751' ], '/^comedy in the forecast/i' ],
+        [ 'STAND-UP / COMEDY', 'Underground Comedy Club', 'Pick an early show or the late comedy countdown in Gastown.', [ 'https://www.jumpcomedy.com/e/new-years-eve-the-countdown-party/' ], '/^underground comedy club/i' ],
+        [ 'STAND-UP / COMEDY', 'Lindsay Family Stage', 'Charlie Demers, Kelsey Hamilton and Ryan Williams; 7 PM show, Granville Island.', [ 'https://www.eventbrite.ca/e/7pm-show-nye-comedy-classic-live-from-granville-island-tickets-2000899536376' ], '/^nye comedy classic/i' ],
+        [ 'SOUND SYSTEM / HOUSE', 'Platform9', 'No Point Music joins Platform9 for a Funktion-One-powered night of local selectors.', [ 'https://ra.co/events/2597078' ], '/^platform9/i' ],
+        [ 'UNDERGROUND / AFTER HOURS', 'Vertical Migration', 'Late electronic gathering. RA lists 11:59 PM, the description says 12:30 AM. Confirm with organizer.', [ 'https://ra.co/events/2594313' ], '/^vertical migration/i' ],
+        [ 'UNDERGROUND / TECHNO', 'DOLLY', 'Innezz b2b SUBDIDI, Max Ulis and a secret guest at a private venue.', [ 'https://ra.co/events/2578571' ], '/^dolly presents/i' ],
+        [ 'UNDERGROUND / HARD DANCE', 'NOOSH', 'Julian Wild and more selectors playing until 7 AM; private location.', [ 'https://ra.co/events/2596009' ], '/^noosh year/i' ],
+        [ 'CLUB / HOUSE', 'Village Studios', 'Atura with French house, disco and hard groove; custom lighting.', [ 'https://www.villagestudios.life/events/aturanye' ], '/^midnight project nye/i' ],
         [ 'LIVE / PUNK', 'Strange Fellows', 'Skung, The Fomites and Balcony-182 in the back of the brewery. $20.', [ 'https://shop.strangefellowsbrewing.com/products/new-years-eve-bash-1' ], '/^new years eve bash/i' ],
         [ 'ACOUSTIC / COMMUNITY', 'Casa Copal', 'Four hours of candlelit group singing; tea and a midnight singalong. $5–25 sliding scale; register first.', [ 'https://kirtanvancouver.com/events' ], '/^candlelit kirtan/i' ],
-        [ 'ARCADE / SOCIAL', 'Glitch East Van', 'Retro games and a midnight countdown. $10 advance / $15 door, with $5 gameplay included.', [ 'https://www.eventbrite.ca/e/glitch-new-years-eve-party-tickets-2007037557362' ], '/^glitch new years eve/i' ],
         [ 'DIY / DJ', 'Red Gate', 'Five DJs at an independent artist-run space. $25 advance / $35 door.', [ 'https://redgate.tv/tickets/' ], '/^new years eve\b/i' ],
         [ 'LIVE / SOUL', 'Guilt & Co.', 'Dawn Pemberton and NaRai Dawn, two vocalists and a full band; four live sets. $35 listed by the artist.', [ 'https://dawnpemberton.ca/nye-2027/' ], '/dawn pemberton/i' ],
         [ '70MM / SCI-FI', 'The Park Theatre', 'Dune on 70mm film. Pick a screening, leave the countdown optional.', [ 'https://tickets.theparktheatre.ca/events/45998-dune-part-three-presented-in-70mm', 'https://tickets.theparktheatre.ca/events/45999-dune-part-three-presented-in-70mm' ], '/^dune: part three/i' ],
-        [ 'COMEDY / ROCK OPERA', 'Rio Theatre', 'Kids in the Hall meets rock opera, with members of the Odds and guests including Brent Butt. From $67 + fees.', [ 'https://riotheatretickets.ca/events/45899-kevin-mcdonald-superstar-a-rock-opera-new-year-s-eve-spectacular' ], '/^kevin mcdonald superstar/i' ],
         [ 'LIVE / JAM BAND', 'The American', 'Three sets from Grateful Dead tribute GD/BC. $55 + fees.', [ 'https://www.eventbrite.ca/e/gdbc-new-years-eve-2027-the-american-in-vancouver-bc-tickets-2005109337003' ], '/^gd\/bc/i' ],
         [ 'AV / ART PARTY', 'The Beaumont Studios', 'Four rooms, eight DJs, immersive installations. Published $47.50 Dec 26–30; $50 door.', [ 'https://thebeaumontstudios.com/event/dream-ball-nye-2027/' ], '/^dream ball/i' ],
         [ 'SPACE / DANCE', 'Fox Cabaret', 'Cosmic decor, drag and stand-up before two floors of throwback dancing.', [ 'https://www.foxcabaret.com/monthly-calendar-list/nye202526-cpckc' ], '/^stardust soir/i' ],
@@ -397,6 +413,11 @@ function suzy_yvr_events_grassroots( array $event ): bool {
         return suzy_yvr_events_home_community( $event ) || (bool) preg_match( '/\b(?:build(?:ers?|ing)?|coding|coders?|hack(?:athon|ers?|ing)?|demo|tinker|prototype|workshop|lab|cowork(?:ing)?|maker|open.source|game dev|robotics|film club|discussion)\b/i', $title );
     }
     return false;
+}
+
+/** A chosen day is a single planning sheet, without hiding late-night events behind small pages. */
+function suzy_yvr_events_page_size( array $filters ): int {
+    return 'upcoming' === ( $filters['view'] ?? '' ) && ! empty( $filters['day'] ) ? 100 : 24;
 }
 
 /** Chronological date groups retain original event identities and order. */

@@ -847,9 +847,9 @@
 }
 .yve .yve__marquee-header h2{
   font:400 clamp(.9rem,2.5vw,1.38rem)/1.55 "Press Start 2P",ui-monospace,monospace;
-  letter-spacing:.045em;color:#482033;text-shadow:2px 2px 0 #e3ab70;margin:0;
+  letter-spacing:.045em;color:#482033;background:transparent;text-shadow:2px 2px 0 #e3ab70;margin:0;
 }
-.yve .yve__marquee-header p{margin:.22rem 0 0;color:#54332e;font:600 .75rem/1.35 system-ui,sans-serif}
+.yve .yve__marquee-header p{margin:.22rem 0 0;background:transparent;color:#54332e;font:600 .75rem/1.35 system-ui,sans-serif}
 .yve .yve__marquee-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem;align-items:start}
 .yve .yve__cinema{
   --cinema-accent:#ffb4dc;--cinema-rim:#a14c7a;--cinema-dark:#321c34;
@@ -863,17 +863,17 @@
 }
 .yve .yve__cinema-sign h3{
   font:400 clamp(.65rem,1.3vw,.82rem)/1.65 "Press Start 2P",ui-monospace,monospace;
-  text-transform:uppercase;margin:0;color:var(--cinema-accent);overflow-wrap:anywhere;
+  text-transform:uppercase;margin:0;background:transparent;color:var(--cinema-accent);overflow-wrap:anywhere;
   text-shadow:1px 1px 0 var(--cinema-rim);
 }
-.yve .yve__cinema-location{margin:0;color:#eedfd7;font:500 .69rem/1.35 system-ui,sans-serif}
+.yve .yve__cinema-location{margin:0;background:transparent;color:#eedfd7;font:500 .69rem/1.35 system-ui,sans-serif}
 .yve .yve__cinema-list{list-style:none;margin:0;padding:0;background:#fff0ca}
 .yve .yve__cinema-list li{
-  margin:0;padding:.42rem .55rem .3rem;border-bottom:1px solid #bc9c76;min-width:0;
+  margin:0;padding:.35rem .45rem .3rem;border-bottom:1px solid #bc9c76;min-width:0;
   background:repeating-linear-gradient(0deg,#ffefcf 0 6px,#f9e8c6 6px 7px);
 }
 .yve .yve__cinema-list h4{
-  margin:0 0 .18rem;color:#3a2336;font:800 1rem/1.3 system-ui,sans-serif;overflow-wrap:anywhere;
+  margin:0 0 .18rem;background:transparent;color:#301924;font:800 1rem/1.3 system-ui,sans-serif;overflow-wrap:anywhere;
 }
 .yve .yve__cinema-day{display:flex;align-items:baseline;gap:.3rem .55rem;flex-wrap:wrap}
 .yve .yve__cinema-date{font:700 .74rem/1.4 ui-monospace,monospace;color:#68482f;min-width:4.9rem}
@@ -951,8 +951,14 @@
 .yve .yve__day-group{margin:.9rem 0 1.2rem;min-width:0}
 .yve .yve__day-heading{margin:0 0 .45rem;padding:.45rem .6rem;border-left:5px solid #a4ffde;background:#182b35;color:#c6ffe9;font:700 1rem/1.5 system-ui,sans-serif}
 .yve .yve__day-group .yve__event-list{margin-top:0}
-.yve .yve__event .yve__event-title{margin:.15rem 0;font:800 clamp(1.02rem,1.7vw,1.22rem)/1.35 system-ui,sans-serif;letter-spacing:0;overflow-wrap:anywhere}
-.yve .yve__event-title a{font-family:inherit;color:#fff5fc;text-decoration:none}
+.yve .yve__event .yve__event-title{margin:.15rem 0;background:transparent;font:800 clamp(1.02rem,1.7vw,1.22rem)/1.35 system-ui,sans-serif;letter-spacing:0;overflow-wrap:anywhere}
+.yve .yve__event-title a{background:transparent;font-family:inherit;color:#fff5fc;text-decoration:none}
 .yve .yve__event-title a:hover{text-decoration:underline;color:var(--yve-accent)}
 .yve .yve__topic-tags{gap:.3rem .35rem}
 .yve .yve__field input[type="date"]{color-scheme:dark;max-width:100%;min-width:0}
+
+/* Day-planning details: one weather summary per day, accessible ticket status. */
+.yve .yve__day-weather{margin:.2rem 0 .7rem;padding:.35rem .5rem;background:transparent;color:#c5ded9;font:600 .82rem/1.5 system-ui,sans-serif}
+.yve .yve__source-kind{color:#c6c8d2;font-size:.78rem}
+.yve .yve__soldout{color:#ffdad0;background:#49242f;border:1px solid #ffb2a3;padding:.16rem .35rem;font-size:.75rem;font-weight:700}
+.yve .yve__scene-filters{gap:.35rem;margin:.45rem 0 .7rem}

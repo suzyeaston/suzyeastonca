@@ -17,7 +17,7 @@ $active_hoods = array_intersect_key( $hoods, $hood_counts );
 $hood_reset = ! isset( $active_hoods[$filters['neighborhood']] );
 if ( $hood_reset ) { $filters['neighborhood'] = 'all'; $filters['page'] = 1; }
 $events_filtered = suzy_yvr_events_filter( $events_all, $filters );
-$per_page = 24;
+$per_page = suzy_yvr_events_page_size( $filters );
 $total = count( $events_filtered );
 $pages = max( 1, (int) ceil( $total / $per_page ) );
 $page = min( $filters['page'], $pages );
@@ -333,7 +333,13 @@ if ( 'archive' === $filters['view'] ) {
                 <?php if ( $filters['day'] ) : ?><a rel="nofollow" href="<?php echo esc_url( add_query_arg( array_merge( $base_args, [ 'yve_day' => '', 'yve_period' => 'all' ] ), $base ) . '#events' ); ?>">Clear selected date ×</a><?php endif; ?>
             </nav>
             <?php if ( 'grassroots' === $filters['focus'] ) : ?><p class="yve__discovery-note">A selective mix of practical tech, DIY music, cinema, comedy and creative community events. Switch to All listings for the complete index.</p><?php endif; ?>
-            <?php if ( $filters['day'] ) : ?><p class="yve__discovery-note">Selected date: <?php echo esc_html( $filters['day'] ); ?> (Vancouver local)</p><?php endif; ?>
+            <?php if ( '2026-12-31' === $filters['day'] ) : ?>
+                <nav class="yve__discovery yve__scene-filters" aria-label="Browse NYE scenes">
+                    <?php foreach ( [ 'all'=>'All scenes', 'culture:indie'=>'DIY / indie', 'culture:punk'=>'Punk', 'culture:rock'=>'Rock', 'culture:jazz'=>'Jazz / blues', 'culture:acoustic'=>'Acoustic', 'culture:hiphop'=>'Hip-hop / R&B', 'culture:electronic'=>'Electronic', 'culture:music-tech'=>'Sound art', 'culture:comedy'=>'Comedy', 'culture:film'=>'Cinema', 'culture:arts'=>'Social / art' ] as $scene => $label ) : ?>
+                        <a rel="nofollow" href="<?php echo esc_url( add_query_arg( array_merge( $base_args, [ 'yve_track'=>'all', 'yve_topic'=>$scene, 'yve_hood'=>'all', 'yve_q'=>'' ] ), $base ) . '#events' ); ?>"<?php echo $filters['topic'] === $scene && 'all' === $filters['track'] && 'all' === $filters['neighborhood'] && '' === $filters['q'] ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $label ); ?></a>
+                    <?php endforeach; ?>
+                </nav>
+            <?php endif; ?>
         <?php endif; ?>
         <?php if ( 'archive' === $filters['view'] ) : ?>
             <p class="yve__caveat">This archive counts captured listings, not everything that happened in Vancouver. A missing month means incomplete coverage, <strong>not zero events</strong>.</p>
@@ -351,13 +357,26 @@ if ( 'archive' === $filters['view'] ) {
             <?php endif; ?>
         <?php endif; ?>
 
-        <?php if ( 'upcoming' === $filters['view'] ) : ?><p class="yve__weather-credit">Weather intel: citywide Vancouver forecast near event start, within seven days when available. Forecasts can change. Data: <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a> (CC BY 4.0).</p><?php endif; ?>
+        <?php if ( 'upcoming' === $filters['view'] ) : ?><p class="yve__weather-credit">All times Vancouver local. Citywide forecasts at listed event times (within seven days); weather and ticket availability can change. Data: <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a> (CC BY 4.0). Confirm details with organizers.</p><?php endif; ?>
         <?php if ( empty( $events_shown ) ) : ?>
             <p class="yve__empty">No captured listings match these filters. Try a different topic or time window. That doesn't necessarily mean there are no events in town.</p>
         <?php else : ?>
             <?php foreach ( suzy_yvr_events_group_days( $events_shown ) as $day => $day_events ) : ?>
             <section class="yve__day-group" aria-labelledby="yve-day-<?php echo esc_attr( $day ); ?>">
                 <h3 id="yve-day-<?php echo esc_attr( $day ); ?>" class="yve__day-heading"><?php echo esc_html( wp_date( 'l, M j, Y', $day_events[0]['start'], suzy_vte_vancouver_timezone( $day_events[0]['start'] ) ) ); ?></h3>
+                <?php
+                    $temps = $rain = [];
+                    foreach ( $day_events as $weather_event ) {
+                        $sample = suzy_yvr_weather_local( $weather_event ) ? suzy_yvr_weather_at( $forecast, (int) $weather_event['start'], $weather_now ) : null;
+                        if ( ! $sample ) { continue; }
+                        $temps[] = (int) $sample['temp'];
+                        if ( null !== $sample['rain'] ) { $rain[] = (int) $sample['rain']; }
+                    }
+                    if ( $temps ) :
+                    $temp_range = min( $temps ) === max( $temps ) ? (string) min( $temps ) : min( $temps ) . '–' . max( $temps );
+                ?>
+                    <p class="yve__day-weather">☁ Citywide at listed event times: <?php echo esc_html( $temp_range ); ?>°C<?php if ( $rain ) : ?> · up to <?php echo (int) max( $rain ); ?>% chance of precipitation<?php endif; ?></p>
+                <?php endif; ?>
             <ol class="yve__event-list">
                 <?php foreach ( $day_events as $event ) :
                     $start = (int) $event['start'];
@@ -388,16 +407,14 @@ if ( 'archive' === $filters['view'] ) {
                         <?php if ( $crosses_days ) : ?>
                             <p class="yve__multi-day">Through <?php echo esc_html( wp_date( 'M j, Y', $end - 1, suzy_vte_vancouver_timezone( $end - 1 ) ) ); ?></p>
                         <?php endif; ?>
-                        <?php $weather = suzy_yvr_weather_local( $event ) ? suzy_yvr_weather_at( $forecast, $start, $weather_now ) : null; ?>
-                        <div class="yve__field-intel"><span>⌖ <?php echo esc_html( $hoods[$event['neighborhood']] ?? $hoods['unknown'] ); ?></span><?php if ( $weather ) : ?><span class="yve__weather">☁ <?php echo esc_html( $weather['phrase'] ); ?> · <?php echo (int) $weather['temp']; ?>°C<?php if ( null !== $weather['rain'] ) : ?> · <?php echo (int) $weather['rain']; ?>% precip.<?php endif; ?></span><?php endif; ?></div>
-                        <p class="yve__event-meta"><?php echo esc_html( $event['location'] ?: 'Location details with organizer' ); ?> <span aria-hidden="true">·</span> <?php echo esc_html( $event['source'] ); ?></p>
+                        <div class="yve__field-intel"><span>⌖ <?php echo esc_html( $hoods[$event['neighborhood']] ?? $hoods['unknown'] ); ?></span><?php if ( preg_match( '/\bsold[\s-]+out\b/i', $event['title'] . ' ' . $event['time_note'] ) ) : ?><span class="yve__soldout">Listed as sold out</span><?php endif; ?></div>
+                        <p class="yve__event-meta"><?php echo esc_html( $event['location'] ?: 'Location details with organizer' ); ?> <span aria-hidden="true">·</span> <?php echo esc_html( $event['source'] ); ?> <span aria-hidden="true">·</span> <span class="yve__source-kind"><?php echo 'verified' === $event['origin'] ? 'Organizer / box office' : 'Captured listing'; ?></span></p>
                         <div class="yve__topic-tags">
                             <?php foreach ( $event['topics'] as $topic ) : ?>
                                 <span><?php echo esc_html( preg_replace( '/^(?:Culture|Tech|Hacker(?: culture)?)\s*·\s*/u', '', $topics[ $topic ] ?? $topic ) ); ?></span>
                             <?php endforeach; ?>
                         </div>
                         <?php if ( ! empty( $event['time_note'] ) ) : ?><p class="yve__time-note"><?php echo esc_html( $event['time_note'] ); ?></p><?php endif; ?>
-                        <p class="yve__provenance"><?php echo 'verified' === $event['origin'] ? 'Organizer listing' : 'Captured listing'; ?> · verify before attending</p>
                     </li>
                 <?php endforeach; ?>
             </ol>
