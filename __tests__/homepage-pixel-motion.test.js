@@ -74,8 +74,8 @@ function gifInfo(bytes) {
     }
     return {width,height,count,loop};
 }
-test('both actual GIF assets loop, have multiple frames, and matching PNG posters',()=>{
-    for(const [name,w,h,minFrames] of [['home-suzy-harbour',352,352,12],['home-gastown-night',320,180,36]]){
+for(const [name,w,h,minFrames] of [['home-suzy-harbour',352,352,12],['home-gastown-night',320,180,36]]){
+    test(name+' GIF loops, has multiple frames, and a matching-size PNG poster',()=>{
         const gif=fs.readFileSync(path.join(root,'assets/brand',name+'.gif'));
         const png=fs.readFileSync(path.join(root,'assets/brand',name+'.png'));
         const info=gifInfo(gif);
@@ -83,21 +83,22 @@ test('both actual GIF assets loop, have multiple frames, and matching PNG poster
         assert.ok(info.count>=minFrames);assert.ok(info.loop);
         assert.equal(png.readUInt32BE(16),w);assert.equal(png.readUInt32BE(20),h);
         assert.ok(gif.length<900000);
-    }
-});
-test('homepage art is progressively enhanced, retains alerts and the original lookout art, and deploys assets first',()=>{
+    });
+}
+test('homepage portrait stays static, retains alerts and Gastown progressive motion, and deploys assets first',()=>{
     const home=read('page-home.php'), gastown=read('parts/home-gastown-spotlight.php');
     const manifest=read('scripts/theme_deploy_manifest.py'),functions=read('functions.php');
     const css=read('assets/css/home-yvr-radar-deck.css');
-    assert.match(home,/home-pixel-hero[\s\S]*home-hero-title[\s\S]*home-suzy-harbour\.png[\s\S]*data-motion-src[^\n]+home-suzy-harbour\.gif/);
-    assert.ok(home.indexOf('home-suzy-harbour.gif')<home.indexOf('parts/home-lousy-outages'));
+    assert.match(home,/home-pixel-hero[\s\S]*home-hero-title[\s\S]*suzy-granville-portrait\.webp/);
+    assert.doesNotMatch(home,/data-motion-src|data-home-motion-toggle|suzy-granville-intro\.gif/);
+    assert.ok(home.indexOf('suzy-granville-portrait.webp')<home.indexOf('parts/home-lousy-outages'));
     assert.ok(home.indexOf('parts/home-lousy-outages')<home.indexOf('parts/home-vancouver-event-radar'));
     assert.match(gastown,/home-gastown-night\.png[\s\S]*data-motion-src[^\n]+home-gastown-night\.gif/);
     assert.match(gastown,/<details[\s\S]*gastown-station-east-lookout\.svg/);
     assert.match(css,/\.home-pixel-hero\s*\{[\s\S]*grid-column:\s*1\s*\/\s*-1/);
     assert.match(css,/@media \(max-width: 580px\)[\s\S]*grid-template-columns: minmax\(0, 1fr\)/);
     assert.match(functions,/wp_enqueue_script\( 'home-pixel-motion'/);
-    for(const asset of ['assets/brand/home-suzy-harbour.png','assets/brand/home-suzy-harbour.gif','assets/brand/home-gastown-night.png','assets/brand/home-gastown-night.gif','assets/js/home-pixel-motion.js']){
+    for(const asset of ['assets/brand/suzy-granville-portrait.webp','assets/brand/home-gastown-night.png','assets/brand/home-gastown-night.gif','assets/js/home-pixel-motion.js']){
         assert.ok(manifest.indexOf('"'+asset+'"')>0);
         assert.ok(manifest.indexOf('"'+asset+'"')<manifest.indexOf('"page-home.php"'));
     }

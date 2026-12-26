@@ -8,7 +8,7 @@ const read = p => fs.readFileSync(path.join(root, p), 'utf8');
 test('homepage features MOSAIC after the hero and retains the outage dashboard', () => {
   const home = read('page-home.php');
   const feature = "get_template_part( 'parts/home-mosaic-performance' )";
-  assert.ok(home.indexOf(feature) > home.indexOf('home-suzy-harbour.gif'));
+  assert.ok(home.indexOf(feature) > home.indexOf('suzy-granville-portrait.webp'));
   assert.ok(home.indexOf(feature) < home.indexOf('parts/home-lousy-outages'));
   assert.equal(home.split(feature).length, 2);
 });

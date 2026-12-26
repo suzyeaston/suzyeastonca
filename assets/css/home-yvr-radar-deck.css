@@ -1081,7 +1081,7 @@
 #homepage-content .home-pixel-hero {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 260px);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
   align-items: center;
   gap: clamp(.85rem, 2.25vw, 1.5rem);
   padding: clamp(.2rem, 1vw, .65rem);
@@ -1112,10 +1112,10 @@
 #homepage-content .home-pixel-hero__art {
   min-width: 0;
   margin: 0;
-  border: 1px solid #416c7e;
+  border: 2px solid #e4a9ef;
   padding: .35rem;
-  background: #090f1b;
-  box-shadow: 3px 3px 0 #03060b;
+  background: #0c1222;
+  box-shadow: 4px 4px 0 #604465, inset 0 0 0 1px #292b50;
 }
 #homepage-content .home-pixel-loop img {
   display: block;
@@ -1139,6 +1139,7 @@
   background: #142333;
   color: #e4f7ff;
   padding: .3rem .45rem;
+  min-height: 44px;
   font: inherit;
   cursor: pointer;
 }

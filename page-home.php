@@ -14,16 +14,14 @@ get_header();
                 </header>
                 <?php get_template_part( 'parts/home-hero-pitch' ); ?>
             </div>
-            <figure class="home-pixel-hero__art home-pixel-loop" data-home-motion>
+            <figure class="home-pixel-hero__art home-pixel-loop">
                 <img
-                    src="<?php echo esc_url( get_template_directory_uri() . '/assets/brand/home-suzy-harbour.png?v=2' ); ?>"
-                    data-motion-src="<?php echo esc_url( get_template_directory_uri() . '/assets/brand/home-suzy-harbour.gif?v=2' ); ?>"
-                    width="352" height="352" decoding="async"
-                    alt="Pixel-art portrait of Suzy Easton with her bass guitar on the Vancouver waterfront, wearing a black hockey jersey with red and gold trim, with Canada Place and Harbour Centre across the moonlit harbour beneath a clear blue sky."
+                    src="<?php echo esc_url( get_template_directory_uri() . '/assets/brand/suzy-granville-portrait.webp?v=1' ); ?>"
+                    width="704" height="704" decoding="async"
+                    alt="Pixel-art Suzy Easton with lavender and blue hair, clear glasses, white headphones and a four-string bass on rainy Granville Street, looking south toward Smithe Street and the Orpheum and Vogue signs."
                 />
                 <figcaption class="home-pixel-loop__caption">
-                    <span>Burrard Inlet / after dark</span>
-                    <button class="home-pixel-loop__toggle" type="button" data-home-motion-toggle aria-label="Pause harbour animation" hidden>Pause animation</button>
+                    <span>Granville &amp; Smithe</span>
                 </figcaption>
             </figure>
         </div>

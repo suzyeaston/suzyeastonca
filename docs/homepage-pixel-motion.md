@@ -1,6 +1,6 @@
 # Homepage pixel loops
 
-Two original, locally hosted silent GIF loops, used only on the homepage.
+The homepage and events guide share a static, original Granville portrait. The original harbour portrait and locally hosted silent Gastown GIF are retained. The following playback behavior applies only to animated scenes.
 The PNG poster is the default HTML source; the motion script swaps in the
 GIF only for an intersecting image, when the tab is visible, and when the
 visitor has enabled motion. Reduced-motion visitors can explicitly opt in.
@@ -8,7 +8,14 @@ Pause returns to the still poster rather than freezing the exact GIF frame.
 The original Station East illustration remains available under the Gastown
 spotlight.
 
-## Harbour portrait
+## Granville portrait (current)
+
+- The approved December 26 static artwork uses Suzy’s supplied reference selfies for her clear glasses, white headphones, lavender fringe, long electric-blue strands and natural smile. Original arcade-inspired pixel art; no existing game characters or sprites.
+- The scene is a stylized interpretation of southbound Granville Street, not surveyed architecture: the Orpheum's Granville entrance at 884 Granville, Smithe Street, and the Vogue at 918 Granville on the next block.
+- ImageGen artwork downscaled to 704 × 704 and encoded as lossless WebP for a sharp, high-DPI square portrait. No animation or portrait playback controls.
+- Single asset: `assets/brand/suzy-granville-portrait.webp` on both `page-home.php` and `page-vancouver-events.php`.
+
+## Harbour portrait (previous)
 
 - Source reference: Suzy's own public GitHub profile banner
   ([profile README](https://github.com/suzyeaston/suzyeaston/blob/main/README.md)).
@@ -23,8 +30,7 @@ spotlight.
 - Created with built-in ImageGen: 12 frames × 150 ms, 352 × 352, infinite
   loop. The still is the first composited frame exported to a PNG.
 - Assets: `assets/brand/home-suzy-harbour.gif` and
-  `assets/brand/home-suzy-harbour.png`. The homepage uses a versioned
-  asset URL to prevent a cached first-edition image from being reused.
+  `assets/brand/home-suzy-harbour.png`. These assets are kept for compatibility with prior releases.
 
 Revision prompt (condensed):
 
