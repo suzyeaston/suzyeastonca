@@ -105,7 +105,7 @@ if ( 'archive' === $filters['view'] ) {
                             <p class="yve__nye-description"><?php echo esc_html( $pick['description'] ); ?></p>
                             <?php foreach ( $pick['events'] as $event ) : ?>
                                 <div class="yve__nye-occurrence">
-                                    <time datetime="<?php echo esc_attr( gmdate( 'c', $event['start'] ) ); ?>"><?php echo esc_html( wp_date( 'g:i a', $event['start'], suzy_vte_vancouver_timezone( $event['start'] ) ) ); ?> <?php echo esc_html( wp_date( 'Y-m-d', $event['start'], suzy_vte_vancouver_timezone( $event['start'] ) ) === '2026-12-31' ? 'Dec 31' : '' ); ?></time>
+                                    <time datetime="<?php echo esc_attr( gmdate( 'c', $event['start'] ) ); ?>"><?php echo esc_html( wp_date( 'g:i a', $event['start'], suzy_vte_vancouver_timezone( $event['start'] ) ) ); ?></time>
                                     <a href="<?php echo esc_url( $event['url'] ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( $event['title'] ); ?> ↗</a>
                                     <?php if ( $event['time_note'] ) : ?><p class="yve__nye-time"><?php echo esc_html( $event['time_note'] ); ?></p><?php endif; ?>
                                     <button type="button" class="yve__save" data-yve-save data-yve-event="<?php echo esc_attr( wp_json_encode( [
@@ -118,6 +118,7 @@ if ( 'archive' === $filters['view'] ) {
                     <?php endforeach; ?>
                 </div>
             <?php endif; ?>
+            <p class="yve__nye-note">Hacker watchlist: no confirmed Dec 31 build night captured. Check <a href="https://www.dctrl.wtf/" target="_blank" rel="noopener noreferrer">DCTRL</a> and <a href="https://vanhack.ca/events-calendar" target="_blank" rel="noopener noreferrer">Vancouver Hack Space</a> for holiday changes.</p>
             <p class="yve__nye-note">Organizer and artist listings checked Dec 25. Prices are published prices, not guaranteed inventory. All times Vancouver local. Check tickets, doors and availability before heading out.</p>
         </section>
     <?php endif; ?>
