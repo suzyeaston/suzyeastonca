@@ -348,6 +348,46 @@ check_hub(suzy_yvr_nye_board([$nye_am],fixture_time('2026-12-31 16:00'))['cards'
 check_hub(!suzy_yvr_nye_board([$nye_am],fixture_time('2026-12-31 22:00'))['arcade_open'], 'arcade side quest disappears at closing');
 check_hub(suzy_yvr_nye_board([$nye_am],fixture_time('2027-01-01 00:00'))===[] && suzy_yvr_nye_board([$nye_am],fixture_time('2026-12-17 23:59'))===[], 'NYE edition expires at Vancouver midnight and has a bounded opening date');
 
+
+$park_tomorrow = array_merge($nye_am, ['start'=>fixture_time('2027-01-01 10:00'), 'url'=>'https://tickets.theparktheatre.ca/events/46000-dune-part-three','id'=>'tomorrow']);
+$park_wrong_host = array_merge($nye_am,['url'=>'https://example.com/events/999-dune']);
+$park_past = array_merge($nye_am,['start'=>$nye_now-1]);
+$park_future = array_merge($nye_am,['start'=>$nye_now+7*DAY_IN_SECONDS]);
+$programme = suzy_yvr_cinema_programme([$nye_pm,$nye_am,$nye_am,$park_tomorrow,$park_wrong_host,$park_past,$park_future,$nye_cancelled], 'tickets.theparktheatre.ca', $nye_now);
+check_hub(count($programme)===1 && $programme[0]['title']===$nye_park['title'], 'marquee groups repeated titles rather than repeating the film');
+check_hub(array_keys($programme[0]['days'])===['2026-12-31','2027-01-01'], 'cinema groups by Vancouver-local dates, only the seven-day window');
+check_hub(array_column($programme[0]['days']['2026-12-31'],'url')===[$nye_am['url'],$nye_pm['url']], 'each screening preserves its distinct box-office URL in order, duplicate row removed');
+check_hub(suzy_yvr_cinema_programme([$park_wrong_host],'example.com',$nye_now)===[], 'untrusted host never displayed on the cinema marquee');
+$next_day = suzy_yvr_events_filters(['yve_day'=>'2026-12-31','yve_period'=>'7']);
+check_hub(array_column(suzy_yvr_events_filter([$nye_other,$nye_am,$nye_pm,$park_tomorrow],$next_day,$now),'id')===[$nye_am['id'],$nye_pm['id']], 'specific Vancouver date takes precedence over relative time window');
+check_hub(suzy_yvr_events_filters(['yve_day'=>'2026-02-30','yve_focus'=>'anything'])['day']==='', 'invalid dates fail closed to all dates');
+check_hub(suzy_yvr_events_filters(['yve_day'=>['bad']])['day']==='', 'malformed date arrays are rejected');
+$archive_focus = suzy_yvr_events_filters(['yve_view'=>'archive','yve_focus'=>'grassroots','yve_day'=>'2026-12-31']);
+check_hub($archive_focus['focus']==='all' && $archive_focus['day']==='', 'archive ignores upcoming-only discovery filters');
+$day_groups = suzy_yvr_events_group_days([$nye_other,$nye_am,$nye_pm,$park_tomorrow]);
+check_hub(array_keys($day_groups)===['2026-12-30','2026-12-31','2027-01-01'] && array_column($day_groups['2026-12-31'],'id')===[$nye_am['id'],$nye_pm['id']], 'date dividers preserve sorted event identities');
+$healing = suzy_yvr_events_normalize(['title'=>'Healing Containers','start'=>$now+3600,'url'=>'https://luma.com/healing','source'=>'Sit Together Sundays YVR'],'tech');
+$book = suzy_yvr_events_normalize(['title'=>'I Who Have Never Known Men By Jacqueline Harpman','start'=>$now+3600,'url'=>'https://luma.com/book','source'=>'Book organizer'],'tech');
+$generic = suzy_yvr_events_normalize(['title'=>'Professional Networking Lunch','start'=>$now+3600,'url'=>'https://luma.com/lunch','source'=>'Business organizer'],'tech');
+check_hub($healing['tracks']===['culture'] && $book['topics']===['culture:poetry'],'obvious social and literary listings no longer masquerade as tech');
+$online_ai = array_merge($ai_games,['neighborhood'=>'online']);
+$focus_fixture = [$radio,$creative,$punk,$ai_games,$healing,$book,$generic,$online_ai];
+$focused = suzy_yvr_events_filter($focus_fixture,suzy_yvr_events_filters(['yve_focus'=>'grassroots']),$now);
+check_hub(array_column($focused,'id')===array_column([$radio,$creative,$punk,$ai_games,$book],'id'),'grassroots discovery mixes arts and hands-on tech without generic networking or online events');
+check_hub(count(suzy_yvr_events_filter($focus_fixture,suzy_yvr_events_filters([]),$now))===count($focus_fixture),'normal listings are not removed by opt-in focus');
+check_hub(!suzy_yvr_events_grassroots(array_merge($punk,['time_note'=>'Sold out'])),'explicitly sold-out events not surfaced in grassroots discovery');
+check_hub(suzy_yvr_events_grassroots(array_merge($generic,['topics'=>['tech:ai'],'source'=>'BC + AI Events'])),'known local community provenance can qualify a relevant event');
+
+
+$vibe = suzy_yvr_events_normalize(['title'=>'Saturday Morning Vibe & Build 🌊 (Golden Horn)','start'=>fixture_time('2026-12-26 10:00'),'url'=>'https://www.meetup.com/vancouver-vibe-coders/events/317726562/?source=search','source'=>'Meetup Search'],'tech');
+check_hub($vibe['neighborhood']==='cambie-village' && $vibe['end']===fixture_time('2026-12-26 12:00') && $vibe['origin']==='verified','organizer confirms Golden Horn cafe and event time');
+check_hub(in_array('tech:ai',$vibe['topics'],true) && suzy_yvr_events_grassroots($vibe),'known creative AI builders included in grassroots');
+$asi = suzy_yvr_events_normalize(['title'=>'ASI Existential Threat Discussion','start'=>fixture_time('2026-12-26 17:00'),'url'=>'https://www.meetup.com/vancouver-discussing-ai-safety-and-existential-risk/events/317729461/','source'=>'Meetup Search'],'tech');
+check_hub($asi['neighborhood']==='other' && $asi['topics']===['tech:ai'] && $asi['end']===fixture_time('2026-12-26 19:00'),'ASI discussion correctly labelled Burnaby and AI, not security');
+$yg = suzy_yvr_events_normalize(['title'=>'YG BUILD CLUB','start'=>fixture_time('2026-12-26 10:00'),'url'=>'https://luma.com/m95jkxsu','location'=>'Young Guns Studio, Vancouver','source'=>'Personal'],'tech');
+check_hub($yg['tracks']===['culture'] && suzy_yvr_events_grassroots($yg),'cross-disciplinary creative build club remains discoverable without falsely labelling it software engineering');
+$vibe_other = suzy_yvr_events_normalize(['title'=>'Saturday Morning Vibe & Build','start'=>fixture_time('2027-01-02 10:00'),'url'=>'https://www.meetup.com/vancouver-vibe-coders/events/317726562/','source'=>'Meetup Search'],'tech');
+check_hub($vibe_other['neighborhood']==='unknown' && $vibe_other['origin']==='feed','dated event correction cannot invent later recurring information');
 echo "Passed $tests unified Vancouver Events tests.\n";
 
 

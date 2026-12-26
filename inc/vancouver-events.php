@@ -117,9 +117,9 @@ function suzy_yvr_neighborhood( string $location ): string {
         'chinatown'=>'8east|8 e(?:ast)?\.? pender|fortune sound club|sun yat.sen|ubc learning exchange|612 main(?:\s+st(?:reet)?)?',
         'gastown'=>'guilt\s*(?:&|and)\s*company|portside pub|guilt\s*(?:&|and)\s*co\.?|alibi room|375 water|multimodal media lab|dctrl(?=\s*(?:,|$))|328 w(?:est)?\.? hastings|little mountain gallery|110 water|friends[\s-]*quarters|116 w(?:est)?\.? hastings',
         'dtes'=>'rickshaw theatre|254 e(?:ast)?\.? hastings',
-        'strathcona'=>'firehall arts centre|lobe(?: spatial sound(?: studio)?| studio)?(?=\s*(?:,|$))|713 e(?:ast)?\.? hastings|parker street studios|1000 parker',
-        'mount-pleasant'=>'red gate|1965 main|fox cabaret|2321 main|western front|303 e(?:ast)?\.? 8th|gallery\s*@\s*artech|336 e(?:ast)?\.? 1st|anza club|heritage hall|(?:the )?beaumont studios|(?:316|326) w(?:est)?\.? 5th|eth[oọó\x{0301}]+s lab|177 e(?:ast)?\.? 3rd|la fabrique st[. -]*george|7 e(?:ast)?\.? 7th',
-        'commercial-drive'=>'rio theatre|1660 e(?:ast)?\.? broadway|the cultch|wise hall|vancouver hack\s*space|1601 venables|britannia (?:library|branch|community (?:services )?cent(?:re|er))|1661 napier|green auto(?: body)?|1822 pandora|flamingo room|1214 commercial',
+        'strathcona'=>'firehall arts centre|astoria pub|769 e(?:ast)?\.? hastings|lobe(?: spatial sound(?: studio)?| studio)?(?=\s*(?:,|$))|713 e(?:ast)?\.? hastings|parker street studios|1000 parker',
+        'mount-pleasant'=>'red gate|1965 main|pale fire|870 e(?:ast)?\.? broadway|fox cabaret|2321 main|western front|303 e(?:ast)?\.? 8th|gallery\s*@\s*artech|336 e(?:ast)?\.? 1st|anza club|heritage hall|(?:the )?beaumont studios|(?:316|326) w(?:est)?\.? 5th|eth[oọó\x{0301}]+s lab|177 e(?:ast)?\.? 3rd|la fabrique st[. -]*george|7 e(?:ast)?\.? 7th',
+        'commercial-drive'=>'rio theatre|1660 e(?:ast)?\.? broadway|the cultch|wise hall|vancouver hack\s*space|1601 venables|1675 venables|1739 venables|glitch east van|vancity pinball|strange fellows|1345 clark|britannia (?:library|branch|community (?:services )?cent(?:re|er))|1661 napier|green auto(?: body)?|1822 pandora|flamingo room|1214 commercial',
         'hastings-sunrise'=>'pne forum|pacific coliseum|rollerland',
         'downtown'=>'orpheum theatre|commodore ballroom|the pearl|the permanent|tyrant studios|vancouver convention centre|z[\s-]?space(?: vancouver)?|505 hamilton|waves coffee(?: house)?\s*[-–—]\s*howe|900 howe|thrive cowork|717 w(?:est)?\.? pender|(?:morris j\.? )?wosk centre for dialogue|580 w(?:est)?\.? hastings|frankie[\'’]?s(?: jazz club)?(?=\s*(?:,|$))|755 beatty|vogue theatre|918 granville|northeastern university\s*[-–—]?\s*vancouver|410 w(?:est)?\.? georgia|vancouver playhouse|600 hamilton|robson square|deville coffee\s*[-–—]\s*the post',
         'west-end'=>"st\\.? andrews?['’]?s?[\\s–—-]+wesley|(?:1012|1022) nelson|sylvia hotel",
@@ -128,7 +128,7 @@ function suzy_yvr_neighborhood( string $location ): string {
         'granville-island'=>'upstart\s*(?:&|and)\s*crow|1387 railspur|improv centre',
         'kitsilano'=>'hollywood theatre|3123 w(?:est)?\.? broadway|killer ice cream|3659 w(?:est)?\.? 4th|(?:h\.?\s*r\.?\s*)?macmillan space cent(?:re|er)|space cent(?:re|er)(?=\s*(?:,|$))|vanier park|1100 chestnut|brewing august|1614 w(?:est)?\.? 3rd|the naam|2724 w(?:est)?\.? 4th|mel lehan hall|3214 w(?:est)?\.? 10th',
         'ubc'=>'chan centre|henry angus building|2053 main mall',
-        'cambie-village'=>'(?:the )?park theatre|3440 cambie',
+        'cambie-village'=>'the golden horn turkish bakery|2857 cambie|(?:the )?park theatre|3440 cambie',
         'coal-harbour'=>'and[ -]co offices|1575 w(?:est)?\.? georgia',
     ];
     foreach ( $venues as $zone => $pattern ) { if ( preg_match( '~\b(?:' . $pattern . ')\b~iu', $location ) ) { return $zone; } }
@@ -152,13 +152,38 @@ function suzy_yvr_events_normalize( array $event, string $track ): ?array {
         || ! in_array( strtolower( (string) ( $parts['scheme'] ?? '' ) ), [ 'https', 'http' ], true )
         || empty( $parts['host'] ) ) { return null; }
 
+    // Public organizer pages confirm these exact Dec 26 Meetup occurrences.
+    // The generic discovery cards omitted the venues and mislabelled AI safety.
+    $topic_override = null;
+    $host = strtolower( (string) $parts['host'] );
+    $path = rtrim( (string) ($parts['path'] ?? ''), '/' );
+    $day = wp_date( 'Y-m-d', $start, suzy_vte_vancouver_timezone( $start ) );
+    if ( 'tech' === $track && '2026-12-26' === $day ) {
+        if ( in_array( $host, [ 'www.meetup.com', 'meetup.com' ], true ) && '/vancouver-vibe-coders/events/317726562' === $path ) {
+            $event['location'] = 'The Golden Horn Turkish Bakery & Cafe, 2857 Cambie St, Vancouver';
+            $event['source'] = 'Vancouver Vibe Coders / Meetup';
+            $event['end'] = $start + 2 * HOUR_IN_SECONDS;
+            $event['origin'] = 'verified';
+            $topic_override = [ 'tech:ai', 'tech:developer', 'tech:creative', 'hacker:build', 'hacker:all' ];
+        } elseif ( in_array( $host, [ 'www.meetup.com', 'meetup.com' ], true ) && '/vancouver-discussing-ai-safety-and-existential-risk/events/317729461' === $path ) {
+            $event['location'] = 'The Amazing Brentwood, 4567 Lougheed Hwy, Burnaby, BC';
+            $event['source'] = 'Vancouver – Discussing AI Safety and existential risk / Meetup';
+            $event['end'] = $start + 2 * HOUR_IN_SECONDS;
+            $event['origin'] = 'verified';
+            $topic_override = [ 'tech:ai' ];
+        } elseif ( 'luma.com' === $host && '/m95jkxsu' === $path && 'YG BUILD CLUB' === strtoupper( $title ) ) {
+            // Cross-disciplinary creative/project work, not a software conference.
+            $track = 'culture';
+            $event['category'] = 'arts';
+        }
+    }
+
     // Broad discovery also yields personal social listings. Keep unmistakable
     // leisure events searchable, but don't present them as software/AI meetups.
-    if ( 'tech' === $track && 'Personal' === trim( (string) ( $event['source'] ?? '' ) )
-        && [ 'other' ] === suzy_vte_archive_topics( $event )
-        && preg_match( '/\b(?:mahjong|bedazzling|trivia night|pickleball|vision board|book club|healing containers|i who have never known men)\b/i', $title ) ) {
+    if ( 'tech' === $track && [ 'other' ] === suzy_vte_archive_topics( $event )
+        && preg_match( '/\b(?:mahjong|bedazzling|trivia night|pickleball|vision board|book club|board games|healing containers|i who have never known men)\b/i', $title ) ) {
         $track = 'culture';
-        $event['category'] = 'arts';
+        $event['category'] = preg_match( '/\b(?:book club|i who have never known men)\b/i', $title ) ? 'poetry' : 'arts';
     }
     $topic = 'tech' === $track
         ? 'tech:' . suzy_vte_archive_topic( $event )
@@ -181,7 +206,7 @@ function suzy_yvr_events_normalize( array $event, string $track ): ?array {
         'neighborhood' => suzy_yvr_neighborhood( (string) ( $event['location'] ?? '' ) ),
         'source' => trim( (string) ( $event['source'] ?? 'Organizer listing' ) ),
         'tracks' => [ $track ],
-        'topics' => suzy_yvr_event_facets( $event, $track, $topic ),
+        'topics' => $topic_override ?? suzy_yvr_event_facets( $event, $track, $topic ),
         'origin' => ( ! empty( $event['curated'] ) || ( $event['origin'] ?? '' ) === 'verified' ) ? 'verified' : 'feed',
         'time_note' => trim( (string) ( $event['time_note'] ?? '' ) ),
     ];
@@ -267,6 +292,12 @@ function suzy_yvr_nye_board( array $events, ?int $now = null ): array {
 
     // Original editorial descriptions; prices are published snapshots, not inventory.
     $picks = [
+        [ 'SPATIAL SOUND / COMMUNITY', 'Lobe & Cry Baby Hi-Fi', '35-speaker ambient and breakbeat room upstairs; Ama House collective spinning amapiano and house downstairs. $30–40 listed by the promoter.', [ 'https://lobestudio.ca/new-events/nye-party' ], '/^lucky star/i' ],
+        [ 'VINYL / ART GALLERY', 'Pale Fire', 'Luz Fleming, Stephen Murray and Stan Douglas playing records in a 50-person gallery. $20 advance only.', [ 'https://palefireprojects.com/events' ], '/^new years eve dance party/i' ],
+        [ 'LIVE / RAW PUNK', 'The Cobalt', 'Krash, Skraeling, Trenchraid and Brutalize. D-beat, crust and hardcore; a real loud gig.', [ 'https://www.eventbrite.ca/e/new-years-eve-at-the-cobalt-tickets-2006763322117' ], '/^new years eve at the cobalt/i' ],
+        [ 'LIVE / PUNK', 'Strange Fellows', 'Skung, The Fomites and Balcony-182 in the back of the brewery. $20.', [ 'https://shop.strangefellowsbrewing.com/products/new-years-eve-bash-1' ], '/^new years eve bash/i' ],
+        [ 'ACOUSTIC / COMMUNITY', 'Casa Copal', 'Four hours of candlelit group singing; tea and a midnight singalong. $5–25 sliding scale; register first.', [ 'https://kirtanvancouver.com/events' ], '/^candlelit kirtan/i' ],
+        [ 'ARCADE / SOCIAL', 'Glitch East Van', 'Retro games and a midnight countdown. $10 advance / $15 door, with $5 gameplay included.', [ 'https://www.eventbrite.ca/e/glitch-new-years-eve-party-tickets-2007037557362' ], '/^glitch new years eve/i' ],
         [ 'DIY / DJ', 'Red Gate', 'Five DJs at an independent artist-run space. $25 advance / $35 door.', [ 'https://redgate.tv/tickets/' ], '/^new years eve\b/i' ],
         [ 'LIVE / SOUL', 'Guilt & Co.', 'Dawn Pemberton and NaRai Dawn, two vocalists and a full band; four live sets. $35 listed by the artist.', [ 'https://dawnpemberton.ca/nye-2027/' ], '/dawn pemberton/i' ],
         [ '70MM / SCI-FI', 'The Park Theatre', 'Dune on 70mm film. Pick a screening, leave the countdown optional.', [ 'https://tickets.theparktheatre.ca/events/45998-dune-part-three-presented-in-70mm', 'https://tickets.theparktheatre.ca/events/45999-dune-part-three-presented-in-70mm' ], '/^dune: part three/i' ],
@@ -278,6 +309,14 @@ function suzy_yvr_nye_board( array $events, ?int $now = null ): array {
         [ 'ROLL / DJ', 'Rollerland', 'Formalwear, wheels and DJ Funkybeak. Skate rentals extra.', [ 'https://ticketleader.evenue.net/events/SKDEC' ], '/new year.s eve skate formal/i' ],
         [ 'SCIENCE / DANCE', 'Science World', 'Three music rooms, LED dancers and aerialists under the geodesic dome. This is a dance party, not a science talk.', [ 'https://twisted.ca/cirquenye/' ], '/^cirque nye/i' ],
         [ 'EARLY / VARIETY', 'Vancouver Playhouse', 'Circus, magic and comedy; a balloon drop before 9:30 PM. All ages.', [ 'https://vancouvercivictheatres.com/events/new-years-eve-variety-show-dec-31-2026/' ], '/new year.s eve variety show/i' ],
+        [ 'DARKWAVE / SYNTH', 'Astoria', 'Coffin Club: synthpop, goth, industrial and EBM DJs, with custom visuals.', [ 'https://astoria.pub/events/coffin-club-nye-2026/' ], '/^coffin club/i' ],
+        [ 'BASS / CUSTOM LIGHTING', 'Skylight Warehouse', 'Midnight Project Collective brings RamonPang and local DJs: bass, IDM, electro, house and custom lighting. $29–47 listed.', [ 'https://ra.co/events/2604672' ], '/^exhilar8 nye/i' ],
+        [ 'MOVEMENT / ALCOHOL-FREE', 'Conscious Lab', 'Tor headlines Emergence, with dance, a sound bath and a phone-free dancefloor for the first portion. $111 listed.', [ 'https://theflyingsage.ca/events/emergence-2026' ], '/^emergence/i' ],
+        [ 'FUTURE / ELECTRONIC', 'Waldorf Hotel', 'Waldorf 3027: seven DJs, three rooms, industrial-themed visuals. $35 general admission.', [ 'https://www.eventbrite.ca/e/waldorf-3027-into-the-future-nye-at-the-waldorf-hotel-tickets-2006683216519' ], '/^waldorf 3027/i' ],
+        [ 'QUEER / DANCE', 'The Birdhouse', 'A pink-themed celebration featuring Fagofcolour, Bella Sie, UG1Y GRL and Easy Bake Coven. Part of proceeds supports the DTES Women’s Centre.', [ 'https://www.eventbrite.ca/e/super-gay-new-years-eve-2027-tickets-2006078958166' ], '/^super gay new years eve/i' ],
+        [ 'UNDERGROUND / AFTER HOURS', "Ziggy's Studio", 'Electric Love-supported relaunch with Kookum, Robbi Em and more. Venue details to ticket holders only.', [ 'https://www.electriclove.dance/events/2026/12/22/ziggys-studio-nye' ], '/^ziggy.s studio/i' ],
+        [ 'BASS / SOUND SYSTEM', 'The Red Room', 'Digital Motion and Clearz: Jaenga and Stylust on the PK Sound system.', [ 'https://www.showpass.com/nye2027/' ], '/^jaenga.*stylust/i' ],
+        [ 'UNDERGROUND / LATE', 'Gorg-O-Mish', 'Ten hours of underground electronic music with five selectors.', [ 'https://admitone.com/events/other/community/other/nye-at-gorg-dec-31st/ZRVMP2' ], '/^nye at gorg-o-mish/i' ],
     ];
     $url_key = static fn ( $url ) => strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) . rtrim( (string) wp_parse_url( $url, PHP_URL_PATH ), '/' ) );
     $available = [];
@@ -306,6 +345,69 @@ function suzy_yvr_nye_board( array $events, ?int $now = null ): array {
     // A walk-in activity, not a midnight event. Keep it out of the source archive.
     $arcade_closes = ( new DateTimeImmutable( '2026-12-31 22:00', $tz ) )->getTimestamp();
     return [ 'cards' => $cards, 'arcade_open' => $now < $arcade_closes ];
+}
+
+/**
+ * Box-office occurrences, grouped by identical title and Vancouver date.
+ * Each performance retains its own ticket URL and timestamp.
+ */
+function suzy_yvr_cinema_programme( array $events, string $host, ?int $now = null ): array {
+    $now = $now ?? time();
+    $host = strtolower( $host );
+    if ( ! in_array( $host, [ 'riotheatretickets.ca', 'tickets.theparktheatre.ca' ], true ) ) { return []; }
+    usort( $events, static fn ( $a, $b ) => (int) $a['start'] <=> (int) $b['start'] );
+    $programme = [];
+    $seen = [];
+    foreach ( $events as $event ) {
+        $start = (int) ( $event['start'] ?? 0 );
+        $url = (string) ( $event['url'] ?? '' );
+        $title = trim( (string) ( $event['title'] ?? '' ) );
+        if ( $start < $now || $start >= $now + 7 * DAY_IN_SECONDS || '' === $title
+            || $host !== strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) )
+            || 'https' !== strtolower( (string) wp_parse_url( $url, PHP_URL_SCHEME ) )
+            || preg_match( '/\b(?:cancelled|canceled)\b/i', $title . ' ' . ( $event['time_note'] ?? '' ) ) ) { continue; }
+        $title_key = strtolower( preg_replace( '/\s+/u', ' ', $title ) );
+        $key = $title_key . '|' . $start . '|' . rtrim( (string) wp_parse_url( $url, PHP_URL_PATH ), '/' );
+        if ( isset( $seen[$key] ) ) { continue; }
+        $seen[$key] = true;
+        $day = wp_date( 'Y-m-d', $start, suzy_vte_vancouver_timezone( $start ) );
+        if ( ! isset( $programme[$title_key] ) ) { $programme[$title_key] = [ 'title' => $title, 'days' => [] ]; }
+        $programme[$title_key]['days'][$day][] = $event;
+    }
+    return array_values( $programme );
+}
+
+/**
+ * Opt-in cross-scene discovery lens, not a popularity ranking.
+ * Generic business/networking and wellness/retail events remain in All listings.
+ */
+function suzy_yvr_events_grassroots( array $event ): bool {
+    $title = (string) ( $event['title'] ?? '' );
+    if ( in_array( $event['neighborhood'] ?? '', [ 'online', 'other' ], true )
+        || preg_match( '/\b(?:sold[\s-]+out|cancelled|canceled)\b/i', $title . ' ' . ( $event['time_note'] ?? '' ) )
+        || preg_match( '/\b(?:holiday market|craft market|fashion sale|pop.up shop|shopping|vendor fair|holiday sale|flea market|vision board|healing containers)\b/i', $title ) ) { return false; }
+    $topics = $event['topics'] ?? [];
+    if ( array_intersect( $topics, [
+        'hacker:all', 'culture:experimental', 'culture:music-tech', 'culture:music', 'culture:punk', 'culture:metal',
+        'culture:indie', 'culture:rock', 'culture:classical', 'culture:acoustic', 'culture:jazz', 'culture:hiphop',
+        'culture:electronic', 'culture:jams', 'culture:immersive', 'culture:film', 'culture:comedy', 'culture:poetry', 'culture:ideas',
+    ] ) ) { return true; }
+    if ( in_array( 'culture:arts', $topics, true ) && preg_match( '/\b(?:arcade|glitch new years eve|board games|pinball|skate formal|variety show|gallery|exhibition|artist talk|art workshop|community showcase|build club)\b/i', $title ) ) { return true; }
+    if ( array_intersect( $topics, [ 'tech:ai', 'tech:developer', 'tech:creative', 'tech:startup', 'tech:security' ] ) ) {
+        return suzy_yvr_events_home_community( $event ) || (bool) preg_match( '/\b(?:build(?:ers?|ing)?|coding|coders?|hack(?:athon|ers?|ing)?|demo|tinker|prototype|workshop|lab|cowork(?:ing)?|maker|open.source|game dev|robotics|film club|discussion)\b/i', $title );
+    }
+    return false;
+}
+
+/** Chronological date groups retain original event identities and order. */
+function suzy_yvr_events_group_days( array $events ): array {
+    $groups = [];
+    foreach ( $events as $event ) {
+        $start = (int) $event['start'];
+        $day = wp_date( 'Y-m-d', $start, suzy_vte_vancouver_timezone( $start ) );
+        $groups[$day][] = $event;
+    }
+    return $groups;
 }
 
 /** Match known organizer provenance, not a title containing AI. */
@@ -408,18 +510,23 @@ function suzy_yvr_events_filters( array $input ): array {
     $topic_options = suzy_yvr_events_topics();
     $topic = isset( $topic_options[ $read( 'yve_topic' ) ] ) ? $read( 'yve_topic' ) : 'all';
     $neighborhood = isset( suzy_yvr_neighborhoods()[ $read( 'yve_hood' ) ] ) ? $read( 'yve_hood' ) : 'all';
+    $focus = 'upcoming' === $view && 'grassroots' === $read( 'yve_focus' ) ? 'grassroots' : 'all';
+    $day = '';
+    if ( 'upcoming' === $view && preg_match( '/^(20\d{2})-(\d{2})-(\d{2})$/D', $read( 'yve_day' ), $parts )
+        && checkdate( (int) $parts[2], (int) $parts[3], (int) $parts[1] ) ) { $day = $read( 'yve_day' ); }
     $period = in_array( $read( 'yve_period' ), [ 'all', '7', '30', '90' ], true ) ? $read( 'yve_period' ) : 'all';
     $year = preg_match( '/^20\d{2}$/', $read( 'yve_year' ) ) ? $read( 'yve_year' ) : '';
     $month = preg_match( '/^(?:[1-9]|1[0-2])$/', $read( 'yve_month' ) ) ? $read( 'yve_month' ) : 'all';
     $q = substr( trim( strip_tags( $read( 'yve_q' ) ) ), 0, 80 );
     $page = max( 1, min( 500, (int) $read( 'yve_page' ) ) );
-    return compact( 'view', 'track', 'topic', 'neighborhood', 'period', 'year', 'month', 'q', 'page' );
+    return compact( 'view', 'track', 'topic', 'neighborhood', 'period', 'year', 'month', 'q', 'page', 'focus', 'day' );
 }
 
 /** Common filters work identically on upcoming and historical listings. */
 function suzy_yvr_events_filter( array $events, array $filters, ?int $now = null ): array {
     $now = $now ?? time();
     return array_values( array_filter( $events, static function ( $event ) use ( $filters, $now ) {
+        if ( 'grassroots' === ( $filters['focus'] ?? 'all' ) && ! suzy_yvr_events_grassroots( $event ) ) { return false; }
         if ( 'all' !== $filters['track'] && ! in_array( $filters['track'], $event['tracks'], true ) ) {
             return false;
         }
@@ -437,6 +544,9 @@ function suzy_yvr_events_filter( array $events, array $filters, ?int $now = null
             [ $year, $month ] = explode( '-', $date );
             return ( '' === $filters['year'] || $year === $filters['year'] )
                 && ( 'all' === $filters['month'] || $month === $filters['month'] );
+        }
+        if ( '' !== ( $filters['day'] ?? '' ) ) {
+            return $filters['day'] === wp_date( 'Y-m-d', $event['start'], suzy_vte_vancouver_timezone( $event['start'] ) );
         }
         return 'all' === $filters['period']
             || $event['start'] <= $now + (int) $filters['period'] * DAY_IN_SECONDS;

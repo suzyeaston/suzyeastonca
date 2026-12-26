@@ -90,6 +90,11 @@ function suzy_vmc_directory(): array {
         [ 'group' => 'diy', 'label' => 'Rogue Folk Club · roots, folk and Celtic concerts', 'url' => 'https://roguefolk.bc.ca/' ],
         [ 'group' => 'diy', 'label' => 'Rhythm Changes · Vancouver jazz gig list (independent calendar)', 'url' => 'https://www.rhythmchanges.ca/gig-list-vancouver/' ],
 
+        [ 'group' => 'sound', 'label' => 'Pale Fire · gallery and listening events', 'url' => 'https://palefireprojects.com/events' ],
+        [ 'group' => 'loud', 'label' => 'Astoria · punk, goth and alternative shows', 'url' => 'https://astoria.pub/events/' ],
+        [ 'group' => 'beats', 'label' => 'Electric Love · electronic and festival community', 'url' => 'https://www.electriclove.dance/events' ],
+        [ 'group' => 'community', 'label' => 'Kirtan Vancouver · community singing', 'url' => 'https://kirtanvancouver.com/events' ],
+        [ 'group' => 'community', 'label' => 'Vancouver Board Games · community games', 'url' => 'https://www.meetup.com/vancouverboardgamesclub/' ],
         [ 'group' => 'loud', 'label' => 'CiTR & Discorder · independent radio and local music journalism', 'url' => 'https://www.citr.ca/' ],
         [ 'group' => 'loud', 'label' => 'CiTR SHiNDiG · local battle of the bands', 'url' => 'https://www.citr.ca/index.php/programs/shindig' ],
         [ 'group' => 'loud', 'label' => 'CiTR Powerchord · metal radio', 'url' => 'https://www.citr.ca/listen/powerchord' ],
@@ -176,6 +181,32 @@ function suzy_vmc_verified_events(): array {
         [ 'Dune: Part Three (Presented in 70mm)', '2026-12-31 15:30', '', 'The Park Theatre, 3440 Cambie St, Vancouver', 'https://tickets.theparktheatre.ca/events/45998-dune-part-three-presented-in-70mm', 'The Park Theatre', 'film', 'Doors 3 PM; film 3:30 PM' ],
         [ 'Dune: Part Three (Presented in 70mm)', '2026-12-31 19:00', '', 'The Park Theatre, 3440 Cambie St, Vancouver', 'https://tickets.theparktheatre.ca/events/45999-dune-part-three-presented-in-70mm', 'The Park Theatre', 'film', 'Doors 6:30 PM; film 7 PM' ],
         [ "Circus3's New Year's Eve Variety Show", '2026-12-31 19:30', '', 'Vancouver Playhouse, 600 Hamilton St, Vancouver', 'https://vancouvercivictheatres.com/events/new-years-eve-variety-show-dec-31-2026/', 'Vancouver Civic Theatres / Circus3', 'arts', 'All ages; show starts 7:30 PM, ends before 9:30 PM' ],
+        // Dec 25 second pass: independent art rooms, DIY punk, sound systems and community gatherings.
+        [ 'Lucky Star NYE at Lobe Studio!', '2026-12-31 21:00', '2027-01-01 03:00', 'Lobe, 713 E Hastings St, Vancouver', 'https://lobestudio.ca/new-events/nye-party', 'Lobe / Strathcona Spatial Sound Society', 'music-tech', 'Ticket listing ends 3 AM; studio calendar says 4 AM. Confirm closing time.' ],
+        [ 'New Years Eve Dance Party: Records at Pale Fire', '2026-12-31 21:00', '2027-01-01 01:00', 'Pale Fire, 870 E Broadway, Vancouver', 'https://palefireprojects.com/events', 'Pale Fire', 'music', 'Advance only; gallery lists $20, capacity 50. Check availability.' ],
+        [ 'NEW YEARS EVE AT THE COBALT', '2026-12-31 20:00', '', 'The Cobalt Cabaret, 917 Main St, Vancouver', 'https://www.eventbrite.ca/e/new-years-eve-at-the-cobalt-tickets-2006763322117', 'The Cobalt Cabaret', 'punk', 'Doors 7 PM; ticket listing 8 PM; confirm set times. 19+.' ],
+        [ 'NEW YEARS EVE BASH: Punk at Strange Fellows', '2026-12-31 21:00', '', 'Strange Fellows Brewing, 1345 Clark Dr, Vancouver', 'https://shop.strangefellowsbrewing.com/products/new-years-eve-bash-1', 'Strange Fellows Brewing', 'punk', 'Doors 9 PM; set times unconfirmed. 19+.' ],
+        [ 'COFFIN CLUB NYE 2026', '2026-12-31 21:00', '', 'Astoria Pub, 769 E Hastings St, Vancouver', 'https://astoria.pub/events/coffin-club-nye-2026/', 'Astoria / Restricted Entertainment', 'electronic', 'Doors 9 PM; darkwave, synthpop, industrial and post-punk DJs. 19+.' ],
+        [ 'Glitch New Years Eve Party', '2026-12-31 20:00', '2027-01-01 01:00', 'Glitch East Van, 1675 Venables St, Vancouver', 'https://www.eventbrite.ca/e/glitch-new-years-eve-party-tickets-2007037557362', 'Glitch East Van', 'arts', '19+; advance ticket guarantees entry until 10 PM only.' ],
+        [ 'Candlelit Kirtan', '2026-12-31 19:30', '2027-01-01 00:00', 'Casa Copal, 2291 W Broadway, Vancouver', 'https://kirtanvancouver.com/events', 'Kirtan Vancouver / Casa Copal', 'acoustic', 'Doors 7:30 PM; group singing 8 PM–midnight. Registration required.' ],
+        [ "Emergence - New Year's Ceremony", '2026-12-31 18:00', '2027-01-01 02:30', 'Conscious Lab, 422 Richards St #200, Vancouver', 'https://theflyingsage.ca/events/emergence-2026', 'The Flying Sage', 'immersive', 'Alcohol-free dance and sound bath; verify organizer details.' ],
+        [ 'EXHILAR8 NYE with RamonPang', '2026-12-31 22:00', '2027-01-01 03:00', 'Skylight Warehouse, 1800 Main St, Vancouver', 'https://ra.co/events/2604672', 'Midnight Project Collective / EXHILAR8', 'electronic', '19+; custom lighting and underground bass, techno and IDM.' ],
+        [ 'WALDORF 3027 | INTO THE FUTURE', '2026-12-31 21:00', '2027-01-01 03:00', 'The Waldorf Hotel, 1489 E Hastings St, Vancouver', 'https://www.eventbrite.ca/e/waldorf-3027-into-the-future-nye-at-the-waldorf-hotel-tickets-2006683216519', 'Mercury Artists / At The Waldorf', 'electronic', '19+; three rooms, seven DJs.' ],
+        [ 'SUPER GAY NEW YEARS EVE 2027', '2026-12-31 21:00', '2027-01-01 03:00', 'The Birdhouse, Vancouver', 'https://www.eventbrite.ca/e/super-gay-new-years-eve-2027-tickets-2006078958166', 'The Birdhouse', 'electronic', '19+; queer dance and drag-adjacent community celebration; check ticket terms.' ],
+        [ "Ziggy's Studio NYE 2027", '2026-12-31 22:00', '2027-01-01 07:00', 'Granville Entertainment District, Vancouver (location with ticket)', 'https://www.electriclove.dance/events/2026/12/22/ziggys-studio-nye', "Ziggy's Studio / Electric Love", 'electronic', 'Exact location provided by organizer to ticket holders; calendar lists 7 AM end.' ],
+        [ 'Jaenga & Stylust - New Years Eve 2027', '2026-12-31 21:00', '2027-01-01 03:45', 'The Red Room, 398 Richards St, Vancouver', 'https://www.showpass.com/nye2027/', 'Digital Motion / Clearz', 'electronic', '19+; bass on PK Sound. Showpass lists 3:45 AM end.' ],
+        [ 'NYE at Gorg-O-Mish', '2026-12-31 23:00', '2027-01-01 09:00', 'Gorg-O-Mish, Smithe St, Vancouver', 'https://admitone.com/events/other/community/other/nye-at-gorg-dec-31st/ZRVMP2', 'Gorg-O-Mish', 'electronic', '19+; five underground selectors.' ],
+        // Nearby dated community picks, not made-up recurrences.
+        [ 'No AI Community Showcase', '2026-12-27 20:00', '', 'Red Gate, 1965 Main St, Vancouver', 'https://redgate.tv/tickets/', 'Red Gate Arts Society', 'music', 'Doors 8 PM; Lavender Flame, Live & Learn, Drywall Diners, Houseguest. $15.' ],
+        [ 'Monday Vancouver Board Games', '2026-12-28 17:00', '2026-12-28 21:00', 'Waterfront Centre Food Court, 200 Burrard St, Vancouver', 'https://www.meetup.com/vancouverbg/events/317702945/', 'Vancouver Board Games', 'arts', 'Casual drop-in; organizer notes hosts may arrive after 5 PM.' ],
+        [ '4Directions Lobe Fundraiser', '2026-12-30 18:30', '2026-12-30 21:30', 'Lobe, 713 E Hastings St, Vancouver', 'https://lobestudio.ca/new-events/4directions-lobe-fundraiser', 'Lobe / Strathcona Spatial Sound Society', 'music-tech', 'Venue and ticket listing: 6:30 PM doors; session 7 PM.' ],
+        [ 'Seaglow', '2027-01-01 20:00', '', 'Red Gate, 1965 Main St, Vancouver', 'https://redgate.tv/tickets/', 'Red Gate Arts Society', 'music', 'Doors 8 PM; Semi, Lotophage and April. $15 advance / $20 door.' ],
+        [ 'PHROG', '2027-01-03 20:00', '', 'Red Gate, 1965 Main St, Vancouver', 'https://redgate.tv/tickets/', 'Red Gate Arts Society', 'music', 'Doors 8 PM; Bleako’s Nuclear Disco, Princess Avenue, Lonely Crowd. $15 advance / $20 door.' ],
+        [ 'Thievery Corporation', '2027-01-01 19:00', '', 'Commodore Ballroom, Vancouver', 'https://www.ticketmaster.ca/thievery-corporation-vancouver-british-columbia-01-01-2027/event/1100655CC8369AFE', 'Ticketmaster / Commodore Ballroom', 'music', 'Ticket listing 7 PM; confirm doors and set times.' ],
+        [ "Monty Python's The Meaning of Life", '2027-01-01 14:00', '', 'Rio Theatre, 1660 E Broadway, Vancouver', 'https://riotheatretickets.ca/events/45976-monty-python-s-the-meaning-of-life', 'Rio Theatre', 'film' ],
+        [ 'Kids in the Hall: Brain Candy', '2027-01-01 16:45', '', 'Rio Theatre, 1660 E Broadway, Vancouver', 'https://riotheatretickets.ca/events/45977-kids-in-the-hall-brain-candy', 'Rio Theatre', 'film' ],
+        [ "David Lynch's Dune", '2027-01-01 19:00', '', 'Rio Theatre, 1660 E Broadway, Vancouver', 'https://riotheatretickets.ca/events/45978-david-lynch-s-dune', 'Rio Theatre', 'film' ],
+        [ 'The Big Lebowski', '2027-01-01 22:00', '', 'Rio Theatre, 1660 E Broadway, Vancouver', 'https://riotheatretickets.ca/events/45979-the-big-lebowski', 'Rio Theatre', 'film' ],
         [ 'Stephanie Archer Bedside Manner Tour', '2027-01-14 19:00', '2027-01-14 21:30', 'The Beaumont Studios, Vancouver', 'https://thebeaumontstudios.com/event/stephanie-archer-bedside-manner-tour/', 'The Beaumont Studios', 'poetry', 'Author conversation and book signing' ],
         [ 'Arielle Beck, piano', '2027-01-24 15:00', '', 'Vancouver Playhouse, 600 Hamilton St, Vancouver', 'https://vanrecital.com/concert/arielle-beck-piano/', 'Vancouver Recital Society', 'classical' ],
         [ 'Dudok Quartet (Netherlands)', '2027-01-31 15:00', '', 'Vancouver Playhouse, 600 Hamilton St, Vancouver', 'https://friendsofchambermusic.ca/concert/dudok-quartet-netherlands/', 'Friends of Chamber Music', 'classical' ],
@@ -336,6 +367,20 @@ function suzy_vmc_normalize( array $event ): ?array {
         && '2026-12-09' === wp_date( 'Y-m-d', $start, suzy_vmc_tz( $start ) ) ) {
         $title = 'Willi Carlisle';
         $start = suzy_vmc_at( '2026-12-09 19:00' );
+    }
+    // Two dated Lobe listings verified against the show's public pages and ticket seller.
+    $lobe_path = rtrim( (string) ( $parts['path'] ?? '' ), '/' );
+    if ( in_array( strtolower( (string) $parts['host'] ), [ 'lobestudio.ca', 'roadrunner-red-yde9.squarespace.com' ], true ) ) {
+        $day = wp_date( 'Y-m-d', $start, suzy_vmc_tz( $start ) );
+        if ( '2026-12-30' === $day && '/new-events/4directions-lobe-fundraiser' === $lobe_path ) {
+            $title = '4Directions Lobe Fundraiser';
+            $start = suzy_vmc_at( '2026-12-30 18:30' );
+            $event['end'] = suzy_vmc_at( '2026-12-30 21:30' );
+        } elseif ( '2026-12-31' === $day && '/new-events/nye-party' === $lobe_path ) {
+            $title = 'Lucky Star NYE at Lobe Studio!';
+            $start = suzy_vmc_at( '2026-12-31 21:00' );
+            $event['end'] = suzy_vmc_at( '2027-01-01 03:00' );
+        }
     }
     $location = trim( (string) ( $event['location'] ?? '' ) );
     // The regional jazz feed labels all rooms Vancouver, including this Burnaby venue.

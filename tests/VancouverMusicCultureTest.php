@@ -97,7 +97,7 @@ check_vmc( count(suzy_vmc_sources()) === 15, 'fifteen configured automatic sourc
 check_vmc( count(suzy_vmc_directory()) >= 10, 'organizer directory spans more than one ecosystem' );
 $directory = suzy_vmc_directory();
 $groups = suzy_vmc_directory_groups();
-check_vmc(count($directory) === 44, '44 source-checked venues and cultural calendars');
+check_vmc(count($directory) === 49, '49 source-checked venues and cultural calendars');
 check_vmc(count($groups) === 8, 'venues grouped into eight readable cultural scenes');
 check_vmc(count(array_unique(array_column($directory, 'url'))) === count($directory), 'one distinct link per venue or organizer');
 foreach ($directory as $entry) {
@@ -314,11 +314,25 @@ check_vmc(count($park)===2 && $park[0]['start']===suzy_vmc_at('2026-12-29 14:30'
 check_vmc(suzy_vmc_cinema_ticket_url('https://evil.example/events/45992-dune','tickets.theparktheatre.ca')==='','cinema rejects foreign ticket hosts');
 check_vmc(count(array_filter($seeds,static fn($e)=>$e['title']==='The Laugh Gallery with Graham Clark' && $e['category']==='comedy'))===1,'dated Graham Clark seed present');
 $nye_seed = array_values(array_filter(suzy_vmc_dedupe($seeds),static fn($e)=>wp_date('Y-m-d',$e['start'],suzy_vmc_tz($e['start']))==='2026-12-31'));
-check_vmc(count($nye_seed)>=12,'NYE date has twelve or more independently dated culture listings');
+check_vmc(count($nye_seed)>=26,'NYE date has twenty-six or more independently dated culture listings');
 $nye_park = array_values(array_filter($nye_seed,static fn($e)=>str_starts_with($e['url'],'https://tickets.theparktheatre.ca/events/')));
 check_vmc(count($nye_park)===2 && $nye_park[0]['id']!==$nye_park[1]['id'],'both dated 70mm NYE screenings retain distinct occurrence IDs');
 $nye_vantek = array_values(array_filter($nye_seed,static fn($e)=>$e['title']==='VANTEK: Countdown 2027'));
 check_vmc(count($nye_vantek)===1 && $nye_vantek[0]['end']===suzy_vmc_at('2027-01-01 10:00'),'warehouse event retains official overnight end');
+
+$verified_lobe = array_values(array_filter($seeds,static fn($e)=>$e['title']==='4Directions Lobe Fundraiser'))[0];
+$bad_lobe = array_merge($verified_lobe,[
+    'url'=>'https://roadrunner-red-yde9.squarespace.com/new-events/4directions-lobe-fundraiser',
+    'start'=>suzy_vmc_at('2026-12-30 16:30'), 'end'=>0, 'origin'=>'feed',
+]);
+$corrected_lobe = suzy_vmc_dedupe([$bad_lobe,$verified_lobe]);
+check_vmc(count($corrected_lobe)===1 && $corrected_lobe[0]['start']===suzy_vmc_at('2026-12-30 18:30') && $corrected_lobe[0]['origin']==='verified','Lobe conflicting secondary time dedupes to confirmed doors');
+$ny_lobe = array_values(array_filter($nye_seed,static fn($e)=>$e['title']==='Lucky Star NYE at Lobe Studio!'));
+check_vmc(count($ny_lobe)===1 && $ny_lobe[0]['end']===suzy_vmc_at('2027-01-01 03:00') && str_contains($ny_lobe[0]['time_note'],'4 AM'),'spatial sound NYE retains disputed closing-time caveat');
+foreach ( ['NEW YEARS EVE AT THE COBALT'=>'punk','NEW YEARS EVE BASH: Punk at Strange Fellows'=>'punk','Candlelit Kirtan'=>'acoustic','Glitch New Years Eve Party'=>'arts'] as $title=>$category ) {
+    check_vmc(count(array_filter($nye_seed,static fn($e)=>$e['title']===$title && $e['category']===$category))===1,'grassroots NYE occurrence: '.$title);
+}
+check_vmc(count(array_filter($seeds,static fn($e)=>$e['title']==='No AI Community Showcase' && $e['category']==='music'))===1,'community music listings are not confused with AI meetups');
 echo "Passed $checks Vancouver Music & Culture checks.\n";
 
 
