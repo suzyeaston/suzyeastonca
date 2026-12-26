@@ -97,8 +97,8 @@ check_vmc( count(suzy_vmc_sources()) === 15, 'fifteen configured automatic sourc
 check_vmc( count(suzy_vmc_directory()) >= 10, 'organizer directory spans more than one ecosystem' );
 $directory = suzy_vmc_directory();
 $groups = suzy_vmc_directory_groups();
-check_vmc(count($directory) === 32, '32 source-checked venues and cultural calendars');
-check_vmc(count($groups) === 5, 'venues grouped into five readable cultural scenes');
+check_vmc(count($directory) === 44, '44 source-checked venues and cultural calendars');
+check_vmc(count($groups) === 8, 'venues grouped into eight readable cultural scenes');
 check_vmc(count(array_unique(array_column($directory, 'url'))) === count($directory), 'one distinct link per venue or organizer');
 foreach ($directory as $entry) {
     check_vmc(isset($groups[$entry['group']]), 'directory entry belongs to a known group');
