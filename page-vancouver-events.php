@@ -83,8 +83,8 @@ if ( 'archive' === $filters['view'] ) {
             <header class="yve__nye-header">
                 <div>
                     <p class="yve__nye-date">THU · DEC 31, 2026</p>
-                    <h2 id="yve-nye-title" class="pixel-font">NEW YEAR'S EVE // 2027</h2>
-                    <p>Pick your night. DIY dancefloors, real musicians, comedy, 70mm and a few side quests.</p>
+                    <h2 id="yve-nye-title" class="pixel-font">NEW YEAR'S EVE // 2026</h2>
+                    <p>Ring in 2027 with DIY dancefloors, real musicians, comedy, 70mm and a few side quests.</p>
                 </div>
                 <span class="yve__nye-sprite" aria-hidden="true"></span>
             </header>
