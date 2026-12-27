@@ -56,6 +56,10 @@ def verify(base, name, query):
             assert start <= dt.datetime.fromisoformat(row['start_local']) < end, 'out of window'
             assert row['neighbourhood'] not in {'unknown', 'online', 'other'}, 'nonlocal result'
             assert not ctx['wanted_topics'] or topics.intersection(ctx['wanted_topics']), 'wrong mood facet'
+            if mood == 'hockey':
+                assert 'sports:hockey' in topics and 'sports' in row['tracks'], 'not hockey'
+            if mood not in ('hockey', 'wildcard'):
+                assert 'sports' not in row['tracks'], 'sports leaked into unrelated mood'
             if mood == 'weird' and 'culture:comedy' in topics:
                 assert topics.intersection({'culture:experimental','culture:music-tech','culture:immersive','culture:electronic'}), 'ordinary comedy in weird'
             if mood == 'quiet':
@@ -96,11 +100,14 @@ def main():
     day = (now.date() + dt.timedelta(days=5)).isoformat()
     previous_month = now.date().replace(day=1) - dt.timedelta(days=1)
     cases = [(m + '/' + w, {'yve_mood': m, 'yve_when': w})
-             for m in ('wildcard', 'noise', 'nerd', 'weird', 'film', 'laugh', 'quiet')
+             for m in ('wildcard', 'noise', 'nerd', 'weird', 'film', 'laugh', 'quiet', 'hockey')
              for w in ('tonight', 'today', 'tomorrow', 'weekend', 'week')]
     cases += [
         ('calendar-date', {'yve_browse': '1', 'yve_day': day, 'yve_period': '7'}),
         ('calendar-tech', {'yve_track': 'tech', 'yve_period': '7'}),
+        ('calendar-sports', {'yve_track': 'sports'}),
+        ('calendar-canucks', {'yve_topic': 'sports:canucks'}),
+        ('calendar-goldeneyes', {'yve_topic': 'sports:goldeneyes'}),
         ('calendar-gastown', {'yve_hood': 'gastown', 'yve_period': '7'}),
         ('calendar-punk', {'yve_topic': 'culture:punk', 'yve_period': '7'}),
         ('calendar-rio', {'yve_topic': 'culture:film', 'yve_q': 'Rio Theatre', 'yve_period': '7'}),

@@ -41,7 +41,8 @@ if ( 'archive' === $filters['view'] ) {
 } else {
     $calendar_scope_labels[] = 'All upcoming dates';
 }
-if ( 'all' !== $filters['track'] ) { $calendar_scope_labels[] = 'tech' === $filters['track'] ? 'Tech' : 'Music & culture'; }
+$track_labels = [ 'tech' => 'Tech', 'culture' => 'Music & Culture', 'sports' => 'Sports / Hockey' ];
+if ( 'all' !== $filters['track'] ) { $calendar_scope_labels[] = $track_labels[$filters['track']]; }
 if ( 'all' !== $filters['topic'] ) { $calendar_scope_labels[] = $topics[$filters['topic']]; }
 if ( 'all' !== $filters['neighborhood'] ) { $calendar_scope_labels[] = $hoods[$filters['neighborhood']]; }
 if ( 'grassroots' === $filters['focus'] ) { $calendar_scope_labels[] = 'Grassroots picks'; }
@@ -57,7 +58,7 @@ foreach ( $timeline_events as $record ) {
 $mission_groups = [
     '01 / HACKER DISTRICT' => [ 'hacker:all'=>'All hacker culture', 'hacker:security'=>'Security / CTF', 'hacker:radio'=>'Radio / mesh', 'hacker:hardware'=>'Hardware lab', 'hacker:privacy'=>'Privacy / cypherpunk', 'hacker:foss'=>'Linux / FOSS', 'hacker:games'=>'Game jams', 'hacker:robotics'=>'Robotics', 'hacker:creative'=>'Creative coding', 'hacker:build'=>'Hackathons' ],
     '02 / AFTER DARK' => [ 'culture:music'=>'Live music', 'culture:punk'=>'Punk', 'culture:metal'=>'Metal', 'culture:indie'=>'Indie / noise rock', 'culture:rock'=>'Heavy rock', 'culture:classical'=>'Classical', 'culture:acoustic'=>'Acoustic / folk', 'culture:jazz'=>'Jazz / blues', 'culture:hiphop'=>'Hip-hop / R&B', 'culture:experimental'=>'Experimental', 'culture:electronic'=>'Electronic', 'culture:jams'=>'Jams / open mics', 'culture:music-tech'=>'Sound art', 'culture:immersive'=>'Immersive' ],
-    '03 / FUTURE CITY' => [ 'tech:ai'=>'AI', 'tech:developer'=>'Dev', 'tech:infrastructure'=>'Infrastructure', 'tech:creative'=>'Creative tech', 'culture:poetry'=>'Words', 'culture:ideas'=>'Ideas', 'culture:arts'=>'Art', 'culture:film'=>'Cinema', 'culture:comedy'=>'Comedy', 'tech:startup'=>'Startups' ],
+    '03 / FUTURE CITY' => [ 'tech:ai'=>'AI', 'tech:developer'=>'Dev', 'tech:infrastructure'=>'Infrastructure', 'tech:creative'=>'Creative tech', 'culture:poetry'=>'Words', 'culture:ideas'=>'Ideas', 'culture:arts'=>'Art', 'culture:film'=>'Cinema', 'culture:comedy'=>'Comedy', 'tech:startup'=>'Startups', 'sports:hockey'=>'Hockey', 'sports:canucks'=>'Canucks', 'sports:goldeneyes'=>'Goldeneyes' ],
 ];
 $base = home_url( '/vancouver-events/' );
 
@@ -88,6 +89,7 @@ if ( 'archive' === $filters['view'] ) {
 }
 $base_args = array_merge( $base_args, $debug_args );
 $browse_url = add_query_arg( array_merge( [ 'yve_browse' => '1' ], $debug_args ), $base );
+$hockey_url = add_query_arg( array_merge( [ 'yve_browse' => '1', 'yve_track' => 'sports' ], $debug_args ), $base ) . '#events';
 $discovery_url = $debug_enabled ? add_query_arg( $debug_args, $base ) : $base;
 $debug_state = 'calendar' === $scope ? array_merge( $base_args, [ 'yve_page' => $page ] ) : ( 'guide' === $scope ? $guide_args : [] );
 unset( $debug_state['yve_debug'] );
@@ -105,12 +107,27 @@ if ( $debug_enabled ) {
             'from_inclusive_local' => suzy_yvr_filter_local_stamp( $guide_result['from'] ),
             'until_exclusive_local' => suzy_yvr_filter_local_stamp( $guide_result['until'] ),
             'shortlist_limit' => 3, 'one_pick_per_title' => true, 'remaining_matching_starts' => count( $guide_remaining ),
-            'wanted_topics' => $guide_moods[$guide_choice['mood']][2], 'grassroots_only' => true,
+            'wanted_topics' => $guide_moods[$guide_choice['mood']][2], 'grassroots_only' => ! in_array( $guide_choice['mood'], [ 'hockey', 'wildcard' ], true ),
+            'official_hockey_allowed' => in_array( $guide_choice['mood'], [ 'hockey', 'wildcard' ], true ),
             'excluded_neighbourhoods' => [ 'unknown', 'online', 'other' ],
         ];
         $trace = suzy_yvr_filter_trace( $events_all, $guide_result['decisions'], $guide_picks, $weather_now, $context );
     }
 }
+$is_hockey_view = 'upcoming' === $filters['view'] && ( ( 'calendar' === $scope && ( 'sports' === $filters['track'] || str_starts_with( $filters['topic'], 'sports:' ) ) ) || ( 'guide' === $scope && 'hockey' === $guide_choice['mood'] ) );
+$hockey_status = $is_hockey_view ? suzy_yvr_hockey_snapshot() : [];
+$render_hockey_sources = static function () use ( $hockey_status ): void {
+    if ( ! $hockey_status ) { return; }
+    ?>
+    <p class="yve__guide-footnote yve__hockey-sources">Home games only · Official schedules:
+        <?php foreach ( suzy_yvr_hockey_sources() as $team => $source ) :
+            $entry = $hockey_status[$team];
+            $state = 'fresh' === $entry['state'] ? 'checked ' . wp_date( 'M j, g:i a', $entry['checked'], suzy_vte_vancouver_timezone( $entry['checked'] ) ) : ( 'stale' === $entry['state'] ? 'cached; refresh failed' : 'feed unavailable' ); ?>
+            <a href="<?php echo esc_url( $source['schedule'] ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( $source['label'] ); ?></a> (<?php echo esc_html( $state ); ?>).
+        <?php endforeach; ?> Untimed/TBA, away and neutral-site games excluded; no live ticket inventory.
+    </p>
+    <?php
+};
 $link_for_page = static function ( int $number ) use ( $base_args, $base ): string {
     return add_query_arg( array_merge( $base_args, [ 'yve_page' => $number ] ), $base ) . '#events';
 };
@@ -167,7 +184,7 @@ if ( 'archive' === $filters['view'] ) {
                 <div class="yve__guide-results-header"><h2 id="yve-guide-results-title">Side quests <small><?php echo (int) $guide_result['eligible']; ?> matching starts</small></h2><span><?php echo esc_html( $guide_windows[$guide_choice['when']] ); ?> · Vancouver time</span></div>
                 <p class="yve__search-scope" role="status">Starts from <?php echo esc_html( wp_date( 'D M j, Y · g:i a', $guide_result['from'], suzy_vte_vancouver_timezone( $guide_result['from'] ) ) ); ?>, before <?php echo esc_html( wp_date( 'D M j, Y · g:i a', $guide_result['until'], suzy_vte_vancouver_timezone( $guide_result['until'] ) ) ); ?>.<?php if ( $guide_picks ) : ?> Showing <?php echo count( $guide_picks ); ?> featured picks (one per title).<?php endif; ?></p>
                 <?php if ( ! $guide_picks ) : ?>
-                    <p class="yve__guide-empty">No captured Vancouver listings match this vibe and time. Try another mood or date. For Metro Vancouver, online and other listings, browse the full index.</p>
+                    <p class="yve__guide-empty"><?php echo 'hockey' === $guide_choice['mood'] ? 'No scheduled local home games captured for this window. Try the next seven days or check the official team schedules below.' : 'No captured Vancouver listings match this vibe and time. Try another mood or date. For Metro Vancouver, online and other listings, browse the full index.'; ?></p>
                     <?php if ( 'week' !== $guide_choice['when'] ) : ?><a class="yve__guide-alternative" rel="nofollow" href="<?php echo esc_url( add_query_arg( array_merge( $guide_args, $debug_args, [ 'yve_when' => 'week' ] ), $base ) . '#suzy-guide' ); ?>">Look at the next 7 days →</a><?php endif; ?>
                 <?php else : ?>
                     <div class="yve__guide-picks">
@@ -210,6 +227,7 @@ if ( 'archive' === $filters['view'] ) {
                     <?php endif; ?>
                     <p class="yve__guide-footnote">Captured listings, not live ticket inventory. Check with the organizer.</p>
                 <?php endif; ?>
+            <?php $render_hockey_sources(); ?>
             <p class="yve__guide-footnote">Guide: in-person Vancouver events with a known city or neighbourhood. <a href="<?php echo esc_url( $browse_url . '#events' ); ?>">All listings</a> includes other locations and online events.</p>
             </div>
         </section>
@@ -221,6 +239,7 @@ if ( 'archive' === $filters['view'] ) {
         <a href="<?php echo esc_url( 'guide' === $scope ? $browse_url . '#events' : '#events' ); ?>">All listings <?php echo 'guide' === $scope ? '↗' : '↓'; ?></a>
         <a href="<?php echo esc_url( 'guide' === $scope ? $browse_url . '#filters' : '#filters' ); ?>">Search &amp; filters <?php echo 'guide' === $scope ? '↗' : '↓'; ?></a>
         <a href="#yve-lineup">♡ My lineup</a>
+        <?php if ( 'upcoming' === $filters['view'] ) : ?><a href="<?php echo esc_url( $hockey_url ); ?>">Hockey ↗</a><?php endif; ?>
         <?php if ( 'upcoming' === $filters['view'] ) : ?><a href="<?php echo esc_url( ( 'landing' === $scope ? '' : $discovery_url ) . '#cinema' ); ?>">Now playing <?php echo 'landing' === $scope ? '↓' : '↗'; ?></a><?php endif; ?>
         <?php if ( $nye ) : ?><a href="<?php echo esc_url( ( 'landing' === $scope ? '' : $discovery_url ) . '#new-years-eve' ); ?>">NYE · Dec 31 <?php echo 'landing' === $scope ? '↓' : '↗'; ?></a><?php endif; ?>
         <?php if ( 'upcoming' === $filters['view'] ) : ?><a rel="nofollow" href="<?php echo esc_url( add_query_arg( array_merge( [ 'yve_view' => 'archive' ], $debug_args ), $base ) . '#events' ); ?>">Archive ↗</a><?php endif; ?>
@@ -368,7 +387,7 @@ if ( 'archive' === $filters['view'] ) {
             <div class="yve__field">
                 <label for="yve-track">Scene</label>
                 <select id="yve-track" name="yve_track">
-                    <?php foreach ( [ 'all' => 'Everything', 'tech' => 'Tech & engineering', 'culture' => 'Music & culture' ] as $value => $label ) : ?>
+                    <?php foreach ( [ 'all' => 'Everything', 'tech' => 'Tech & engineering', 'culture' => 'Music & culture', 'sports' => 'Sports / Hockey' ] as $value => $label ) : ?>
                         <option value="<?php echo esc_attr( $value ); ?>"<?php echo $filters['track'] === $value ? ' selected' : ''; ?>><?php echo esc_html( $label ); ?></option>
                     <?php endforeach; ?>
                 </select>
@@ -425,7 +444,7 @@ if ( 'archive' === $filters['view'] ) {
             <?php endif; ?>
             <div class="yve__field yve__field--search">
                 <label for="yve-search">Search events, venues &amp; organizers</label>
-                <input id="yve-search" name="yve_q" type="search" maxlength="80" value="<?php echo esc_attr( $filters['q'] ); ?>" placeholder="Try: mesh, CTF, synth, DCTRL, open mic">
+                <input id="yve-search" name="yve_q" type="search" maxlength="80" value="<?php echo esc_attr( $filters['q'] ); ?>" placeholder="Try: mesh, synth, Canucks, open mic">
             </div>
             <div class="yve__filter-actions">
                 <button type="submit">Apply filters</button>
@@ -446,7 +465,7 @@ if ( 'archive' === $filters['view'] ) {
                 <h3><?php echo esc_html( $district ); ?></h3>
                 <nav class="yve__channels" aria-label="<?php echo esc_attr( $district ); ?>">
                 <?php foreach ( $channels as $channel => $label ) :
-                    // Facets intentionally cross the two underlying collection tracks.
+                    // Facets can cross underlying collection tracks.
                     $channel_args = array_merge( $base_args, [ 'yve_track'=>'all', 'yve_topic'=>$channel, 'yve_q'=>'' ] );
                     ?>
                     <a rel="nofollow" href="<?php echo esc_url( add_query_arg( $channel_args, $base ) . '#events' ); ?>"<?php echo $filters['topic'] === $channel ? ' aria-current="page"' : ''; ?>><span><?php echo esc_html( $label ); ?></span><span class="yve__channel-count" aria-label="<?php echo (int) ( $facet_counts[ $channel ] ?? 0 ); ?> known listings"><?php echo (int) ( $facet_counts[ $channel ] ?? 0 ); ?></span></a>
@@ -480,6 +499,14 @@ if ( 'archive' === $filters['view'] ) {
             <p class="yve__results-count" role="status"><?php echo (int) $total; ?> matching <?php echo 1 === $total ? 'listing' : 'listings'; ?> from <?php echo (int) count( $events_all ); ?> known <?php echo 'archive' === $filters['view'] ? 'past' : 'upcoming'; ?> events.<?php if ( $total > $per_page ) : ?> Showing <?php echo (int) ( ( $page - 1 ) * $per_page + 1 ); ?>–<?php echo (int) min( $total, $page * $per_page ); ?>.<?php endif; ?></p>
         </header>
         <?php if ( 'upcoming' === $filters['view'] ) : ?>
+            <?php $render_hockey_sources(); ?>
+            <?php if ( $is_hockey_view ) : ?>
+                <nav class="yve__discovery" aria-label="Hockey teams">
+                    <?php foreach ( [ 'all' => 'Both teams', 'sports:canucks' => 'Canucks', 'sports:goldeneyes' => 'Goldeneyes' ] as $team_topic => $label ) : ?>
+                        <a rel="nofollow" href="<?php echo esc_url( add_query_arg( array_merge( $base_args, [ 'yve_track' => 'sports', 'yve_topic' => $team_topic, 'yve_focus' => 'all', 'yve_page' => 1 ] ), $base ) . '#events' ); ?>"<?php echo $filters['topic'] === $team_topic || ( 'all' === $team_topic && 'sports:hockey' === $filters['topic'] ) ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $label ); ?></a>
+                    <?php endforeach; ?>
+                </nav>
+            <?php endif; ?>
             <nav class="yve__discovery" aria-label="Discovery filters">
                 <?php foreach ( [ 'all' => 'All listings', 'grassroots' => 'Grassroots picks' ] as $focus => $label ) : ?>
                     <a rel="nofollow" href="<?php echo esc_url( add_query_arg( array_merge( $base_args, [ 'yve_focus' => $focus ] ), $base ) . '#events' ); ?>"<?php echo $filters['focus'] === $focus ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $label ); ?></a>
@@ -497,7 +524,7 @@ if ( 'archive' === $filters['view'] ) {
             <?php endif; ?>
         <?php endif; ?>
         <?php if ( 'archive' === $filters['view'] ) : ?>
-            <p class="yve__caveat">This archive counts captured listings, not everything that happened in Vancouver. A missing month means incomplete coverage, <strong>not zero events</strong>.</p>
+            <p class="yve__caveat">This archive counts captured listings, not everything that happened in Vancouver. A missing month means incomplete coverage, <strong>not zero events</strong>. Hockey history is not imported; use the official team schedules for past games.</p>
             <?php if ( $total > 0 ) : ?>
                 <?php $max_month = max( 1, max( $months ) ); ?>
                 <div class="yve__histogram" role="img" aria-label="Known event listings by month in the selected archive year and filters">
@@ -539,12 +566,12 @@ if ( 'archive' === $filters['view'] ) {
                     $end = (int) $event['end'];
                     $crosses_days = $end > $start && wp_date( 'Y-m-d', $end - 1, suzy_vte_vancouver_timezone( $end - 1 ) ) !== wp_date( 'Y-m-d', $start, $timezone );
                     ?>
-                    <li class="yve__event<?php echo in_array( 'hacker:all', $event['topics'], true ) ? ' yve__event--hacker' : ''; ?><?php echo in_array( 'tech', $event['tracks'], true ) ? ' yve__event--tech' : ' yve__event--culture'; ?><?php foreach ( [ 'punk', 'metal', 'indie' ] as $genre ) { if ( in_array( 'culture:' . $genre, $event['topics'], true ) ) { echo ' yve__event--' . esc_attr( $genre ); } } ?>">
+                    <li class="yve__event<?php echo in_array( 'hacker:all', $event['topics'], true ) ? ' yve__event--hacker' : ''; ?><?php echo in_array( 'sports', $event['tracks'], true ) ? ' yve__event--sports' : ( in_array( 'tech', $event['tracks'], true ) ? ' yve__event--tech' : ' yve__event--culture' ); ?><?php foreach ( [ 'punk', 'metal', 'indie' ] as $genre ) { if ( in_array( 'culture:' . $genre, $event['topics'], true ) ) { echo ' yve__event--' . esc_attr( $genre ); } } ?>">
                         <div class="yve__event-top">
                             <time datetime="<?php echo esc_attr( wp_date( 'c', $start, $timezone ) ); ?>"><?php echo esc_html( wp_date( 'g:i a', $start, $timezone ) ); ?> <?php echo $start >= 1772964000 ? 'PCT' : esc_html( wp_date( 'T', $start, $timezone ) ); ?></time>
                             <div class="yve__tags">
                                 <?php foreach ( $event['tracks'] as $track ) : ?>
-                                    <span class="yve__tag yve__tag--<?php echo esc_attr( $track ); ?>"><?php echo 'tech' === $track ? 'Tech' : 'Music & Culture'; ?></span>
+                                    <span class="yve__tag yve__tag--<?php echo esc_attr( $track ); ?>"><?php echo esc_html( $track_labels[$track] ?? $track ); ?></span>
                                 <?php endforeach; ?>
                             </div>
                             <button type="button" class="yve__save" data-yve-save data-yve-event="<?php echo esc_attr( wp_json_encode( [
@@ -566,7 +593,7 @@ if ( 'archive' === $filters['view'] ) {
                         <p class="yve__event-meta"><?php echo esc_html( $event['location'] ?: 'Location details with organizer' ); ?> <span aria-hidden="true">·</span> <?php echo esc_html( $event['source'] ); ?> <span aria-hidden="true">·</span> <span class="yve__source-kind"><?php echo 'verified' === $event['origin'] ? 'Organizer / box office' : 'Captured listing'; ?></span></p>
                         <div class="yve__topic-tags">
                             <?php foreach ( $event['topics'] as $topic ) : ?>
-                                <span><?php echo esc_html( preg_replace( '/^(?:Culture|Tech|Hacker(?: culture)?)\s*·\s*/u', '', $topics[ $topic ] ?? $topic ) ); ?></span>
+                                <span><?php echo esc_html( preg_replace( '/^(?:Culture|Tech|Sports|Hacker(?: culture)?)\s*·\s*/u', '', $topics[ $topic ] ?? $topic ) ); ?></span>
                             <?php endforeach; ?>
                         </div>
                         <?php if ( ! empty( $event['time_note'] ) ) : ?><p class="yve__time-note"><?php echo esc_html( $event['time_note'] ); ?></p><?php endif; ?>

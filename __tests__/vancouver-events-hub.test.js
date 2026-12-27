@@ -5,7 +5,7 @@ const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 const read = (p) => fs.readFileSync(path.join(root, p), "utf8");
 
-test("unified calendar uses both existing data owners, not a third scraper", () => {
+test("unified calendar uses existing data owners without scraping directly", () => {
   const src = read("inc/vancouver-events.php");
   assert.match(src, /suzy_get_vancouver_tech_events\(\)/);
   assert.match(src, /suzy_vmc_events\( \$now \)/);
@@ -231,4 +231,24 @@ test("same-scope alternatives remain accessible in a compact disclosure, with sa
   assert.match(src, /comedy_not_weird/);
   assert.match(src, /comedy_not_music/);
   assert.match(src, /'today' => 'Today \(remaining\)'/);
+});
+
+test("home hockey is a separate cached schedule owner, not music or tech", () => {
+  const hub = read("inc/vancouver-events.php");
+  const hockey = read("inc/vancouver-hockey.php");
+  const page = read("page-vancouver-events.php");
+  const manifest = read("scripts/theme_deploy_manifest.py");
+  assert.ok(manifest.includes('"inc/vancouver-hockey.php"'));
+  assert.match(hub, /'archive' === \$view \? \[\] : suzy_yvr_hockey_events\(\)/);
+  assert.match(hub, /'sports:hockey'/);
+  assert.match(hub, /'sports:canucks'/);
+  assert.match(hub, /'sports:goldeneyes'/);
+  assert.match(hockey, /api-web\.nhle\.com\/v1\/club-schedule-season\/VAN\/now/);
+  assert.match(hockey, /www\.thepwhl\.com\/en\/teams\/vancouver-goldeneyes\/schedule/);
+  assert.match(hockey, /get_transient/);
+  assert.match(hockey, /set_transient/);
+  assert.match(page, /'sports' => 'Sports \/ Hockey'/);
+  assert.match(page, /aria-label="Hockey teams"/);
+  assert.match(page, /Hockey ↗/);
+  assert.match(read("parts/home-vancouver-event-radar.php"), /yve_track=sports/);
 });

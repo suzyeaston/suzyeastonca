@@ -496,6 +496,70 @@ foreach (array_keys(suzy_yvr_guide_moods()) as $qa_mood) {
     }
 }
 
+// Official hockey fixtures: representative public schema, frozen at Dec 26, 2026.
+$nhl_home = [
+    'id'=>2026020625, 'gameType'=>2, 'gameDate'=>'2026-12-28',
+    'venue'=>['default'=>'Rogers Arena'], 'neutralSite'=>false,
+    'startTimeUTC'=>'2026-12-29T02:30:00Z', 'gameState'=>'FUT', 'gameScheduleState'=>'OK',
+    'homeTeam'=>['abbrev'=>'VAN'],
+    'awayTeam'=>['abbrev'=>'LAK','placeName'=>['default'=>'Los Angeles'],'commonName'=>['default'=>'Kings']],
+    'gameCenterLink'=>'/gamecenter/lak-vs-van/2026/12/28/2026020625',
+];
+$nhl_games = [
+    $nhl_home, $nhl_home,
+    array_replace($nhl_home,['id'=>2,'homeTeam'=>['abbrev'=>'CGY']]),
+    array_replace($nhl_home,['id'=>3,'venue'=>['default'=>'Rogers Place']]),
+    array_replace($nhl_home,['id'=>4,'neutralSite'=>true]),
+    array_replace($nhl_home,['id'=>5,'gameScheduleState'=>'PPD']),
+    array_replace($nhl_home,['id'=>6,'gameState'=>'FINAL']),
+    array_replace($nhl_home,['id'=>7,'startTimeUTC'=>'2026-12-29T00:00:00']),
+    array_replace($nhl_home,['id'=>8,'gameDate'=>'2026-12-29']),
+];
+$canucks_raw = suzy_yvr_hockey_parse_nhl(json_encode(['currentSeason'=>20262027,'games'=>$nhl_games]));
+check_hub(count($canucks_raw)===1, 'NHL excludes away, nonlocal, neutral, postponed, final, invalid UTC, wrong local date and duplicate IDs');
+check_hub($canucks_raw[0]['start']===fixture_time('2026-12-28 19:30'), 'UTC NHL puck drop maps to correct Vancouver date and time');
+check_hub($canucks_raw[0]['url']==='https://www.nhl.com/gamecenter/lak-vs-van/2026/12/28/2026020625', 'NHL official game link');
+check_hub(null===suzy_yvr_hockey_parse_nhl('broken') && []===suzy_yvr_hockey_parse_nhl('{"currentSeason":20262027,"games":[]}'), 'invalid feed distinguished from empty schedule');
+check_hub(null===suzy_yvr_hockey_utc('2027-02-30T00:00:00Z'), 'invalid date rejected');
+$pwhl_game = [
+    'game_id'=>'405','title'=>'New York @ Vancouver - 2027-01-02','date_played'=>'2027-01-03T00:00:00Z',
+    'venue_name'=>'Pacific Coliseum | Vancouver, BC','game_status'=>'7:00 p.m. ET',
+    'home_team'=>['home_team_name'=>'VANCOUVER GOLDENEYES'],
+    'visiting_team'=>['visiting_team_name'=>'NEW YORK SIRENS'],
+];
+$pwhl_games = [
+    $pwhl_game, $pwhl_game,
+    array_replace($pwhl_game,['game_id'=>'406','venue_name'=>'Rogers Place | Edmonton, AB']),
+    array_replace($pwhl_game,['game_id'=>'407','home_team'=>['home_team_name'=>'TORONTO SCEPTRES']]),
+    array_replace($pwhl_game,['game_id'=>'408','game_status'=>'TBA']),
+    array_replace($pwhl_game,['game_id'=>'409','game_status'=>'Postponed']),
+    array_replace($pwhl_game,['game_id'=>'410','game_status'=>'Final']),
+    array_replace($pwhl_game,['game_id'=>'411','title'=>'New York @ Vancouver - 2027-01-03']),
+];
+$pwhl_page = '<script id="vike_pageContext" type="application/json">' . json_encode(['props'=>['pageData'=>['content'=>[['schedule_block'=>['schedule'=>[['games'=>$pwhl_games]]]]]]]]) . '</script>';
+$goldeneyes_raw = suzy_yvr_hockey_parse_pwhl($pwhl_page);
+check_hub(count($goldeneyes_raw)===1, 'PWHL rejects away, Takeover Tour, TBA placeholder, postponed, final and inconsistent local dates');
+check_hub($goldeneyes_raw[0]['start']===fixture_time('2027-01-02 17:00'), 'PWHL uses UTC not inconsistent ET label or placeholder');
+check_hub($goldeneyes_raw[0]['url']==='https://www.thepwhl.com/en/stats/game-center/405', 'PWHL game center link');
+check_hub(null===suzy_yvr_hockey_parse_pwhl('<html>Blocked</html>'), 'missing schedule payload is not a successful empty feed');
+$games = suzy_yvr_events_merge([],[],array_merge($canucks_raw,$goldeneyes_raw));
+check_hub(count($games)===2 && $games[0]['tracks']===['sports'] && $games[0]['topics']===['sports:hockey','sports:canucks'], 'hockey has distinct normalized scene and team facets');
+check_hub($games[0]['neighborhood']==='downtown' && $games[1]['neighborhood']==='hastings-sunrise', 'both local arenas map to actual discovery neighbourhoods');
+$duplicate_hockey = suzy_yvr_events_merge([], [array_merge($canucks_raw[0],['category'=>'arts','source'=>'Generic listing'])], $canucks_raw);
+check_hub(count($duplicate_hockey)===1 && $duplicate_hockey[0]['tracks']===['sports'] && $duplicate_hockey[0]['source']==='NHL / Vancouver Canucks', 'official sports record replaces exact wrong-scene duplicate');
+check_hub($games[0]['end']===0 && $games[1]['end']===0, 'no invented end times');
+$hockey_now = fixture_time('2026-12-26 08:00');
+$hockey_mix = array_merge($games,[$guide_punk]);
+check_hub(count(suzy_yvr_events_filter($hockey_mix,suzy_yvr_events_filters(['yve_track'=>'sports']),$hockey_now))===2, 'sports scene finds both teams');
+check_hub(count(suzy_yvr_events_filter($hockey_mix,suzy_yvr_events_filters(['yve_topic'=>'sports:goldeneyes']),$hockey_now))===1, 'Goldeneyes facet independent of scene filter');
+check_hub(count(suzy_yvr_events_filter($games,suzy_yvr_events_filters(['yve_day'=>'2026-12-28']),$hockey_now))===1, 'date query returns only actual home game date');
+check_hub(count(suzy_yvr_events_filter($games,suzy_yvr_events_filters(['yve_focus'=>'grassroots']),$hockey_now))===0, 'professional games do not masquerade as grassroots');
+check_hub(suzy_yvr_guide_search($hockey_mix,'hockey','tonight',$hockey_now,3,true)['eligible']===0, 'no home game tonight; no future leakage');
+$hockey_week = suzy_yvr_guide_search($hockey_mix,'hockey','week',$hockey_now,3,true);
+check_hub($hockey_week['eligible']===1 && $hockey_week['picks'][0]['id']===$games[0]['id'], 'hockey week returns only in-window home game');
+check_hub(suzy_yvr_guide_search($games,'noise','week',$hockey_now,3,true)['eligible']===0, 'sports are not music picks');
+check_hub(suzy_yvr_guide_search($games,'wildcard','week',$hockey_now,3,true)['eligible']===1, 'wildcard may include hockey without changing grassroots classification');
+
 echo "Passed $tests unified Vancouver Events tests.\n";
 
 
