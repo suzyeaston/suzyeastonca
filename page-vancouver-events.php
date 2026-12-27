@@ -155,7 +155,7 @@ if ( 'archive' === $filters['view'] ) {
                 <div class="yve__guide-console">
                     <header class="yve__guide-dialogue">
                         <h1 id="yve-guide-title" class="pixel-font">Vancouver Events</h1>
-                        <p class="yve__guide-greeting">What's up? What should we do after work today?</p>
+                        <p class="yve__guide-greeting">Work's done. What's our side quest?</p>
                         <p class="yve__guide-response"><?php echo esc_html( $guide_moods[$guide_choice['mood']][1] ); ?> Pick a vibe and a time.</p>
                     </header>
                     <form class="yve__guide-form" action="<?php echo esc_url( $base . '#suzy-guide' ); ?>" method="get">
