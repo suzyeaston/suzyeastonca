@@ -1117,6 +1117,29 @@
   background: #0c1222;
   box-shadow: 4px 4px 0 #604465, inset 0 0 0 1px #292b50;
 }
+#homepage-content .home-pixel-loop--portal {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+}
+#homepage-content .home-pixel-loop--portal:hover,
+#homepage-content .home-pixel-loop--portal:focus-visible {
+  border-color: #a4f5d8;
+  box-shadow: 4px 4px 0 #497a71, inset 0 0 0 1px #292b50;
+  text-decoration: none;
+}
+#homepage-content .home-pixel-loop--portal:focus-visible {
+  outline: 2px solid #ffc476;
+  outline-offset: 4px;
+}
+#homepage-content .home-pixel-loop__cta {
+  flex-basis: 100%;
+  color: #a4f5d8;
+  font-size: .8rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 #homepage-content .home-pixel-loop img {
   display: block;
   width: 100%;

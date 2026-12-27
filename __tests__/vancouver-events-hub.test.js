@@ -171,9 +171,23 @@ test("BC + AI is the first direct tech community calendar", () => {
 test("Pixel Suzy is a real, compact guide using a downtown portrait and server-rendered choices", () => {
   const page = read("page-vancouver-events.php");
   const artwork = "assets/brand/suzy-robson-art-gallery.webp";
-  assert.ok(page.includes(artwork) && read('page-home.php').includes(artwork));
+  const home = read("page-home.php");
+  const homeArtwork = "assets/brand/suzy-granville-portrait.webp";
+  assert.ok(page.includes(artwork) && home.includes(homeArtwork));
+  assert.ok(!home.includes(artwork), "the homepage uses its own Granville portrait");
   assert.match(page, /Vancouver Art Gallery · Robson Square/);
-  assert.match(read("page-home.php"), /Vancouver Art Gallery · Robson Square/);
+  assert.match(home, /Granville &amp; Smithe/);
+  const portal = home.match(/<a class="home-pixel-hero__art home-pixel-loop home-pixel-loop--portal"[\s\S]*?<\/a>/);
+  assert.ok(portal, "the whole portrait is one native link");
+  assert.match(portal[0], /home_url\( '\/vancouver-events\/#suzy-guide' \)/);
+  assert.ok(portal[0].includes(homeArtwork));
+  assert.match(portal[0], /Find a side quest →/);
+  assert.match(read("assets/css/home-yvr-radar-deck.css"), /\.home-pixel-loop--portal:focus-visible/);
+  assert.ok(read("scripts/theme_deploy_manifest.py").includes('"' + homeArtwork + '"'));
+  const homePortrait = fs.readFileSync(path.join(root, homeArtwork));
+  assert.equal(homePortrait.subarray(0,4).toString(), 'RIFF');
+  assert.equal(homePortrait.subarray(8,12).toString(), 'WEBP');
+  assert.ok(homePortrait.length < 800000, "homepage portrait stays under 800 KB");
   assert.doesNotMatch(page, /data-home-motion|data-motion-src|suzy-granville-intro\.gif/);
   assert.doesNotMatch(page, /after work today lol/i);
   const portrait = fs.readFileSync(path.join(root, artwork));
@@ -183,7 +197,7 @@ test("Pixel Suzy is a real, compact guide using a downtown portrait and server-r
   assert.ok(fs.existsSync(path.join(root, artwork)), "events artwork must be present");
   assert.ok(read("scripts/theme_deploy_manifest.py").indexOf('"' + artwork + '"') >= 0);
   assert.ok(read("scripts/theme_deploy_manifest.py").indexOf('"' + artwork + '"') < read("scripts/theme_deploy_manifest.py").indexOf('"page-vancouver-events.php"'));
-  assert.match(page, /What's up\? What should we do after work today\?/);
+  assert.match(page, /Work's done\. What's our side quest\?/);
   assert.match(page, /name="yve_mood"/);
   assert.match(page, /name="yve_when"/);
   assert.match(page, /suzy_yvr_guide_search/);

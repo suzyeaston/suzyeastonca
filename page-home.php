@@ -14,16 +14,18 @@ get_header();
                 </header>
                 <?php get_template_part( 'parts/home-hero-pitch' ); ?>
             </div>
-            <figure class="home-pixel-hero__art home-pixel-loop">
+            <a class="home-pixel-hero__art home-pixel-loop home-pixel-loop--portal"
+               href="<?php echo esc_url( home_url( '/vancouver-events/#suzy-guide' ) ); ?>">
                 <img
-                    src="<?php echo esc_url( get_template_directory_uri() . '/assets/brand/suzy-robson-art-gallery.webp?v=2' ); ?>"
-                    width="896" height="896" decoding="async"
-                    alt="Pixel-art Suzy with lavender and blue hair, clear glasses, white headphones and a four-string bass overlooking the Robson Square ice rink toward the Vancouver Art Gallery on a rainy evening."
+                    src="<?php echo esc_url( get_template_directory_uri() . '/assets/brand/suzy-granville-portrait.webp?v=1' ); ?>"
+                    width="704" height="704" decoding="async"
+                    alt="Pixel-art Suzy Easton with lavender and blue hair, clear glasses, white headphones and a four-string bass on rainy Granville Street."
                 />
-                <figcaption class="home-pixel-loop__caption">
-                    <span>Vancouver Art Gallery · Robson Square</span>
-                </figcaption>
-            </figure>
+                <span class="home-pixel-loop__caption">
+                    <span>Granville &amp; Smithe</span>
+                    <span class="home-pixel-loop__cta">Find a side quest →</span>
+                </span>
+            </a>
         </div>
 
         <?php get_template_part( 'parts/home-mosaic-performance' ); ?>
