@@ -1,36 +1,40 @@
 # Persistent Signal — Suzy Easton // 2026
 
-An original illustrated 16-bit-style personal film: twelve months, 24 specific milestones, 36 distinct artist-directed full-body key poses and 24 scene plates. The new cut deliberately restores the detailed illustrated Suzy from the original film rather than replacing her with the low-poly simulator model.
+An original illustrated pixel-art retrospective with 12 months, 24 milestones, a persistent portrait rig, continuous virtual camera and animated environment layers. Not a voxel character or a sequence of optical-flow-interpolated action poses.
 
 ## Watch / remix
 
-Serve the repository root:
+Serve the repository root with `python3 -m http.server 8000` and open `http://localhost:8000/apps/persistent-signal/`. Scrub, change the camera mode or zoom, and record a silent WebM where MediaRecorder is supported. Import your own film and arena stills locally (they never leave your browser). Edit `story.json` to personalize your own timeline, dates, captions, and wardrobe.
 
-```sh
-python3 -m http.server 8000
-```
+The portrait atlas is a 3×4 sheet, consistent face anchor and upper-body poses against a green key. The location atlas is a 4×3 sheet of vertical scene plates. The continuous camera and weighted torso mesh animate the same character; moving plane wipes carry costume and scenery changes. Background particles, light, waves and projected motifs use independent time functions. This is cinematic 2.5D, not a full 360° model. The close camera crop deliberately avoids a broken walk cycle.
 
-Open http://localhost:8000/apps/persistent-signal/. The browser preview plays the three authored poses per month, changes location at each milestone, and provides front, side-arc, push-in, pull-back and wide framing, lens zoom, scrub and a silent WebM recorder (browser MediaRecorder support required). The preview uses Canvas 2D and is lighter than the full export.
+## Offline export
 
-Edit `story.json` to change dates, milestones, captions, hair and wardrobe notes, scene order and camera choreography. Replace the 3×4 monthly pose sheets and 4×3 background sheets in `assets/` with your own original art. The supplied artwork is Suzy's original stylized likeness. Other artists should use their own character and photo references.
-
-## Full-resolution director's cut
+Install FFmpeg and `python3 -m pip install Pillow numpy scipy`, then:
 
 ```sh
 cd apps/persistent-signal
-python3 -m pip install Pillow numpy scipy opencv-python-headless
+python3 offline/render.py --preview
+python3 offline/render.py --proof
 python3 offline/render.py
 ```
 
-Install FFmpeg first. The program keys the three illustration sheets and computes short optical-flow in-betweens between their intact action poses. It writes a silent 1080×1920 H.264 MP4 (72 seconds at the current timeline length; pixel animation sampled at 18 fps and delivered at 30 fps). `--preview` creates contact sheets. FILM_FPS can override the sampling cadence. The 2.5D director reuses the simulator's front boom (3.35m), nominal shoulder height (2.25m), zoom and smoothing concepts; the film uses illustrated parallax, not a continuous 3D avatar orbit or the complete street simulation. The compressed repository artwork can differ slightly from the full-quality art used to render the delivered MP4.
+The final command renders a silent 1080×1920 MP4, 72 seconds, at 30 fps delivery cadence (24 fps animation). Set FILM_FPS to change sampling. Optional `assets/film-memory.webp` and `assets/arena.webp` are local-only imports, ignored by Git. The default artwork substitutes the location plate without these assets. Browser preview uses a lightweight strip rig; offline uses the weighted mesh.
 
-## Illustrated Gastown avatar (optional)
+## Location references
 
-The same detailed pixel character language is available in Gastown Simulator through **`?avatar=pixel`** after this branch is deployed. For example, add the query parameter to the existing simulator page URL. A 4×4 transparent atlas has front, three-quarter, side and back views, with walking phases and mirrored side directions. The sprite automatically faces the camera and selects the artwork direction based on the real camera position relative to the avatar; the true simulator player model, movement, physics, camera, animation joints and interactions stay intact. No Minecraft-like geometry is visible once the optional atlas has loaded. On an asset failure or when the query is absent, the original game avatar remains unchanged. The atlas demo in the film browser page cycles directions.
+- January 8, Multimodal Media Lab, Howe Street — https://bc-ai.ca/events/2026-01-09-ai-film-club-1-08
+- February 12, H.R. MacMillan Space Centre — https://bc-ai.ca/events/2026-02-13-ai-film-club-2-12
+- H.R. MacMillan Space Centre's conical concrete structure, reflecting pool and crab sculpture — https://www.historicplaces.ca/en/rep-reg/place-lieu.aspx?id=8920
+- January 28 and May 27 meetups, Space Centre; March/April Film Club, Water Street — https://bc-ai.ca/events/archive?media=photos
+- October Futureproof — https://bc-ai.ca/future-proof-festival
+- Jericho Beach — https://hihostels.ca/en/hostels/hi-vancouver-jericho-beach
 
-## Milestone context and privacy
+Scenery is original stylized art based on these references, not photogrammetric reconstruction. The personal film may include separately supplied local stills. Private conversations, contact information, precise home locations and personal relationships are excluded from the public timeline. No external music is embedded.
 
-The public story covers the first Film Club on Jan 8, Rain City Roll Reserve, ASMR Lab, a career reset, Edmonton/Quercus, building AI systems and a summer connection, moving with guitars, baseball and waterfront days, Neon Gods, loss and a birthday, Basecamp and Futureproof, a platform engineering role and new home, and TOAST/MOSAIC, Christmas and hockey. Locations and in-between outfits are interpreted artistically. Private conversations, real addresses, contact information, names of private relationships, medical or financial details, and the underlying private archive are intentionally not included. No external music is embedded.
+## Gastown Simulator (optional)
+
+`?avatar=pixel` keeps the existing game model, collisions, controller, and true camera, while substituting a directional illustrated atlas skin. The browser film is separate; it uses the same boom and lens concepts but is not the entire simulator. The optional skin remains opt-in.
 
 ## Validation
 
@@ -41,4 +45,4 @@ node offline/test-pixel-avatar.cjs
 python3 offline/render.py --preview
 ```
 
-Artwork, camera directions and the offline film were checked locally. The live simulator and browser recording still require a real-browser smoke test after deployment. The existing repository software license applies; use your own likeness when remixing the artwork.
+Keep the PR unmerged until the preview and simulator have been smoke-tested in a browser. Use personal artwork only with permission when remixing. The repository's existing software license applies to the code.

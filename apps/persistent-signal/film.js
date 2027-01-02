@@ -1,55 +1,79 @@
-/* Persistent Signal — browser preview of the illustrated multi-pose director.
- * Full optical-flow in-betweening and 1080×1920 export: offline/render.py.
- * Camera follows the simulator's 3.35m front boom, shoulder offsets and zoom,
- * using 2.5D parallax instead of rendering the rejected low-poly model.
+/* Persistent Signal — continuous, articulated illustrated portrait director.
+ * Shared timeline with offline/render.py. No optical-flow/key-pose swapping.
+ * Local-only film and arena stills can be imported without uploading them.
  */
 (async function(){
  const $=id=>document.getElementById(id), screen=$('screen'),ctx=screen.getContext('2d');
- const W=screen.width=360,H=screen.height=640, lerp=(a,b,t)=>a+(b-a)*t,clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
- const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
+ const W=screen.width=360,H=screen.height=640,clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+ const smooth=t=>{t=clamp(t);return t*t*(3-2*t)};
  const story=await fetch('story.json').then(r=>{if(!r.ok)throw Error('Timeline unavailable');return r.json()});
  const C=story.chapters,N=story.chapterSeconds,duration=C.length*N;
- const load=src=>new Promise((resolve,reject)=>{let i=new Image();i.onload=()=>resolve(i);i.onerror=reject;i.src='assets/'+src;});
- const [a,b,c,w0,w1,gameAtlas]=await Promise.all(['pose-a.webp','pose-b.webp','pose-c.webp','worlds.webp','world-b.webp','game-atlas.webp'].map(load));
- function extract(sheet,cols,rows,key){
-  const frames=[];
-  for(let i=0;i<cols*rows;i++){const canvas=document.createElement('canvas');canvas.width=canvas.height=288;const g=canvas.getContext('2d',{willReadFrequently:true});g.imageSmoothingEnabled=false;g.drawImage(sheet,i%cols*sheet.width/cols,Math.floor(i/cols)*sheet.height/rows,sheet.width/cols,sheet.height/rows,0,0,288,288);
-   if(key){const data=g.getImageData(0,0,288,288),rgba=data.data;let r=rgba[0],gg=rgba[1],bl=rgba[2];for(let j=0;j<rgba.length;j+=4){const d=Math.hypot(rgba[j]-r,rgba[j+1]-gg,rgba[j+2]-bl);if(d<24)rgba[j+3]=0;}g.putImageData(data,0,0);}
-   frames.push(canvas);
-  }
-  return frames;
+ const load=src=>new Promise((r,j)=>{let im=new Image();im.onload=()=>r(im);im.onerror=j;im.src=src});
+ const [rig,worlds,gameAtlas]=await Promise.all(['rig-atlas.webp','location-atlas.webp','game-atlas.webp'].map(p=>load('assets/'+p)));
+ const pieces=[];
+ for(let m=0;m<12;m++){
+   const tile=document.createElement('canvas');tile.width=tile.height=370;const g=tile.getContext('2d',{willReadFrequently:true});
+   g.imageSmoothingEnabled=false;const tw=rig.width/3,th=rig.height/4;g.drawImage(rig,m%3*tw,Math.floor(m/3)*th,tw,th,0,0,370,370);
+   const z=g.getImageData(0,0,370,370),v=z.data;
+   for(let i=0;i<v.length;i+=4)if(v[i+1]>105&&v[i+1]>v[i]*1.28+17&&v[i+1]>v[i+2]*1.28+17)v[i+3]=0;
+   g.putImageData(z,0,0);pieces.push(tile);
  }
- const pose=[extract(a,3,4,true),extract(b,3,4,true),extract(c,3,4,true)], worlds=[w0,w1];
  let manual='director',zoom=1,playing=true,recording=false,time=0,previous=null,task;
- function view(t,m,u){const c=C[m],g=manual==='director'?c.shot:manual;let boom=3.35,off=c.direction*.85*Math.sin(u*Math.PI*1.8-.48);
-  if(g==='push')boom=lerp(4.25,2.9,smooth(u));else if(g==='recede')boom=lerp(2.9,4.3,smooth(u));else if(g==='arc'||g==='orbit')boom=3.35+.66*Math.sin(u*Math.PI*2-.6);else if(g==='rise')boom=3.74-.55*Math.sin(u*Math.PI);else boom=3.35+.46*Math.sin(u*Math.PI*2);
-  if(manual==='front')off=0;boom*=clamp(1/Math.sqrt(zoom),.70,1.48);return {boom,off,cy:2.25+.18*Math.sin(u*Math.PI*2)};
+ let film=null,arena=null;
+ function importLocal(el,setter){el.addEventListener('change',async()=>{const file=el.files?.[0];if(!file)return;const url=URL.createObjectURL(file);try{setter(await load(url));frameAt(time);}catch(e){$('status').textContent='Could not load image.';}finally{URL.revokeObjectURL(url)}})}
+ importLocal($('film-still'),v=>film=v);importLocal($('arena-still'),v=>arena=v);
+ function view(t){let off=.88*Math.sin(t*.53-.7)+.27*Math.sin(t*.89),boom=3.35+.61*Math.cos(t*.48)+.22*Math.sin(t*.27+.7),cy=2.25+.28*Math.sin(t*.39);
+ if(manual==='front')off=0;if(manual==='arc')off=1.1*Math.sin(t*.85);if(manual==='push')boom=2.7;if(manual==='recede'||manual==='rise')boom=4.2;
+ return {off,boom:boom/Math.sqrt(zoom),cy};}
+ const plane=document.createElement('canvas');plane.width=W;plane.height=H;const pg=plane.getContext('2d');
+ function plate(m,beat,p,t,isArena=false){
+    let n=m;
+    if(m===4&&beat===1)n=1;if(m===9&&beat===1)n=1;if(m===0&&beat===1)n=1;if(m===3&&beat===0)n=2;if(m===11&&beat===0)n=6;
+    pg.clearRect(0,0,W,H);pg.imageSmoothingEnabled=false;
+    if(isArena&&arena){const scale=Math.max(W/arena.width,H/arena.height);pg.drawImage(arena,(W-arena.width*scale)/2,(H-arena.height*scale)/2,arena.width*scale,arena.height*scale);}
+    else{const tw=worlds.width/4,th=worlds.height/3;pg.drawImage(worlds,n%4*tw,Math.floor(n/4)*th,tw,th,0,0,W,H)}
+    const z=1.30+(3.35/p.boom-1)*.65;
+    ctx.save();ctx.translate(W/2-p.off*52,H/2-(p.cy-2.25)*35);ctx.transform(1,p.off*.033,p.off*.064,1,0,0);ctx.scale(z,z);ctx.drawImage(plane,-W/2,-H/2);ctx.restore();
+    if(m===1&&beat===0&&film){let h=344*film.height/film.width,x=8-p.off*10,y=107+6*Math.sin(t*.7);ctx.fillStyle='#101024';ctx.fillRect(x-3,y-3,350,h+6);ctx.drawImage(film,x,y,344,h);ctx.strokeStyle='#7ad8ed';ctx.strokeRect(x-2,y-2,348,h+4);}
  }
- function plate(m,plateIndex,p,alpha=1){
-  const im=worlds[plateIndex],tw=im.width/4,th=im.height/3,z=1.15+clamp((3.35/p.boom-1)*.32,-.06,.15);
-  const oh=H*z,ow=Math.max(W*z,oh*tw/th),px=clamp((W-ow)/2-p.off*36,W-ow,0),py=clamp((H-oh)/2+p.cy*2,H-oh,0);
-  ctx.globalAlpha=alpha;ctx.drawImage(im,m%4*tw,Math.floor(m/4)*th,tw,th,px,py,ow,oh);ctx.globalAlpha=1;
- }
- function actor(m,t,p,alpha=1){
-  const g=C[m].gait,rate=g==='run'?1.67:g==='walk'?1.26:.91;const cycle=[0,0,1,1,2,2,0,0],f=cycle[Math.floor((t*rate%1)*cycle.length)];
-  const size=clamp(374*3.35/p.boom,310,430),foot=492+5*Math.sin(t*rate*2*Math.PI)**2;
-  ctx.save();ctx.globalAlpha=alpha;ctx.translate(W/2+p.off*16+6*Math.sin(t*8),foot-size/2);ctx.rotate(.025*Math.sin(t*rate*2*Math.PI));ctx.drawImage(pose[f][m],-size/2,-size/2,size,size);ctx.restore();
+ function reveal(p,t,fn){if(p<=0)return;if(p>=1){fn();return}let dir=Math.floor(t/N)%2===0?1:-1,l=-90+p*(W+180);ctx.save();ctx.beginPath();
+ if(dir===1){ctx.moveTo(0,0);ctx.lineTo(l+76,0);ctx.lineTo(l-76,H);ctx.lineTo(0,H)}else{ctx.moveTo(W,0);ctx.lineTo(W-l-76,0);ctx.lineTo(W-l+76,H);ctx.lineTo(W,H)}
+ ctx.closePath();ctx.clip();fn();ctx.restore();}
+ function actor(m,t,p,context=0){
+    let size=clamp(1.15*3.35/p.boom,.98,1.42)*(1-.22*context),sx=(1-.045*Math.abs(p.off))*size;
+    const px=W/2-370*.56*sx+23*p.off+5*Math.sin(t*1.47+.8),py=141+104*context-29*(size-1)+14*(p.cy-2.25);
+    const breath=Math.sin(t*2.18),shift=Math.sin(t*1.47+.8);
+    ctx.save();ctx.translate(px+370*.56*sx,py+96*size);ctx.rotate(.0253*Math.sin(t*1.22));ctx.translate(-370*.56*sx,-96*size);
+    // Row strips are a lightweight browser mesh: stable face, torso counter-
+    // motion and wind in the lower hair, no interpolating different bodies.
+    for(let y=0;y<370;y+=3){const torso=clamp((y-115)/245),shoulder=Math.exp(-(((y-150)/76)**2));
+      const dx=5.4*shift*torso+Math.exp(-(((y-98)/80)**2))*2.5*Math.sin(t*1.14+.8);
+      const dy=3.1*breath*shoulder+3.4*Math.sin(t*1.1)*torso;
+      ctx.drawImage(pieces[m],0,y,370,Math.min(4,370-y),dx,y*size+dy,370*sx,Math.min(4,370-y)*size+1);
+    }ctx.restore();
  }
  function wrap(s,limit){let line='',out=[];for(let w of s.split(' ')){let a=(line+' '+w).trim();if(line&&ctx.measureText(a).width>limit){out.push(line);line=w;}else line=a;}if(line)out.push(line);return out;}
  function frameAt(seconds){
-  const t=((seconds%duration)+duration)%duration,m=Math.floor(t/N),u=(t-m*N)/N,n=(m+1)%C.length,c=C[m],p=view(t,m,u),mid=smooth((u-.43)/.095),trans=smooth((u-.88)/.12);
-  ctx.imageSmoothingEnabled=false;ctx.clearRect(0,0,W,H);plate(m,c.worldOrder[0],p);if(mid>0)plate(m,c.worldOrder[1],p,mid);if(trans>0)plate(n,C[n].worldOrder[0],p,trans);
-  const grade=ctx.createLinearGradient(0,0,0,H);grade.addColorStop(0,'#0a081c66');grade.addColorStop(.2,'#0a081c00');grade.addColorStop(.69,'#0a081c00');grade.addColorStop(1,'#0b081de8');ctx.fillStyle=grade;ctx.fillRect(0,0,W,H);
-  ctx.globalAlpha=.25;ctx.fillStyle=c.accent;for(let i=0;i<38;i++){let x=(i*83+t*19)%W,y=(i*47+t*(45+i%7*9))%H;ctx.fillRect(Math.floor(x),Math.floor(y),1,m%3===0?6:2);}ctx.globalAlpha=1;
-  if(c.connection){ctx.globalAlpha=.15+c.connection*.5;ctx.fillStyle='#ffc88c';const x=W/2+lerp(135,42,c.connection)*Math.cos(t*.65),y=245+38*Math.sin(t*.8);ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;}
-  actor(m,t,p,1-trans);if(trans>0)actor(n,t,p,trans);
-  const show=trans>.62?n:m,cc=C[show],beat=show===n?0:mid>.57?1:0,bb=cc.beats[beat];
-  ctx.textAlign='left';ctx.fillStyle='#f8effb';ctx.font='bold 11px monospace';ctx.fillText('SUZY // 2026',24,49);
-  ctx.fillStyle=cc.accent;ctx.font='bold 22px system-ui';ctx.fillText(cc.month,24,76);ctx.font='bold 12px monospace';ctx.fillStyle='#fff8e8';ctx.fillText(bb.date,24,93);
-  ctx.font='bold 18px system-ui';ctx.fillText(bb.title,24,537,W-48);
-  ctx.font='12px system-ui';ctx.fillStyle='#ede3f1';wrap(bb.detail,W-48).slice(0,3).forEach((v,i)=>ctx.fillText(v,24,558+i*15));if(show===11&&u>.79){ctx.font='bold 12px monospace';ctx.fillStyle=cc.accent;ctx.fillText('THERE IS STILL TIME.',24,602);}
-  $('time').value=t.toFixed(2);$('chapter').textContent=cc.month+' · '+bb.title;
-  return t;
+   const t=((seconds%duration)+duration)%duration,m=Math.floor(t/N),u=(t-m*N)/N,n=Math.min(C.length-1,m+1),c=C[m],p=view(t),mid=smooth((u-.40)/.19),trans=n===m?0:smooth((u-.83)/.17);
+   ctx.imageSmoothingEnabled=false;ctx.fillStyle='#151026';ctx.fillRect(0,0,W,H);
+   plate(m,0,p,t);reveal(mid,t,()=>plate(m,1,p,t));if(m===11&&arena)reveal(smooth((u-.69)/.15),t,()=>plate(m,1,p,t,true));reveal(trans,t,()=>plate(n,0,p,t));
+   let grade=ctx.createLinearGradient(0,0,0,H);grade.addColorStop(0,'#0a081ca8');grade.addColorStop(.19,'#0a081c00');grade.addColorStop(.73,'#0a081c00');grade.addColorStop(1,'#0b081de8');ctx.fillStyle=grade;ctx.fillRect(0,0,W,H);
+   // Time-continuous, depth-scrolling rain/light/stars behind subject.
+   ctx.globalAlpha=.31;ctx.fillStyle=c.accent;for(let j=0;j<54;j++){let x=(j*83-t*(12+j%7)-p.off*17)%W,y=(j*47+t*(36+j%11*8))%H;x=(x+W)%W;ctx.fillRect(Math.floor(x),Math.floor(y),1,[0,1,3,7,10].includes(m)?8:2);}
+   if([2,5,8,9,11].includes(m)){ctx.strokeStyle=c.accent;ctx.beginPath();for(let x=-8;x<W+8;x+=4){let y=118+17*Math.sin(x*.032-t*2.2)+7*Math.sin(x*.068+t*1.9);x===-8?ctx.moveTo(x,y):ctx.lineTo(x,y)}ctx.stroke()}
+   ctx.globalAlpha=1;
+   let context=m===1&&film?1-mid:m===11&&arena ? .45*mid : 0;
+   if(trans>0){ctx.save();ctx.beginPath();let l=-90+trans*(W+180),dir=Math.floor(t/N)%2===0?1:-1;
+     if(dir===1){ctx.moveTo(l+76,0);ctx.lineTo(W,0);ctx.lineTo(W,H);ctx.lineTo(l-76,H)}else{ctx.moveTo(0,0);ctx.lineTo(W-l-76,0);ctx.lineTo(W-l+76,H);ctx.lineTo(0,H)}
+     ctx.closePath();ctx.clip();actor(m,t,p,context);ctx.restore();reveal(trans,t,()=>actor(n,t,p,n===1&&film?1:0));
+   }else actor(m,t,p,context);
+   grade=ctx.createLinearGradient(0,478,0,640);grade.addColorStop(0,'#08071300');grade.addColorStop(.78,'#080713ed');ctx.fillStyle=grade;ctx.fillRect(0,478,W,162);
+   const show=trans>.58?n:m,cc=C[show],beat=show===n&&n!==m?0:mid>.52?1:0,bb=cc.beats[beat];
+   ctx.textAlign='left';ctx.fillStyle='#faf7ff';ctx.font='11px monospace';ctx.fillText('SUZY // 2026',21,45);
+   ctx.fillStyle=cc.accent;ctx.font='bold 25px system-ui';ctx.fillText(cc.month,19,74);ctx.font='11px monospace';ctx.fillStyle='#f0f2fb';ctx.fillText(bb.date,21,92);
+   ctx.font='bold 19px system-ui';ctx.fillStyle='#fffbf2';ctx.fillText(bb.title,20,535,W-40);
+   ctx.font='13px system-ui';ctx.fillStyle='#efeff9';wrap(bb.detail,W-40).slice(0,3).forEach((v,i)=>ctx.fillText(v,21,558+i*16));if(show===11&&u>.69){ctx.font='13px monospace';ctx.fillStyle=cc.accent;ctx.fillText('THERE IS STILL TIME.',21,606);}
+   $('time').value=t.toFixed(2);$('chapter').textContent=cc.month+' · '+bb.title;return t;
  }
  function tick(now){if(previous==null)previous=now;const dt=Math.min(.12,(now-previous)/1000);previous=now;if(playing){time+=dt;frameAt(time);}task=requestAnimationFrame(tick);}
  $('time').max=duration;$('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'Pause':'Play';previous=null;};$('restart').onclick=()=>{time=0;frameAt(time)};
