@@ -1,0 +1,21 @@
+{
+  "title": "A YEAR IN MOTION",
+  "credit": "ORIGINAL FILM / 2027",
+  "subtitle": "an illustrated short",
+  "year": "2027",
+  "end": "Keep moving.",
+  "occlusionChapters": [],
+  "chapters": [
+    {
+      "month": "January",
+      "line": "An open door.",
+      "detail": "Your own story goes here.",
+      "color": [245, 193, 140],
+      "motif": "rain",
+      "views": [
+        {"file": "private/front.png", "azimuth": 0, "anchor": [0.5, 0.5]},
+        {"file": "private/profile.png", "azimuth": 90, "anchor": [0.5, 0.5]}
+      ]
+    }
+  ]
+}
