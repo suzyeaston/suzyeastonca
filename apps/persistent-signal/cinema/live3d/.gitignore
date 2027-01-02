@@ -10,3 +10,7 @@ renders/
 look-private*.json
 
 portrait-fit-private*.json
+
+# Dated private reference collection and output
+year-private*.json
+identity-private/
