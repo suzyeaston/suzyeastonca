@@ -76,3 +76,42 @@ are currently Blender-only; the browser player and Gastown integration are
 follow-up work. Geometry stays generic and face likeness needs its own
 approved sculpt or photo-based calibration; this is not a personal 3D scan.
 Keep dated private look files, photos and output renders local.
+
+## Portrait and camera QA (iteration 2)
+
+The original motion proof correctly orbited a volumetric actor but the generic
+face, long cord-like hair, clipped checkered strap, rigid hand gesture and
+washed-out lighting needed correction. The new opt-in path adds conservative
+sculpt parameters, artist-aligned locally sampled portrait color, layered
+closed-mesh hair ribbons, continuously fitted straps, a smaller hand gesture,
+and a deterministic close-to-wide-to-close camera rail.
+
+Create a local `portrait-fit-private.json` from the generic
+`portrait-fit.example.json`. Artist coordinates are normalized from the top
+left of the corresponding authorized image; **do not** copy the generic
+sample's point positions to a different photograph. The image and calibration
+are never required for a generic render. They must remain local; this is
+a texture and bounded geometry adjustment, not a photogrammetric reconstruction.
+
+```sh
+python -m unittest test_look_profiles.py test_portrait_fit.py test_shot_rail.py
+python test_actor.py actor.json
+blender -b -t 6 --python render_blender.py -- --actor actor.json \
+  --look-profile look-private.json --month 04 \
+  --portrait portrait-private.webp --portrait-fit portrait-fit-private.json \
+  --shot identity --output frames --frames 72 --fps 8 --size 272 --samples 12
+ffmpeg -framerate 8 -i frames/frame-%05d.png \
+  -vf 'hqdn3d=5:4:8:6,scale=540:960:flags=lanczos,fps=24' \
+  -c:v libx264 -crf 19 -pix_fmt yuv420p -movflags +faststart -an qa.mp4
+```
+
+For this QA clip the 8 unique frames per second are an intentional low-cost
+preview; the final film should use substantially higher spatial and temporal
+sampling. Check these beats: starting portrait and fringe, physical profile,
+rear view with fitted pack, return to the front, wrist silhouette and no
+clipping. It is one uninterrupted original 3D scene. The April test location
+is a fictional Vancouver-inspired waterfront set, not a verified geographical
+reconstruction. Twelve distinct months, actual scene morphs, browser and
+Gastown integration remain unimplemented on this path. Do not publish
+relationship identifiers, exact private locations or unsupported event
+attendance; keep the film silent for the user's own music.
