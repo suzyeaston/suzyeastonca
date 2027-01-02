@@ -32,6 +32,8 @@ p.add_argument('--start-frame',type=int,default=0);p.add_argument('--end-frame',
 p.add_argument('--control-output',help='Local directory for aligned depth, silhouette and camera metadata')
 p.add_argument('--production-camera',action='store_true',help='Use the film portrait-to-world dolly and continuous year orbit')
 p.add_argument('--production-performance',action='store_true',help='Use twelve directed physical gestures with anticipation and release')
+p.add_argument('--no-practical-shutter',action='store_true',help='Clean geometry for Wan; do not obstruct transition depth with review scenery')
+p.add_argument('--only-shutter-windows',action='store_true',help='Re-render just the practical transition windows, for clean control replacement')
 p.add_argument('--orbit-proof',action='store_true',help='Run one complete 360-degree camera turn over one selected chapter range; control QA only')
 args=p.parse_args(sys.argv[sys.argv.index('--')+1:])
 out=Path(args.output).resolve();out.mkdir(parents=True,exist_ok=True)
@@ -736,7 +738,7 @@ def scene_for(i,variant=0):
 shutter_col=coll('Memory shutters — moving practical scenery')
 shutter=bpy.data.objects.new('Articulated memory shutter',None);shutter_col.objects.link(shutter)
 slats=[]
-if args.production_performance:
+if args.production_performance and not args.no_practical_shutter:
  colors=[(.055,.15,.19),(.09,.27,.28),(.16,.31,.30),(.27,.20,.14),(.36,.24,.13)]
  materials=[mat('Patinated memory copper %d'%k,c,.43,metal=.55,texture=.16,scale=14) for k,c in enumerate(colors)]
  glow=mat('Warm seam light',(.56,.28,.09),.4,em=.8)
@@ -760,6 +762,14 @@ def update_shutter(i,j,N,azimuth):
  shutter.rotation_euler.z=-azimuth
 
 controls=ControlExporter(S,args.control_output,actor_col, near=.65 if args.production_camera else 1.8) if args.control_output else None
+if controls:
+ purpose='blocking-review' if slats else 'wan-conditioning'
+ marker=Path(args.control_output)/'source-purpose.json'
+ marker.parent.mkdir(parents=True,exist_ok=True)
+ if marker.exists() and json.loads(marker.read_text()).get('purpose')!=purpose:
+  p.error('Do not mix shuttered review and clean Wan controls in one directory')
+ marker.write_text(json.dumps({'purpose':purpose,'practical_shutters':bool(slats)},indent=2)+'\n')
+
 
 def render_frame(i,j,N):
  t=(i+j/N)/12;update_character(t)
@@ -799,6 +809,7 @@ if args.orbit_proof and (lo!=hi or args.preview or end-args.start_frame<2):
  p.error('--orbit-proof requires one chapter, a contiguous range of at least two frames and no --preview')
 if args.production_camera and (args.orbit_proof or args.fps!=16 or args.seconds!=5):
  p.error('--production-camera requires the continuous 16fps / 5s chapter rail')
+if args.only_shutter_windows and (not args.production_performance or not args.no_practical_shutter or args.preview):p.error('--only-shutter-windows requires performance, no shutter, and contiguous source rendering')
 if controls and args.preview:p.error('--control-output requires contiguous frames, not --preview')
 for i in range(lo-1,hi):
  scene_for(i);variant=0
@@ -806,5 +817,6 @@ for i in range(lo-1,hi):
  for j in frames:
   v=1 if i in (9,10,11) and j>=N//2 else 0
   if v!=variant:scene_for(i,v);variant=v
+  if args.only_shutter_windows and shutter_pose(i*N+j,N) is None:continue
   render_frame(i,j,N)
  print('CHAPTER_COMPLETE',i+1,flush=True)

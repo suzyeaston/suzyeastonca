@@ -71,6 +71,13 @@ class ProductionTests(unittest.TestCase):
         self.assertIsNone(shutter_pose(0))
         self.assertIsNone(shutter_pose(959))
 
+    def test_wan_queue_rejects_shuttered_review_controls(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            p.write_json(root/'source-purpose.json', {'purpose':'blocking-review','practical_shutters':True})
+            with self.assertRaisesRegex(ValueError,'shutters'):
+                p.records(root,root)
+
     def test_bridges_cover_complete_year_once(self):
         flattened=[]
         for kind,m,start,end in p.edit_schedule():

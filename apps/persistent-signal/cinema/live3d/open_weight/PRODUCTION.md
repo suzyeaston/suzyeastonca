@@ -66,7 +66,7 @@ blender -b -t 7 --python render_connected_year.py -- \
   --look /private/looks.json --fit /private/fit.json \
   --output open_weight/local/production/beauty \
   --control-output open_weight/local/production/controls \
-  --production-camera --production-performance --fps 16 --seconds 5 --size 320 --samples 2 --months 1-12
+  --production-camera --production-performance --no-practical-shutter --fps 16 --seconds 5 --size 320 --samples 2 --months 1-12
 
 python open_weight/production.py prepare-chapters \
   --beauty open_weight/local/production/beauty \
@@ -79,6 +79,14 @@ For revised blocking, `--production-performance` drives twelve distinct
 physical gestures with anticipation and release; a recurrent copper/teal
 practical shutter passes behind the figure at actual set changes. It is
 deliberately a theatrical transition, not a generated environment morph.
+Render Wan input with `--no-practical-shutter` as in the command above,
+so the depth at each bridge has both environments unobstructed.
+The blocking-only export may omit that switch and use
+`python open_weight/blocking_review.py --beauty /private/review/beauty --output /private/review/What-I-Carried.mp4`.
+A matching clean source may reuse the non-shutter frames and regenerate
+only the 14 shutter windows with `--no-practical-shutter --only-shutter-windows`
+using the same actor, plan, resolution and camera arguments. Merge only
+matching frame IDs into a separate tree, never overwrite the review.
 The photo UV experiment is opt-in (`--portrait-albedo --face-reference`):
 prior close-ups exposed projection artifacts. The stable identity and
 monthly photographs are still required and passed to Wan as references.
