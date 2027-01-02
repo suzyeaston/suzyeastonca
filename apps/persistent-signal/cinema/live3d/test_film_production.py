@@ -31,7 +31,15 @@ class ProductionTests(unittest.TestCase):
             self.assertAlmostEqual(math.remainder(math.atan2(c['position'][0],c['position'][1]) -
                                    c['azimuth'],math.tau),0.,places=12)
             self.assertEqual(c['actor_yaw'],0)
-        self.assertLess(math.hypot(*poses[0]['position'][:2]),2)
+        self.assertGreaterEqual(math.hypot(*poses[0]['position'][:2]),1.95)
+        self.assertLess(math.hypot(*poses[0]['position'][:2]),2.10)
+        # Conservative vertical frame coverage at the three portrait passages:
+        # the head, full hair silhouette, shoulders and clearance all fit.
+        for k in (0,480,960):
+            c=poses[k];r=math.hypot(*c['position'][:2])
+            vertical_span=r*36/c['lens']
+            self.assertGreater(c['target'][2]+vertical_span/2,1.81)
+            self.assertLess(c['target'][2]-vertical_span/2,.65)
         self.assertGreater(math.hypot(*poses[240]['position'][:2]),3)
 
     def test_bridges_cover_complete_year_once(self):

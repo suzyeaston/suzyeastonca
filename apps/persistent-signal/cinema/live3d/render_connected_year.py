@@ -22,6 +22,7 @@ from math import sin,cos,pi,tau
 p=argparse.ArgumentParser()
 p.add_argument('--actor',required=True);p.add_argument('--plan',required=True)
 p.add_argument('--look',required=True);p.add_argument('--fit');p.add_argument('--face-reference')
+p.add_argument('--portrait-albedo',action='store_true',help='Opt in to experimental photo UV projection; off for clean geometry controls')
 p.add_argument('--output',required=True);p.add_argument('--fps',type=int,default=12)
 p.add_argument('--seconds',type=int,default=6);p.add_argument('--size',type=int,default=360)
 p.add_argument('--samples',type=int,default=6);p.add_argument('--preview',action='store_true')
@@ -222,7 +223,7 @@ for i,(x,y,z) in enumerate(raw):
 relax=hero.modifiers.new('Relax shoulder fabric after posing','CORRECTIVE_SMOOTH')
 relax.factor=.6;relax.iterations=5;relax.vertex_group=shoulder_group.name
 # Feather a private portrait as a material on the mesh, never a photo object.
-if args.face_reference and fit:
+if args.portrait_albedo and args.face_reference and fit:
  im=bpy.data.images.load(str(Path(args.face_reference).resolve()))
  uv=hero.data.uv_layers.new(name='Local artist calibrated face UV')
  mask=hero.data.color_attributes.new(name='face_blend',type='FLOAT_COLOR',domain='POINT')
@@ -713,7 +714,7 @@ def render_frame(i,j,N):
  cam.location=(x/r*radius,y/r*radius,1.22+.17*sin(tau*t))
  point_at(cam,(0,0,.73+.14*dolly));cam.data.lens=45+2*dolly
  if args.production_camera:
-  rail=camera_pose(t)
+  rail=camera_pose((i*N+j)/(12*N-1))
   cam.location=rail['position'];point_at(cam,rail['target']);cam.data.lens=rail['lens']
  # Lighting tracks a motivated off-camera source, not the model.
  a=rail['azimuth']

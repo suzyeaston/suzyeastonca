@@ -20,9 +20,9 @@ def camera_pose(t):
     # legible through profiles and reverse views. Slow down on the face.
     a -= .30*math.sin(a)
     portrait=max(_smooth(1-abs(t-c)/w) for c,w in ((0,.055),(.5,.065),(1,.065)))
-    radius=3.20+.24*math.sin(a/2)**2-1.85*portrait
+    radius=3.20+.24*math.sin(a/2)**2-1.22*portrait
     z=1.19+.29*portrait+.14*math.sin(a)
-    target_z=.80+.58*portrait+.06*math.cos(a)
-    lens=43+12*portrait
+    target_z=.87+.32*portrait+.035*math.cos(a)
+    lens=43+5*portrait
     return dict(position=(radius*math.sin(a),radius*math.cos(a),z),
                 target=(0.,0.,target_z),lens=lens,azimuth=a,actor_yaw=0.)
