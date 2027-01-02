@@ -1,0 +1,427 @@
+{
+  "title": "A YEAR IN MOTION",
+  "subtitle": "AN ORIGINAL FILM / 2027",
+  "end": "KEEP MOVING.",
+  "chapters": [
+    {
+      "month": "January",
+      "motif": "guitar",
+      "title": "A moment in January",
+      "detail": "Add your own dated story.",
+      "accent": [
+        0.45,
+        0.68,
+        0.82
+      ],
+      "portrait": "private/01.png",
+      "reference_status": "date-unconfirmed",
+      "head_crop": [
+        0.22,
+        0,
+        0.8,
+        0.5
+      ],
+      "jacket": [
+        0.06,
+        0.08,
+        0.09
+      ],
+      "trousers": [
+        0.05,
+        0.07,
+        0.09
+      ],
+      "hair": [
+        0.4,
+        0.3,
+        0.15
+      ],
+      "backpack": false
+    },
+    {
+      "month": "February",
+      "motif": "film",
+      "title": "A moment in February",
+      "detail": "Add your own dated story.",
+      "accent": [
+        0.45,
+        0.68,
+        0.82
+      ],
+      "portrait": "private/02.png",
+      "reference_status": "date-unconfirmed",
+      "head_crop": [
+        0.22,
+        0,
+        0.8,
+        0.5
+      ],
+      "jacket": [
+        0.06,
+        0.08,
+        0.09
+      ],
+      "trousers": [
+        0.05,
+        0.07,
+        0.09
+      ],
+      "hair": [
+        0.4,
+        0.3,
+        0.15
+      ],
+      "backpack": false
+    },
+    {
+      "month": "March",
+      "motif": "sound",
+      "title": "A moment in March",
+      "detail": "Add your own dated story.",
+      "accent": [
+        0.45,
+        0.68,
+        0.82
+      ],
+      "portrait": "private/03.png",
+      "reference_status": "date-unconfirmed",
+      "head_crop": [
+        0.22,
+        0,
+        0.8,
+        0.5
+      ],
+      "jacket": [
+        0.06,
+        0.08,
+        0.09
+      ],
+      "trousers": [
+        0.05,
+        0.07,
+        0.09
+      ],
+      "hair": [
+        0.4,
+        0.3,
+        0.15
+      ],
+      "backpack": false
+    },
+    {
+      "month": "April",
+      "motif": "forest",
+      "title": "A moment in April",
+      "detail": "Add your own dated story.",
+      "accent": [
+        0.45,
+        0.68,
+        0.82
+      ],
+      "portrait": "private/04.png",
+      "reference_status": "date-unconfirmed",
+      "head_crop": [
+        0.22,
+        0,
+        0.8,
+        0.5
+      ],
+      "jacket": [
+        0.06,
+        0.08,
+        0.09
+      ],
+      "trousers": [
+        0.05,
+        0.07,
+        0.09
+      ],
+      "hair": [
+        0.4,
+        0.3,
+        0.15
+      ],
+      "backpack": false
+    },
+    {
+      "month": "May",
+      "motif": "airport",
+      "title": "A moment in May",
+      "detail": "Add your own dated story.",
+      "accent": [
+        0.45,
+        0.68,
+        0.82
+      ],
+      "portrait": "private/05.png",
+      "reference_status": "date-unconfirmed",
+      "head_crop": [
+        0.22,
+        0,
+        0.8,
+        0.5
+      ],
+      "jacket": [
+        0.06,
+        0.08,
+        0.09
+      ],
+      "trousers": [
+        0.05,
+        0.07,
+        0.09
+      ],
+      "hair": [
+        0.4,
+        0.3,
+        0.15
+      ],
+      "backpack": false
+    },
+    {
+      "month": "June",
+      "motif": "circuit",
+      "title": "A moment in June",
+      "detail": "Add your own dated story.",
+      "accent": [
+        0.45,
+        0.68,
+        0.82
+      ],
+      "portrait": "private/06.png",
+      "reference_status": "date-unconfirmed",
+      "head_crop": [
+        0.22,
+        0,
+        0.8,
+        0.5
+      ],
+      "jacket": [
+        0.06,
+        0.08,
+        0.09
+      ],
+      "trousers": [
+        0.05,
+        0.07,
+        0.09
+      ],
+      "hair": [
+        0.4,
+        0.3,
+        0.15
+      ],
+      "backpack": false
+    },
+    {
+      "month": "July",
+      "motif": "moving",
+      "title": "A moment in July",
+      "detail": "Add your own dated story.",
+      "accent": [
+        0.45,
+        0.68,
+        0.82
+      ],
+      "portrait": "private/07.png",
+      "reference_status": "date-unconfirmed",
+      "head_crop": [
+        0.22,
+        0,
+        0.8,
+        0.5
+      ],
+      "jacket": [
+        0.06,
+        0.08,
+        0.09
+      ],
+      "trousers": [
+        0.05,
+        0.07,
+        0.09
+      ],
+      "hair": [
+        0.4,
+        0.3,
+        0.15
+      ],
+      "backpack": false
+    },
+    {
+      "month": "August",
+      "motif": "baseball",
+      "title": "A moment in August",
+      "detail": "Add your own dated story.",
+      "accent": [
+        0.45,
+        0.68,
+        0.82
+      ],
+      "portrait": "private/08.png",
+      "reference_status": "date-unconfirmed",
+      "head_crop": [
+        0.22,
+        0,
+        0.8,
+        0.5
+      ],
+      "jacket": [
+        0.06,
+        0.08,
+        0.09
+      ],
+      "trousers": [
+        0.05,
+        0.07,
+        0.09
+      ],
+      "hair": [
+        0.4,
+        0.3,
+        0.15
+      ],
+      "backpack": false
+    },
+    {
+      "month": "September",
+      "motif": "stars",
+      "title": "A moment in September",
+      "detail": "Add your own dated story.",
+      "accent": [
+        0.45,
+        0.68,
+        0.82
+      ],
+      "portrait": "private/09.png",
+      "reference_status": "date-unconfirmed",
+      "head_crop": [
+        0.22,
+        0,
+        0.8,
+        0.5
+      ],
+      "jacket": [
+        0.06,
+        0.08,
+        0.09
+      ],
+      "trousers": [
+        0.05,
+        0.07,
+        0.09
+      ],
+      "hair": [
+        0.4,
+        0.3,
+        0.15
+      ],
+      "backpack": false
+    },
+    {
+      "month": "October",
+      "motif": "toaster",
+      "title": "A moment in October",
+      "detail": "Add your own dated story.",
+      "accent": [
+        0.45,
+        0.68,
+        0.82
+      ],
+      "portrait": "private/10.png",
+      "reference_status": "date-unconfirmed",
+      "head_crop": [
+        0.22,
+        0,
+        0.8,
+        0.5
+      ],
+      "jacket": [
+        0.06,
+        0.08,
+        0.09
+      ],
+      "trousers": [
+        0.05,
+        0.07,
+        0.09
+      ],
+      "hair": [
+        0.4,
+        0.3,
+        0.15
+      ],
+      "backpack": false
+    },
+    {
+      "month": "November",
+      "motif": "keys",
+      "title": "A moment in November",
+      "detail": "Add your own dated story.",
+      "accent": [
+        0.45,
+        0.68,
+        0.82
+      ],
+      "portrait": "private/11.png",
+      "reference_status": "date-unconfirmed",
+      "head_crop": [
+        0.22,
+        0,
+        0.8,
+        0.5
+      ],
+      "jacket": [
+        0.06,
+        0.08,
+        0.09
+      ],
+      "trousers": [
+        0.05,
+        0.07,
+        0.09
+      ],
+      "hair": [
+        0.4,
+        0.3,
+        0.15
+      ],
+      "backpack": false
+    },
+    {
+      "month": "December",
+      "motif": "ferry",
+      "title": "A moment in December",
+      "detail": "Add your own dated story.",
+      "accent": [
+        0.45,
+        0.68,
+        0.82
+      ],
+      "portrait": "private/12.png",
+      "reference_status": "date-unconfirmed",
+      "head_crop": [
+        0.22,
+        0,
+        0.8,
+        0.5
+      ],
+      "jacket": [
+        0.06,
+        0.08,
+        0.09
+      ],
+      "trousers": [
+        0.05,
+        0.07,
+        0.09
+      ],
+      "hair": [
+        0.4,
+        0.3,
+        0.15
+      ],
+      "backpack": false
+    }
+  ]
+}
