@@ -1,0 +1,4 @@
+assets/three.min.js
+*.mp4
+*.webm
+__pycache__/
