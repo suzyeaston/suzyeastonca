@@ -115,3 +115,39 @@ reconstruction. Twelve distinct months, actual scene morphs, browser and
 Gastown integration remain unimplemented on this path. Do not publish
 relationship identifiers, exact private locations or unsupported event
 attendance; keep the film silent for the user's own music.
+
+## Full year — What I Carried (iteration 3, private QA)
+
+The year renderer is independent of the earlier one-scene motion test.
+It enforces January through December, with distinct portrait file contents
+for all twelve chapters and explicit reference-date status. Each set is
+oriented along the same 360-degree perspective camera rail. The opening of
+each chapter uses a textured physical relief of the authorized photo; a
+match cut reveals the articulated CC0 body with a curved photo-based face
+relief, fabricated hair and a month-specific look. This is an artistic
+animatic, not a scanned face, lifelike facial animation, or a seamless
+360-degree human reconstruction. The original environments combine physical
+set pieces with an optional generated twelve-panel art atlas. They are not
+documentary photographs or surveyed locations.
+
+Copy `year.example.json` into a local `year-private-qa.json` and replace
+all placeholder photographs, wardrobe details, copy and source-date labels
+with the approved material. The optional atlas is a 4-column by 3-row
+image ordered from January to December; keep it and personal source assets
+outside Git. No actual portrait or private manifest is included in the PR.
+
+```sh
+python -m unittest test_year_plan.py test_portrait_fit.py test_look_profiles.py test_shot_rail.py
+blender -b -t 6 --python render_year.py -- --actor actor.json \
+  --plan year-private-qa.json --atlas /path/to/year-art-atlas.png \
+  --output frames/year --size 360 --samples 3 --fps 8 --seconds 5
+python assemble_year.py --plan year-private-qa.json --frames frames/year \
+  --output /path/to/year-qa.mp4 --fps 8 --seconds 5
+```
+
+The MP4 is a silent 66-second vertical edit (3 seconds intro, 5 per month,
+3 outro); the adjacent JSON provides exact section timings for an independent
+soundtrack. The QA render is 8 distinct frames per second, presented at 24fps;
+production-quality lighting, motion sampling and an approved fully volumetric
+likeness rig are still follow-up work. Do not publish intimate correspondence,
+private addresses, unverified source dates or private reference assets.
