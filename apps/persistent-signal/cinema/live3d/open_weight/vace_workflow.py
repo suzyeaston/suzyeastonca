@@ -204,7 +204,7 @@ def prepare(args):
     print(f'Prepared local control bundle: {root}')
 
 
-def command_for(job_path, vace_dir, checkpoint_dir, result_dir, steps, python=sys.executable):
+def load_job(job_path, steps):
     job_path = Path(job_path).resolve()
     job = read_json(job_path)
     if job.get('schema') != SCHEMA or job.get('model') != MODEL or job.get('fps') != FPS:
@@ -222,6 +222,11 @@ def command_for(job_path, vace_dir, checkpoint_dir, result_dir, steps, python=sy
     depth = job_path.parent / 'depth.mp4'
     if job['depth'] != depth.name or probe(depth)[0] != job['frames']:
         raise ValueError('Missing or misaligned depth control')
+    return job, depth, refs
+
+
+def command_for(job_path, vace_dir, checkpoint_dir, result_dir, steps, python=sys.executable):
+    job, depth, refs = load_job(job_path, steps)
     entry = Path(vace_dir).resolve() / 'vace/vace_wan_inference.py'
     checkpoint = Path(checkpoint_dir).resolve()
     result = Path(result_dir).resolve()
