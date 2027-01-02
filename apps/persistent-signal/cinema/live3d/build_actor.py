@@ -5,8 +5,9 @@ See README for sources. Output is browser-friendly JSON, not a scan of anyone.
 import argparse, collections, json, math
 from pathlib import Path
 import numpy as np
+from connected_skin import indexed_surface
 def main():
- p=argparse.ArgumentParser();p.add_argument('obj');p.add_argument('weights');p.add_argument('output');a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('obj');p.add_argument('weights');p.add_argument('output');p.add_argument('--connected',action='store_true',help='Emit a connected body surface alongside legacy meshes');a=p.parse_args()
  vertices=[];groups=collections.defaultdict(list);name=''
  for line in Path(a.obj).read_text().splitlines():
   s=line.split()
@@ -100,6 +101,18 @@ def main():
    w=w+[(0,0)]*(4-len(w));norm=sum(wt for _,wt in w);ss.extend(j for j,_ in w);ww.extend(round(wt/norm,5) for _,wt in w)
   out.append(dict(material=m,position=pp,color=cc,index=[idx[i] for f in ff for i in f],skinIndex=ss,skinWeight=ww))
  d=dict(joints=[dict(name=n,parent=parent,position=pos(co)) for n,parent,co in joints],meshes=out,eyes=[pos(gcenter('joint-l-eye')),pos(gcenter('joint-r-eye'))],source='MakeHuman CC0 base mesh and weights; procedural fitted clothing')
+ if a.connected:
+  # Preserve the base topology, including head and neck. Do not apply
+  # incompatible per-material displacements to the same anatomical vertex.
+  def connected_weights(i):
+   w=sorted(ws[i].items(),key=lambda kv:-kv[1])[:4]
+   if not w:w=[(ids['head'] if v[i][1]>6 else 0,1)]
+   w=w+[(0,0)]*(4-len(w));norm=sum(wt for _,wt in w)
+   return [j for j,_ in w],[wt/norm for _,wt in w]
+  d['connectedBody']=indexed_surface(
+    {m:ff for m,ff in faces.items() if m!=4},
+    lambda i,incident:[round(x,6) for x in pos(v[i])],connected_weights)
+  d['connectedBody']['description']='Single source-index anatomical surface; faceMaterial is per triangle. Wardrobe geometry and personal sculpt pending.'
  Path(a.output).write_text(json.dumps(d,separators=(',',':')))
  print(f'{len(v)} source vertices; {sum(len(x["position"])//3 for x in out)} rendered vertices')
 if __name__=='__main__':main()
