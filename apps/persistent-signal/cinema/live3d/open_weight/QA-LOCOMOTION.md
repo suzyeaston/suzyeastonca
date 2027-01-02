@@ -31,6 +31,7 @@ Run the updated command in PRODUCTION.md. Then:
 
 ```sh
 python -m unittest test_physical_performance test_open_weight test_film_production
+python open_weight/qa_motion.py --controls /private/v4/controls --render-log /private/v4/render.log
 python open_weight/blocking_review.py --beauty /private/v4/beauty \
   --output /private/v4/What-I-Carried-2026-physical-performance-QA-v4.mp4 --physical-qa
 ```
