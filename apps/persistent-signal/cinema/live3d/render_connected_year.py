@@ -15,6 +15,7 @@ from connected_motion import sample_rail, look_weights
 from connected_skin import component_count
 from open_weight.blender_controls import ControlExporter
 from open_weight.production_camera import camera_pose
+from open_weight.physical_performance import pose_at
 from open_weight.production_performance import performance_pose, shutter_pose
 from open_weight.character_surface import garment_coordinates, skin_pigment, iris_surface, crown_edge, relaxed_hand, blink_amount, smile_amount
 from portrait_fit import load_fit, sculpt, photo_uv
@@ -33,10 +34,13 @@ p.add_argument('--start-frame',type=int,default=0);p.add_argument('--end-frame',
 p.add_argument('--control-output',help='Local directory for aligned depth, silhouette and camera metadata')
 p.add_argument('--production-camera',action='store_true',help='Use the film portrait-to-world dolly and continuous year orbit')
 p.add_argument('--production-performance',action='store_true',help='Use twelve directed physical gestures with anticipation and release')
+p.add_argument('--physical-performance',action='store_true',help='World-space planted-foot IK, locomotion and body counter-motion')
 p.add_argument('--no-practical-shutter',action='store_true',help='Clean geometry for Wan; do not obstruct transition depth with review scenery')
 p.add_argument('--only-shutter-windows',action='store_true',help='Re-render just the practical transition windows, for clean control replacement')
 p.add_argument('--orbit-proof',action='store_true',help='Run one complete 360-degree camera turn over one selected chapter range; control QA only')
 args=p.parse_args(sys.argv[sys.argv.index('--')+1:])
+if args.physical_performance and not (args.production_camera and args.production_performance and args.no_practical_shutter):
+ p.error('--physical-performance requires the production camera, performance and clean controls (no practical shutter)')
 out=Path(args.output).resolve();out.mkdir(parents=True,exist_ok=True)
 plan=load_plan(args.plan,require_images=False)
 looks=json.loads(Path(args.look).read_text())['looks']
@@ -88,11 +92,19 @@ def stabilize(m):
  g=n.new('ShaderNodeNewGeometry');dot=n.new('ShaderNodeVectorMath');dot.operation='DOT_PRODUCT';dot.name='Film key direction';dot.inputs[1].default_value=(.39,.55,.74)
  l.new(g.outputs['Normal'],dot.inputs[0])
  remap=n.new('ShaderNodeMapRange');remap.inputs['From Min'].default_value=-1;remap.inputs['From Max'].default_value=1
- remap.inputs['To Min'].default_value=.12;remap.inputs['To Max'].default_value=1.24;l.new(dot.outputs['Value'],remap.inputs[0])
+ remap.inputs['To Min'].default_value=.075;remap.inputs['To Max'].default_value=1.52;l.new(dot.outputs['Value'],remap.inputs[0])
  shade=n.new('ShaderNodeMixRGB');shade.blend_type='MULTIPLY';shade.inputs[0].default_value=1
  l.new(source or rgb.outputs[0],shade.inputs[1]);l.new(remap.outputs[0],shade.inputs[2])
  noise=next((x for x in n if x.bl_idname=='ShaderNodeTexNoise'),None)
  color=shade.outputs[0]
+ if m.name.startswith('Old Vancouver red brick'):
+  tex=n.new('ShaderNodeTexCoord');brick=n.new('ShaderNodeTexBrick')
+  brick.inputs['Color1'].default_value=(.42,.17,.10,1);brick.inputs['Color2'].default_value=(.20,.065,.038,1)
+  brick.inputs['Mortar'].default_value=(.19,.17,.14,1);brick.inputs['Mortar Size'].default_value=.025
+  brick.inputs['Scale'].default_value=5.8;brick.inputs['Brick Width'].default_value=.52;brick.inputs['Row Height'].default_value=.23
+  sep=n.new('ShaderNodeSeparateXYZ');l.new(tex.outputs['Object'],sep.inputs[0])
+  coords=n.new('ShaderNodeCombineXYZ');l.new(sep.outputs['X'],coords.inputs['X']);l.new(sep.outputs['Z'],coords.inputs['Y'])
+  l.new(coords.outputs[0],brick.inputs['Vector']);l.new(brick.outputs['Color'],shade.inputs[1])
  if noise:
   nr=n.new('ShaderNodeMapRange');nr.inputs['To Min'].default_value=.60;nr.inputs['To Max'].default_value=1.25;l.new(noise.outputs['Fac'],nr.inputs[0])
   pigment=n.new('ShaderNodeMixRGB');pigment.blend_type='MULTIPLY';pigment.inputs[0].default_value=.55;l.new(color,pigment.inputs[1]);l.new(nr.outputs[0],pigment.inputs[2]);color=pigment.outputs[0]
@@ -420,8 +432,8 @@ hat.append(bind(cap,'head'))
 # Footwear, actual rubber sole & laces. Not bare mannequin feet.
 for side in ['L','R']:
  x=joints['foot'+side]['position'][0]
- bind(ell('Trainer upper',(x,.069,.065),(.053,.107,.046),shoes,actor_col),'foot'+side)
- bind(box('Trainer rubber sole',(x,.074,.022),(.108,.213,.028),sole,actor_col,.011),'foot'+side)
+ bind(ell('Trainer upper',(x,.069,.065),(.055,.126,.052) if args.physical_performance else (.053,.107,.046),shoes,actor_col),'foot'+side)
+ bind(box('Trainer rubber sole',(x,.071,.019 if args.physical_performance else .022),(.116,.258,.036) if args.physical_performance else (.108,.213,.028),sole,actor_col,.011),'foot'+side)
  for j in range(3):bind(curve('Trainer lace',[(x-.029,.128-j*.016,.092),(x+.029,.128-j*.016,.092)],.002,sole),'foot'+side)
 # Seam details, canvas backpack with checker webbing, and jersey stripe.
 seam=mat('Stitching',(.15,.17,.18),.9);backpack=mat('Canvas pack',(.04,.045,.048),.83,texture=.18)
@@ -450,6 +462,35 @@ world=bpy.data.worlds.new('Chapter atmosphere');S.world=world;world.use_nodes=Tr
 bg=world.node_tree.nodes.get('Background')
 # Smooth stable rig motion; purposefully not chasing the camera.
 for b in arm.pose.bones:b.rotation_mode='QUATERNION'
+def aim_bone(name,direction):
+ bone=arm.pose.bones[name]
+ rest=bone.bone.matrix_local.to_quaternion()
+ basis=bone.parent.matrix.to_quaternion() @ bone.parent.bone.matrix_local.to_quaternion().inverted() @ rest
+ local=basis.inverted() @ Vector(direction).normalized()
+ bone.rotation_quaternion=Vector((0,1,0)).rotation_difference(local)
+
+def lock_foot(side,foot):
+ # Analytic two-link IK in armature space: solve the knee in the forward
+ # plane, then align the shoe to its independently keyed world orientation.
+ thigh=arm.pose.bones['thigh'+side];shin=arm.pose.bones['shin'+side];ankle=arm.pose.bones['foot'+side]
+ target=arm.matrix_world.inverted() @ Vector(foot['position'])
+ hip=thigh.head.copy();axis=target-hip
+ length=axis.length;axis.normalize()
+ l1=(ad.bones['shin'+side].head_local-ad.bones['thigh'+side].head_local).length
+ l2=(ad.bones['foot'+side].head_local-ad.bones['shin'+side].head_local).length
+ d=min(l1+l2-.001,max(abs(l1-l2)+.001,length))
+ along=(l1*l1-l2*l2+d*d)/(2*d)
+ pole=Vector((0,1,0));pole=(pole-axis*pole.dot(axis)).normalized()
+ knee=hip+axis*along+pole*math.sqrt(max(0,l1*l1-along*along))
+ aim_bone('thigh'+side,knee-hip);bpy.context.view_layer.update()
+ aim_bone('shin'+side,target-shin.head);bpy.context.view_layer.update()
+ desired=Quaternion((0,0,1),foot['yaw']-arm.rotation_euler.z) @ Quaternion((1,0,0),foot['pitch']) @ ankle.bone.matrix_local.to_quaternion()
+ basis=ankle.parent.matrix.to_quaternion() @ ankle.parent.bone.matrix_local.to_quaternion().inverted() @ ankle.bone.matrix_local.to_quaternion()
+ ankle.rotation_quaternion=basis.inverted() @ desired
+ bpy.context.view_layer.update()
+ # Actual evaluated rig error, not just an ideal mathematical target.
+ return ((arm.matrix_world @ ankle.head)-Vector(foot['position'])).length
+
 def update_character(t):
  w=look_weights(t)
  mix=lambda k:sum(float(l[k])*v for l,v in zip(looks,w))
@@ -466,6 +507,36 @@ def update_character(t):
   for o in objects:o.hide_render=a<.5
  zipper.hide_render=mix('zip')<.5
  sleeve_node.outputs[0].default_value=min(.405,mix('sleeve'))
+ if args.physical_performance:
+  physical=pose_at(t*60)
+  pose=performance_pose(t)
+  arm.location=physical['pelvis'];arm.rotation_euler.z=physical['heading']
+  for b in arm.pose.bones:b.rotation_quaternion=Quaternion()
+  # Pelvic side tilt is countered in the spine; gaze leads the shoulders.
+  arm.pose.bones['root'].rotation_quaternion=Quaternion((1,0,0),physical['pelvis_roll'])
+  arm.pose.bones['spine'].rotation_quaternion=Quaternion((1,0,0),-physical['pelvis_roll']*.7)
+  arm.pose.bones['chest'].rotation_quaternion=Quaternion((0,1,0),-physical['counter_twist']) @ Quaternion((1,0,0),.025*physical['walk']+pose['breath']*.55)
+  arm.pose.bones['head'].rotation_quaternion=Quaternion((0,1,0),physical['head_yaw']+physical['counter_twist']*.35) @ Quaternion((1,0,0),-physical['head_pitch'])
+  bpy.context.view_layer.update()
+  for k,(side,sign) in enumerate([('L',1),('R',-1)]):
+   f=physical['feet'][sign]
+   err=lock_foot(side,f)
+   if err>.025:print('FOOT_IK_RESIDUAL',round(t*60,3),side,round(err,4),flush=True)
+  for k,(side,sign) in enumerate([('L',1),('R',-1)]):
+   action=physical['acting'];swing=physical['stride']*sign
+   upper=Vector((sign*.17,-.24*swing,-.99))
+   lower=Vector((sign*.065,.12-.20*swing,-.98))
+   # When she stops, let the chapter's intention emerge. Keep elbows close
+   # to the torso and avoid the repeated palms-out mannequin gesture.
+   for index,(name,base) in enumerate((('upper',upper),('lower',lower))):
+    x,y,z=pose['arms'][2*k+index]
+    target=Vector((sign*x*.67,y,z))
+    aim_bone(name+side,base.lerp(target,action*.90))
+    bpy.context.view_layer.update()
+   arm.pose.bones['hand'+side].rotation_quaternion=Quaternion((0,1,0),sign*.12)
+  handcurl.value=.84-.25*physical['acting']
+  bpy.context.view_layer.update()
+  return physical
  if args.production_performance:
   pose=performance_pose(t)
   # Solve each bone in its parent's posed frame. This makes the elbow and
@@ -819,11 +890,16 @@ def scene_for(i,variant=0):
  # Analytic soft contact shadow, fixed to the actor's stance. No screen layer.
  shadow=bpy.data.materials.new('Contact shadow');shadow.use_nodes=True
  ns=shadow.node_tree.nodes;ns.clear();ls=shadow.node_tree.links
- tex=ns.new('ShaderNodeTexCoord');sep=ns.new('ShaderNodeVectorMath');sep.operation='DISTANCE';sep.inputs[1].default_value=(.5,.5,0);ls.new(tex.outputs['Generated'],sep.inputs[0])
- ramp=ns.new('ShaderNodeMapRange');ramp.inputs['From Min'].default_value=.06;ramp.inputs['From Max'].default_value=.52;ramp.inputs['To Min'].default_value=.38;ramp.inputs['To Max'].default_value=0
+ tex=ns.new('ShaderNodeTexCoord');sep=ns.new('ShaderNodeVectorMath');sep.operation='DISTANCE';sep.inputs[1].default_value=(.5,.5,0)
+ split=ns.new('ShaderNodeSeparateXYZ');xy=ns.new('ShaderNodeCombineXYZ');ls.new(tex.outputs['Generated'],split.inputs[0]);ls.new(split.outputs['X'],xy.inputs['X']);ls.new(split.outputs['Y'],xy.inputs['Y']);ls.new(xy.outputs[0],sep.inputs[0])
+ ramp=ns.new('ShaderNodeMapRange');ramp.inputs['From Min'].default_value=.06;ramp.inputs['From Max'].default_value=.52;ramp.inputs['To Min'].default_value=.62 if args.physical_performance else .38;ramp.inputs['To Max'].default_value=0
  ls.new(sep.outputs['Value'],ramp.inputs[0]);transparent=ns.new('ShaderNodeBsdfTransparent');black=ns.new('ShaderNodeEmission');black.inputs[0].default_value=(.01,.02,.03,1)
  mix=ns.new('ShaderNodeMixShader');ls.new(ramp.outputs[0],mix.inputs[0]);ls.new(transparent.outputs[0],mix.inputs[1]);ls.new(black.outputs[0],mix.inputs[2]);output=ns.new('ShaderNodeOutputMaterial');ls.new(mix.outputs[0],output.inputs['Surface'])
- parent(mesh('Soft grounded contact',[(-.52,-.27,.049),(.52,-.27,.049),(.52,.36,.049),(-.52,.36,.049)],[(0,1,2,3)],[shadow],env_col))
+ parent(mesh('Soft grounded contact',[(-.52,-.27,.003),(.52,-.27,.003),(.52,.36,.003),(-.52,.36,.003)],[(0,1,2,3)],[shadow],env_col))
+ if args.physical_performance:
+  for side in ('L','R'):
+   o=parent(mesh('Foot contact '+side,[(-.15,-.16,.006),(.15,-.16,.006),(.15,.24,.006),(-.15,.24,.006)],[(0,1,2,3)],[shadow],env_col))
+   o['contact']=side
  bpy.context.view_layer.update()
 
 # A stylized practical scene change, not a neural morph. Slats cross BEHIND
@@ -866,7 +942,7 @@ if controls:
 
 
 def render_frame(i,j,N):
- t=(i+j/N)/12;update_character(t)
+ t=(i+j/N)/12;physical=update_character(t)
  proof_end=args.end_frame if args.end_frame is not None else N
  phase=(j-args.start_frame)/max(1,proof_end-args.start_frame-1)
  rail=sample_rail(phase,revolutions=1) if args.orbit_proof else sample_rail(t,revolutions=2)
@@ -879,6 +955,27 @@ def render_frame(i,j,N):
  if args.production_camera:
   rail=camera_pose((i*N+j)/(12*N-1))
   cam.location=rail['position'];point_at(cam,rail['target']);cam.data.lens=rail['lens']
+ if physical:
+  x,y,_=physical['pelvis'];offset=Vector((x,y,0))
+  # The physical orbit is translated with the actor; no tracking fake and
+  # no per-frame zoom. Widen the framing so actual footfalls stay on screen.
+  camera_xy=Vector((cam.location.x,cam.location.y,0))
+  # Keep the full body in view during the walking pass, including soles.
+  if camera_xy.length<2.60:
+   camera_xy=camera_xy.normalized()*2.60
+  cam.location=Vector((camera_xy.x+x,camera_xy.y+y,cam.location.z-.12))
+  point_at(cam,offset+Vector((0,0,.84)))
+  cam.data.lens=min(39,cam.data.lens)
+  shadow=bpy.data.objects.get('Soft grounded contact')
+  if shadow:shadow.location=shadow.parent.matrix_world.inverted() @ Vector((x,y,0))
+  for side,sign in (('L',1),('R',-1)):
+   contact=bpy.data.objects.get('Foot contact '+side)
+   if contact:
+    foot=physical['feet'][sign];fx,fy,_=foot['position']
+    contact.location=contact.parent.matrix_world.inverted() @ Vector((fx,fy,0))
+    contact.rotation_euler.z=foot['yaw']-contact.parent.rotation_euler.z
+    contact.hide_render=foot['position'][2]>.104
+  bpy.context.view_layer.update()
  # Lighting tracks a motivated off-camera source, not the model.
  a=rail['azimuth']
  update_shutter(i,j,N,a)

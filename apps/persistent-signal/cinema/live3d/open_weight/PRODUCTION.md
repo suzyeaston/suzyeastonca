@@ -77,7 +77,7 @@ blender -b -t 7 --python render_connected_year.py -- \
   --look /private/looks.json --fit /private/fit.json \
   --output open_weight/local/production/beauty \
   --control-output open_weight/local/production/controls \
-  --production-camera --production-performance --no-practical-shutter --fps 16 --seconds 5 --size 320 --samples 2 --months 1-12
+  --production-camera --production-performance --physical-performance --no-practical-shutter --fps 16 --seconds 5 --size 360 --samples 2 --months 1-12
 
 python open_weight/production.py prepare-chapters \
   --beauty open_weight/local/production/beauty \
@@ -86,7 +86,9 @@ python open_weight/production.py prepare-chapters \
   --output open_weight/local/production/chapter-jobs
 ```
 
-For revised blocking, `--production-performance` drives twelve distinct
+For the current physical-performance pass, `--physical-performance` drives a world-space gait track, independent foot targets, analytic two-bone leg IK, pelvis weight shift and arm counter-swing. It is authored motion, not mocap; the old performance-only mode is retained for comparison. The camera translates to follow the trajectory while its original unwrapped orbit and depth alignment remain intact. Render the full clean source again when changing motion; do not mix v3 and v4 frame IDs.
+
+For legacy revised blocking, `--production-performance` drives twelve distinct
 physical gestures with anticipation and release; a recurrent copper/teal
 practical shutter passes behind the figure at actual set changes. It is
 deliberately a theatrical transition, not a generated environment morph.

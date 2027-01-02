@@ -82,7 +82,11 @@ def chapter_prompt(doc, chapter, status):
     if status == 'date-unconfirmed':
         notes += ' This dated look is uncertain; treat wardrobe as interpretive, not historical fact.'
     return ' '.join((doc['visual_language'], doc['character'], notes,
-         'Preserve the moving geometric depth and real camera parallax. '
+         'Preserve the moving geometric depth, actual subject translation and real camera parallax. '
+         'Follow the authored step and stop cadence: planted foot contacts do not slide, '
+         'weight transfers over the supporting leg, knees bend naturally, hips and shoulders '
+         'counter-rotate; hands and gaze lead deliberate actions. Do not replace walking '
+         'with an idle pose or make the floor glide beneath stationary feet. '
          'Natural breathing, blinking, hands, hair and cloth; keep surfaces and buildings stable. '
          'Genuine animated performance, no still-to-still morph of the face.',
          chapter['place'], chapter['performance'], chapter['look'], chapter['texture'],
@@ -218,7 +222,9 @@ def prepare_bridges(beauty,controls,refs,chapter_jobs,chapter_results,output,
             'A continuous, physically moving camera shot. Reference 1 is the '
             'permanent facial identity; references 2 and 3 depict the outgoing and '
             'incoming generated performance. Preserve the same face, body and '
-            'direction. Match the motion and composition of both endpoint images; '
+            'direction. Respect the outgoing and incoming planted footsteps; no sliding, '
+            'duplicating legs, freezing the person or resetting the walking phase. '
+            'Match the motion and composition of both endpoint images; '
             'the environment changes materially, not the person or camera.',
             c['place'],c['bridge'],d['place'],d['look'],
             'Animated world transformation, natural acting, stable architecture, '
