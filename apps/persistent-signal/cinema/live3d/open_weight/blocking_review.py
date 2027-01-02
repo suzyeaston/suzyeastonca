@@ -27,7 +27,10 @@ def probe(path):
         '-of','json',str(path)],text=True))
 
 
-def review(beauty, output):
+def review(beauty, output, character_qa=False):
+    width,height=(720,1280) if character_qa else (480,852)
+    factor=width/480
+    header="CHARACTER SURFACE + PERFORMANCE QA" if character_qa else LABEL
     beauty=Path(beauty).resolve()
     output=Path(output).resolve()
     if output.exists():
@@ -51,12 +54,12 @@ def review(beauty, output):
             # scaling; it adds no native detail. No generated interpolated frames.
             label=calendar.month_name[month].upper()+" 2026"
             vf=(
-                'scale=480:852:flags=lanczos,setsar=1,'
-                'drawbox=x=0:y=0:w=iw:h=42:color=0x09121d@0.94:t=fill,'
-                f"drawtext=text='{LABEL}':fontcolor=white:fontsize=15:x=13:y=5,"
-                f"drawtext=text='{SUBLABEL}':fontcolor=0xa9c6d5:fontsize=12:x=13:y=23,"
-                'drawbox=x=0:y=ih-31:w=iw:h=31:color=0x09121d@0.94:t=fill,'
-                f"drawtext=text='{label}':fontcolor=white:fontsize=16:x=13:y=h-24"
+                f'scale={width}:{height}:flags=lanczos,setsar=1,'
+                f'drawbox=x=0:y=0:w=iw:h={round(42*factor)}:color=0x09121d@0.94:t=fill,'
+                f"drawtext=text='{header}':fontcolor=white:fontsize={round(15*factor)}:x={round(13*factor)}:y={round(5*factor)},"
+                f"drawtext=text='{SUBLABEL}':fontcolor=0xa9c6d5:fontsize={round(12*factor)}:x={round(13*factor)}:y={round(23*factor)},"
+                f'drawbox=x=0:y=ih-{round(31*factor)}:w=iw:h={round(31*factor)}:color=0x09121d@0.94:t=fill,'
+                f"drawtext=text='{label}':fontcolor=white:fontsize={round(16*factor)}:x={round(13*factor)}:y=h-{round(24*factor)}"
             )
             run('ffmpeg','-nostdin','-v','error','-framerate',str(FPS),
                 '-i',str(beauty/f'{month:02d}'/'frame-%05d.png'),
@@ -81,7 +84,7 @@ def review(beauty, output):
         staged.replace(output)
         print(json.dumps({'kind':'geometry-blocking-review','frames':960,'fps':16,
                           'duration':60,'sha256':hashlib.sha256(output.read_bytes()).hexdigest(),
-                          'native_size':native,'playback_size':[480,852],
+                          'native_size':native,'playback_size':[width,height],
                           'audio':False,'output':str(output)},indent=2))
 
 
@@ -89,5 +92,6 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--beauty',required=True)
     parser.add_argument('--output',required=True)
+    parser.add_argument('--character-qa',action='store_true',help='Character review header and 720p portrait playback')
     cli=parser.parse_args()
-    review(cli.beauty,cli.output)
+    review(cli.beauty,cli.output,cli.character_qa)

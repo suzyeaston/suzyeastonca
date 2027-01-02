@@ -78,6 +78,49 @@ class ProductionTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'shutters'):
                 p.records(root,root)
 
+    def test_eye_surface_pupil_cannot_be_buried(self):
+        from character_surface import iris_surface
+        for center in (.110,.124535,.140):
+            globe,iris,pupil=iris_surface(center)
+            self.assertGreater(iris,globe)
+            self.assertGreater(pupil,iris)
+
+    def test_garment_hand_mask_and_continuous_waist(self):
+        from character_surface import garment_coordinates
+        # Inward thumbs remain skin even when spatially inside the sleeve.
+        shirt,pants,station=garment_coordinates((.387,1.02,.21),1)
+        self.assertEqual(shirt,0)
+        self.assertEqual(pants,0)
+        self.assertGreater(station,.405)
+        for y in (.994,1.006,1.018):
+            shirt,pants,_=garment_coordinates((.05,y,.09),0)
+            # Overlapping garment mix never exposes a skin-colored band.
+            self.assertAlmostEqual(shirt,1)
+            self.assertTrue(0<=pants<=1)
+
+    def test_crown_and_lip_pigment_are_continuous(self):
+        from character_surface import crown_edge, skin_pigment
+        self.assertAlmostEqual(crown_edge(0),crown_edge(math.tau))
+        self.assertGreater(crown_edge(0),crown_edge(math.pi))
+        lip=skin_pigment((0,1.481,.157))
+        cheek=skin_pigment((0,1.51,.157))
+        self.assertLess(lip[1]/lip[0],cheek[1]/cheek[0])
+        for t in range(96):
+            self.assertTrue(1.48<crown_edge(t*math.tau/96)<1.62)
+
+    def test_relaxed_hand_wrist_and_emotion_bounds(self):
+        from character_surface import relaxed_hand, blink_amount, smile_amount
+        wrist=(.431,1.063,.176)
+        self.assertEqual(relaxed_hand(wrist,wrist,1,1),wrist)
+        tip=(.47,.96,.30)
+        self.assertEqual(relaxed_hand(tip,wrist,1,0),tip)
+        self.assertGreater(math.dist(relaxed_hand(tip,wrist,1,1),tip),.01)
+        for n in range(960):
+            self.assertTrue(0<=blink_amount(n/959)<=1)
+            self.assertTrue(0<=smile_amount(n/959)<=1.02)
+        self.assertEqual(blink_amount(0),0)
+        self.assertGreater(blink_amount(2.1/60),.95)
+
     def test_bridges_cover_complete_year_once(self):
         flattened=[]
         for kind,m,start,end in p.edit_schedule():

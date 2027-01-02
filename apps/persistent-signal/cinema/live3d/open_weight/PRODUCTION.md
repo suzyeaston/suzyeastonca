@@ -30,6 +30,17 @@ the actual outgoing/incoming generated frames plus the permanent photo
 reference. Those are VACE references, not hard endpoint constraints. Review
 every seam; this design does not guarantee a seamless morph or exact face.
 
+## Character surface repair
+
+Director rejected the v2 white-eyed, jagged-hair proxy. See
+[character QA notes](QA-CHARACTER.md). The connected actor now uses actual
+visible iris/pupil geometry, closed crown and layered hair, continuous
+rest-space garment coverage and a hand-weight override, softer shoulders,
+and modest blinking, smiling and finger curl. This is clean conditioning,
+not the finished likeness. Review the new unshuttered geometry with
+`blocking_review.py --character-qa`; the final film requires actual Wan
+chapter and bridge inference using the local photographs.
+
 ## Private assets — never commit
 
 Keep all photos, cropped reference regions, local private plans, actor fits,
