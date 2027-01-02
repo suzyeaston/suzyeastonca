@@ -24,6 +24,7 @@ p.add_argument('--output',required=True);p.add_argument('--fps',type=int,default
 p.add_argument('--seconds',type=int,default=6);p.add_argument('--size',type=int,default=360)
 p.add_argument('--samples',type=int,default=6);p.add_argument('--preview',action='store_true')
 p.add_argument('--months',default='1-12');p.add_argument('--threads',type=int,default=7)
+p.add_argument('--start-frame',type=int,default=0);p.add_argument('--end-frame',type=int)
 args=p.parse_args(sys.argv[sys.argv.index('--')+1:])
 out=Path(args.output).resolve();out.mkdir(parents=True,exist_ok=True)
 plan=load_plan(args.plan,require_images=False)
@@ -577,7 +578,7 @@ def scene_for(i,variant=0):
    E('Moored vessel hull',(x,-8,.15),(1.0,.33,.27),cream)
    C('Sail mast',(x,-8,1.18),.018,1.9,metal,10)
  elif i==6:
-  ground(concrete);B('UBC Main Mall green median',(0,-3.8,.014),(5.2,19,.07),grass)
+  ground(concrete);B('UBC Main Mall green median',(0,-3.8,-.041),(5.2,19,.07),grass)
   for x in [-4.1,4.1]:
    for y in [-1.8,-4.9,-8,-11.2]:decid(x,y,3.7)
   for x in [-8.0,8.0]:
@@ -588,7 +589,7 @@ def scene_for(i,variant=0):
    batch('Academic windows',wins,[glass])
   B('Moving case',(-1.45,-1.2,.31),(.83,.43,.62),dark,.065);B('Packed carton',(1.6,-1.8,.25),(.49,.48,.50),timber,.02)
  elif i==7:
-  ground(grass);B('Base path clay',(0,.3,.007),(25,3.4,.032),earth)
+  ground(grass);B('Base path clay',(0,.3,-.021),(25,3.4,.032),earth)
   B('Foul line',(0,-1.45,.03),(25,.065,.013),white)
   # Covered neighborhood grandstand, green structural frame and open field.
   B('Field side fence',(0,-4.1,.54),(21,.12,1.08),metal)
@@ -613,7 +614,7 @@ def scene_for(i,variant=0):
   else:
    interior(asphalt,dark)
    # Symbolic electronic-performance set, not a surveyed actual stage.
-   B('Stage riser',(0,-2.1,.08),(12,5,.16),dark)
+   B('Stage riser',(0,-2.1,-.088),(12,5,.16),dark)
    workdesk(-1.9,-1.8)
    B('Toaster instrument',(1.5,-1.75,.87),(.39,.24,.25),metal,.07)
    B('Toaster slot',(1.5,-1.75,1.004),(.25,.033,.006),dark)
@@ -632,7 +633,7 @@ def scene_for(i,variant=0):
  elif i==11:
   if variant==0:
    ground(concrete)
-   B('Ferry deck',(0,0,-.01),(10,9,.16),metal)
+   B('Ferry deck',(0,0,-.087),(10,9,.16),metal)
    B('Marine water',(0,-16,-.18),(65,30,.05),water)
    for x in np.arange(-7,7.1,.8):C('Ferry railing post',(float(x),-3.8,.56),.023,1.1,metal,12)
    L('Ferry top rail',[(-7,-3.8,1.10),(7,-3.8,1.10)],.045,cream)
@@ -687,9 +688,11 @@ def render_frame(i,j,N):
 
 lo,hi=(int(x) for x in args.months.split('-'));assert 1<=lo<=hi<=12
 N=args.fps*args.seconds
+end=N if args.end_frame is None else args.end_frame
+assert 0<=args.start_frame<end<=N
 for i in range(lo-1,hi):
  scene_for(i);variant=0
- frames=[0,N//2,N-1] if args.preview else range(N)
+ frames=[0,N//2,N-1] if args.preview else range(args.start_frame,end)
  for j in frames:
   v=1 if i in (9,10,11) and j>=N//2 else 0
   if v!=variant:scene_for(i,v);variant=v
