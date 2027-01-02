@@ -205,3 +205,7 @@ films should be committed. This motion-control scaffold is not an approved film.
 ## Rejected art-direction experiment
 
 Iteration 5's still-keyframe assembler was rejected by Suzy and removed from the active tree (history retains the experiment). It was not a continuous camera orbit. Keep the connected actor, real camera motion and all twelve months; no still-image montage, photo cutouts or wave effects as a substitute for animation. User approved merging the technical motion scaffold, not the visual result. The next gate is an open-weight, geometry-controlled video synthesis test with stable likeness and detailed scenery.
+
+## Open-weight cinema lab
+
+The new [open-weight workflow](open_weight/README.md) keeps the connected 3D performer and camera rail as motion control while preparing real geometric depth, aligned heroine silhouette and camera metadata for local VACE inference. This is a development pipeline, not a final render. Start with the one-chapter 360-degree proof; full-year generation must wait for likeness, physical motion and geographic/artistic QA. No private assets, model weights or paid APIs in Git.
