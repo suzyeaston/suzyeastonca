@@ -157,3 +157,18 @@ the OFL Barlow Condensed Bold, DM Sans Regular, and DM Mono Regular font
 files in the directory hierarchy expected by `assemble_year.py`
 (`--font-dir` overrides the root). Captions are measured in pixels and
 rejected if they cannot fit within the intended number of lines.
+
+
+## Next-pass connected heroine (development foundation)
+
+See [QA-HANDOFF.md](QA-HANDOFF.md) for Suzy's twelve-chapter visual QA, verified public location references, and full-film release gates. This new optional export does not replace the existing animatic renderer yet.
+
+```sh
+python build_actor.py base.obj default_weights.mhw connected-actor-local.json --connected
+python -m unittest test_connected_heroine test_look_profiles test_portrait_fit test_shot_rail test_year_plan
+python test_actor.py connected-actor-local.json
+```
+
+The optional `connectedBody` object indexes the original CC0 anatomical surface once (crown to feet). It preserves source vertex IDs, a per-triangle material classification and normalized weights; no head photo, private likeness or sculpt data are exported. The existing `meshes` field remains unchanged for compatibility. A build from the actual upstream inputs validated 13,380 connected anatomical vertices and 26,756 triangles. The reference anatomy is not a finished heroine or fitted wardrobe.
+
+`connected_motion.py` samples a fixed-actor, full relative 360-degree Blender-coordinate rail and smoothly blends twelve numeric look-control vectors. The old renderer is **not** wired to these new functions. The next deliverable must integrate the connected mesh, original personalized sculpt and groom, wardrobe geometry, performance, continuous 3D scene transitions and reference-checked location sets. Visual approval must be in a complete silent MP4; do not use an isolated topology test as film approval.
