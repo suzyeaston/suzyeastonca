@@ -64,7 +64,7 @@ def main():
         return seg
     segments=[card("intro",project["title"],project["subtitle"],"0xffd39a")]
     for i,c in enumerate(project["chapters"],1):segments.append(encode_month(i,c));print(f"ENCODED {i:02}",flush=True)
-    segments.append(card("outro",project["end"],"2026 → 2027","0xa9e6e9"))
+    segments.append(card("outro",project["end"],"2026 / 2027","0xa9e6e9"))
     concat=work/"concat.txt";concat.write_text("".join(f"file '{x}'\n" for x in segments))
     run("ffmpeg","-hide_banner","-loglevel","error","-y","-f","concat","-safe","0","-i",str(concat),"-c","copy","-movflags","+faststart",str(out))
     cue=out.with_suffix(".json");cue.write_text(json.dumps({"title":project["title"],"silent":True,"frameRate":24,"uniqueFramesPerSecond":a.fps,"cues":timeline(24,a.seconds)},indent=2))
