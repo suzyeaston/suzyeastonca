@@ -1,47 +1,44 @@
-# Home Is a Frequency
+# Persistent Signal — Suzy Easton // 2026
 
-**Suzy Easton // 2026** — a 48-second, twelve-chapter personal film rendered as an animated 3-D pixel-art portrait. The motion director borrows the same actual Suzy avatar model used in Gastown Simulator; the scene plate changes as she walks, runs, flies, plays music, and changes her appearance.
+An original illustrated 16-bit-style personal film: twelve months, 24 specific milestones, 36 distinct artist-directed full-body key poses and 24 scene plates. The new cut deliberately restores the detailed illustrated Suzy from the original film rather than replacing her with the low-poly simulator model.
 
-## Watch and remix
+## Watch / remix
 
-Serve the **repository root**, rather than opening the HTML file directly:
+Serve the repository root:
 
 ```sh
 python3 -m http.server 8000
 ```
 
-Open [http://localhost:8000/apps/persistent-signal/](http://localhost:8000/apps/persistent-signal/) in a WebGL-capable browser. The film has a director's cut, front portrait, orbit, follow, aerial and first-person camera controls, lens zoom, timeline scrubbing, and a silent WebM recorder (MediaRecorder/canvas capture required). For your own story, edit `story.json`: month, title, short caption, world tile, hairstyle, glasses, clothing palette, action, lens choreography and prop. Swap the 4×3 `assets/worlds.webp` for your own artwork. The avatar is an original stylized character; replace the rig with your own character if making a personal film.
+Open http://localhost:8000/apps/persistent-signal/. The browser preview plays the three authored poses per month, changes location at each milestone, and provides front, side-arc, push-in, pull-back and wide framing, lens zoom, scrub and a silent WebM recorder (browser MediaRecorder support required). The preview uses Canvas 2D and is lighter than the full export.
 
-The timeline is based on Suzy's creative work, community, tech career, relationships, movement through Vancouver, returning to performance, grief, family and independence. The warm orbit is a symbolic connection, not a portrait or claim about another person. The small golden constellation represents family. All public text is written for the film; no private archive, identifying relationship details, contact information, chat quotation, or real home address is included. In-between hairstyles and clothes are interpretations rather than verified photographs. The story is a reflection, not a judgment on anyone.
+Edit `story.json` to change dates, milestones, captions, hair and wardrobe notes, scene order and camera choreography. Replace the 3×4 monthly pose sheets and 4×3 background sheets in `assets/` with your own original art. The supplied artwork is Suzy's original stylized likeness. Other artists should use their own character and photo references.
 
-## Technology
-
-- `../../js/gastown-suzy-avatar.js`: the actual shared Gastown Simulator procedural humanoid, walking/running/flying animation and hair locks, plus this film's wardrobe and performance props. No fork of the simulator avatar is required.
-- The camera director translates the simulator's 3.35 m front / 3.25 m rear boom, shoulder-height framing and clamped inverse-square-root zoom into autonomous 3-D shot paths, continuous orbit, push-ins, follow and aerial views. It does **not** load the full live Gastown street map or collision raycaster.
-- Original pixel-art world plates, low-resolution 270×480 WebGL composition, 3-D light gates and transition rings. The plates remain 2-D while the avatar, props, lighting and camera are genuinely 3-D.
-- No music is embedded. Pair with original music or a soundtrack you have the rights to use.
-- `window.SignalFilm.frameAt(seconds)`, `setView(view)`, `setZoom(zoom)`, `getPose()` and `duration` are available to automate film rendering.
-
-## Offline MP4 rendering
-
-The offline exporter uses the same real Three.js avatar, director and scene positions but a simpler CPU flat-shaded painter, so its lighting and transparent materials differ from the browser's WebGL version. It doesn't require a browser. Dependencies: Node 18+, Python 3 with Pillow, FFmpeg.
-
-From `apps/persistent-signal/`:
+## Full-resolution director's cut
 
 ```sh
-curl -fsSL https://unpkg.com/three@0.160.1/build/three.min.js -o assets/three.min.js
-python3 -m pip install Pillow
-python3 offline/render.py home-is-a-frequency.mp4
+cd apps/persistent-signal
+python3 -m pip install Pillow numpy scipy opencv-python-headless
+python3 offline/render.py
 ```
 
-The MP4 is silent, 1080×1920, 30 fps with a 15 fps pixel animation cadence. Use `FILM_FPS=24` for a smoother sampled cadence; optional second/third CLI arguments select an in/out time. A filename ending in .png captures a single frame. The pinned third-party Three.js dependency is MIT; the original model and software follow the repository's MIT license. Respect the artist's likeness and use your own visual identity when adapting the project.
+Install FFmpeg first. The program keys the three illustration sheets and computes short optical-flow in-betweens between their intact action poses. It writes a silent 1080×1920 H.264 MP4 (72 seconds at the current timeline length; pixel animation sampled at 18 fps and delivered at 30 fps). `--preview` creates contact sheets. FILM_FPS can override the sampling cadence. The 2.5D director reuses the simulator's front boom (3.35m), nominal shoulder height (2.25m), zoom and smoothing concepts; the film uses illustrated parallax, not a continuous 3D avatar orbit or the complete street simulation. The compressed repository artwork can differ slightly from the full-quality art used to render the delivered MP4.
 
-## Verification
+## Illustrated Gastown avatar (optional)
+
+The same detailed pixel character language is available in Gastown Simulator through **`?avatar=pixel`** after this branch is deployed. For example, add the query parameter to the existing simulator page URL. A 4×4 transparent atlas has front, three-quarter, side and back views, with walking phases and mirrored side directions. The sprite automatically faces the camera and selects the artwork direction based on the real camera position relative to the avatar; the true simulator player model, movement, physics, camera, animation joints and interactions stay intact. No Minecraft-like geometry is visible once the optional atlas has loaded. On an asset failure or when the query is absent, the original game avatar remains unchanged. The atlas demo in the film browser page cycles directions.
+
+## Milestone context and privacy
+
+The public story covers the first Film Club on Jan 8, Rain City Roll Reserve, ASMR Lab, a career reset, Edmonton/Quercus, building AI systems and a summer connection, moving with guitars, baseball and waterfront days, Neon Gods, loss and a birthday, Basecamp and Futureproof, a platform engineering role and new home, and TOAST/MOSAIC, Christmas and hockey. Locations and in-between outfits are interpreted artistically. Private conversations, real addresses, contact information, names of private relationships, medical or financial details, and the underlying private archive are intentionally not included. No external music is embedded.
+
+## Validation
 
 ```sh
 node --check film.js
-node --check offline/frame-stream.cjs
-node offline/frame-stream.cjs 2 0 2 > /tmp/signal-frames.jsonl
+node --check ../../js/gastown-suzy-avatar.js
+node offline/test-pixel-avatar.cjs
+python3 offline/render.py --preview
 ```
 
-The offline frame stream exercises the actual Three.js scene graph and camera. Browser recording should be verified on the target browser; MediaRecorder support varies.
+Artwork, camera directions and the offline film were checked locally. The live simulator and browser recording still require a real-browser smoke test after deployment. The existing repository software license applies; use your own likeness when remixing the artwork.

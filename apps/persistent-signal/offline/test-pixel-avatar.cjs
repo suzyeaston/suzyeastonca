@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict');
+global.window=global;
+require('../../../js/gastown-suzy-avatar.js');
+const frame=GastownSuzyAvatar.pixelFrameForAngle;
+assert.equal(frame(0,0).row,0);
+assert.equal(frame(Math.PI/4,1).row,1);
+assert.equal(frame(Math.PI/2,2).row,2);
+assert.equal(frame(Math.PI,3).row,3);
+assert.equal(frame(-Math.PI/2,1).mirror,true);
+assert.equal(frame(Math.PI/2,1).mirror,false);
+assert.equal(frame(0,3).offsetX,.75);
+assert.equal(frame(Math.PI,0).offsetY,0);
+assert.equal(frame(-Math.PI/4,1).repeatX,-.25);
+console.log('Directional sprite atlas selection passed');
