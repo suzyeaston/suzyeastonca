@@ -13,6 +13,7 @@ from mathutils import Vector, Quaternion
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from connected_motion import sample_rail, look_weights
 from connected_skin import component_count
+from open_weight.blender_controls import ControlExporter
 from portrait_fit import load_fit, sculpt, photo_uv
 from year_plan import load_plan
 from math import sin,cos,pi,tau
@@ -25,6 +26,8 @@ p.add_argument('--seconds',type=int,default=6);p.add_argument('--size',type=int,
 p.add_argument('--samples',type=int,default=6);p.add_argument('--preview',action='store_true')
 p.add_argument('--months',default='1-12');p.add_argument('--threads',type=int,default=7)
 p.add_argument('--start-frame',type=int,default=0);p.add_argument('--end-frame',type=int)
+p.add_argument('--control-output',help='Local directory for aligned depth, silhouette and camera metadata')
+p.add_argument('--orbit-proof',action='store_true',help='Run one complete 360-degree camera turn over one selected chapter range; control QA only')
 args=p.parse_args(sys.argv[sys.argv.index('--')+1:])
 out=Path(args.output).resolve();out.mkdir(parents=True,exist_ok=True)
 plan=load_plan(args.plan,require_images=False)
@@ -553,7 +556,37 @@ def scene_for(i,variant=0):
   for x in [-2.8,3.5]:E('Mossy rock',(x,-.8,.12),(.40,.34,.26),stone)
  elif i==4:
   ground(concrete)
-  B('Airport roof',(0,-1.4,3.6),(18,8,.25),cream)
+  # Wrap the entire orbit in a spatial terminal rather than one backdrop wall.
+  # Original, interpretive domestic concourse, not a surveyed specific gate.
+  B('Airport roof',(0,.0,3.9),(19,12,.24),cream)
+  for y in range(-5,6,2):
+   B('Exposed crossbeam',(0,y,3.72),(18,.16,.29),timber,.02)
+   for x in [-6,0,6]:
+    B('Concourse strip light',(x,y+.23,3.58),(2.9,.065,.037),pale,.015)
+  for side in [-1,1]:
+   x=side*8.6
+   B('Concourse side wall',(x,0,1.77),(.18,11.8,3.54),glass)
+   for y in range(-5,6):
+    B('Side glass mullion',(x,y,1.77),(.23,.095,3.54),metal)
+   B('Side glazing transom',(x,0,2.68),(.23,11.8,.10),metal)
+   for y in [-3.7,0,3.7]:
+    B('Load-bearing pier',(side*7.85,y,1.91),(.32,.32,3.82),cream,.03)
+  # Opposite glazing: layered interior gate/service frontage with signs, glass,
+  # recessed door openings and shallow fixtures. Always beyond the camera radius.
+  B('Concourse back wall',(0,6.1,1.82),(18,.18,3.64),brick2)
+  for x in [-6.3,-3.15,0,3.15,6.3]:
+   B('Gate glazed recess',(x,5.97,1.34),(2.55,.08,2.68),glass,.025)
+   for dx in [-1.25,0,1.25]:
+    B('Gate frame',(x+dx,5.89,1.33),(.075,.12,2.66),metal)
+   B('Gate lintel',(x,5.86,2.82),(2.55,.16,.26),dark,.02)
+   B('Wayfinding luminous panel',(x,5.76,2.82),(1.42,.02,.105),pale)
+  for x in [-5.8,-5.15,-4.5,4.5,5.15,5.8]:
+   B('Opposite waiting seat',(x,4.5,.48),(.57,.56,.13),dark,.04)
+   B('Opposite waiting seatback',(x,4.71,.79),(.57,.10,.61),dark,.04)
+   B('Seat pedestal',(x,4.5,.22),(.09,.45,.44),metal)
+  for x in [-4.2,4.2]:
+   B('Concourse kiosk',(x,2.5,.68),(.48,.45,1.36),metal,.04)
+   B('Kiosk display',(x,2.255,1.08),(.35,.025,.36),pale,.02)
   for k in range(-7,8):
    B('Domestic terminal glazing mullion',(k*.92,-5.15,1.78),(.07,.12,3.56),metal)
    B('Glazing transom',(k*.92,-5.15,2.8),(.94,.11,.06),metal)
@@ -664,9 +697,13 @@ def scene_for(i,variant=0):
  parent(mesh('Soft grounded contact',[(-.52,-.27,.049),(.52,-.27,.049),(.52,.36,.049),(-.52,.36,.049)],[(0,1,2,3)],[shadow],env_col))
  bpy.context.view_layer.update()
 
+controls=ControlExporter(S,args.control_output,actor_col) if args.control_output else None
+
 def render_frame(i,j,N):
  t=(i+j/N)/12;update_character(t)
- rail=sample_rail(t,revolutions=2)
+ proof_end=args.end_frame if args.end_frame is not None else N
+ phase=(j-args.start_frame)/max(1,proof_end-args.start_frame-1)
+ rail=sample_rail(phase,revolutions=1) if args.orbit_proof else sample_rail(t,revolutions=2)
  # Continuous composition; wider for the full figure, tighter as the orbit returns.
  x,y,z=rail['position'];r=math.hypot(x,y)
  dolly=sin(pi*12*t)**2
@@ -684,12 +721,17 @@ def render_frame(i,j,N):
  path=out/f'{i+1:02d}';path.mkdir(exist_ok=True)
  S.render.filepath=str(path/f'frame-{j:05d}.png')
  print('FRAME',i+1,j,'azimuth',round(math.degrees(rail['azimuth']),1),flush=True)
+ if controls:controls.before_frame(i+1,j,cam)
  bpy.ops.render.render(write_still=True)
+ if controls:controls.after_frame(i+1,j,cam,rail['azimuth'],Path(S.render.filepath))
 
 lo,hi=(int(x) for x in args.months.split('-'));assert 1<=lo<=hi<=12
 N=args.fps*args.seconds
 end=N if args.end_frame is None else args.end_frame
 assert 0<=args.start_frame<end<=N
+if args.orbit_proof and (lo!=hi or args.preview or end-args.start_frame<2):
+ p.error('--orbit-proof requires one chapter, a contiguous range of at least two frames and no --preview')
+if controls and args.preview:p.error('--control-output requires contiguous frames, not --preview')
 for i in range(lo-1,hi):
  scene_for(i);variant=0
  frames=[0,N//2,N-1] if args.preview else range(args.start_frame,end)
