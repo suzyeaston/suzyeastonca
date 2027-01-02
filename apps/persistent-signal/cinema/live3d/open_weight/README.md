@@ -177,3 +177,33 @@ The quantization and native backend are candidates, not established
 working Mac inference. No automatic downloads or generated art claim.
 If the short clip exhausts memory or loses identity, stop and evaluate a
 higher-memory local workstation or a different efficiency-oriented backend.
+
+### Native CPU inference proof — 2027-01-02
+
+The first real, local VACE render completed end-to-end on an x86-64
+Linux CPU worker (9.7 GiB host RAM, no GPU). Runtime:
+stable-diffusion.cpp master-1352-400a530, Wan VACE 1.3B Q4_K_M,
+UMT5 XXL Q4_K_M, Wan 2.1 VAE. The three checkpoints total approximately
+5.1 GiB; they are not checked into this repository.
+
+- May airport pilot, one local reference, 17 depth controls covering
+  0–360 degrees in 22.5-degree increments.
+- 192×336, 16 fps, 10 Euler sampling steps, 8 CPU threads, seed 2026.
+- Total wall time 14m52s (sampling 473.65s, decoding 182.47s).
+- Verified H.264 MP4: 17 decoded frames, 1.0625 seconds, no audio.
+- A separate slow review copy repeats each generated frame four times
+  and spatially scales it 2×; there is no synthesized interpolation or
+  additional image detail.
+
+**Technical gate passed; creative gate failed.** The generated footage
+has a coherent approximate full-body figure and airport-like environment
+but shows obvious low-resolution geometric/color artifacts. The subject
+often turns away from the viewer, and neither facial likeness nor a clear
+complete generated orbit is established. Grounded controls are not a
+guarantee of the generated camera path. Do not use this pilot as a
+finished chapter or start the twelve-month render on its basis. Next:
+test a slower, more densely sampled orbit with a higher resolution and
+more denoising steps on a suitable local compute host; first validate
+identity in close/medium shots, then integrate the geometric conditioning.
+Apple Silicon/8 GB execution remains unverified. No private assets or
+generated media are included in this PR.
