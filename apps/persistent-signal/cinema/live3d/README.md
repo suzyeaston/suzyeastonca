@@ -57,3 +57,22 @@ Next work: commission/sculpt a real personalized head; design twelve distinct
 wardrobe/look variants; choreograph grounded movement; build researched location
 sets and matched transitions. Validate WebGL on a supported browser and integrate
 the film's camera with the simulator before replacing the game avatar.
+
+## Character appearance (offline prototype)
+
+Create a local `look-private.json` with base grooming and wardrobe controls
+and explicitly authored month overrides. Use `look.example.json` for schema
+guidance only: it is generic sample data, not a verified personal timeline.
+Missing months are rejected rather than silently copying another look.
+Color channels are linear RGB, with hair length and wave amplitude in metres.
+
+```sh
+python -m unittest test_look_profiles.py
+blender -b -t 6 --python render_blender.py -- --actor actor.json --look-profile look.example.json --month 12 --output renders --preview
+```
+
+The existing no-profile render remains available. The new profile controls
+are currently Blender-only; the browser player and Gastown integration are
+follow-up work. Geometry stays generic and face likeness needs its own
+approved sculpt or photo-based calibration; this is not a personal 3D scan.
+Keep dated private look files, photos and output renders local.
