@@ -34,6 +34,12 @@ def key(im):
     l,n=ndimage.label(mask)
     if n>0:
         counts=np.bincount(l.ravel());ids=np.flatnonzero(counts>45);ids=ids[ids!=0];mask=np.isin(l,ids).astype(np.uint8)
+    # Tighten the keyed edge and remove green spill only at the matte boundary.
+    edge=ndimage.binary_dilation(mask==0,iterations=2)&(mask!=0)
+    spill=edge&(g>r+5)&(g>b+5)&(g>95)
+    mask[spill]=0
+    edge=ndimage.binary_dilation(mask==0,iterations=3)&(mask!=0)
+    arr[:,:,1]=np.where(edge,np.minimum(g,np.maximum(r,b)),g).astype(np.uint8)
     a=Image.fromarray(np.dstack((arr,mask*255)),'RGBA')
     bbox=a.getbbox()
     if not bbox:raise ValueError('empty character cell')

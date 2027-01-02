@@ -16,6 +16,13 @@
    g.imageSmoothingEnabled=false;const tw=rig.width/3,th=rig.height/4;g.drawImage(rig,m%3*tw,Math.floor(m/3)*th,tw,th,0,0,370,370);
    const z=g.getImageData(0,0,370,370),v=z.data;
    for(let i=0;i<v.length;i+=4)if(v[i+1]>105&&v[i+1]>v[i]*1.28+17&&v[i+1]>v[i+2]*1.28+17)v[i+3]=0;
+   // Edge-only despill: preserve green clothes and remove bright key fringes.
+   const mask=new Uint8Array(370*370);for(let j=0;j<mask.length;j++)mask[j]=v[j*4+3];
+   for(let yy=1;yy<369;yy++)for(let xx=1;xx<369;xx++){const j=yy*370+xx,i=j*4;
+      if(!mask[j]||!(mask[j-1]===0||mask[j+1]===0||mask[j-370]===0||mask[j+370]===0))continue;
+      if(v[i+1]>v[i]+5&&v[i+1]>v[i+2]+5&&v[i+1]>95)v[i+3]=0;
+      else v[i+1]=Math.min(v[i+1],Math.max(v[i],v[i+2]));
+   }
    g.putImageData(z,0,0);pieces.push(tile);
  }
  let manual='director',zoom=1,playing=true,recording=false,time=0,previous=null,task;
