@@ -1,0 +1,9 @@
+{
+  "shape": {"face_width": 0.97, "jaw_width": 0.96, "nose_depth": 0.002, "cheek_depth": 0.002},
+  "landmarks": {
+    "eye_left": [0.38, 0.38], "eye_right": [0.62, 0.38],
+    "forehead": [0.50, 0.25], "nose": [0.50, 0.46],
+    "mouth": [0.50, 0.55], "chin": [0.50, 0.66]
+  },
+  "strength": 0.7
+}

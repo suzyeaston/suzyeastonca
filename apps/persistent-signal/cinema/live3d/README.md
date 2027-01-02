@@ -57,3 +57,103 @@ Next work: commission/sculpt a real personalized head; design twelve distinct
 wardrobe/look variants; choreograph grounded movement; build researched location
 sets and matched transitions. Validate WebGL on a supported browser and integrate
 the film's camera with the simulator before replacing the game avatar.
+
+## Character appearance (offline prototype)
+
+Create a local `look-private.json` with base grooming and wardrobe controls
+and explicitly authored month overrides. Use `look.example.json` for schema
+guidance only: it is generic sample data, not a verified personal timeline.
+Missing months are rejected rather than silently copying another look.
+Color channels are linear RGB, with hair length and wave amplitude in metres.
+
+```sh
+python -m unittest test_look_profiles.py
+blender -b -t 6 --python render_blender.py -- --actor actor.json --look-profile look.example.json --month 12 --output renders --preview
+```
+
+The existing no-profile render remains available. The new profile controls
+are currently Blender-only; the browser player and Gastown integration are
+follow-up work. Geometry stays generic and face likeness needs its own
+approved sculpt or photo-based calibration; this is not a personal 3D scan.
+Keep dated private look files, photos and output renders local.
+
+## Portrait and camera QA (iteration 2)
+
+The original motion proof correctly orbited a volumetric actor but the generic
+face, long cord-like hair, clipped checkered strap, rigid hand gesture and
+washed-out lighting needed correction. The new opt-in path adds conservative
+sculpt parameters, artist-aligned locally sampled portrait color, layered
+closed-mesh hair ribbons, continuously fitted straps, a smaller hand gesture,
+and a deterministic close-to-wide-to-close camera rail.
+
+Create a local `portrait-fit-private.json` from the generic
+`portrait-fit.example.json`. Artist coordinates are normalized from the top
+left of the corresponding authorized image; **do not** copy the generic
+sample's point positions to a different photograph. The image and calibration
+are never required for a generic render. They must remain local; this is
+a texture and bounded geometry adjustment, not a photogrammetric reconstruction.
+
+```sh
+python -m unittest test_look_profiles.py test_portrait_fit.py test_shot_rail.py
+python test_actor.py actor.json
+blender -b -t 6 --python render_blender.py -- --actor actor.json \
+  --look-profile look-private.json --month 04 \
+  --portrait portrait-private.webp --portrait-fit portrait-fit-private.json \
+  --shot identity --output frames --frames 72 --fps 8 --size 272 --samples 12
+ffmpeg -framerate 8 -i frames/frame-%05d.png \
+  -vf 'hqdn3d=5:4:8:6,scale=540:960:flags=lanczos,fps=24' \
+  -c:v libx264 -crf 19 -pix_fmt yuv420p -movflags +faststart -an qa.mp4
+```
+
+For this QA clip the 8 unique frames per second are an intentional low-cost
+preview; the final film should use substantially higher spatial and temporal
+sampling. Check these beats: starting portrait and fringe, physical profile,
+rear view with fitted pack, return to the front, wrist silhouette and no
+clipping. It is one uninterrupted original 3D scene. The April test location
+is a fictional Vancouver-inspired waterfront set, not a verified geographical
+reconstruction. Twelve distinct months, actual scene morphs, browser and
+Gastown integration remain unimplemented on this path. Do not publish
+relationship identifiers, exact private locations or unsupported event
+attendance; keep the film silent for the user's own music.
+
+## Full year — What I Carried (iteration 3, private QA)
+
+The year renderer is independent of the earlier one-scene motion test.
+It enforces January through December, with distinct portrait file contents
+for all twelve chapters and explicit reference-date status. Each set is
+oriented along the same 360-degree perspective camera rail. The opening of
+each chapter uses a textured physical relief of the authorized photo; a
+match cut reveals the articulated CC0 body with a curved photo-based face
+relief, fabricated hair and a month-specific look. This is an artistic
+animatic, not a scanned face, lifelike facial animation, or a seamless
+360-degree human reconstruction. The original environments combine physical
+set pieces with an optional generated twelve-panel art atlas. They are not
+documentary photographs or surveyed locations.
+
+Copy `year.example.json` into a local `year-private-qa.json` and replace
+all placeholder photographs, wardrobe details, copy and source-date labels
+with the approved material. The optional atlas is a 4-column by 3-row
+image ordered from January to December; keep it and personal source assets
+outside Git. No actual portrait or private manifest is included in the PR.
+
+```sh
+python -m unittest test_year_plan.py test_portrait_fit.py test_look_profiles.py test_shot_rail.py
+blender -b -t 6 --python render_year.py -- --actor actor.json \
+  --plan year-private-qa.json --atlas /path/to/year-art-atlas.png \
+  --output frames/year --size 360 --samples 3 --fps 8 --seconds 5
+python assemble_year.py --plan year-private-qa.json --frames frames/year \
+  --output /path/to/year-qa.mp4 --fps 8 --seconds 5
+```
+
+The MP4 is a silent 66-second vertical edit (3 seconds intro, 5 per month,
+3 outro); the adjacent JSON provides exact section timings for an independent
+soundtrack. The QA render is 8 distinct frames per second, presented at 24fps;
+production-quality lighting, motion sampling and an approved fully volumetric
+likeness rig are still follow-up work. Do not publish intimate correspondence,
+private addresses, unverified source dates or private reference assets.
+
+For typography, install Pillow in the assembly Python environment and provide
+the OFL Barlow Condensed Bold, DM Sans Regular, and DM Mono Regular font
+files in the directory hierarchy expected by `assemble_year.py`
+(`--font-dir` overrides the root). Captions are measured in pixels and
+rejected if they cannot fit within the intended number of lines.
