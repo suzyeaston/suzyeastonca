@@ -17,6 +17,8 @@ final character or the scenery models for photographic Vancouver.
   Two-bone analytical IK bends the knees toward the direction of travel.
 - Pelvis translates and transfers weight; spine and shoulder counter-motion
   oppose the gait; chapter gestures emerge as the character slows/stops.
+  The December finale uses two additional planted-foot turning steps to return
+  toward the audience rather than ending in profile or snapping the rig.
   Arms are no longer held out in a symmetric mannequin pose.
 - Camera carries the original two uninterrupted world-space orbits but follows
   the moving subject and holds a wider full-body frame during footfall QA.

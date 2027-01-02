@@ -83,6 +83,29 @@ def pose_at(seconds):
             break
         feet[side]={'position':foot[:3],'yaw':foot[3],
                     'swing':swing,'pitch':.12*sin(tau*swing) if swing else 0.}
+    # The ending is a physically stepped return to the audience, not a
+    # camera-facing snap. Once travel settles, each foot takes a small turning
+    # step while the other remains planted, then the body comes to rest.
+    pivot=0.
+    if month==11 and t>end:
+        first=end+.045;last=4.91;half=(last-first)/2
+        final_yaw=tau*2
+        pivot=smooth((t-first)/(last-first))
+        yaw=a+(final_yaw-a)*pivot
+        for k,side in enumerate((-1,1)):
+            lift=first+k*half+.025
+            land=first+(k+1)*half-.025
+            old=feet[side]
+            target=(x+side*HALF_WIDTH*cos(final_yaw),y+side*HALF_WIDTH*sin(final_yaw),ANKLE_Z)
+            if t>=land:
+                feet[side]={'position':target,'yaw':final_yaw,'swing':0.,'pitch':0.}
+            elif t>lift:
+                u=(t-lift)/(land-lift);b=smooth(u);h=.043*sin(pi*u)**2
+                pos=tuple(old['position'][j]+(target[j]-old['position'][j])*b for j in range(3))
+                feet[side]={'position':(pos[0],pos[1],pos[2]+h),
+                            'yaw':old['yaw']+(final_yaw-old['yaw'])*b,'swing':u,
+                            'pitch':.07*sin(tau*u)}
+        a=yaw
     active=smooth((t-start)/.4)*smooth((end-t)/.4)
     phase=(t-start)/dt*pi + (0 if left_first else pi)
     stride=sin(phase)*active
@@ -92,6 +115,6 @@ def pose_at(seconds):
     look=smooth(t/.65)*smooth((5-t)/.7)
     return {'pelvis':pelvis,'heading':a,'feet':feet,'walk':active,
             'stride':stride,'pelvis_roll':.038*cos(phase)*active,
-            'counter_twist':.09*stride,'head_yaw':gaze*look,
+            'counter_twist':.09*stride,'head_yaw':gaze*look+.17*sin(pi*pivot),
             'head_pitch':pitch*look,'acting':look*(1-.72*active),
             'month':month+1}
