@@ -27,10 +27,10 @@ def probe(path):
         '-of','json',str(path)],text=True))
 
 
-def review(beauty, output, character_qa=False):
-    width,height=(720,1280) if character_qa else (480,852)
+def review(beauty, output, character_qa=False, physical_qa=False):
+    width,height=(720,1280) if character_qa or physical_qa else (480,852)
     factor=width/480
-    header="CHARACTER SURFACE + PERFORMANCE QA" if character_qa else LABEL
+    header=("LOCOMOTION + ACTING QA" if physical_qa else "CHARACTER SURFACE + PERFORMANCE QA" if character_qa else LABEL)
     beauty=Path(beauty).resolve()
     output=Path(output).resolve()
     if output.exists():
@@ -93,5 +93,6 @@ if __name__=='__main__':
     parser.add_argument('--beauty',required=True)
     parser.add_argument('--output',required=True)
     parser.add_argument('--character-qa',action='store_true',help='Character review header and 720p portrait playback')
+    parser.add_argument('--physical-qa',action='store_true',help='Physical performance label and 720p portrait playback')
     cli=parser.parse_args()
-    review(cli.beauty,cli.output,cli.character_qa)
+    review(cli.beauty,cli.output,cli.character_qa,cli.physical_qa)
