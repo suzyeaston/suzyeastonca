@@ -151,3 +151,9 @@ soundtrack. The QA render is 8 distinct frames per second, presented at 24fps;
 production-quality lighting, motion sampling and an approved fully volumetric
 likeness rig are still follow-up work. Do not publish intimate correspondence,
 private addresses, unverified source dates or private reference assets.
+
+For typography, install Pillow in the assembly Python environment and provide
+the OFL Barlow Condensed Bold, DM Sans Regular, and DM Mono Regular font
+files in the directory hierarchy expected by `assemble_year.py`
+(`--font-dir` overrides the root). Captions are measured in pixels and
+rejected if they cannot fit within the intended number of lines.
