@@ -2,10 +2,25 @@
 Photo/data remain local. Each title is editable via the same manifest.
 FFmpeg filters add typography, not faux camera morphs.
 """
-import argparse, json, subprocess, textwrap
+import argparse, json, subprocess
+from PIL import ImageFont
 from pathlib import Path
 from year_plan import load_plan,timeline
 def run(*args):subprocess.run(args,check=True)
+def wrap_to_pixels(text,font,size,max_width,max_lines):
+    metrics=ImageFont.truetype(str(font),size)
+    lines=[]; current=""
+    for word in text.split():
+        candidate=f"{current} {word}".strip()
+        if metrics.getlength(candidate)<=max_width:
+            current=candidate
+        else:
+            if not current or metrics.getlength(word)>max_width:
+                raise ValueError(f"Word cannot fit in {max_width}px: {word}")
+            lines.append(current);current=word
+    if current:lines.append(current)
+    if len(lines)>max_lines:raise ValueError(f"Caption exceeds {max_lines} lines: {text}")
+    return "\n".join(lines)
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("--plan",required=True);p.add_argument("--frames",required=True);p.add_argument("--output",required=True)
@@ -28,8 +43,8 @@ def main():
         if len(files)!=required or any(x.name!=f"frame-{j:05}.png" for j,x in enumerate(files)):raise ValueError(f"Chapter {i:02} incomplete")
         color="0x"+"".join(f"{round(j*255):02x}" for j in c["accent"])
         m=textfile(f"month-{i}",c["month"].upper())
-        t=textfile(f"title-{i}",textwrap.fill(c["title"],width=30))
-        d=textfile(f"detail-{i}",textwrap.fill(c["detail"],width=43))
+        t=textfile(f"title-{i}",wrap_to_pixels(c["title"],bold,n(40),W-n(48),2))
+        d=textfile(f"detail-{i}",wrap_to_pixels(c["detail"],body,n(24),W-n(48),4))
         filter=",".join([f"scale={W}:{H}:flags=lanczos","fps=24",
              f"drawbox=x=0:y=0:w=iw:h={n(92)}:color=0x080c16@0.77:t=fill",
              f"drawbox=x={n(22)}:y={n(87)}:w={n(77)}:h={n(3)}:color={color}:t=fill",
@@ -41,7 +56,7 @@ def main():
         run("ffmpeg","-hide_banner","-loglevel","error","-y","-framerate",str(a.fps),"-i",str(files[0].parent/"frame-%05d.png"),"-vf",filter,*enc,str(segment))
         return segment
     def card(which,text,sub,color):
-        t=textfile(f"{which}-title",textwrap.fill(text,width=18));b=textfile(f"{which}-sub",sub)
+        t=textfile(f"{which}-title",wrap_to_pixels(text,bold,n(70),W-n(48),3));b=textfile(f"{which}-sub",sub)
         seg=work/f"{which}.mp4"
         vf=",".join([f"drawbox=x={n(24)}:y={n(320)}:w={n(64)}:h={n(4)}:color={color}:t=fill",
             draw(bold,t,70,n(24),n(348),color,spacing=-4),draw(mono,b,20,n(25),n(645))])
