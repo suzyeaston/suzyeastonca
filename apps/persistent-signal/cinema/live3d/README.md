@@ -199,48 +199,9 @@ materials and detailed location models. The 66-second silent MP4 uses
 opening and closing cards. The captions sit outside the undistorted camera
 image. The accompanying cue JSON is available for score synchronization.
 No private reference assets, plans, relationship messages or exported
-films should be committed. Leave this branch unmerged until visual QA.
+films should be committed. This motion-control scaffold is not an approved film.
 
-## Cinematic likeness / art-direction proof (iteration 5)
 
-The connected-body test demonstrated an actual 3D camera path but not the
-intended visual standard. This separate editorial pass evaluates believable
-likeness, material/lighting continuity and environmental design before the
-next character capture/rig investment. The previous 3D pipeline stays intact.
+## Rejected art-direction experiment
 
-Reference research: the official [Accelerando behind-the-scenes credits](https://www.youtube.com/watch?v=yOOgPyjtir8)
-and [production reporting](https://www.businessinsider.com/grimes-new-music-video-accelerando-ai-artists-2026-10)
-describe a live performer, practical set elements, blue-screen photography and
-an artist-driven VFX pipeline. The transferable lesson is that a physical
-performance, consistent lighting and matched perspectives underpin a credible
-world transition. Do not reproduce the reference video's shots, sets or music.
-
-This proof consumes **original, locally supplied cinematic concept keyframes**
-grounded in the approved character and locations. Each month has two distinct
-views. While separate optical camera moves and a perspective particle field
-create motion, these are generated concept images, not a captured performance,
-a fully reconstructed 3D stage, a continuous 360-degree orbit, or documentary
-photos of the events. The preferred next-stage production approach is motion
-capture or multi-angle live performance plates and independently tracked
-environments, with the approved likeness and wardrobe fixed across views.
-
-```sh
-python -m unittest test_cinematic_year.py test_year_plan.py
-python assemble_cinematic_year.py --plan year-private-qa.json \
-  --shots private-shots.json --output /path/to/cinematic-qa.mp4
-# Optional: review a single five-second month before the whole export.
-python assemble_cinematic_year.py --plan year-private-qa.json \
-  --shots private-shots.json --preview-month 1 --output /path/to/month-qa.mp4
-```
-
-The private shot manifest has exactly twelve ordered `chapters` objects
-(`month` and `shots`). Each `shots` array has two different entries, using
-`file` and normalized `bounds` (left, top, right, bottom), or
-`file`, zero-based `panel`, and `panels` for an equal-width image atlas.
-The assembler checks order, crop validity and duplicate images/regions;
-then computes the 66-second, 720×1280, 24 fps silent H.264 edit and exact
-soundtrack cue JSON. Requirements: Python with Pillow and NumPy, FFmpeg,
-and the OFL Barlow Condensed Bold, DM Sans Regular, DM Mono Regular and
-Cormorant Garamond Bold fonts (override root with `--font-dir`).
-Do not commit any private photo reference, generated portrait, private
-chapter/shot manifest, exported MP4 or personal correspondence.
+Iteration 5's still-keyframe assembler was rejected by Suzy and removed from the active tree (history retains the experiment). It was not a continuous camera orbit. Keep the connected actor, real camera motion and all twelve months; no still-image montage, photo cutouts or wave effects as a substitute for animation. User approved merging the technical motion scaffold, not the visual result. The next gate is an open-weight, geometry-controlled video synthesis test with stable likeness and detailed scenery.
