@@ -46,3 +46,8 @@ python3 offline/render.py --preview
 ```
 
 Keep the PR unmerged until the preview and simulator have been smoke-tested in a browser. Use personal artwork only with permission when remixing. The repository's existing software license applies to the code.
+
+
+## Cinema cut (new opt-in director)
+
+See [cinema/README.md](cinema/README.md) for the rigid, angle-labelled illustrated editor, clean midpoint match cuts, local-only artwork workflow and standalone true 360° camera adapter for real 3D scenes. This path avoids the previous mesh/wave distortion. The legacy browser preview and simulator remain unchanged.
