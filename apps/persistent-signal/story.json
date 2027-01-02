@@ -1,18 +1,294 @@
 {
- "title":"PERSISTENT SIGNAL // SUZY 2026",
- "chapterSeconds":6,
- "chapters":[
-  {"month":"JANUARY","accent":"#a4eaff","direction":-1,"shot":"track","beats":[{"date":"08 JAN","title":"FIRST AI FILM CLUB","detail":"Stepping into Vancouver’s creative AI community."},{"date":"28 JAN","title":"VANCOUVER AI MEETUP","detail":"Making new connections while working in IT."}],"look":"Warm blonde roots, light ends; winter olive and scarf; Jan 24 cut and colour.","worldOrder":[0,1],"gait":"walk"},
-  {"month":"FEBRUARY","accent":"#ffcf7d","direction":1,"shot":"rush","beats":[{"date":"09 FEB","title":"RAIN CITY ROLL RESERVE","detail":"My first AI film publication."},{"date":"12 FEB","title":"FILM CLUB AT THE PLANETARIUM","detail":"A ridiculous toilet-paper commercial on the big screen."}],"look":"Warm blonde; bright filmmaker costume interpreted from the first cut.","worldOrder":[0,1],"gait":"run"},
-  {"month":"MARCH","accent":"#c7b4ff","direction":-1,"shot":"push","beats":[{"date":"10 MAR","title":"ASMR LAB","detail":"A film challenge turns into a browser-based hackathon."},{"date":"12 MAR","title":"TALKING ABOUT THE TOOL","detail":"Procedural sound, visuals and Vancouver micro-films."}],"look":"Icy platinum curtain fringe, no glasses in event thumbnail.","worldOrder":[0,1],"gait":"perform"},
-  {"month":"APRIL","accent":"#f0aaa5","direction":1,"shot":"recede","beats":[{"date":"09 APR","title":"BACK AT FILM CLUB","detail":"Making things while a career chapter changes."},{"date":"13 APR","title":"LAID OFF FROM ALIDA","detail":"The search for work and a place to land begins."}],"look":"Light blonde; darker coat and messenger bag are interpreted.","worldOrder":[0,1],"gait":"walk"},
-  {"month":"MAY","accent":"#91f9de","direction":-1,"shot":"rise","beats":[{"date":"12–13 MAY","title":"EDMONTON / QUERCUS IT","detail":"From IT operations to AI solutions engineering."},{"date":"27–31 MAY","title":"A NEW CONNECTION","detail":"Vancouver AI meetup, then the first date."}],"look":"May 10 colour appointment correspondence; blonde partial highlights, tech jacket.","worldOrder":[1,0],"gait":"run"},
-  {"month":"JUNE","accent":"#ffbaad","direction":1,"shot":"arc","beats":[{"date":"JUNE","title":"GODWIT & THE MUSIC","detail":"Building AI systems; reconnecting with my musician self."},{"date":"JUNE","title":"FALLING IN LOVE","detail":"Harbour adventures, creative conversations, possibility."}],"look":"Long blonde and musician accessories, stylized; no other person depicted.","worldOrder":[0,1],"gait":"perform","connection":0.96},
-  {"month":"JULY","accent":"#ffd27e","direction":-1,"shot":"track","beats":[{"date":"01–05 JUL","title":"MOVING WITH GUITARS","detail":"UBC stopover, then a tiny East Vancouver basement."},{"date":"19–28 JUL","title":"ORIGINAL SONG COMMISSION","detail":"Futureproof music; a contract ends, independent practice begins."}],"look":"Green cap and blonde, laptop and backpack; actual move condensed.","worldOrder":[1,0],"gait":"run","connection":0.83},
-  {"month":"AUGUST","accent":"#a0d5fa","direction":1,"shot":"recede","beats":[{"date":"AUGUST","title":"BASEBALL & WATERFRONT DAYS","detail":"Friends, dates, the quays and a new creative world."},{"date":"LATE AUG","title":"STARTING OVER, AGAIN","detail":"Leaving an unstable suite; looking for solid ground."}],"look":"Blonde, storm coat and travel case are interpretations.","worldOrder":[1,0],"gait":"walk","connection":0.49},
-  {"month":"SEPTEMBER","accent":"#efb0f1","direction":-1,"shot":"rise","beats":[{"date":"08–17 SEP","title":"NEON GODS / BASECAMP","detail":"Film submission, DCTRL, an invitation to a residency."},{"date":"19–21 SEP","title":"LOSS, THEN TURNING 44","detail":"Grief, family, and choosing to continue."}],"look":"Messy blonde, clear glasses; violet filmmaker coat symbolic.","worldOrder":[0,1],"gait":"walk","connection":0.58},
-  {"month":"OCTOBER","accent":"#ffc1ef","direction":1,"shot":"arc","beats":[{"date":"01–06 OCT","title":"JERICHO / HOME IS A FREQUENCY","detail":"A creative residency by the ocean; music finds a home."},{"date":"29 OCT","title":"THE APPLIANCE LATENT SPACE","detail":"First solo AI-electronic performance at the Planetarium."}],"look":"Ash blonde/lilac loose updo, black jacket, lanyard, light jeans from Futureproof references.","worldOrder":[1,0],"gait":"perform","connection":0.36},
-  {"month":"NOVEMBER","accent":"#85f5d4","direction":-1,"shot":"push","beats":[{"date":"11–16 NOV","title":"ART, ACTIVISM, GASTOWN SIM","detail":"AI treaty march, Film Club, building my city simulator."},{"date":"18–25 NOV","title":"PLATFORM ENGINEER / NEW HOME","detail":"Home secured, job begins Nov 23, blue hair tips Nov 25."}],"look":"Blue tips documented Nov 25; earlier look was blonde/lilac, depicted as transition.","worldOrder":[1,0],"gait":"walk","connection":0.17},
-  {"month":"DECEMBER","accent":"#ffa6ed","direction":1,"shot":"arc","beats":[{"date":"12–20 DEC","title":"AN ORCHESTRA IN 8GB","detail":"Magenta RT3, TOAST, MOSAIC, pixel-art Vancouver."},{"date":"24–30 DEC","title":"FAMILY / FERRY / CANUCKS WIN","detail":"Home for Christmas, back to Vancouver, room for 2027."}],"look":"Violet and electric-blue hair, clear glasses; original bassist design.","worldOrder":[0,1],"gait":"perform","connection":0.12}
- ]
+  "title": "PERSISTENT SIGNAL // SUZY 2026",
+  "chapterSeconds": 6,
+  "chapters": [
+    {
+      "month": "JANUARY",
+      "accent": "#a4eaff",
+      "direction": -1,
+      "shot": "track",
+      "beats": [
+        {
+          "date": "08 JAN",
+          "title": "FIRST AI FILM CLUB",
+          "detail": "Stepping into Vancouver’s creative AI community."
+        },
+        {
+          "date": "28 JAN",
+          "title": "VANCOUVER AI MEETUP",
+          "detail": "Making new connections while working in IT."
+        }
+      ],
+      "look": "Warm blonde roots, light ends; winter olive and scarf; Jan 24 cut and colour.",
+      "worldOrder": [
+        0,
+        1
+      ],
+      "gait": "walk"
+    },
+    {
+      "month": "FEBRUARY",
+      "accent": "#ffcf7d",
+      "direction": 1,
+      "shot": "rush",
+      "beats": [
+        {
+          "date": "09 FEB",
+          "title": "RAIN CITY ROLL RESERVE",
+          "detail": "My first AI film publication."
+        },
+        {
+          "date": "12 FEB",
+          "title": "FILM CLUB AT THE PLANETARIUM",
+          "detail": "A ridiculous toilet-paper commercial on the big screen."
+        }
+      ],
+      "look": "Warm blonde; bright filmmaker costume interpreted from the first cut.",
+      "worldOrder": [
+        0,
+        1
+      ],
+      "gait": "run"
+    },
+    {
+      "month": "MARCH",
+      "accent": "#c7b4ff",
+      "direction": -1,
+      "shot": "push",
+      "beats": [
+        {
+          "date": "10 MAR",
+          "title": "ASMR LAB",
+          "detail": "A film challenge turns into a browser-based hackathon."
+        },
+        {
+          "date": "12 MAR",
+          "title": "TALKING ABOUT THE TOOL",
+          "detail": "Procedural sound, visuals and Vancouver micro-films."
+        }
+      ],
+      "look": "Icy platinum curtain fringe, no glasses in event thumbnail.",
+      "worldOrder": [
+        0,
+        1
+      ],
+      "gait": "perform"
+    },
+    {
+      "month": "APRIL",
+      "accent": "#f0aaa5",
+      "direction": 1,
+      "shot": "recede",
+      "beats": [
+        {
+          "date": "09 APR",
+          "title": "BACK AT FILM CLUB",
+          "detail": "Making things while a career chapter changes."
+        },
+        {
+          "date": "13 APR",
+          "title": "LAID OFF FROM ALIDA",
+          "detail": "The search for work and a place to land begins."
+        }
+      ],
+      "look": "Light blonde; darker coat and messenger bag are interpreted.",
+      "worldOrder": [
+        0,
+        1
+      ],
+      "gait": "walk"
+    },
+    {
+      "month": "MAY",
+      "accent": "#91f9de",
+      "direction": -1,
+      "shot": "rise",
+      "beats": [
+        {
+          "date": "12–13 MAY",
+          "title": "EDMONTON / QUERCUS IT",
+          "detail": "From IT operations to AI solutions engineering."
+        },
+        {
+          "date": "27 MAY",
+          "title": "VANCOUVER AI MEETUP",
+          "detail": "A growing creative community and new ideas."
+        }
+      ],
+      "look": "May 10 colour appointment correspondence; blonde partial highlights, tech jacket.",
+      "worldOrder": [
+        1,
+        0
+      ],
+      "gait": "run"
+    },
+    {
+      "month": "JUNE",
+      "accent": "#ffbaad",
+      "direction": 1,
+      "shot": "arc",
+      "beats": [
+        {
+          "date": "JUNE",
+          "title": "GODWIT & THE MUSIC",
+          "detail": "Building AI systems; reconnecting with my musician self."
+        },
+        {
+          "date": "JUNE",
+          "title": "MUSIC & COMMUNITY",
+          "detail": "Harbour adventures and creative collaborations."
+        }
+      ],
+      "look": "Long blonde and musician accessories, stylized.",
+      "worldOrder": [
+        0,
+        1
+      ],
+      "gait": "perform"
+    },
+    {
+      "month": "JULY",
+      "accent": "#ffd27e",
+      "direction": -1,
+      "shot": "track",
+      "beats": [
+        {
+          "date": "01–05 JUL",
+          "title": "MOVING WITH GUITARS",
+          "detail": "UBC stopover, then a tiny East Vancouver basement."
+        },
+        {
+          "date": "19–28 JUL",
+          "title": "ORIGINAL SONG COMMISSION",
+          "detail": "Futureproof music; a contract ends, independent practice begins."
+        }
+      ],
+      "look": "Green cap and blonde, laptop and backpack; actual move condensed.",
+      "worldOrder": [
+        1,
+        0
+      ],
+      "gait": "run"
+    },
+    {
+      "month": "AUGUST",
+      "accent": "#a0d5fa",
+      "direction": 1,
+      "shot": "recede",
+      "beats": [
+        {
+          "date": "AUGUST",
+          "title": "BASEBALL & WATERFRONT DAYS",
+          "detail": "Friends, the quays and summer adventures."
+        },
+        {
+          "date": "LATE AUG",
+          "title": "STARTING OVER, AGAIN",
+          "detail": "Leaving an unstable suite; looking for solid ground."
+        }
+      ],
+      "look": "Blonde, storm coat and travel case are interpretations.",
+      "worldOrder": [
+        1,
+        0
+      ],
+      "gait": "walk"
+    },
+    {
+      "month": "SEPTEMBER",
+      "accent": "#efb0f1",
+      "direction": -1,
+      "shot": "rise",
+      "beats": [
+        {
+          "date": "08–17 SEP",
+          "title": "NEON GODS / BASECAMP",
+          "detail": "Film submission, DCTRL, an invitation to a residency."
+        },
+        {
+          "date": "19–21 SEP",
+          "title": "LOSS, THEN TURNING 44",
+          "detail": "Grief, family, and choosing to continue."
+        }
+      ],
+      "look": "Messy blonde, clear glasses; violet filmmaker coat symbolic.",
+      "worldOrder": [
+        0,
+        1
+      ],
+      "gait": "walk"
+    },
+    {
+      "month": "OCTOBER",
+      "accent": "#ffc1ef",
+      "direction": 1,
+      "shot": "arc",
+      "beats": [
+        {
+          "date": "01–06 OCT",
+          "title": "JERICHO / HOME IS A FREQUENCY",
+          "detail": "A creative residency by the ocean; music finds a home."
+        },
+        {
+          "date": "29 OCT",
+          "title": "THE APPLIANCE LATENT SPACE",
+          "detail": "First solo AI-electronic performance at the Planetarium."
+        }
+      ],
+      "look": "Ash blonde/lilac loose updo, black jacket, lanyard, light jeans from Futureproof references.",
+      "worldOrder": [
+        1,
+        0
+      ],
+      "gait": "perform"
+    },
+    {
+      "month": "NOVEMBER",
+      "accent": "#85f5d4",
+      "direction": -1,
+      "shot": "push",
+      "beats": [
+        {
+          "date": "12–16 NOV",
+          "title": "FILM CLUB / NEW WORK",
+          "detail": "Make art, not war: filmmaking and a new engineering chapter."
+        },
+        {
+          "date": "19–25 NOV",
+          "title": "PLATFORM ENGINEER / NEW HOME",
+          "detail": "A new home; platform engineering begins Nov 23."
+        }
+      ],
+      "look": "Earlier blonde/lilac hair; blue tips documented Nov 25.",
+      "worldOrder": [
+        1,
+        0
+      ],
+      "gait": "walk"
+    },
+    {
+      "month": "DECEMBER",
+      "accent": "#ffa6ed",
+      "direction": 1,
+      "shot": "arc",
+      "beats": [
+        {
+          "date": "12–20 DEC",
+          "title": "AN ORCHESTRA IN 8GB",
+          "detail": "Magenta RT3, TOAST, MOSAIC, pixel-art Vancouver."
+        },
+        {
+          "date": "24–30 DEC",
+          "title": "FAMILY / FERRY / CANUCKS WIN",
+          "detail": "Home for Christmas, back to Vancouver, room for 2027."
+        }
+      ],
+      "look": "December: purple-magenta hair, clear glasses and black hoodie, based on the hockey-game portrait.",
+      "worldOrder": [
+        0,
+        1
+      ],
+      "gait": "perform"
+    }
+  ]
 }
