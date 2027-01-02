@@ -21,6 +21,14 @@ class ProductionTests(unittest.TestCase):
         self.assertEqual(len(doc['chapters']),12)
         self.assertTrue(all(c['bridge'].strip() for c in doc['chapters']))
 
+    def test_chapter_conditioning_preserves_real_locomotion(self):
+        doc=p.treatment()
+        for chapter in doc['chapters']:
+            prompt=p.chapter_prompt(doc,chapter,'confirmed')
+            self.assertIn('planted foot contacts do not slide',prompt)
+            self.assertIn('actual subject translation',prompt)
+            self.assertIn('Reference 1 fixes facial identity ONLY',prompt)
+
     def test_two_physical_orbits_unreset(self):
         poses=[camera_pose(f/960) for f in range(961)]
         angles=[x['azimuth'] for x in poses]
