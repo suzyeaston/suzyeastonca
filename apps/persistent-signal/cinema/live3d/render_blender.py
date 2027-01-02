@@ -6,7 +6,11 @@ import bpy, math, json, random, argparse, sys
 from mathutils import Vector, Quaternion
 from pathlib import Path
 from math import sin,cos,pi
-A=argparse.ArgumentParser();A.add_argument('--actor',required=True);A.add_argument('--output',required=True);A.add_argument('--portrait');A.add_argument('--preview',action='store_true');A.add_argument('--frames',type=int,default=144);A.add_argument('--fps',type=int,default=12);A.add_argument('--size',type=int,default=360);A.add_argument('--samples',type=int,default=8);args=A.parse_args(sys.argv[sys.argv.index('--')+1:]);out=Path(args.output).resolve();out.mkdir(parents=True,exist_ok=True)
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from look_profiles import load_look
+A=argparse.ArgumentParser();A.add_argument('--actor',required=True);A.add_argument('--output',required=True);A.add_argument('--portrait');A.add_argument('--look-profile');A.add_argument('--month');A.add_argument('--preview',action='store_true');A.add_argument('--frames',type=int,default=144);A.add_argument('--fps',type=int,default=12);A.add_argument('--size',type=int,default=360);A.add_argument('--samples',type=int,default=8);args=A.parse_args(sys.argv[sys.argv.index('--')+1:]);out=Path(args.output).resolve();out.mkdir(parents=True,exist_ok=True)
+if args.month and not args.look_profile:A.error("--month requires --look-profile")
+look=load_look(args.look_profile,args.month) if args.look_profile else None
 random.seed(682);rr=random.random;T=2*pi;D=12
 bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)
 scene=bpy.context.scene
@@ -80,7 +84,12 @@ for d in data['meshes']:
  me=bpy.data.meshes.new('Clothed surface '+str(d['material']));me.from_pydata([tx(v) for v in vs],[],faces);me.update();o=bpy.data.objects.new(me.name,me);bpy.context.collection.objects.link(o);smooth(o)
  col=me.color_attributes.new(name='albedo',type='FLOAT_COLOR',domain='POINT')
  for i,v in enumerate(vs):
-  c=d['color'][i*3:i*3+3];col.data[i].color=(* (color_skin(v,c) if d['material']==0 else c),1)
+  c=d['color'][i*3:i*3+3]
+  if look and d['material'] in (1,2):
+   base=(.045,.085,.054) if d['material']==1 else (.035,.057,.085)
+   dest=look['jacket' if d['material']==1 else 'trousers']
+   c=tuple(min(1,c[j]*dest[j]/base[j]) for j in range(3))
+  col.data[i].color=(* (color_skin(v,c) if d['material']==0 else c),1)
  m=material('Skin / cloth '+str(d['material']),(.5,.5,.5),.76 if d['material']==0 else .88)
  bs=m.node_tree.nodes.get('Principled BSDF');attr=m.node_tree.nodes.new('ShaderNodeVertexColor');attr.layer_name='albedo';m.node_tree.links.new(attr.outputs['Color'],bs.inputs['Base Color'])
  if d['material']==0:bs.inputs['Subsurface Weight'].default_value=.035
@@ -101,25 +110,49 @@ for x,y,z in data['eyes']:
  for name,m,sz,dz in [('Iris',eye,.008,.012),('Pupil',pupil,.004,.016)]:bone_parent(sphere(name,(x,y,z+dz),(sz,sz,.003),m), 'head')
  bone_parent(curve('Brow',[(x-.016,1.568,.125),(x,1.573,.130),(x+.016,1.568,.125)],.0021,brows),'head')
 hcolors=[(.18,.09,.035),(.37,.23,.10),(.54,.36,.16),(.75,.57,.28),(.42,.27,.12),(.63,.44,.22)]
-hm=[material('Blonde strand '+str(i),c,.48,.02) for i,c in enumerate(hcolors)]
+if look:
+ hcolors=[tuple(max(0,min(1,v*(.73+.11*i))) for v in look['hair_base']) for i in range(6)]
+hm=[material('Hair strand '+str(i),c,.48,.02) for i,c in enumerate(hcolors)]
+tipm=material('Hair tip dye',look['hair_tip'],.48,.02) if look else None
 hair=[]
 cap=sphere('Scalp',(0,1.627,.025),(.084,.058,.073),hm[2]);bone_parent(cap,'head')
 for i in range(80):
  az=T*i/80;s=sin(az);c=cos(az)
  if c>.25 and abs(s)<.73:continue
- ln=.23+rr()*.10;X=.073*s;Z=.030+.063*c
+ ln=(look['hair_length']-.04 if look else .23)+rr()*.10;X=.073*s;Z=.030+.063*c
  pts=[(X,1.651,Z),(X+s*.019,1.601,Z+c*.008),(X+s*.023,1.55-ln*.28,Z-.010),(X+s*.034,1.63-ln,Z-.019),(X+s*.015,1.59-ln,Z-.028)]
- o=curve('Wind swept lock',pts,.0055+rr()*.003,hm[i%6]);bone_parent(o,'head');hair.append(o)
-for i in range(24):
+ if look:
+  # Broad curved locks rather than rigid parallel strands. Roots and tips keep shared bone motion.
+  pts=[(x+look['hair_wave']*sin(j*1.55+i*.37)*(j/4),y,z) for j,(x,y,z) in enumerate(pts)]
+  o=curve('Wind swept lock',pts[:4],.007+rr()*.003,hm[i%6]);bone_parent(o,'head');hair.append(o)
+  # Separate overlapping color segment; follows the same head joint.
+  tip=curve('Dye tip',pts[2:],.0045,tipm);bone_parent(tip,'head');hair.append(tip)
+ else:
+  o=curve('Wind swept lock',pts,.0055+rr()*.003,hm[i%6]);bone_parent(o,'head');hair.append(o)
+for i in range(24 if not look or look['fringe']!='none' else 0):
  s=i/23
- bone_parent(curve('Side-swept fringe',[(.06*s,1.669-.013*s,.05),(-.023+s*.055,1.638,.102),(-.075+s*.083,1.594-.014*(1-s),.106)],.0037,hm[i%6]),'head')
+ if look and look['fringe']=='straight':
+  x=-.064+s*.128;pts=[(x*.75,1.669,.05),(x,1.638,.102),(x,1.587+.012*abs(2*s-1),.111)]
+ else:pts=[(.06*s,1.669-.013*s,.05),(-.023+s*.055,1.638,.102),(-.075+s*.083,1.594-.014*(1-s),.106)]
+ bone_parent(curve('Fringe',pts,.0045,hm[i%6]),'head')
+# Real eyewear geometry attached to the head, not painted onto a texture.
+if look and look['glasses']!='none':
+ frame_mat=material('Glasses frame',(.64,.65,.64) if look['glasses']=='clear' else (.025,.025,.035),.24,.12)
+ for x,y,z in data['eyes']:
+  pts=[(x+.032*cos(T*j/24),y+.023*sin(T*j/24),z+.023) for j in range(25)]
+  bone_parent(curve('Lens rim',pts,.0025,frame_mat),'head')
+  outer=x+math.copysign(.032,x)
+  bone_parent(rod('Glasses temple',(outer,y,z+.023),(outer,y,.025),.0025,frame_mat),'head')
+ ex,ey,ez=data['eyes'][0];fx,fy,fz=data['eyes'][1]
+ bone_parent(rod('Eyewear bridge',(ex-math.copysign(.032,ex),ey,ez+.023),(fx-math.copysign(.032,fx),fy,fz+.023),.0025,frame_mat),'head')
 # Backpack and red checker webbing; all are physical 3D accessories.
 dark=material('Canvas black',(.035,.04,.045),.98);red=material('Checker rust',(.62,.22,.09),.83);cream=material('Checker cream',(.76,.72,.60),.90)
-bone_parent(cube('Backpack',(0,1.17,-.12),(.25,.32,.15),dark,.025),'chest')
-for s in [-1,1]:
- for i in range(13):
-  f=i/12;y=1.35-.29*f;z=.045+.096*sin(f*pi)
-  bone_parent(cube('Woven checker strap',(s*.112,y,z),(.030,.023,.012),red if (i+s)%2 else cream,.002),'chest')
+if not look or look['backpack']:
+ bone_parent(cube('Backpack',(0,1.17,-.12),(.25,.32,.15),dark,.025),'chest')
+ for s in [-1,1]:
+  for i in range(13):
+   f=i/12;y=1.35-.29*f;z=.045+.096*sin(f*pi)
+   bone_parent(cube('Woven checker strap',(s*.112,y,z),(.030,.023,.012),red if (i+s)%2 else cream,.002),'chest')
 # Three-dimensional shoe soles and a jacket centre seam.
 shoe=material('Charcoal trainer',(.018,.025,.034),.8)
 sole=material('Rubber sole',(.20,.22,.25),.86)
