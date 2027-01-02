@@ -10,11 +10,13 @@ def smoothstep(x):
     x = min(1., max(0., x))
     return x*x*(3.-2.*x)
 
-def sample_rail(progress):
+def sample_rail(progress,revolutions=1):
     """A 360-degree orbit over the full film, including both endpoints."""
     if not math.isfinite(progress) or not 0 <= progress <= 1:
         raise ValueError("progress must be in [0,1]")
-    a = math.tau*progress
+    if type(revolutions)!=int or revolutions<1:
+        raise ValueError("revolutions must be a positive integer")
+    a = math.tau*progress*revolutions
     r = 3.8-.32*math.cos(a)
     elevation = 1.43+.14*math.sin(a)
     return {
