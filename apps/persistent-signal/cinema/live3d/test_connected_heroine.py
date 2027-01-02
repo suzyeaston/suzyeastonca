@@ -33,6 +33,17 @@ class ContinuousMotionTest(unittest.TestCase):
             self.assertEqual(r['actor_yaw'],0)
             self.assertAlmostEqual(r['azimuth'],t*math.tau)
 
+    def test_two_unwrapped_revolutions(self):
+        azimuths=[sample_rail(i/720,revolutions=2)['azimuth'] for i in range(721)]
+        self.assertAlmostEqual(azimuths[-1],2*math.tau)
+        self.assertTrue(all(a<b for a,b in zip(azimuths,azimuths[1:])))
+        for t in (0,.125,.25,.375,.5,.625,.75,.875,1):
+            state=sample_rail(t,revolutions=2)
+            self.assertEqual(state['actor_yaw'],0)
+            self.assertAlmostEqual(math.sin(math.atan2(state['position'][0],state['position'][1])),math.sin(state['azimuth']))
+        for bad in (0,-1,1.25,True):
+            with self.assertRaises(ValueError):sample_rail(.5,revolutions=bad)
+
     def test_rail_no_chapter_resets(self):
         for i in range(1,12):
             t=i/12
