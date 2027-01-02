@@ -102,13 +102,14 @@ class VaceWorkflowTests(unittest.TestCase):
         self.assertFalse((self.root/'results').exists())
         native_job, depth, identity, native = native_command(
             out/'job.json', self.root/'sd-cli',self.root/'diffusion.gguf',
-            self.root/'t5.gguf',self.root/'vae.safetensors',self.root/'native')
+            self.root/'t5.gguf',self.root/'vae.safetensors',self.root/'native',threads=8)
         self.assertEqual(native_job['frames'],5)
         self.assertEqual(depth,out/'depth.mp4')
         self.assertEqual(identity,ref)
         self.assertEqual(native[native.index('--control-video')+1],
                          str(self.root/'native/depth_frames'))
         self.assertEqual(native[native.index('--fps')+1],'16')
+        self.assertEqual(native[native.index('--threads')+1],'8')
         self.assertFalse((self.root/'native').exists())
         with self.assertRaises(ValueError):
             native_command(out/'job.json', 'sd-cli','d','t','v',self.root/'native',321,512)
