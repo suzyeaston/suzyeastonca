@@ -5,6 +5,7 @@ Geometric depth constrains the generated video; reference images guide identity.
 The hero matte is for QA, NOT an inpainting mask for depth conditioning.
 """
 import argparse
+import hashlib
 import json
 import math
 import os
@@ -28,6 +29,31 @@ def read_json(path):
 
 def write_json(path, data):
     Path(path).write_text(json.dumps(data, indent=2) + '\n')
+
+
+def sha256_file(path):
+    h = hashlib.sha256()
+    with Path(path).open('rb') as f:
+        for block in iter(lambda: f.read(1024 * 1024), b''):
+            h.update(block)
+    return h.hexdigest()
+
+
+def verify_input_receipt(job_path):
+    """Optional production receipt; legacy #965 jobs remain supported."""
+    job_path = Path(job_path).resolve()
+    receipt_path = job_path.parent / 'input-receipt.json'
+    if not receipt_path.exists():
+        return {'job_sha256': sha256_file(job_path)}
+    job = read_json(job_path)
+    expected = read_json(receipt_path)
+    actual = {'job_sha256': sha256_file(job_path),
+              'depth_sha256': sha256_file(job_path.parent / 'depth.mp4'),
+              'reference_sha256': [sha256_file(p) for p in job['reference_images']]}
+    if expected != actual:
+        raise ValueError('Production inputs changed after preparation')
+    return {'job_sha256': actual['job_sha256'],
+            'input_receipt_sha256': sha256_file(receipt_path)}
 
 
 def validate_count(n):
@@ -245,6 +271,7 @@ def run_job(args):
     result = Path(args.output).resolve()
     job, command = command_for(args.job, args.vace_dir, args.checkpoint_dir,
                                result, args.steps)
+    provenance = verify_input_receipt(args.job)
     if not args.execute:
         print(json.dumps({'status': 'dry-run', 'frames': job['frames'],
                           'model': MODEL, 'sample_steps': args.steps,
@@ -265,10 +292,14 @@ def run_job(args):
     actual, size = probe(video)
     if actual != job['frames']:
         raise ValueError(f'VACE returned {actual} frames, expected {job["frames"]}')
+    if provenance != verify_input_receipt(args.job):
+        raise ValueError('Inputs changed during generation; result not accepted')
     write_json(result / 'result.json', {'schema': SCHEMA, 'status': 'generated-unreviewed',
+               'backend': 'official-local-vace', 'model': MODEL,
                'month': job['month'], 'start_frame': job['start_frame'],
                'frames': actual, 'deliver_frames': job['deliver_frames'],
-               'fps': FPS, 'size': list(size), 'seed': job['seed'], 'steps': args.steps})
+               'fps': FPS, 'size': list(size), 'seed': job['seed'], 'steps': args.steps,
+               'video_sha256': sha256_file(video), **provenance})
     print(f'Generated, unreviewed silent clip: {video}')
 
 
