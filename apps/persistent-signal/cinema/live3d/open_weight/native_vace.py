@@ -8,9 +8,9 @@ import json
 from pathlib import Path
 import subprocess
 if __package__:
-    from .vace_workflow import FPS, MODEL, SCHEMA, load_job, probe, write_json
+    from .vace_workflow import FPS, MODEL, SCHEMA, load_job, probe, write_json, sha256_file, verify_input_receipt
 else:
-    from vace_workflow import FPS, MODEL, SCHEMA, load_job, probe, write_json
+    from vace_workflow import FPS, MODEL, SCHEMA, load_job, probe, write_json, sha256_file, verify_input_receipt
 
 
 def native_command(job_path, binary, diffusion, t5, vae, output, width=288,
@@ -52,6 +52,7 @@ def main():
     result = Path(a.output).resolve()
     job, depth, ref, cmd = native_command(a.job, a.binary, a.diffusion, a.t5,
                                             a.vae, result, a.width, a.height, a.steps, a.threads)
+    provenance = verify_input_receipt(a.job)
     if not a.execute:
         print(json.dumps({'status': 'dry-run', 'backend': 'stable-diffusion.cpp',
                           'frames': job['frames'], 'size': [a.width, a.height],
@@ -90,11 +91,14 @@ def main():
     actual, size = probe(video)
     if actual != job['frames'] or size != (a.width, a.height):
         raise ValueError('Native output geometry or frame count mismatch')
+    if provenance != verify_input_receipt(a.job):
+        raise ValueError('Inputs changed during generation; result not accepted')
     write_json(result/'result.json', {'schema': SCHEMA, 'status': 'generated-unreviewed',
-               'backend': 'stable-diffusion.cpp', 'month': job['month'],
+               'backend': 'stable-diffusion.cpp', 'model': MODEL, 'month': job['month'],
                'start_frame': job['start_frame'], 'frames': actual,
                'deliver_frames': job['deliver_frames'], 'fps': FPS, 'size': list(size),
-               'seed': job['seed'], 'steps': a.steps, 'threads': a.threads})
+               'seed': job['seed'], 'steps': a.steps, 'threads': a.threads,
+               'video_sha256': sha256_file(video), **provenance})
     print(f'Generated, unreviewed native clip: {video}')
 
 

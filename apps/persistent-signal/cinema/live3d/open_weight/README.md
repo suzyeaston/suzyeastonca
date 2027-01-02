@@ -1,5 +1,11 @@
 # Open-weight cinema: VACE motion lab
 
+**Film production:** see [What I Carried — production cut](PRODUCTION.md) for the
+twelve-chapter treatment, continuous camera, multi-reference local VACE queue,
+eleven generated world-transition shots and provenance-checked 60-second edit.
+This document remains the #965 technical baseline; its CPU pilot did not pass
+creative QA.
+
 The 3D pipeline is our **performance and camera controller**, not the final
 look. No still montage, face cutout, screen warp or proprietary video API.
 Generate an original cinematic moving image from real geometry and locally
