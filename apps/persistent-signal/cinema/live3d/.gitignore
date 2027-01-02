@@ -1,0 +1,8 @@
+portrait-private.*
+*.mp4
+frames/
+actor.json
+__pycache__/
+
+.venv/
+renders/
