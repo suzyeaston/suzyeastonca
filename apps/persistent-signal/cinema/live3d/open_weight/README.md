@@ -134,3 +134,46 @@ is future work; the current sets still use match cuts rather than genuine
 world morphs. Full-year generation is intentionally gated by a successful
 reference-conditioned orbit proof. No private prompt, image, message, mask,
 checkpoint, generated frame, or MP4 should ever be committed.
+
+## Experimental native Mac/CPU route (quantized)
+
+An alternate backend is provided for the 8 GB Mac experiment:
+[stable-diffusion.cpp's Wan VACE CLI](https://github.com/leejet/stable-diffusion.cpp/blob/master/docs/models/wan.md).
+It supports VACE control-frame directories plus a reference image. Build
+or obtain a trusted local `sd-cli` with VACE support; for Apple Silicon,
+follow upstream Metal build instructions. This is **not** a verified
+8 GB configuration. Unified memory includes the operating system, text
+encoder, VAE, activations and frame buffers as well as diffusion weights.
+
+Candidate open-weight files for a small proof (download individually; check
+upstream licenses, checksums, and compatibility before use):
+
+- [Wan VACE GGUF](https://huggingface.co/moonbox-dev/Wan2.1-VACE-1.3B-GGUF),
+  Q4_K_M diffusion transformer alone: 1.47 GB (Apache-2.0).
+- [UMT5 XXL encoder GGUF](https://huggingface.co/city96/umt5-xxl-encoder-gguf):
+  separately quantized text encoder.
+- [Wan 2.1 VAE safetensors](https://huggingface.co/Comfy-Org/Wan-2.1/blob/main/split_files/vae/wan_2.1_vae.safetensors):
+  separate compatible video autoencoder.
+
+First prepare a **17-frame** test job (for a complete quick proof, render
+`--orbit-proof --end-frame 17 --seconds 2 --fps 16`, and prepare
+`--frames 17`). The native runner defaults to 288×512/20 steps and accepts
+exactly one identity reference. It extracts the 16fps control video into
+a local PNG sequence, checks sd-cli capabilities, invokes the native
+binary, and verifies generated frame count, dimensions and silent MP4.
+Increasing the frame count and resolution is a separate memory/quality test.
+
+```sh
+python open_weight/native_vace.py --job open_weight/local/native/job/job.json \
+  --binary /path/to/sd-cli --diffusion /path/to/wan2-1-vace-Q4_K_M.gguf \
+  --t5 /path/to/umt5-xxl-encoder-Q4_K_M.gguf \
+  --vae /path/to/wan_2.1_vae.safetensors \
+  --output open_weight/local/native/result
+# Explicit --execute enables local generation only once the hardware and
+# compatible checkpoint files are available. Omit it for the dry-run.
+```
+
+The quantization and native backend are candidates, not established
+working Mac inference. No automatic downloads or generated art claim.
+If the short clip exhausts memory or loses identity, stop and evaluate a
+higher-memory local workstation or a different efficiency-oriented backend.
