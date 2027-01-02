@@ -1,0 +1,8 @@
+# Local-only film material. Never commit personal photographs or transcripts.
+private/
+project.json
+plates/
+renders/
+*.mp4
+*.webm
+__pycache__/

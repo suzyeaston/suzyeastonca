@@ -1,0 +1,8 @@
+assets/three.min.js
+*.mp4
+*.webm
+__pycache__/
+
+# Optional personal stills never committed
+assets/film-memory.webp
+assets/arena.webp

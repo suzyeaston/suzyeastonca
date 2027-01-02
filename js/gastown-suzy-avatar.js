@@ -51,6 +51,40 @@
       [0,-length*0.5,0], angle?[0,0,angle]:null);
     return pivot;
   }
+  // Opt-in 2.5D artwork skin. The original rig remains the fallback and
+  // still drives the simulator's movement, camera and gameplay.
+  const modelScript = window.document && window.document.currentScript && window.document.currentScript.src;
+  function pixelFrameForAngle(angle, gaitFrame=0) {
+    const a=Math.atan2(Math.sin(angle),Math.cos(angle)), magnitude=Math.abs(a);
+    const row=magnitude<Math.PI/8?0:magnitude<Math.PI*3/8?1:magnitude<Math.PI*5/8?2:3;
+    const mirror=(row===1||row===2)&&a<0;
+    const col=((Math.floor(gaitFrame)%4)+4)%4;
+    return {row,col,mirror,offsetX:(col+(mirror?1:0))/4,offsetY:(3-row)/4,repeatX:mirror?-.25:.25};
+  }
+  function installIllustratedSkin(THREE,avatar) {
+    const query=window.location && new URLSearchParams(window.location.search);
+    if(!query||query.get('avatar')!=='pixel'||!modelScript||!THREE.Sprite||!THREE.TextureLoader)return;
+    const originalChildren=avatar.children.slice();
+    const url=new URL('../apps/persistent-signal/assets/game-atlas.webp',modelScript).href;
+    new THREE.TextureLoader().load(url, texture=>{
+      texture.colorSpace=THREE.SRGBColorSpace;
+      texture.magFilter=THREE.NearestFilter;texture.minFilter=THREE.NearestFilter;
+      texture.generateMipmaps=false;
+      const material=new THREE.SpriteMaterial({map:texture,transparent:true,depthWrite:false,alphaTest:.48,toneMapped:false});
+      const sprite=new THREE.Sprite(material);sprite.name='Illustrated directional Suzy';
+      sprite.center.set(.5,0);sprite.scale.set(2.13,2.13,1);sprite.position.y=.015;
+      const local=new THREE.Vector3();
+      sprite.onBeforeRender=(renderer,scene,camera)=>{
+        camera.getWorldPosition(local);avatar.worldToLocal(local);
+        const frame=pixelFrameForAngle(Math.atan2(local.x,-local.z),avatar.userData.pixelGaitFrame||0);
+        texture.repeat.set(frame.repeatX,.25);texture.offset.set(frame.offsetX,frame.offsetY);texture.updateMatrix();
+      };
+      // Don't hide anything until the sprite has actually loaded. Keep the
+      // weather umbrella available; all original animation joints are retained.
+      originalChildren.forEach(child=>{if(child!==avatar.userData.umbrella)child.visible=false;});
+      avatar.add(sprite);avatar.userData.pixelSprite=sprite;
+    },undefined,()=>{ /* failed asset load: retain original low-poly skin */ });
+  }
   function create(THREE) {
     if(!THREE||!THREE.Group)return null;
     const avatar=new THREE.Group();
@@ -270,12 +304,14 @@
     avatar.userData.limbs={arms,legs};
     avatar.userData.hairMotion={hairRig,hairLocks,faceLocks};
     avatar.visible=false;
+    installIllustratedSkin(THREE,avatar);
     return avatar;
   }
   function animate(avatar, seconds, walking, groundOffset, mode='walking') {
     if(!avatar||!avatar.userData||!avatar.userData.limbs)return;
     const active=Math.max(0,Math.min(1,walking||0));
     const t=Number.isFinite(seconds)?seconds:0;
+    avatar.userData.pixelGaitFrame=active>.06&&mode!=='flying'?1+Math.floor(t*(mode==='running'?13:8))%3:0;
     const {arms,legs}=avatar.userData.limbs;
     const hairMotion=avatar.userData.hairMotion;
     if(hairMotion){
@@ -322,5 +358,6 @@
     if (!avatar || !avatar.userData || !avatar.userData.umbrella) return;
     avatar.userData.umbrella.visible=!!isRainingOutside;
   }
-  window.GastownSuzyAvatar=Object.freeze({COLORS,create,animate,setUmbrellaWeather});
+  window.GastownSuzyAvatar=Object.freeze({COLORS,create,animate,setUmbrellaWeather,pixelFrameForAngle});
 })(window);
+
