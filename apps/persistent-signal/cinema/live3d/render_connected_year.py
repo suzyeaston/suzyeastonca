@@ -14,6 +14,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parent))
 from connected_motion import sample_rail, look_weights
 from connected_skin import component_count
 from open_weight.blender_controls import ControlExporter
+from open_weight.production_camera import camera_pose
 from portrait_fit import load_fit, sculpt, photo_uv
 from year_plan import load_plan
 from math import sin,cos,pi,tau
@@ -27,6 +28,7 @@ p.add_argument('--samples',type=int,default=6);p.add_argument('--preview',action
 p.add_argument('--months',default='1-12');p.add_argument('--threads',type=int,default=7)
 p.add_argument('--start-frame',type=int,default=0);p.add_argument('--end-frame',type=int)
 p.add_argument('--control-output',help='Local directory for aligned depth, silhouette and camera metadata')
+p.add_argument('--production-camera',action='store_true',help='Use the film portrait-to-world dolly and continuous year orbit')
 p.add_argument('--orbit-proof',action='store_true',help='Run one complete 360-degree camera turn over one selected chapter range; control QA only')
 args=p.parse_args(sys.argv[sys.argv.index('--')+1:])
 out=Path(args.output).resolve();out.mkdir(parents=True,exist_ok=True)
@@ -697,7 +699,7 @@ def scene_for(i,variant=0):
  parent(mesh('Soft grounded contact',[(-.52,-.27,.049),(.52,-.27,.049),(.52,.36,.049),(-.52,.36,.049)],[(0,1,2,3)],[shadow],env_col))
  bpy.context.view_layer.update()
 
-controls=ControlExporter(S,args.control_output,actor_col) if args.control_output else None
+controls=ControlExporter(S,args.control_output,actor_col, near=.65 if args.production_camera else 1.8) if args.control_output else None
 
 def render_frame(i,j,N):
  t=(i+j/N)/12;update_character(t)
@@ -710,6 +712,9 @@ def render_frame(i,j,N):
  radius=3.22+.20*sin(pi*t)**2-.42*dolly
  cam.location=(x/r*radius,y/r*radius,1.22+.17*sin(tau*t))
  point_at(cam,(0,0,.73+.14*dolly));cam.data.lens=45+2*dolly
+ if args.production_camera:
+  rail=camera_pose(t)
+  cam.location=rail['position'];point_at(cam,rail['target']);cam.data.lens=rail['lens']
  # Lighting tracks a motivated off-camera source, not the model.
  a=rail['azimuth']
  for m in bpy.data.materials:
@@ -731,6 +736,8 @@ end=N if args.end_frame is None else args.end_frame
 assert 0<=args.start_frame<end<=N
 if args.orbit_proof and (lo!=hi or args.preview or end-args.start_frame<2):
  p.error('--orbit-proof requires one chapter, a contiguous range of at least two frames and no --preview')
+if args.production_camera and (args.orbit_proof or args.fps!=16 or args.seconds!=5):
+ p.error('--production-camera requires the continuous 16fps / 5s chapter rail')
 if controls and args.preview:p.error('--control-output requires contiguous frames, not --preview')
 for i in range(lo-1,hi):
  scene_for(i);variant=0
