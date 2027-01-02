@@ -207,6 +207,14 @@ for i,(xyz,inds) in enumerate(zip(raw,incident)):
  street.data[i].co=base.data[i].co+n*cloth
 street.value=.65
 deform(hero,body)
+# Relax pinched upper-arm cloth around the shoulder after armature deformation.
+# Exclude face, neckline, hands and legs so authored likeness stays unchanged.
+shoulder_group=hero.vertex_groups.new(name='Shoulder cloth relaxation')
+for i,(x,y,z) in enumerate(raw):
+ weight=max(0.,1.-abs(y-1.337)/.087)*max(0.,1.-abs(abs(x)-.192)/.115)
+ if weight>.01:shoulder_group.add([i],weight,'REPLACE')
+relax=hero.modifiers.new('Relax shoulder fabric after posing','CORRECTIVE_SMOOTH')
+relax.factor=.6;relax.iterations=5;relax.vertex_group=shoulder_group.name
 # Feather a private portrait as a material on the mesh, never a photo object.
 if args.face_reference and fit:
  im=bpy.data.images.load(str(Path(args.face_reference).resolve()))
@@ -246,6 +254,8 @@ ha=hn.new('ShaderNodeVertexColor');ha.layer_name='dye'
 hmix=hn.new('ShaderNodeMixRGB');hl.new(ha.outputs['Color'],hmix.inputs[0]);hl.new(hmix.outputs[0],shader(hairmat).inputs['Base Color'])
 hcap=mat('Hair scalp / roots',(.31,.22,.13),.43,texture=.12,scale=180)
 bind(ell('Root volume',(0,.046,1.626),(.077,.083,.052),hcap,actor_col),'head')
+# Cover the back of the skull beneath the separate lock volumes, not the face.
+bind(ell('Continuous occipital hair volume',(0,-.005,1.586),(.078,.064,.080),hcap,actor_col,32),'head')
 rr=random.Random(5051);hv=[];hf=[];hd=[];hle=[]
 def lock(points,long_points,w,thick):
  start=len(hv);N=6;L=len(points)
@@ -266,7 +276,7 @@ def lock(points,long_points,w,thick):
 for i in range(104):
  a=tau*i/104;sn,cs=sin(a),cos(a)
  if cs>.43 and abs(sn)<.88:continue
- x=.072*sn;y=.048+.073*cs
+ x=.072*sn;y=.048+.073*cs-.038*max(0,-cs)
  long=.19+rr.uniform(-.065,.07)
  wav=rr.uniform(-.020,.020);end=rr.uniform(-.035,.035)
  pts=[(x*.65,.048+(y-.048)*.6,1.664),(x,y,1.63),(x+sn*.013,y+cs*.012,1.57),(x+sn*.024+wav*.4,y+cs*.018,1.515+end*.3),(x+sn*.024+wav*.7,y+cs*.025,1.46+end*.7),(x+sn*.028+wav,y+cs*.02,1.415+end)]
