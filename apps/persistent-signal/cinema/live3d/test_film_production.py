@@ -10,6 +10,7 @@ from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).parent/'open_weight'))
 import production as p
 from production_camera import camera_pose
+from production_performance import performance_pose, shutter_pose, BEATS
 from vace_workflow import SCHEMA, MODEL, verify_input_receipt
 from PIL import Image
 
@@ -41,6 +42,84 @@ class ProductionTests(unittest.TestCase):
             self.assertGreater(c['target'][2]+vertical_span/2,1.81)
             self.assertLess(c['target'][2]-vertical_span/2,.65)
         self.assertGreater(math.hypot(*poses[240]['position'][:2]),3)
+
+    def test_performance_is_continuous_and_month_specific(self):
+        self.assertEqual(len(BEATS),12)
+        centers=[performance_pose((i+.5)/12) for i in range(12)]
+        self.assertEqual(len({pose['arms'] for pose in centers}),12)
+        for i in range(1,12):
+            t=i/12
+            before, after=(performance_pose(t+d) for d in (-1e-7,1e-7))
+            for a,b in zip(before['arms'],after['arms']):
+                self.assertLess(math.dist(a,b),1e-4)
+        for frame in range(960):
+            pose=performance_pose(frame/959)
+            for arm in pose['arms']:
+                self.assertGreater(math.sqrt(sum(x*x for x in arm)),.4)
+                self.assertTrue(all(math.isfinite(x) for x in arm))
+        with self.assertRaises(ValueError):
+            performance_pose(-.01)
+
+    def test_practical_shutters_cover_all_actual_set_cuts(self):
+        seams=[i*80 for i in range(1,12)]+[i*80+40 for i in (9,10,11)]
+        for seam in seams:
+            self.assertAlmostEqual(shutter_pose(seam),0)
+            self.assertAlmostEqual(abs(shutter_pose(seam-9)),3.7)
+            self.assertAlmostEqual(abs(shutter_pose(seam+9)),3.7)
+            self.assertIsNone(shutter_pose(seam-10))
+            self.assertIsNone(shutter_pose(seam+10))
+        self.assertIsNone(shutter_pose(0))
+        self.assertIsNone(shutter_pose(959))
+
+    def test_wan_queue_rejects_shuttered_review_controls(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            p.write_json(root/'source-purpose.json', {'purpose':'blocking-review','practical_shutters':True})
+            with self.assertRaisesRegex(ValueError,'shutters'):
+                p.records(root,root)
+
+    def test_eye_surface_pupil_cannot_be_buried(self):
+        from character_surface import iris_surface
+        for center in (.110,.124535,.140):
+            globe,iris,pupil=iris_surface(center)
+            self.assertGreater(iris,globe)
+            self.assertGreater(pupil,iris)
+
+    def test_garment_hand_mask_and_continuous_waist(self):
+        from character_surface import garment_coordinates
+        # Inward thumbs remain skin even when spatially inside the sleeve.
+        shirt,pants,station=garment_coordinates((.387,1.02,.21),1)
+        self.assertEqual(shirt,0)
+        self.assertEqual(pants,0)
+        self.assertGreater(station,.405)
+        for y in (.994,1.006,1.018):
+            shirt,pants,_=garment_coordinates((.05,y,.09),0)
+            # Overlapping garment mix never exposes a skin-colored band.
+            self.assertAlmostEqual(shirt,1)
+            self.assertTrue(0<=pants<=1)
+
+    def test_crown_and_lip_pigment_are_continuous(self):
+        from character_surface import crown_edge, skin_pigment
+        self.assertAlmostEqual(crown_edge(0),crown_edge(math.tau))
+        self.assertGreater(crown_edge(0),crown_edge(math.pi))
+        lip=skin_pigment((0,1.481,.157))
+        cheek=skin_pigment((0,1.51,.157))
+        self.assertLess(lip[1]/lip[0],cheek[1]/cheek[0])
+        for t in range(96):
+            self.assertTrue(1.48<crown_edge(t*math.tau/96)<1.62)
+
+    def test_relaxed_hand_wrist_and_emotion_bounds(self):
+        from character_surface import relaxed_hand, blink_amount, smile_amount
+        wrist=(.431,1.063,.176)
+        self.assertEqual(relaxed_hand(wrist,wrist,1,1),wrist)
+        tip=(.47,.96,.30)
+        self.assertEqual(relaxed_hand(tip,wrist,1,0),tip)
+        self.assertGreater(math.dist(relaxed_hand(tip,wrist,1,1),tip),.01)
+        for n in range(960):
+            self.assertTrue(0<=blink_amount(n/959)<=1)
+            self.assertTrue(0<=smile_amount(n/959)<=1.02)
+        self.assertEqual(blink_amount(0),0)
+        self.assertGreater(blink_amount(2.1/60),.95)
 
     def test_bridges_cover_complete_year_once(self):
         flattened=[]

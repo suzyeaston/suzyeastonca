@@ -15,6 +15,8 @@ from connected_motion import sample_rail, look_weights
 from connected_skin import component_count
 from open_weight.blender_controls import ControlExporter
 from open_weight.production_camera import camera_pose
+from open_weight.production_performance import performance_pose, shutter_pose
+from open_weight.character_surface import garment_coordinates, skin_pigment, iris_surface, crown_edge, relaxed_hand, blink_amount, smile_amount
 from portrait_fit import load_fit, sculpt, photo_uv
 from year_plan import load_plan
 from math import sin,cos,pi,tau
@@ -30,6 +32,9 @@ p.add_argument('--months',default='1-12');p.add_argument('--threads',type=int,de
 p.add_argument('--start-frame',type=int,default=0);p.add_argument('--end-frame',type=int)
 p.add_argument('--control-output',help='Local directory for aligned depth, silhouette and camera metadata')
 p.add_argument('--production-camera',action='store_true',help='Use the film portrait-to-world dolly and continuous year orbit')
+p.add_argument('--production-performance',action='store_true',help='Use twelve directed physical gestures with anticipation and release')
+p.add_argument('--no-practical-shutter',action='store_true',help='Clean geometry for Wan; do not obstruct transition depth with review scenery')
+p.add_argument('--only-shutter-windows',action='store_true',help='Re-render just the practical transition windows, for clean control replacement')
 p.add_argument('--orbit-proof',action='store_true',help='Run one complete 360-degree camera turn over one selected chapter range; control QA only')
 args=p.parse_args(sys.argv[sys.argv.index('--')+1:])
 out=Path(args.output).resolve();out.mkdir(parents=True,exist_ok=True)
@@ -83,13 +88,13 @@ def stabilize(m):
  g=n.new('ShaderNodeNewGeometry');dot=n.new('ShaderNodeVectorMath');dot.operation='DOT_PRODUCT';dot.name='Film key direction';dot.inputs[1].default_value=(.39,.55,.74)
  l.new(g.outputs['Normal'],dot.inputs[0])
  remap=n.new('ShaderNodeMapRange');remap.inputs['From Min'].default_value=-1;remap.inputs['From Max'].default_value=1
- remap.inputs['To Min'].default_value=.20;remap.inputs['To Max'].default_value=1.17;l.new(dot.outputs['Value'],remap.inputs[0])
+ remap.inputs['To Min'].default_value=.12;remap.inputs['To Max'].default_value=1.24;l.new(dot.outputs['Value'],remap.inputs[0])
  shade=n.new('ShaderNodeMixRGB');shade.blend_type='MULTIPLY';shade.inputs[0].default_value=1
  l.new(source or rgb.outputs[0],shade.inputs[1]);l.new(remap.outputs[0],shade.inputs[2])
  noise=next((x for x in n if x.bl_idname=='ShaderNodeTexNoise'),None)
  color=shade.outputs[0]
  if noise:
-  nr=n.new('ShaderNodeMapRange');nr.inputs['To Min'].default_value=.77;nr.inputs['To Max'].default_value=1.15;l.new(noise.outputs['Fac'],nr.inputs[0])
+  nr=n.new('ShaderNodeMapRange');nr.inputs['To Min'].default_value=.60;nr.inputs['To Max'].default_value=1.25;l.new(noise.outputs['Fac'],nr.inputs[0])
   pigment=n.new('ShaderNodeMixRGB');pigment.blend_type='MULTIPLY';pigment.inputs[0].default_value=.55;l.new(color,pigment.inputs[1]);l.new(nr.outputs[0],pigment.inputs[2]);color=pigment.outputs[0]
  # Atmospheric depth on distant scenery; subtle cool rim illumination.
  camera=n.new('ShaderNodeCameraData');fog=n.new('ShaderNodeMapRange');fog.inputs['From Min'].default_value=8;fog.inputs['From Max'].default_value=42;fog.inputs['To Max'].default_value=.62
@@ -170,7 +175,7 @@ raw=np.array(body['position']).reshape(-1,3);fs=np.array(body['index']).reshape(
 fm=[]
 for f in fs:
  x,y,z=raw[f].mean(axis=0)
- if y>1.416 or (z>.068 and y>1.375 and abs(x)<.054) or abs(x)>.422:fm.append(0)
+ if y>1.425 or abs(x)>.395:fm.append(0)
  elif y<.076:fm.append(3)
  elif y<1.015 and abs(x)<.27:fm.append(2)
  else:fm.append(1)
@@ -191,28 +196,71 @@ for q,inds in zip(raw,incident):
   x*=1.035
   # Tailored loose shirt across shoulders and softened chest silhouette.
   shoulder=math.exp(-((y-1.335)/.06)**2-((abs(x)-.17)/.073)**2)
-  y-=.025*shoulder;x*=1-.08*shoulder
+  y-=.019*shoulder;x*=1-.10*shoulder
   if z>0:
    bust=math.exp(-((y-1.253)/.073)**2-((abs(x)-.058)/.065)**2)
-   z-=.014*bust
+   z-=.041*bust
  v.append(orient((x,y,z)))
 hero=mesh('ONE connected head / neck / body',v,[tuple(reversed(f)) for f in fs],[skin,top,pants,shoes])
-sleeve_faces=[]
-for f,m in zip(hero.data.polygons,fm):
- f.material_index=int(m);f.use_smooth=True
- if m==1:
-  center=raw[list(f.vertices)].mean(axis=0)
-  if abs(center[0])>.22:sleeve_faces.append((f.index,abs(center[0])))
+# Continuous rest-space coverage rather than assigning ragged triangles to
+# skin and cloth. This also prevents a sleeve swatch on the inward thumb.
+garment=hero.data.color_attributes.new(name='garment_rest',type='FLOAT_COLOR',domain='POINT')
+pigment=hero.data.color_attributes.new(name='skin_pigment',type='FLOAT_COLOR',domain='POINT')
+hand_ids={k for k,j in enumerate(data['joints']) if j['name'] in ('handL','handR')}
+for i,point in enumerate(raw):
+ weight=sum(w for k,w in zip(body['skinIndex'][4*i:4*i+4],body['skinWeight'][4*i:4*i+4]) if k in hand_ids)
+ a,b,c=garment_coordinates(tuple(point),weight)
+ garment.data[i].color=(a,b,c,1)
+ pigment.data[i].color=(*skin_pigment(tuple(point)),1)
+for f in hero.data.polygons:f.material_index=0;f.use_smooth=True
 hero.data.update()
+skin['character_surface']=True
+n=skin.node_tree.nodes;l=skin.node_tree.links
+skin_color=n.new('ShaderNodeVertexColor');skin_color.layer_name=pigment.name
+garment_color=n.new('ShaderNodeVertexColor');garment_color.layer_name=garment.name
+sep=n.new('ShaderNodeSeparateColor');l.new(garment_color.outputs['Color'],sep.inputs['Color'])
+# Station is stored per point. The sleeves fade cleanly along a continuous
+# wrist/upper-arm line, retaining a small edge transition for antialiasing.
+sleeve_node=n.new('ShaderNodeValue');sleeve_node.outputs[0].default_value=.40
+delta=n.new('ShaderNodeMath');delta.operation='SUBTRACT';l.new(sleeve_node.outputs[0],delta.inputs[0]);l.new(sep.outputs[2],delta.inputs[1])
+ramp=n.new('ShaderNodeMapRange');ramp.interpolation_type='SMOOTHERSTEP';ramp.inputs['From Min'].default_value=-.007;ramp.inputs['From Max'].default_value=.007;l.new(delta.outputs[0],ramp.inputs[0])
+coverage=n.new('ShaderNodeMath');coverage.operation='MULTIPLY';l.new(ramp.outputs[0],coverage.inputs[0]);l.new(sep.outputs[0],coverage.inputs[1])
+denim=n.new('ShaderNodeRGB');denim.outputs[0].default_value=(.045,.065,.095,1)
+shirt_color=n.new('ShaderNodeRGB');shirt_color.outputs[0].default_value=(.14,.04,.05,1)
+shirt_checker=n.new('ShaderNodeTexChecker');shirt_checker.inputs['Scale'].default_value=11
+shirt_checker.inputs['Color1'].default_value=(.38,.075,.035,1);shirt_checker.inputs['Color2'].default_value=(.035,.085,.09,1)
+plaid=n.new('ShaderNodeMixRGB');l.new(shirt_color.outputs[0],plaid.inputs[1]);l.new(shirt_checker.outputs[0],plaid.inputs[2])
+clothing_mix=n.new('ShaderNodeMixRGB');l.new(coverage.outputs[0],clothing_mix.inputs[0]);l.new(skin_color.outputs['Color'],clothing_mix.inputs[1]);l.new(plaid.outputs[0],clothing_mix.inputs[2])
+lower_mix=n.new('ShaderNodeMixRGB');l.new(sep.outputs[1],lower_mix.inputs[0]);l.new(clothing_mix.outputs[0],lower_mix.inputs[1]);l.new(denim.outputs[0],lower_mix.inputs[2]);l.new(lower_mix.outputs[0],shader(skin).inputs['Base Color'])
 # Use ring-normal based cloth volume, but preserve the skin boundary.
 base=hero.shape_key_add(name='Basis');street=hero.shape_key_add(name='Relaxed clothing ease')
 for i,(xyz,inds) in enumerate(zip(raw,incident)):
  if 0 in inds:continue
- x,y,z=xyz;cloth=.025 if 1 in inds else .012 if 2 in inds else .006
+ x,y,z=xyz;cloth=.008 if 1 in inds else .006 if 2 in inds else .003
  # Normal from actual anatomical surface.
  n=hero.data.vertices[i].normal
  street.data[i].co=base.data[i].co+n*cloth
 street.value=.65
+handcurl=hero.shape_key_add(name='Relaxed finger curl')
+blink=hero.shape_key_add(name='Natural eyelid closure')
+smile=hero.shape_key_add(name='Soft expressive smile')
+for i,q in enumerate(raw):
+ x,y,z=q
+ side=1 if x>0 else -1
+ wrist=joints['hand'+('L' if side>0 else 'R')]['position']
+ weight=sum(w for k,w in zip(body['skinIndex'][4*i:4*i+4],body['skinWeight'][4*i:4*i+4]) if k in hand_ids)
+ handcurl.data[i].co=Vector(base.data[i].co)+Vector(orient(relaxed_hand(tuple(q),wrist,side,weight)))-Vector(orient(tuple(q)))
+ if z>.116 and 1.46<y<1.50:
+  corner=math.exp(-((abs(x)-.023)/.012)**2-((y-1.481)/.014)**2)
+  smile.data[i].co.z+=.0036*corner
+  smile.data[i].co.x+=side*.0017*corner
+ # eyelid vertices only, tapered smoothly into cheek / brow.
+ if z>.122 and 1.526<y<1.565:
+  for eye_x,eye_y,eye_z in data['eyes']:
+   factor=max(0.,1-abs(x-eye_x)/.019)*max(0.,1-abs(y-eye_y)/.018)
+   factor*=min(1.,max(0.,(z-.122)/.014))
+   if factor>0:blink.data[i].co.z+=(eye_y-y)*factor*.92
+handcurl.value=.75
 deform(hero,body)
 # Relax pinched upper-arm cloth around the shoulder after armature deformation.
 # Exclude face, neckline, hands and legs so authored likeness stays unchanged.
@@ -221,7 +269,8 @@ for i,(x,y,z) in enumerate(raw):
  weight=max(0.,1.-abs(y-1.337)/.087)*max(0.,1.-abs(abs(x)-.192)/.115)
  if weight>.01:shoulder_group.add([i],weight,'REPLACE')
 relax=hero.modifiers.new('Relax shoulder fabric after posing','CORRECTIVE_SMOOTH')
-relax.factor=.6;relax.iterations=5;relax.vertex_group=shoulder_group.name
+relax.factor=.75;relax.iterations=5;relax.vertex_group=shoulder_group.name
+
 # Feather a private portrait as a material on the mesh, never a photo object.
 if args.portrait_albedo and args.face_reference and fit:
  im=bpy.data.images.load(str(Path(args.face_reference).resolve()))
@@ -242,27 +291,65 @@ if args.portrait_albedo and args.face_reference and fit:
  uvn=n.new('ShaderNodeUVMap');uvn.uv_map=uv.name;l.new(uvn.outputs['UV'],tex.inputs['Vector'])
  attr=n.new('ShaderNodeVertexColor');attr.layer_name=mask.name
  mix=n.new('ShaderNodeMixRGB');mix.inputs[1].default_value=(.48,.265,.175,1)
- l.new(attr.outputs['Color'],mix.inputs[0]);l.new(tex.outputs['Color'],mix.inputs[2]);l.new(mix.outputs[0],shader(skin).inputs['Base Color'])
-# Eye spheres with physical irises and pupils. Geometry is rigged, not printed.
-eyewhite=mat('Sclera',(.72,.68,.61),.31);iris=mat('Blue-grey iris',(.075,.17,.20),.3);pupil=mat('Pupil',(.009,.014,.017),.22)
+ l.new(attr.outputs['Color'],mix.inputs[0]);l.new(tex.outputs['Color'],mix.inputs[2]);l.new(mix.outputs[0],clothing_mix.inputs[1])
+# Physical visible iris/pupil placed at the front of the globe. The old
+# pupil was behind the white sphere, giving the heroine blank white eyes.
+eyewhite=mat('Warm sclera',(.45,.41,.36),.5)
+iris=mat('Muted green-grey iris',(.032,.055,.043),.45)
+pupil=mat('Dark pupil',(.008,.009,.010),.45)
+browmat=mat('Soft brown lash and brow',(.093,.054,.033),.78)
+for material in (eyewhite,iris,pupil,browmat):material['character_surface']=True
 for src in data['meshes']:
  if src['material']!=4:continue
  pts=np.array(src['position']).reshape(-1,3);faces=np.array(src['index']).reshape(-1,3)
  eye=mesh('Rigged eye geometry',[orient(sculpt(tuple(v),fit)) for v in pts],[tuple(reversed(f)) for f in faces],[eyewhite]);deform(eye,src)
  for f in eye.data.polygons:f.use_smooth=True
+# Query the rest head mesh surface for subtle anatomical brow and mouth
+# details. Attachment positions follow the same head transform.
+face_tri=np.array([orient(sculpt(tuple(q),fit)) for q in raw])[fs]
+def front_depth(x,z):
+ a=face_tri[:,:,0];b=face_tri[:,:,2]
+ d=(b[:,1]-b[:,2])*(a[:,0]-a[:,2])+(a[:,2]-a[:,1])*(b[:,0]-b[:,2])
+ ok=np.abs(d)>1e-10;d=np.where(ok,d,1.)
+ u=((b[:,1]-b[:,2])*(x-a[:,2])+(a[:,2]-a[:,1])*(z-b[:,2]))/d
+ w=((b[:,2]-b[:,0])*(x-a[:,2])+(a[:,0]-a[:,2])*(z-b[:,2]))/d
+ r=1-u-w;valid=ok&(u>=0)&(w>=0)&(r>=0)
+ return float(np.max((u*face_tri[:,0,1]+w*face_tri[:,1,1]+r*face_tri[:,2,1])[valid])) if np.any(valid) else .12
+eyes_detail=[]
 for q in data['eyes']:
  x,y,z=sculpt(q,fit)
- bind(ell('Iris',(x,z+.011,y),(.0065,.0025,.0065),iris,actor_col,16),'head')
- bind(ell('Pupil',(x,z+.0133,y),(.0031,.001,.0031),pupil,actor_col,16),'head')
+ globe,iris_z,pupil_z=iris_surface(z)
+ # Small convex colored cornea and pupil. Keep pupils within the eye aperture.
+ eye_iris=bind(ell('Visible iris',(x,iris_z,y),(.0061,.0020,.0061),iris,actor_col,24),'head')
+ eye_pupil=bind(ell('Visible pupil',(x,pupil_z,y),(.0038,.00115,.0038),pupil,actor_col,20),'head')
+ eyes_detail.extend((eye_iris,eye_pupil))
+ # A natural tapered eyebrow placed on the skin rather than floating.
+ side=math.copysign(1,x);pts=[]
+ for j in range(13):
+  f=j/12;xx=side*(.016+.033*f);zz=1.563+.0045*sin(pi*f)-.001*f
+  pts.append((xx,front_depth(xx,zz)+.0022,zz))
+ bind(curve('Tapered brow',pts,.0017,browmat),'head')
 # 3D hair with one persistent topology and a grooming length morph.
 hairmat=mat('Hair strands: base / dye',(.33,.24,.13),.39,texture=.08,scale=160)
 hn=hairmat.node_tree.nodes;hl=hairmat.node_tree.links
 ha=hn.new('ShaderNodeVertexColor');ha.layer_name='dye'
 hmix=hn.new('ShaderNodeMixRGB');hl.new(ha.outputs['Color'],hmix.inputs[0]);hl.new(hmix.outputs[0],shader(hairmat).inputs['Base Color'])
 hcap=mat('Hair scalp / roots',(.31,.22,.13),.43,texture=.12,scale=180)
-bind(ell('Root volume',(0,.046,1.626),(.077,.083,.052),hcap,actor_col),'head')
-# Cover the back of the skull beneath the separate lock volumes, not the face.
-bind(ell('Continuous occipital hair volume',(0,-.005,1.586),(.078,.064,.080),hcap,actor_col,32),'head')
+# The closed outer crown conforms around the actual head bounds. It meets
+# the layered side/back curtain instead of leaving bald patches.
+cv=[];cf=[];NA=80;NZ=16
+for j in range(NZ+1):
+ for i in range(NA):
+  a=tau*i/NA;edge=crown_edge(a)
+  theta=math.acos(max(-1,min(1,(edge-1.552)/.134)))*(j+.001)/(NZ+.001)
+  ripple=1+.011*sin(a*19+theta*4)
+  cv.append((.092*sin(theta)*sin(a)*ripple,.054+.108*sin(theta)*cos(a)*ripple,1.552+.134*cos(theta)))
+for j in range(NZ):
+ for i in range(NA):
+  k=j*NA+i;q=j*NA+(i+1)%NA;cf.append((k,q,q+NA,k+NA))
+crown=mesh('Continuous scalp-covering crown',cv,cf,[hcap]);crown['character_hair']=True
+for face in crown.data.polygons:face.use_smooth=True
+bind(crown,'head')
 rr=random.Random(5051);hv=[];hf=[];hd=[];hle=[]
 def lock(points,long_points,w,thick):
  start=len(hv);N=6;L=len(points)
@@ -279,41 +366,51 @@ def lock(points,long_points,w,thick):
   for k in range(N):
    a=start+j*N+k;b=start+j*N+(k+1)%N;hf.append((a,b,b+N,a+N))
  hf.extend([tuple(range(start+N-1,start-1,-1)),tuple(range(start+(L-1)*N,start+L*N))])
-# Layered shoulder-length hair, full crown and side-swept fringe.
-for i in range(104):
- a=tau*i/104;sn,cs=sin(a),cos(a)
- if cs>.43 and abs(sn)<.88:continue
- x=.072*sn;y=.048+.073*cs-.038*max(0,-cs)
- long=.19+rr.uniform(-.065,.07)
- wav=rr.uniform(-.020,.020);end=rr.uniform(-.035,.035)
- pts=[(x*.65,.048+(y-.048)*.6,1.664),(x,y,1.63),(x+sn*.013,y+cs*.012,1.57),(x+sn*.024+wav*.4,y+cs*.018,1.515+end*.3),(x+sn*.024+wav*.7,y+cs*.025,1.46+end*.7),(x+sn*.028+wav,y+cs*.02,1.415+end)]
- lp=[(X,Y,Z-long*max(0,(k-2)/3)) for k,(X,Y,Z) in enumerate(pts)]
- lock(pts,lp,.0054+rr.random()*.0026,.0026)
-for i in range(25):
- f=i/24;x=.063-.045*f
- pts=[(x,.087,1.663),(x-.012,.13,1.645),(x-.033,.156,1.621-.009*f),(x-.060,.154,1.592-.009*f),(max(-.088,x-.085),.134,1.569-.018*f)]
- lock(pts,pts,.0075,.003)
+# Continuous side-and-back hair sheet, shaped as the real layered hairstyle.
+# Grooved surface and broad overlapping swept locks read as hair, not rigid
+# noodles; no gap between the crown and the lower hair.
+NA=70;NL=14;start=len(hv)
+for j in range(NL+1):
+ f=j/NL
+ for i in range(NA+1):
+  a=.73+(tau-1.46)*i/NA;sn,cs=sin(a),cos(a)
+  groove=.0035*sin(38*a+f*3)+.0018*sin(67*a-f*5)
+  root=1-max(0,1-f/.22)**2
+  xx=(.066+.018*root+.023*f+groove+.010*sin(f*pi*1.4+a*2)*f)*sn
+  yy=.044+(.075+.025*root+.015*f+groove)*cs + .016*sin(pi*f)+.013*sin(f*pi*1.7+a*3)*f
+  zz=1.638-.207*f+(.020*sin(a*5+.8)+.006*sin(a*21))*f*f
+  hv.append((xx,yy,zz));hle.append((xx+sn*.018*f,yy+.009*sin(a*5)*f,zz-.15*f*f));hd.append(max(0,(f-.45)/.55))
+for j in range(NL):
+ for i in range(NA):
+  k=start+j*(NA+1)+i;hf.append((k,k+1,k+NA+2,k+NA+1))
+# Side-swept fringe on the scalp: overlapping broad sculpted locks.
+for i in range(17):
+ f=i/16;x=.054-.033*f
+ pts=[(x,.076,1.668-.004*f),(x-.008,.135,1.637-.010*f),(x-.035,.156,1.612-.010*f),(x-.062,.153,1.590-.012*f),(max(-.088,x-.072),.130,1.567-.012*f)]
+ lock(pts,pts,.009+.002*sin(pi*f),.0045)
 hair=mesh('Continuous sculpted hair locks',hv,hf,[hairmat]);hair.shape_key_add(name='Basis');lengthkey=hair.shape_key_add(name='Hair length morph')
 for i,v in enumerate(hle):lengthkey.data[i].co=v
 attr=hair.data.color_attributes.new(name='dye',type='FLOAT_COLOR',domain='POINT')
 for i,f in enumerate(hd):attr.data[i].color=(f,f,f,1)
 for f in hair.data.polygons:f.use_smooth=True
 mod=hair.modifiers.new('Smooth groom','SUBSURF');mod.levels=1;mod.render_levels=1
+solid=hair.modifiers.new('Continuous hair body','SOLIDIFY');solid.thickness=.0025
+for material in (hairmat,hcap):material['character_surface']=True
 bind(hair,'head')
 # Clear glasses are 3D rims with subtly-rounded rectangular lenses.
-frame=mat('Clear acetate',(.43,.43,.39),.23,metal=.13)
+frame=mat('Warm translucent acetate',(.33,.24,.18),.54);frame['character_surface']=True
 glasses=[]
 for q in data['eyes']:
- x,y,z=q;pts=[]
+ x,y,z=sculpt(q,fit);pts=[]
  for j in range(48):
-  a=tau*j/48;pts.append((x+.031*math.copysign(abs(cos(a))**.65,cos(a)),z+.032,y+.023*math.copysign(abs(sin(a))**.65,sin(a))))
- glasses.append(bind(curve('Acetate lens rim',pts,.0016,frame,cyclic=True),'head'))
+  a=tau*j/48;pts.append((x+.031*math.copysign(abs(cos(a))**.65,cos(a)),z+.036,y+.022*math.copysign(abs(sin(a))**.65,sin(a))))
+ glasses.append(bind(curve('Acetate lens rim',pts,.00125,frame,cyclic=True),'head'))
  glasses.append(bind(curve('Glasses temple',[(x+math.copysign(.030,x),z+.032,y),(x+math.copysign(.054,x),.065,y+.002),(x+math.copysign(.055,x),.012,y-.012)],.0021,frame),'head'))
 glasses.append(bind(curve('Glasses bridge',[(-.004,.154,1.551),(0,.158,1.555),(.004,.154,1.551)],.0021,frame),'head'))
 # Baseball cap and knit beanie are local grooming choices, never photo pixels.
 hat_mat=mat('Hat twill',(.02,.11,.065),.81,texture=.23,scale=120);hat_brim=mat('Hat brim',(.22,.035,.025),.82,texture=.19)
 hat=[]
-hat.append(bind(ell('Ball cap crown',(0,.049,1.651),(.087,.092,.055),hat_mat,actor_col),'head'))
+hat.append(bind(ell('Ball cap crown',(0,.049,1.651),(.101,.115,.061),hat_mat,actor_col),'head'))
 cap_vs=[];cap_fs=[]
 for i in range(25):
  a=-1.16+2.32*i/24;cap_vs.extend([(.085*sin(a),.055+.083*cos(a),1.633),(.117*sin(a),.073+.145*cos(a),1.612+.010*abs(sin(a)))])
@@ -359,15 +456,41 @@ def update_character(t):
  rgb=lambda k:tuple(sum(v*l[k][j] for l,v in zip(looks,w)) for j in range(3))
  setcolor(hcap,rgb('hair'));hmix.inputs[1].default_value=(*rgb('hair'),1);hmix.inputs[2].default_value=(*rgb('tip'),1)
  lengthkey.value=mix('length');street.value=mix('ease')
+ blink.value=blink_amount(t);smile.value=smile_amount(t);handcurl.value=.70+.19*sin(tau*t*5)**2
  shirt_mix.inputs[1].default_value=(*rgb('top'),1);shirt_mix.inputs[0].default_value=mix('plaid')
- setcolor(pants,rgb('pants'));setcolor(hat_mat,rgb('hat_color'))
+ setcolor(pants,rgb('pants'));setcolor(hat_mat,rgb('hat_color'));setcolor(hat_brim,rgb('hat_color'))
+ denim.outputs[0].default_value=(*rgb('pants'),1);shirt_color.outputs[0].default_value=(*rgb('top'),1);plaid.inputs[0].default_value=mix('plaid')
  # Accessories appear/disappear only during the cross-month changes.
  for k,objects in [('glasses',glasses),('hat',hat),('pack',straps)]:
   a=mix(k)
   for o in objects:o.hide_render=a<.5
  zipper.hide_render=mix('zip')<.5
- sleeve=mix('sleeve')
- for ind,x in sleeve_faces:hero.data.polygons[ind].material_index=0 if x>sleeve else 1
+ sleeve_node.outputs[0].default_value=min(.405,mix('sleeve'))
+ if args.production_performance:
+  pose=performance_pose(t)
+  # Solve each bone in its parent's posed frame. This makes the elbow and
+  # wrist directions meaningful rather than arbitrary rotations in rest axes.
+  arm.rotation_euler.z=pose['body_twist']*.35
+  arm.pose.bones['spine'].rotation_quaternion=Quaternion((0,1,0),pose['body_twist']*.4)
+  arm.pose.bones['chest'].rotation_quaternion=Quaternion((0,1,0),pose['body_twist']*.5) @ Quaternion((1,0,0),pose['breath'])
+  arm.pose.bones['head'].rotation_quaternion=Quaternion((0,1,0),pose['head_yaw']) @ Quaternion((1,0,0),pose['head_pitch'])
+  bpy.context.view_layer.update()
+  def aim(name,direction):
+   bone=arm.pose.bones[name]
+   rest=bone.bone.matrix_local.to_quaternion()
+   basis=bone.parent.matrix.to_quaternion() @ bone.parent.bone.matrix_local.to_quaternion().inverted() @ rest
+   local=basis.inverted() @ Vector(direction).normalized()
+   bone.rotation_quaternion=Vector((0,1,0)).rotation_difference(local)
+  for k,(side,sign) in enumerate([('L',1),('R',-1)]):
+   x,y,z=pose['arms'][2*k]
+   aim('upper'+side,(sign*x,y,z))
+  bpy.context.view_layer.update()
+  for k,(side,sign) in enumerate([('L',1),('R',-1)]):
+   x,y,z=pose['arms'][2*k+1]
+   aim('lower'+side,(sign*x,y,z))
+   arm.pose.bones['hand'+side].rotation_quaternion=Quaternion((0,1,0),sign*(.05+pose['breath']))
+  bpy.context.view_layer.update()
+  return
  phase=t*tau*5
  for side,sign in [('L',1),('R',-1)]:
   b=arm.pose.bones['upper'+side];child=arm.pose.bones['lower'+side]
@@ -447,7 +570,10 @@ def scene_for(i,variant=0):
   for j in range(3):
    E('Leaf crown',(x+rr.uniform(-.3,.3)*s,y+rr.uniform(-.22,.22)*s,s*(.77+j*.08)),(.32*s,.27*s,.32*s),leaf2 if j==1 else leaf,12)
  def mountain(x,y,width,height,m):
-  pts=[(x-width/2,y,0),(x-width*.43,y,height*.27),(x-width*.30,y,height*.57),(x-width*.16,y,height*.75),(x-width*.07,y,height*.69),(x+width*.03,y,height),(x+width*.20,y,height*.70),(x+width*.34,y,height*.42),(x+width/2,y,0)]
+  pts=[]
+  for j in range(49):
+   f=j/48;sl=(sin(pi*f)**.87)*( .78+.15*sin(tau*f*2.1)+.065*cos(tau*f*5.3)+.025*sin(tau*f*12))
+   pts.append((x-width/2+width*f,y+.22*sin(tau*f*3),height*sl))
   vs=pts+[(k[0],k[1]+2,k[2]-.35) for k in pts]
   fs=[tuple(range(len(pts))),tuple(reversed(range(len(pts),2*len(pts))))]
   for j in range(len(pts)-1):fs.append((j,j+1,j+1+len(pts),j+len(pts)))
@@ -700,7 +826,44 @@ def scene_for(i,variant=0):
  parent(mesh('Soft grounded contact',[(-.52,-.27,.049),(.52,-.27,.049),(.52,.36,.049),(-.52,.36,.049)],[(0,1,2,3)],[shadow],env_col))
  bpy.context.view_layer.update()
 
+# A stylized practical scene change, not a neural morph. Slats cross BEHIND
+# the heroine at each boundary, revealing a new physical set on their exit.
+# Do not parent the performer or the camera to this geometry.
+shutter_col=coll('Memory shutters — moving practical scenery')
+shutter=bpy.data.objects.new('Articulated memory shutter',None);shutter_col.objects.link(shutter)
+slats=[]
+if args.production_performance and not args.no_practical_shutter:
+ colors=[(.055,.15,.19),(.09,.27,.28),(.16,.31,.30),(.27,.20,.14),(.36,.24,.13)]
+ materials=[mat('Patinated memory copper %d'%k,c,.43,metal=.55,texture=.16,scale=14) for k,c in enumerate(colors)]
+ glow=mat('Warm seam light',(.56,.28,.09),.4,em=.8)
+ for k in range(16):
+  x=(k-7.5)*.224
+  o=box('Moving curved panel rib',(x,0,1.38),(.226,.10,3.3),materials[min(4,abs(k-7)//2)],shutter_col,.014,rz=.04*sin(k*.6))
+  o.parent=shutter;slats.append(o)
+  o=box('Etched seam',(x-.107,.059,1.38),(.009,.008,3.29),glow,shutter_col,.003)
+  o.parent=shutter;slats.append(o)
+ for m in materials:stabilize(m)
+
+def update_shutter(i,j,N,azimuth):
+ if not slats:return
+ # Eleven chapter boundaries and three intra-chapter changes.
+ x=shutter_pose(i*N+j,N)
+ for o in slats:o.hide_render=x is None
+ if x is None:return
+ front=Vector((sin(azimuth),cos(azimuth),0))
+ right=Vector((cos(azimuth),-sin(azimuth),0))
+ shutter.location=-1.10*front+x*right
+ shutter.rotation_euler.z=-azimuth
+
 controls=ControlExporter(S,args.control_output,actor_col, near=.65 if args.production_camera else 1.8) if args.control_output else None
+if controls:
+ purpose='blocking-review' if slats else 'wan-conditioning'
+ marker=Path(args.control_output)/'source-purpose.json'
+ marker.parent.mkdir(parents=True,exist_ok=True)
+ if marker.exists() and json.loads(marker.read_text()).get('purpose')!=purpose:
+  p.error('Do not mix shuttered review and clean Wan controls in one directory')
+ marker.write_text(json.dumps({'purpose':purpose,'practical_shutters':bool(slats)},indent=2)+'\n')
+
 
 def render_frame(i,j,N):
  t=(i+j/N)/12;update_character(t)
@@ -718,6 +881,7 @@ def render_frame(i,j,N):
   cam.location=rail['position'];point_at(cam,rail['target']);cam.data.lens=rail['lens']
  # Lighting tracks a motivated off-camera source, not the model.
  a=rail['azimuth']
+ update_shutter(i,j,N,a)
  for m in bpy.data.materials:
   if m.use_nodes and m.node_tree.nodes.get('Film key direction'):
    m.node_tree.nodes['Film key direction'].inputs[1].default_value=(.57*sin(a+.55),.57*cos(a+.55),.82)
@@ -739,6 +903,7 @@ if args.orbit_proof and (lo!=hi or args.preview or end-args.start_frame<2):
  p.error('--orbit-proof requires one chapter, a contiguous range of at least two frames and no --preview')
 if args.production_camera and (args.orbit_proof or args.fps!=16 or args.seconds!=5):
  p.error('--production-camera requires the continuous 16fps / 5s chapter rail')
+if args.only_shutter_windows and (not args.production_performance or not args.no_practical_shutter or args.preview):p.error('--only-shutter-windows requires performance, no shutter, and contiguous source rendering')
 if controls and args.preview:p.error('--control-output requires contiguous frames, not --preview')
 for i in range(lo-1,hi):
  scene_for(i);variant=0
@@ -746,5 +911,6 @@ for i in range(lo-1,hi):
  for j in frames:
   v=1 if i in (9,10,11) and j>=N//2 else 0
   if v!=variant:scene_for(i,v);variant=v
+  if args.only_shutter_windows and shutter_pose(i*N+j,N) is None:continue
   render_frame(i,j,N)
  print('CHAPTER_COMPLETE',i+1,flush=True)

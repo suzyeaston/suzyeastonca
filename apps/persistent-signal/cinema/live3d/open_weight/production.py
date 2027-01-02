@@ -65,6 +65,9 @@ def references(path):
 
 def records(beauty, controls):
     beauty, controls = Path(beauty), Path(controls)
+    marker=controls/'source-purpose.json'
+    if marker.exists() and read_json(marker).get('purpose')!='wan-conditioning':
+        raise ValueError('Theatrical review shutters obscure Wan transition depth; render clean controls')
     all_frames = {(m,f):source_frame(beauty,controls,m,f)
                   for m in range(1,13) for f in range(MONTH_FRAMES)}
     az = validate_sequence(list(all_frames.values()))

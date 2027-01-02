@@ -1,6 +1,6 @@
 # WHAT I CARRIED — production cut
 
-**Director: Suzy Easton.** This continues merged PR #965, not a new model,
+**Director: Suzy Easton.** This continues merged PR #965 and #966, not a new model,
 paid API, still montage or disconnected avatar project. The existing
 Wan/VACE workflow and local photo references remain the source of truth.
 
@@ -29,6 +29,17 @@ soundtrack. Each month owns 80 frames (five seconds). The 11 dedicated
 the actual outgoing/incoming generated frames plus the permanent photo
 reference. Those are VACE references, not hard endpoint constraints. Review
 every seam; this design does not guarantee a seamless morph or exact face.
+
+## Character surface repair
+
+Director rejected the v2 white-eyed, jagged-hair proxy. See
+[character QA notes](QA-CHARACTER.md). The connected actor now uses actual
+visible iris/pupil geometry, closed crown and layered hair, continuous
+rest-space garment coverage and a hand-weight override, softer shoulders,
+and modest blinking, smiling and finger curl. This is clean conditioning,
+not the finished likeness. Review the new unshuttered geometry with
+`blocking_review.py --character-qa`; the final film requires actual Wan
+chapter and bridge inference using the local photographs.
 
 ## Private assets — never commit
 
@@ -64,10 +75,9 @@ used in #965:
 blender -b -t 7 --python render_connected_year.py -- \
   --actor /private/connected-actor.json --plan /private/year.json \
   --look /private/looks.json --fit /private/fit.json \
-  --face-reference /private/portrait.webp \
   --output open_weight/local/production/beauty \
   --control-output open_weight/local/production/controls \
-  --production-camera --fps 16 --seconds 5 --size 320 --samples 2 --months 1-12
+  --production-camera --production-performance --no-practical-shutter --fps 16 --seconds 5 --size 320 --samples 2 --months 1-12
 
 python open_weight/production.py prepare-chapters \
   --beauty open_weight/local/production/beauty \
@@ -75,6 +85,23 @@ python open_weight/production.py prepare-chapters \
   --refs /private/references.json \
   --output open_weight/local/production/chapter-jobs
 ```
+
+For revised blocking, `--production-performance` drives twelve distinct
+physical gestures with anticipation and release; a recurrent copper/teal
+practical shutter passes behind the figure at actual set changes. It is
+deliberately a theatrical transition, not a generated environment morph.
+Render Wan input with `--no-practical-shutter` as in the command above,
+so the depth at each bridge has both environments unobstructed.
+The blocking-only export may omit that switch and use
+`python open_weight/blocking_review.py --beauty /private/review/beauty --output /private/review/What-I-Carried.mp4`.
+A matching clean source may reuse the non-shutter frames and regenerate
+only the 14 shutter windows with `--no-practical-shutter --only-shutter-windows`
+using the same actor, plan, resolution and camera arguments. Merge only
+matching frame IDs into a separate tree, never overwrite the review.
+The photo UV experiment is opt-in (`--portrait-albedo --face-reference`):
+prior close-ups exposed projection artifacts. The stable identity and
+monthly photographs are still required and passed to Wan as references.
+Clean connected geometry is a more useful control than a broken photo texture.
 
 The preparer validates all 960 actual geometric frames, the unreset camera
 rail, all references and depth/matte alignment before creating chapter jobs.
