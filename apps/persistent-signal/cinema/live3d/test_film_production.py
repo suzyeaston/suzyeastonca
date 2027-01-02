@@ -10,6 +10,7 @@ from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).parent/'open_weight'))
 import production as p
 from production_camera import camera_pose
+from production_performance import performance_pose, shutter_pose, BEATS
 from vace_workflow import SCHEMA, MODEL, verify_input_receipt
 from PIL import Image
 
@@ -41,6 +42,34 @@ class ProductionTests(unittest.TestCase):
             self.assertGreater(c['target'][2]+vertical_span/2,1.81)
             self.assertLess(c['target'][2]-vertical_span/2,.65)
         self.assertGreater(math.hypot(*poses[240]['position'][:2]),3)
+
+    def test_performance_is_continuous_and_month_specific(self):
+        self.assertEqual(len(BEATS),12)
+        centers=[performance_pose((i+.5)/12) for i in range(12)]
+        self.assertEqual(len({pose['arms'] for pose in centers}),12)
+        for i in range(1,12):
+            t=i/12
+            before, after=(performance_pose(t+d) for d in (-1e-7,1e-7))
+            for a,b in zip(before['arms'],after['arms']):
+                self.assertLess(math.dist(a,b),1e-4)
+        for frame in range(960):
+            pose=performance_pose(frame/959)
+            for arm in pose['arms']:
+                self.assertGreater(math.sqrt(sum(x*x for x in arm)),.4)
+                self.assertTrue(all(math.isfinite(x) for x in arm))
+        with self.assertRaises(ValueError):
+            performance_pose(-.01)
+
+    def test_practical_shutters_cover_all_actual_set_cuts(self):
+        seams=[i*80 for i in range(1,12)]+[i*80+40 for i in (9,10,11)]
+        for seam in seams:
+            self.assertAlmostEqual(shutter_pose(seam),0)
+            self.assertAlmostEqual(abs(shutter_pose(seam-9)),3.7)
+            self.assertAlmostEqual(abs(shutter_pose(seam+9)),3.7)
+            self.assertIsNone(shutter_pose(seam-10))
+            self.assertIsNone(shutter_pose(seam+10))
+        self.assertIsNone(shutter_pose(0))
+        self.assertIsNone(shutter_pose(959))
 
     def test_bridges_cover_complete_year_once(self):
         flattened=[]

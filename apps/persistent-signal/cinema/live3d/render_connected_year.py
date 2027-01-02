@@ -15,6 +15,7 @@ from connected_motion import sample_rail, look_weights
 from connected_skin import component_count
 from open_weight.blender_controls import ControlExporter
 from open_weight.production_camera import camera_pose
+from open_weight.production_performance import performance_pose, shutter_pose
 from portrait_fit import load_fit, sculpt, photo_uv
 from year_plan import load_plan
 from math import sin,cos,pi,tau
@@ -30,6 +31,7 @@ p.add_argument('--months',default='1-12');p.add_argument('--threads',type=int,de
 p.add_argument('--start-frame',type=int,default=0);p.add_argument('--end-frame',type=int)
 p.add_argument('--control-output',help='Local directory for aligned depth, silhouette and camera metadata')
 p.add_argument('--production-camera',action='store_true',help='Use the film portrait-to-world dolly and continuous year orbit')
+p.add_argument('--production-performance',action='store_true',help='Use twelve directed physical gestures with anticipation and release')
 p.add_argument('--orbit-proof',action='store_true',help='Run one complete 360-degree camera turn over one selected chapter range; control QA only')
 args=p.parse_args(sys.argv[sys.argv.index('--')+1:])
 out=Path(args.output).resolve();out.mkdir(parents=True,exist_ok=True)
@@ -83,13 +85,13 @@ def stabilize(m):
  g=n.new('ShaderNodeNewGeometry');dot=n.new('ShaderNodeVectorMath');dot.operation='DOT_PRODUCT';dot.name='Film key direction';dot.inputs[1].default_value=(.39,.55,.74)
  l.new(g.outputs['Normal'],dot.inputs[0])
  remap=n.new('ShaderNodeMapRange');remap.inputs['From Min'].default_value=-1;remap.inputs['From Max'].default_value=1
- remap.inputs['To Min'].default_value=.20;remap.inputs['To Max'].default_value=1.17;l.new(dot.outputs['Value'],remap.inputs[0])
+ remap.inputs['To Min'].default_value=.12;remap.inputs['To Max'].default_value=1.24;l.new(dot.outputs['Value'],remap.inputs[0])
  shade=n.new('ShaderNodeMixRGB');shade.blend_type='MULTIPLY';shade.inputs[0].default_value=1
  l.new(source or rgb.outputs[0],shade.inputs[1]);l.new(remap.outputs[0],shade.inputs[2])
  noise=next((x for x in n if x.bl_idname=='ShaderNodeTexNoise'),None)
  color=shade.outputs[0]
  if noise:
-  nr=n.new('ShaderNodeMapRange');nr.inputs['To Min'].default_value=.77;nr.inputs['To Max'].default_value=1.15;l.new(noise.outputs['Fac'],nr.inputs[0])
+  nr=n.new('ShaderNodeMapRange');nr.inputs['To Min'].default_value=.60;nr.inputs['To Max'].default_value=1.25;l.new(noise.outputs['Fac'],nr.inputs[0])
   pigment=n.new('ShaderNodeMixRGB');pigment.blend_type='MULTIPLY';pigment.inputs[0].default_value=.55;l.new(color,pigment.inputs[1]);l.new(nr.outputs[0],pigment.inputs[2]);color=pigment.outputs[0]
  # Atmospheric depth on distant scenery; subtle cool rim illumination.
  camera=n.new('ShaderNodeCameraData');fog=n.new('ShaderNodeMapRange');fog.inputs['From Min'].default_value=8;fog.inputs['From Max'].default_value=42;fog.inputs['To Max'].default_value=.62
@@ -170,7 +172,7 @@ raw=np.array(body['position']).reshape(-1,3);fs=np.array(body['index']).reshape(
 fm=[]
 for f in fs:
  x,y,z=raw[f].mean(axis=0)
- if y>1.416 or (z>.068 and y>1.375 and abs(x)<.054) or abs(x)>.422:fm.append(0)
+ if y>1.425 or abs(x)>.395:fm.append(0)
  elif y<.076:fm.append(3)
  elif y<1.015 and abs(x)<.27:fm.append(2)
  else:fm.append(1)
@@ -194,7 +196,7 @@ for q,inds in zip(raw,incident):
   y-=.025*shoulder;x*=1-.08*shoulder
   if z>0:
    bust=math.exp(-((y-1.253)/.073)**2-((abs(x)-.058)/.065)**2)
-   z-=.014*bust
+   z-=.028*bust
  v.append(orient((x,y,z)))
 hero=mesh('ONE connected head / neck / body',v,[tuple(reversed(f)) for f in fs],[skin,top,pants,shoes])
 sleeve_faces=[]
@@ -366,8 +368,33 @@ def update_character(t):
   a=mix(k)
   for o in objects:o.hide_render=a<.5
  zipper.hide_render=mix('zip')<.5
- sleeve=mix('sleeve')
+ sleeve=min(.39,mix('sleeve'))
  for ind,x in sleeve_faces:hero.data.polygons[ind].material_index=0 if x>sleeve else 1
+ if args.production_performance:
+  pose=performance_pose(t)
+  # Solve each bone in its parent's posed frame. This makes the elbow and
+  # wrist directions meaningful rather than arbitrary rotations in rest axes.
+  arm.rotation_euler.z=pose['body_twist']*.35
+  arm.pose.bones['spine'].rotation_quaternion=Quaternion((0,1,0),pose['body_twist']*.4)
+  arm.pose.bones['chest'].rotation_quaternion=Quaternion((0,1,0),pose['body_twist']*.5) @ Quaternion((1,0,0),pose['breath'])
+  arm.pose.bones['head'].rotation_quaternion=Quaternion((0,1,0),pose['head_yaw']) @ Quaternion((1,0,0),pose['head_pitch'])
+  bpy.context.view_layer.update()
+  def aim(name,direction):
+   bone=arm.pose.bones[name]
+   rest=bone.bone.matrix_local.to_quaternion()
+   basis=bone.parent.matrix.to_quaternion() @ bone.parent.bone.matrix_local.to_quaternion().inverted() @ rest
+   local=basis.inverted() @ Vector(direction).normalized()
+   bone.rotation_quaternion=Vector((0,1,0)).rotation_difference(local)
+  for k,(side,sign) in enumerate([('L',1),('R',-1)]):
+   x,y,z=pose['arms'][2*k]
+   aim('upper'+side,(sign*x,y,z))
+  bpy.context.view_layer.update()
+  for k,(side,sign) in enumerate([('L',1),('R',-1)]):
+   x,y,z=pose['arms'][2*k+1]
+   aim('lower'+side,(sign*x,y,z))
+   arm.pose.bones['hand'+side].rotation_quaternion=Quaternion((0,1,0),sign*(.05+pose['breath']))
+  bpy.context.view_layer.update()
+  return
  phase=t*tau*5
  for side,sign in [('L',1),('R',-1)]:
   b=arm.pose.bones['upper'+side];child=arm.pose.bones['lower'+side]
@@ -447,7 +474,10 @@ def scene_for(i,variant=0):
   for j in range(3):
    E('Leaf crown',(x+rr.uniform(-.3,.3)*s,y+rr.uniform(-.22,.22)*s,s*(.77+j*.08)),(.32*s,.27*s,.32*s),leaf2 if j==1 else leaf,12)
  def mountain(x,y,width,height,m):
-  pts=[(x-width/2,y,0),(x-width*.43,y,height*.27),(x-width*.30,y,height*.57),(x-width*.16,y,height*.75),(x-width*.07,y,height*.69),(x+width*.03,y,height),(x+width*.20,y,height*.70),(x+width*.34,y,height*.42),(x+width/2,y,0)]
+  pts=[]
+  for j in range(49):
+   f=j/48;sl=(sin(pi*f)**.87)*( .78+.15*sin(tau*f*2.1)+.065*cos(tau*f*5.3)+.025*sin(tau*f*12))
+   pts.append((x-width/2+width*f,y+.22*sin(tau*f*3),height*sl))
   vs=pts+[(k[0],k[1]+2,k[2]-.35) for k in pts]
   fs=[tuple(range(len(pts))),tuple(reversed(range(len(pts),2*len(pts))))]
   for j in range(len(pts)-1):fs.append((j,j+1,j+1+len(pts),j+len(pts)))
@@ -700,6 +730,35 @@ def scene_for(i,variant=0):
  parent(mesh('Soft grounded contact',[(-.52,-.27,.049),(.52,-.27,.049),(.52,.36,.049),(-.52,.36,.049)],[(0,1,2,3)],[shadow],env_col))
  bpy.context.view_layer.update()
 
+# A stylized practical scene change, not a neural morph. Slats cross BEHIND
+# the heroine at each boundary, revealing a new physical set on their exit.
+# Do not parent the performer or the camera to this geometry.
+shutter_col=coll('Memory shutters — moving practical scenery')
+shutter=bpy.data.objects.new('Articulated memory shutter',None);shutter_col.objects.link(shutter)
+slats=[]
+if args.production_performance:
+ colors=[(.055,.15,.19),(.09,.27,.28),(.16,.31,.30),(.27,.20,.14),(.36,.24,.13)]
+ materials=[mat('Patinated memory copper %d'%k,c,.43,metal=.55,texture=.16,scale=14) for k,c in enumerate(colors)]
+ glow=mat('Warm seam light',(.56,.28,.09),.4,em=.8)
+ for k in range(16):
+  x=(k-7.5)*.224
+  o=box('Moving curved panel rib',(x,0,1.38),(.226,.10,3.3),materials[min(4,abs(k-7)//2)],shutter_col,.014,rz=.04*sin(k*.6))
+  o.parent=shutter;slats.append(o)
+  o=box('Etched seam',(x-.107,.059,1.38),(.009,.008,3.29),glow,shutter_col,.003)
+  o.parent=shutter;slats.append(o)
+ for m in materials:stabilize(m)
+
+def update_shutter(i,j,N,azimuth):
+ if not slats:return
+ # Eleven chapter boundaries and three intra-chapter changes.
+ x=shutter_pose(i*N+j,N)
+ for o in slats:o.hide_render=x is None
+ if x is None:return
+ front=Vector((sin(azimuth),cos(azimuth),0))
+ right=Vector((cos(azimuth),-sin(azimuth),0))
+ shutter.location=-1.10*front+x*right
+ shutter.rotation_euler.z=-azimuth
+
 controls=ControlExporter(S,args.control_output,actor_col, near=.65 if args.production_camera else 1.8) if args.control_output else None
 
 def render_frame(i,j,N):
@@ -718,6 +777,7 @@ def render_frame(i,j,N):
   cam.location=rail['position'];point_at(cam,rail['target']);cam.data.lens=rail['lens']
  # Lighting tracks a motivated off-camera source, not the model.
  a=rail['azimuth']
+ update_shutter(i,j,N,a)
  for m in bpy.data.materials:
   if m.use_nodes and m.node_tree.nodes.get('Film key direction'):
    m.node_tree.nodes['Film key direction'].inputs[1].default_value=(.57*sin(a+.55),.57*cos(a+.55),.82)

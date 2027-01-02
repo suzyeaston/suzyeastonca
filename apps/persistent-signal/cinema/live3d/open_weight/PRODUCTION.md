@@ -1,6 +1,6 @@
 # WHAT I CARRIED — production cut
 
-**Director: Suzy Easton.** This continues merged PR #965, not a new model,
+**Director: Suzy Easton.** This continues merged PR #965 and #966, not a new model,
 paid API, still montage or disconnected avatar project. The existing
 Wan/VACE workflow and local photo references remain the source of truth.
 
@@ -64,10 +64,9 @@ used in #965:
 blender -b -t 7 --python render_connected_year.py -- \
   --actor /private/connected-actor.json --plan /private/year.json \
   --look /private/looks.json --fit /private/fit.json \
-  --face-reference /private/portrait.webp \
   --output open_weight/local/production/beauty \
   --control-output open_weight/local/production/controls \
-  --production-camera --fps 16 --seconds 5 --size 320 --samples 2 --months 1-12
+  --production-camera --production-performance --fps 16 --seconds 5 --size 320 --samples 2 --months 1-12
 
 python open_weight/production.py prepare-chapters \
   --beauty open_weight/local/production/beauty \
@@ -75,6 +74,15 @@ python open_weight/production.py prepare-chapters \
   --refs /private/references.json \
   --output open_weight/local/production/chapter-jobs
 ```
+
+For revised blocking, `--production-performance` drives twelve distinct
+physical gestures with anticipation and release; a recurrent copper/teal
+practical shutter passes behind the figure at actual set changes. It is
+deliberately a theatrical transition, not a generated environment morph.
+The photo UV experiment is opt-in (`--portrait-albedo --face-reference`):
+prior close-ups exposed projection artifacts. The stable identity and
+monthly photographs are still required and passed to Wan as references.
+Clean connected geometry is a more useful control than a broken photo texture.
 
 The preparer validates all 960 actual geometric frames, the unreset camera
 rail, all references and depth/matte alignment before creating chapter jobs.
