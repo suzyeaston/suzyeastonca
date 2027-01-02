@@ -14,7 +14,7 @@ else:
 
 
 def native_command(job_path, binary, diffusion, t5, vae, output, width=288,
-                   height=512, steps=20):
+                   height=512, steps=20, threads=None):
     job, depth, refs = load_job(job_path, steps)
     if len(refs) != 1:
         raise ValueError('Native proof supports exactly one reference; no silent dropping')
@@ -32,6 +32,10 @@ def native_command(job_path, binary, diffusion, t5, vae, output, width=288,
            '--video-frames', str(job['frames']), '--fps', str(FPS),
            '--control-video', str(output/'depth_frames'),
            '--offload-to-cpu', '-o', str(output/'native.avi')]
+    if threads is not None:
+        if type(threads) is not int or threads < 1:
+            raise ValueError('Thread count must be a positive integer')
+        cmd.extend(['--threads', str(threads)])
     return job, depth, refs[0], cmd
 
 
@@ -42,11 +46,12 @@ def main():
     p.add_argument('--width', type=int, default=288)
     p.add_argument('--height', type=int, default=512)
     p.add_argument('--steps', type=int, default=20)
+    p.add_argument('--threads', type=int, help='Bound native CPU computation threads')
     p.add_argument('--execute', action='store_true')
     a = p.parse_args()
     result = Path(a.output).resolve()
     job, depth, ref, cmd = native_command(a.job, a.binary, a.diffusion, a.t5,
-                                            a.vae, result, a.width, a.height, a.steps)
+                                            a.vae, result, a.width, a.height, a.steps, a.threads)
     if not a.execute:
         print(json.dumps({'status': 'dry-run', 'backend': 'stable-diffusion.cpp',
                           'frames': job['frames'], 'size': [a.width, a.height],
@@ -80,7 +85,7 @@ def main():
         raise ValueError('Native backend did not preserve the control frame count')
     video = result/'out_video.mp4'
     subprocess.run(['ffmpeg', '-v', 'error', '-nostdin', '-i', str(avi),
-                    '-an', '-c:v', 'libx264', '-crf', '18', '-pix_fmt', 'yuv420p',
+                    '-an', '-map_metadata', '-1', '-map_chapters', '-1', '-c:v', 'libx264', '-crf', '18', '-pix_fmt', 'yuv420p',
                     '-threads', '2', str(video)], check=True)
     actual, size = probe(video)
     if actual != job['frames'] or size != (a.width, a.height):
@@ -89,7 +94,7 @@ def main():
                'backend': 'stable-diffusion.cpp', 'month': job['month'],
                'start_frame': job['start_frame'], 'frames': actual,
                'deliver_frames': job['deliver_frames'], 'fps': FPS, 'size': list(size),
-               'seed': job['seed'], 'steps': a.steps})
+               'seed': job['seed'], 'steps': a.steps, 'threads': a.threads})
     print(f'Generated, unreviewed native clip: {video}')
 
 
