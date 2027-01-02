@@ -173,7 +173,7 @@ geometry is interpretive, not a photoreal location scan.
 Use the generic `connected-look.example.json` to establish the schema
 for a local private appearance manifest (a twelve-element `looks` array in
 calendar order). The keys are RGB vectors `hair`, `tip`, `top`, `pants`,
-`hat_color`; hair `length` in metres; normalized `ease`, `sleeve` and
+`hat_color`; normalized hair shape-key `length`, cloth `ease`, sleeve cutoff `sleeve` and
 binary `plaid`, `glasses`, `hat`, `pack`, `zip`. Dated portraits guide the
 authored values rather than becoming image cards. Optional local portrait
 fit and face-reference inputs provide bounded sculpting and feathered face
@@ -184,11 +184,13 @@ python -m unittest test_connected_heroine.py test_year_plan.py test_portrait_fit
 blender -b -t 7 --python render_connected_year.py -- --actor actor.json \
   --plan year-private-qa.json --look connected-look-private.json \
   --fit portrait-fit-private.json --face-reference portrait-private.webp \
-  --output frames/connected --size 432 --samples 3 --fps 12 --seconds 5 --months 1-12
+  --output frames/connected --size 360 --samples 2 --fps 12 --seconds 5 --months 1-12
 python assemble_connected_year.py --plan year-private-qa.json --frames frames/connected \
   --output /path/to/connected-qa.mp4 --fps 12 --seconds 5
 ```
 
+The second review pass also closes the visible rear scalp gap with a volumetric
+root/lock layer and relaxes pinched shoulder fabric after posing.
 The CPU review shader uses geometric normals, pigment, textures and depth
 haze for deterministic stylized shading. A production path should use stronger
 face/wardrobe sculpt, higher spatial/temporal sampling, improved natural
